@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ezuthu</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="world">
+      <svg id="edges" width="1" height="1"></svg>
+      <div id="nodes"></div>
+    </div>
+    <canvas id="graph"></canvas>
+  </div>
+
+  <header id="bar">
+    <button id="btn-pages" class="icon-btn" title="Pages (Ctrl+B)" aria-label="Pages"><i data-icon="sidebar"></i></button>
+    <span class="brand">Ezuthu</span>
+    <span id="page-title" class="page-title" title="Click to rename"></span>
+    <span class="sep"></span>
+    <button id="btn-lenses" class="text-btn" title="Manage lenses (L)"><i data-icon="aperture"></i>Lenses</button>
+    <button id="model-pill" class="pill" title="Local model status">
+      <span class="dot"></span><span id="model-name">Connecting…</span>
+    </button>
+    <label class="toggle" title="Let the model reason before answering. Deeper, but much slower on this PC">
+      <input type="checkbox" id="think-toggle"><span class="track"></span><span>Deep think</span>
+    </label>
+  </header>
+
+  <aside id="pages" class="panel" hidden>
+    <div class="panel-head">
+      <span>Pages</span>
+      <button id="btn-new-page" class="text-btn"><i data-icon="file-plus" data-size="16"></i>New page</button>
+    </div>
+    <ul id="page-list"></ul>
+  </aside>
+
+  <aside id="lenses" class="panel" hidden>
+    <div class="panel-head">
+      <span>Lenses</span>
+      <button id="btn-new-lens" class="text-btn"><i data-icon="circle-plus" data-size="16"></i>New lens</button>
+    </div>
+    <p class="panel-note">Lenses set to auto grow on their own around every new topic. The rest are one click away under Grow.</p>
+    <ul id="lens-list"></ul>
+  </aside>
+
+  <div id="controls">
+    <button class="icon-btn" id="btn-graph" title="Graph view (G)" aria-label="Graph view"><i data-icon="network"></i></button>
+    <span class="hsep"></span>
+    <button class="icon-btn" id="btn-zoom-in" title="Zoom in (Ctrl +)" aria-label="Zoom in"><i data-icon="zoom-in"></i></button>
+    <button class="text-btn" id="zoom-level" title="Reset zoom (Ctrl 0)">100%</button>
+    <button class="icon-btn" id="btn-zoom-out" title="Zoom out (Ctrl −)" aria-label="Zoom out"><i data-icon="zoom-out"></i></button>
+    <span class="hsep"></span>
+    <button class="icon-btn" id="btn-fit" title="Fit everything (F)" aria-label="Fit everything"><i data-icon="focus"></i></button>
+    <button class="icon-btn" id="btn-relayout" title="Tidy: unpin everything and let the layout settle" aria-label="Tidy layout"><i data-icon="layout-grid"></i></button>
+  </div>
+
+  <div id="hint">Write one thought · select any text to argue with it · zoom out for the graph</div>
+  <div id="conn" role="alert" hidden></div>
+  <div id="toast" hidden></div>
+
+  <!-- floating toolbar for selected text -->
+  <div id="seltool" hidden>
+    <button data-sel="reply">Reply</button>
+    <button data-sel="against">Argue</button>
+    <button data-sel="beyond">Expand</button>
+    <button data-sel="lens">Lens<i data-icon="circle-chevron-down" data-size="14"></i></button>
+  </div>
+
+  <!-- lens picker popover -->
+  <div id="picker" hidden></div>
+
+  <!-- lens editor -->
+  <div id="modal-back" hidden>
+    <form id="lens-form" class="modal" autocomplete="off">
+      <h2 id="lens-form-title">New lens</h2>
+      <label class="field"><span>Name</span><input name="name" maxlength="40" required placeholder="e.g. 10 years later"></label>
+      <div class="field"><span>Colour</span><div id="swatch-row" class="swatch-row"></div></div>
+      <label class="field"><span>How should this lens think?</span>
+        <textarea name="prompt" rows="6" maxlength="2000" required placeholder="e.g. Imagine it is 10 years from now and this idea played out. Describe what actually happened, what surprised everyone, and what you'd wish you'd known."></textarea>
+      </label>
+      <label class="check"><input type="checkbox" name="auto"> Grow automatically around every new topic</label>
+      <div class="modal-foot">
+        <button type="button" class="text-btn danger" id="lens-reset" hidden>Reset to default</button>
+        <span class="grow"></span>
+        <button type="button" class="secondary" id="lens-cancel">Cancel</button>
+        <button type="submit" class="primary">Save lens</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="layout.js"></script>
+  <script src="graph.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

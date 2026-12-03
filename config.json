@@ -1,0 +1,9 @@
+{
+  "port": 4317,
+  "lmStudioUrl": "http://127.0.0.1:1234",
+  "model": "auto",
+  "temperature": 0.8,
+  "maxTokens": 400,
+  "thinkBudget": 500,
+  "idleExitMinutes": 10
+}
