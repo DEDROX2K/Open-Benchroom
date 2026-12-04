@@ -11,7 +11,39 @@ const ICON = {
   get search() { return icon('search', 16); },
   get pen() { return icon('pen', 16); },
 };
-const PALETTE = ['#8fa8c8', '#e2b26b', '#8cc08a', '#d8806e', '#6cc3b5', '#d99ac4', '#b59cf0', '#e07a9a', '#7fc4e8', '#c9c27a', '#a3a3a3'];
+const PALETTE = ['#8ab8f5', '#fbc36a', '#6fdc6f', '#f98a6a', '#14d4c0', '#f7a8e3', '#f585a8', '#8fd3f7', '#c4b1f7', '#d9c556', '#ff7a2f', '#b4b4b4'];
+
+// Node glyphs: small solid shapes drawn in the chip's text colour.
+const SHAPES = {
+  square:   '<rect x="2" y="2" width="8" height="8" rx="1.6"/>',
+  circle:   '<circle cx="6" cy="6" r="4.2"/>',
+  triangle: '<path d="M6 1.6 11 10.2H1z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>',
+  play:     '<path d="M3 1.8 10.4 6 3 10.2z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>',
+  diamond:  '<path d="M6 1 11 6 6 11 1 6z"/>',
+  star:     '<path d="m6 .9 1.55 3.3 3.6.45-2.65 2.5.68 3.57L6 8.97 2.82 10.72l.68-3.57L.85 4.65l3.6-.45z"/>',
+  hexagon:  '<path d="M6 1 10.5 3.5v5L6 11 1.5 8.5v-5z"/>',
+  heart:    '<path d="M6 10.6S1.2 7.7 1.2 4.4A2.6 2.6 0 0 1 6 3a2.6 2.6 0 0 1 4.8 1.4c0 3.3-4.8 6.2-4.8 6.2z"/>',
+  bolt:     '<path d="M7 .8 2.2 6.8h3.3L4.8 11.2 9.8 5H6.4z"/>',
+  spark:    '<path d="M6 .8c.5 2.9 2.3 4.7 5.2 5.2-2.9.5-4.7 2.3-5.2 5.2C5.5 8.3 3.7 6.5.8 6 3.7 5.5 5.5 3.7 6 .8z"/>',
+  ring:     '<circle cx="6" cy="6" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/>',
+  cross:    '<path d="M4.6 1.2h2.8v3.4h3.4v2.8H7.4v3.4H4.6V7.4H1.2V4.6h3.4z"/>',
+};
+const SHAPE_NAMES = Object.keys(SHAPES);
+const DEFAULT_ICON = { against: 'square', beyond: 'play', ethical: 'circle', dark: 'diamond', business: 'hexagon', soul: 'heart' };
+const iconOf = t => (t && SHAPES[t.icon] ? t.icon : (t && DEFAULT_ICON[t.id]) || 'circle');
+const glyph = (name, size = 12) => `<svg class="gl" viewBox="0 0 12 12" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${SHAPES[name] || SHAPES.circle}</svg>`;
+
+// Chip text: a deep or pale tint of the chip colour, whichever reads better on it.
+function lum(hex) {
+  const v = String(hex || '#b4b4b4').replace('#', '');
+  const ch = i => { const c = parseInt(v.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4);
+}
+const onColor = hex => { const L = lum(hex); return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? '#000' : '#fff'; };
+const chipVars = color => `--c:${color};--on:${onColor(color)}`;
+// A node chip: <span class="chip">◆ NAME</span>. extra = trailing HTML (× button etc.)
+const chipHTML = (t, extra = '', cls = '') =>
+  `<span class="chip ${cls}" style="${chipVars(t.color)}">${glyph(iconOf(t))}<span class="cn">${esc(t.name)}</span>${extra}</span>`;
 
 let page = null;               // { id, v, title, titleLocked, view, nodes }
 let view = { x: 0, y: 0, z: 1 };
@@ -20,7 +52,6 @@ const els = new Map();          // node id -> element
 const streams = new Map();      // node id -> AbortController
 const startedAt = new Map();
 let draft = null;               // { parent, quote, x, y, w, el }
-let heroEl = null;
 let selectedId = null;
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -46,7 +77,7 @@ function lensOf(n) {
   const live = n.lens?.id && types.find(t => t.id === n.lens.id);
   return live || n.lens || { name: 'Lens', color: '#a3a3a3', prompt: '' };
 }
-const lensSnapshot = t => ({ id: t.id || null, name: t.name, color: t.color, prompt: t.prompt });
+const lensSnapshot = t => ({ id: t.id || null, name: t.name, color: t.color, prompt: t.prompt, icon: iconOf(t) });
 
 // ---------------------------------------------------------------- error states
 // Each failure gets a state that says what happened and offers the fix that actually works.
@@ -54,7 +85,7 @@ const ERROR_STATES = {
   server:      { tone: 'bad',   icon: 'circle-x',    title: 'Ezuthu’s server stopped',     body: 'Nothing can be written or saved until it runs again. This retries by itself once the server is back.', actions: ['copy-start', 'retry'] },
   offline:     { tone: 'bad',   icon: 'cpu',         title: 'Model isn’t running',         body: 'LM Studio isn’t serving a model right now. Start it and this retries by itself.', actions: ['start', 'details'] },
   loading:     { tone: 'warn',  icon: 'cpu',         title: 'Model is still loading',      body: 'LM Studio is loading the model into memory. This retries by itself in a few seconds.', actions: ['retry', 'details'] },
-  stalled:     { tone: 'warn',  icon: 'stop',        title: 'No reply for too long',       body: 'The model stopped sending text, usually because it’s busy with other lenses. Retry, or stop a few first.', actions: ['retry'] },
+  stalled:     { tone: 'warn',  icon: 'stop',        title: 'No reply for too long',       body: 'The model stopped sending text, usually because it’s busy with other nodes. Retry, or stop a few first.', actions: ['retry'] },
   empty:       { tone: 'warn',  icon: 'lightbulb',   title: 'Came back empty',             body: 'The model finished without writing anything. A retry usually fixes it.', actions: ['retry'] },
   context:     { tone: 'warn',  icon: 'layout-grid', title: 'Too much context',            body: 'This thread is longer than the model can read at once. Retry with only the last couple of steps.', actions: ['retry-short', 'details'] },
   model:       { tone: 'bad',   icon: 'circle-x',    title: 'LM Studio returned an error', body: 'The model couldn’t handle this request.', actions: ['retry', 'details'] },
@@ -319,7 +350,7 @@ function renderNode(n) {
   const lens = lensOf(n);
   el.style.setProperty('--c', lens.color);
   el.querySelector('.label').innerHTML =
-    `<i class="ldot"></i><span>${esc(lens.name)}</span>${n.mode === 'reply' ? '<span class="tag">reply</span>' : ''}${n.think ? '<span class="tag" title="Made with Deep think">deep</span>' : ''}`;
+    `${chipHTML(lens, '', 'sm')}${n.mode === 'reply' ? '<span class="tag">reply</span>' : ''}${n.think ? '<span class="tag" title="Made with Deep think">deep</span>' : ''}`;
 
   const streaming = n.status === 'streaming', error = n.status === 'error';
   el.classList.toggle('streaming', streaming && !!n.text);
@@ -416,8 +447,12 @@ function drawEdges() {
 }
 
 function updateChrome() {
-  $('#hint').hidden = !!page.nodes.length;
-  if (page.nodes.length && heroEl) { heroEl.remove(); heroEl = null; }
+  const empty = !page.nodes.length;
+  document.body.classList.toggle('home', empty);
+  $('#home').hidden = !empty;
+  $('#hint').hidden = empty || !conn.server;
+  if (!empty) stopVoice();
+  renderSheets();
 }
 
 function select(id) {
@@ -427,6 +462,12 @@ function select(id) {
 
 // ---------------------------------------------------------------- growing
 const autoTypes = () => types.filter(t => t.auto);
+// The nodes this file grows around every new thought. Shared by all pages of the file.
+function activeTypes() {
+  if (!page || !Array.isArray(page.active)) return autoTypes();
+  return page.active.map(id => types.find(t => t.id === id)).filter(Boolean);
+}
+function setActive(ids) { page.active = [...new Set(ids)]; renderHomeChips(); scheduleSave(); }
 
 function spawnLenses(parent, defs, opts = {}) {
   if (!defs.length) return [];
@@ -451,24 +492,25 @@ function spawnLenses(parent, defs, opts = {}) {
 }
 
 // ---------------------------------------------------------------- composer
+// A root thought is written in the home composer; replies and child thoughts get an in-canvas draft.
 function openDraft({ parent = null, quote = null } = {}) {
-  closeDraft(true);
-  closePicker();
   const p = parent && byId(parent);
-  const w = p ? USER_W : ROOT_W;
-  let x = 0, y = -40;
-  if (p) { const pos = placeAt(p, slotAngles(p, 1)[0], w, 130); x = pos.x; y = pos.y; }
+  if (!p) { closeDraft(); return showHome(); }
+  closeDraft();
+  closePicker();
+  const w = USER_W;
+  const pos = placeAt(p, slotAngles(p, 1)[0], w, 130), x = pos.x, y = pos.y;
   const el = document.createElement('div');
-  el.className = `node user draft appear${p ? '' : ' root'}`;
+  el.className = 'node user draft appear';
   el.style.left = (x - w / 2) + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px';
-  const ctx = !p ? '' : p.kind === 'ai'
-    ? `<div class="ctx">Replying to <i class="ldot" style="--c:${lensOf(p).color}"></i>${esc(lensOf(p).name)}</div>`
-    : `<div class="ctx">New thought under “${esc(clipText(p.text, 40))}” — grows every auto lens</div>`;
+  const ctx = p.kind === 'ai'
+    ? `<div class="ctx">Replying to ${chipHTML(lensOf(p), '', 'sm')}</div>`
+    : `<div class="ctx">New thought under “${esc(clipText(p.text, 40))}”, grows this file’s nodes</div>`;
   el.innerHTML = `
     ${ctx}
     ${quote ? `<blockquote class="quote">${esc(quote)}</blockquote>` : ''}
-    <textarea rows="1" placeholder="${!p ? 'What do you want to think about?' : p.kind === 'ai' ? 'Push back, agree, ask why…' : 'Write a thought…'}"></textarea>
-    <div class="draft-foot"><span><kbd>Enter</kbd> ${p && p.kind === 'ai' ? 'to reply' : 'to grow'} · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line · <kbd>Esc</kbd></span><button class="send" disabled>${p && p.kind === 'ai' ? 'Reply' : 'Grow'}</button></div>`;
+    <textarea rows="1" placeholder="${p.kind === 'ai' ? 'Push back, agree, ask why…' : 'Write a thought…'}"></textarea>
+    <div class="draft-foot"><span><kbd>Enter</kbd> ${p.kind === 'ai' ? 'to reply' : 'to grow'} · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line · <kbd>Esc</kbd></span><button class="send" disabled>${p.kind === 'ai' ? 'Reply' : 'Grow'}</button></div>`;
   nodesEl.appendChild(el);
   draft = { parent, quote, x, y, w, el };
   const ta = el.querySelector('textarea'), send = el.querySelector('.send');
@@ -482,32 +524,14 @@ function openDraft({ parent = null, quote = null } = {}) {
   send.onclick = e => { e.stopPropagation(); submitDraft(); };
   el.addEventListener('pointerdown', e => e.stopPropagation());
   el.addEventListener('dblclick', e => e.stopPropagation());
-
-  if (!page.nodes.length) showHero(x, y);
   drawEdges();
-  if (heroEl) fitRect({ x: x - 380, y: y - 320, w: 760, h: 480 }, { maxZ: 1, minZ: 0.5 });
-  else reveal({ x: x - w / 2, y, w, h: 180 });
+  reveal({ x: x - w / 2, y, w, h: 180 });
   setTimeout(() => ta.focus({ preventScroll: true }), 30);
 }
 
-function showHero(x, y) {
-  if (!heroEl) {
-    heroEl = document.createElement('div');
-    heroEl.className = 'hero';
-    heroEl.innerHTML = `
-      <div class="hero-mark">எழுது</div>
-      <h1>Write one thought.<br>Watch it grow.</h1>
-      <p>It branches into every lens at once: against it, beyond it, ethical, dark side, business, soul, and any lens you invent. Zoom out to see the graph.</p>`;
-    nodesEl.appendChild(heroEl);
-  }
-  heroEl.style.left = (x - 380) + 'px';
-  heroEl.style.top = (y - 310) + 'px';
-}
-
-function closeDraft(replacing = false) {
+function closeDraft() {
   if (!draft) return;
   draft.el.remove(); draft = null; drawEdges();
-  if (!replacing && heroEl && page.nodes.length) { heroEl.remove(); heroEl = null; }
 }
 
 function submitDraft() {
@@ -516,19 +540,93 @@ function submitDraft() {
   if (!text) return;
   const { parent, quote, x, y, w } = draft;
   closeDraft();
+  addThought({ parent, quote, x, y, w, text });
+}
+
+function addThought({ parent = null, quote = null, x = 0, y = -40, w = ROOT_W, text }) {
   const n = { id: uid(), kind: 'user', parent, x, y, w, text, quote };
-  if (!parent) { n.x = 0; n.y = -40; }
   page.nodes.push(n);
   renderNode(n);
-  if (heroEl) { heroEl.remove(); heroEl = null; }
+  updateChrome();
   select(n.id);
   const p = parent && byId(parent);
-  if (!p && !page.titleLocked) setTitle(text.slice(0, 60), false);
+  if (!p && !page.titleLocked && (page.cur === 0 || page.title === 'Untitled')) setTitle(text.slice(0, 60), false);
   if (p && p.kind === 'ai') spawnLenses(n, [lensOf(p)], { mode: 'reply' });
-  else if (autoTypes().length) spawnLenses(n, autoTypes());
-  else { toast('No lenses grow automatically. Use Grow to pick some'); reheat(0.3); }
+  else if (activeTypes().length) spawnLenses(n, activeTypes());
+  else { toast('No nodes are set to grow. Pick some under Nodes, or use Grow'); reheat(0.3); }
   scheduleSave();
 }
+
+// ---------------------------------------------------------------- home
+const homeInput = $('#home-input'), homeOk = $('#home-ok');
+const X_SVG = '<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function showHome() {
+  updateChrome();
+  renderHomeChips();
+  homeInput.placeholder = page && page.cur > 0 ? 'What’s next on your mind?' : 'What’s on your mind?';
+  sizeHomeInput();
+  setTimeout(() => homeInput.focus({ preventScroll: true }), 30);
+}
+function sizeHomeInput() {
+  homeInput.style.height = 'auto';
+  homeInput.style.height = Math.min(240, Math.max(48, homeInput.scrollHeight)) + 'px';
+  homeOk.disabled = !homeInput.value.trim();
+}
+function renderHomeChips() {
+  const box = $('#home-chips'); if (!box || !page) return;
+  box.innerHTML = activeTypes().map(t => chipHTML(t,
+    `<button class="cx" data-off="${t.id}" title="Don’t grow ${esc(t.name)}" aria-label="Remove ${esc(t.name)}">${X_SVG}</button>`)).join('') +
+    `<button class="chip-add" id="home-add" title="Choose nodes" aria-label="Choose nodes"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
+}
+$('#home-chips').addEventListener('click', e => {
+  const off = e.target.closest('[data-off]');
+  if (off) { setActive(activeTypes().map(t => t.id).filter(id => id !== off.dataset.off)); return; }
+  if (e.target.closest('#home-add')) openNodesDialog();
+});
+function submitHome() {
+  const text = homeInput.value.trim();
+  if (!text) return;
+  homeInput.value = ''; sizeHomeInput(); stopVoice();
+  view = { x: innerWidth / 2, y: innerHeight / 2 - 20, z: 1 }; applyView();
+  addThought({ text });
+}
+homeInput.addEventListener('input', sizeHomeInput);
+homeInput.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submitHome(); }
+});
+homeOk.onclick = submitHome;
+$('#home').addEventListener('pointerdown', e => { if (!e.target.closest('.composer')) setTimeout(() => homeInput.focus(), 0); });
+$('#home-model').onclick = () => {
+  if (!conn.server) return copyStartCommand();
+  if (conn.model) return toast(pill.title);
+  startModel();
+};
+
+// Voice: dictation into the composer, where the browser offers speech recognition.
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+const voiceBox = $('#voice-switch input');
+let recog = null;
+if (!Speech) { voiceBox.disabled = true; $('#voice-switch').title = 'Voice input isn’t available in this browser'; }
+function stopVoice() { if (recog) { const r = recog; recog = null; try { r.stop(); } catch {} } voiceBox.checked = false; }
+voiceBox.onchange = () => {
+  if (!voiceBox.checked) return stopVoice();
+  const r = recog = new Speech();
+  r.continuous = true; r.interimResults = true; r.lang = navigator.language || 'en-US';
+  const base = homeInput.value ? homeInput.value.replace(/\s*$/, ' ') : '';
+  let finalText = '';
+  r.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const s = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += s; else interim += s;
+    }
+    homeInput.value = base + finalText + interim; sizeHomeInput();
+  };
+  r.onerror = ev => { if (recog === r) { stopVoice(); toast(ev.error === 'not-allowed' ? 'Microphone access was blocked' : 'Voice input stopped'); } };
+  r.onend = () => { if (recog === r) { recog = null; voiceBox.checked = false; } };
+  try { r.start(); homeInput.focus(); } catch { stopVoice(); }
+};
 
 function editUserNode(id) {
   const n = byId(id); const el = els.get(id);
@@ -549,7 +647,7 @@ function editUserNode(id) {
       n.text = v; renderNode(n);
       if (!n.parent && !page.titleLocked) setTitle(v.slice(0, 60), false);
       childrenOf(id).filter(c => c.kind === 'ai').forEach(c => regenerate(c.id));
-      toast('Updated, its lenses are growing again');
+      toast('Updated, its nodes are growing again');
     } else renderNode(n);
     reheat(0.1);
   };
@@ -592,7 +690,7 @@ async function generate(id) {
     const path = pathFor(parent);
     const res = await fetch('/api/generate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-      body: JSON.stringify({ lens: { name: lens.name, prompt: lens.prompt }, mode: n.mode, quote: n.quote, think: !!n.think, path: n.shortCtx ? path.slice(-2) : path }),
+      body: JSON.stringify({ lens: { name: lens.name, prompt: lens.prompt }, mode: n.mode, quote: n.quote, think: !!n.think, path: n.shortCtx ? path.slice(-2) : path, context: n.shortCtx ? [] : sheetContext() }),
     }).catch(e => { throw network(e); });
     if (!res.ok || !res.body) throw codedError('server', `Ezuthu’s server answered ${res.status}.`);
     const reader = res.body.getReader(), dec = new TextDecoder();
@@ -686,7 +784,7 @@ function deleteNode(id) {
   if (!page.nodes.length) openDraft();
 }
 
-// ---------------------------------------------------------------- lens picker
+// ---------------------------------------------------------------- node picker (Grow)
 const picker = $('#picker');
 let pickerCtx = null;
 
@@ -709,19 +807,19 @@ function renderPicker() {
   const p = byId(parentId);
   const have = new Set(childrenOf(parentId).filter(c => c.kind === 'ai' && !c.quote).map(c => c.lens?.id).filter(Boolean));
   picker.innerHTML = `
-    <div class="pk-head">${quote ? `Apply a lens to <q>${esc(clipText(quote, 60))}</q>` : `Grow <q>${esc(clipText(p.text || lensOf(p)?.name, 40))}</q>`}</div>
+    <div class="pk-head">${quote ? `Apply a node to <q>${esc(clipText(quote, 60))}</q>` : `Grow <q>${esc(clipText(p.text || lensOf(p)?.name, 40))}</q>`}</div>
     <div class="pk-list">${types.map(t => `
-      <button class="pk-row" data-type="${t.id}"><i class="ldot" style="--c:${t.color}"></i><span>${esc(t.name)}</span>${!quote && have.has(t.id) ? '<em>grown</em>' : ''}</button>`).join('')}
+      <button class="pk-row" data-type="${t.id}">${chipHTML(t, '', 'sm')}<span></span>${!quote && have.has(t.id) ? '<em>grown</em>' : ''}</button>`).join('')}
     </div>
     <div class="pk-sep"></div>
-    <button class="pk-row pk-suggest" ${loading ? 'disabled' : ''}>${ICON.search}<span>${loading ? 'Thinking of lenses… (can take a minute)' : suggestions ? 'Suggest different lenses' : 'Suggest lenses for this'}</span></button>
+    <button class="pk-row pk-suggest" ${loading ? 'disabled' : ''}>${ICON.search}<span>${loading ? 'Thinking of nodes… (can take a minute)' : suggestions ? 'Suggest different nodes' : 'Suggest nodes for this'}</span></button>
     ${error ? `<div class="pk-err">${esc(error)}</div>` : ''}
     ${suggestions ? `<div class="pk-list">${suggestions.map((s, i) => `
-      <div class="pk-sugg"><button class="pk-row" data-sugg="${i}" title="${esc(s.prompt)}"><i class="ldot" style="--c:${s.color}"></i><span>${esc(s.name)}</span></button>
-      <button class="pk-save" data-save="${i}" title="Save to my lenses">Save</button></div>`).join('')}</div>` : ''}
+      <div class="pk-sugg"><button class="pk-row" data-sugg="${i}" title="${esc(s.prompt)}">${chipHTML(s, '', 'sm')}<span></span></button>
+      <button class="pk-save" data-save="${i}" title="Save to my nodes">Save</button></div>`).join('')}</div>` : ''}
     <div class="pk-sep"></div>
     <button class="pk-row pk-write">${ICON.pen}<span>${p.kind === 'ai' ? 'Reply in my own words' : 'Write my own thought here'}</span></button>
-    <button class="pk-row pk-new">${ICON.plus}<span>New lens type…</span></button>`;
+    <button class="pk-row pk-new">${ICON.plus}<span>New node type…</span></button>`;
 }
 
 picker.addEventListener('pointerdown', e => e.stopPropagation());
@@ -737,18 +835,18 @@ picker.addEventListener('click', async e => {
     closePicker(); spawnLenses(p, [{ ...s, id: null }], { quote: ctx.quote });
   } else if (row.dataset.save) {
     const s = ctx.suggestions[+row.dataset.save];
-    types.push({ id: slugId(s.name), name: s.name, color: s.color, prompt: s.prompt, auto: false });
+    types.push({ id: slugId(s.name), name: s.name, color: s.color, icon: s.icon, prompt: s.prompt, auto: false });
     await saveTypes();
     row.textContent = 'Saved'; row.disabled = true;
     ctx.suggestions.splice(+row.dataset.save, 1); renderPicker();
-    toast(`“${s.name}” saved to your lenses`);
+    toast(`“${s.name}” saved to your nodes`);
   } else if (row.classList.contains('pk-suggest')) {
     ctx.loading = true; ctx.error = null; renderPicker();
     const existing = [...types.map(t => t.name), ...childrenOf(p.id).filter(c => c.kind === 'ai').map(c => lensOf(c).name)];
     try {
       const r = await (await fetch('/api/suggest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: pathFor(p), existing }) })).json();
       if (pickerCtx !== ctx) return;
-      if (r.ok) ctx.suggestions = r.lenses.map((l, i) => ({ ...l, color: PALETTE[(6 + i * 2) % PALETTE.length] }));
+      if (r.ok) ctx.suggestions = r.lenses.map((l, i) => ({ ...l, color: PALETTE[(6 + i * 2) % PALETTE.length], icon: SHAPE_NAMES[(5 + i) % SHAPE_NAMES.length] }));
       else ctx.error = ({
         offline: 'The model isn’t running. Start it from the status pill at the top, then try again.',
         loading: 'The model is still loading. Try again in a few seconds.',
@@ -803,96 +901,173 @@ selTool.addEventListener('click', e => {
   }
 });
 
-// ---------------------------------------------------------------- lenses panel + editor
-const slugId = name => (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'lens') + '-' + Math.random().toString(36).slice(2, 6);
+// ---------------------------------------------------------------- nodes dialog + editor
+const slugId = name => (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'node') + '-' + Math.random().toString(36).slice(2, 6);
 
 async function loadTypes() {
-  try { const r = await fetch('/api/types'); if (r.ok) types = await r.json(); } catch { /* keep the lenses we already have */ }
-  renderLensList();
+  try { const r = await fetch('/api/types'); if (r.ok) types = await r.json(); } catch { /* keep the nodes we already have */ }
+  typesChanged();
 }
 async function saveTypes() {
   const body = types.map(({ builtin, default: _d, ...t }) => t);
   try { types = await (await fetch('/api/types', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); }
-  catch { toast('Couldn’t save lenses'); }
-  renderLensList();
+  catch { toast('Couldn’t save nodes'); }
+  typesChanged();
   if (page) renderAll();
 }
-
-function renderLensList() {
-  const ul = $('#lens-list'); ul.innerHTML = '';
-  for (const t of types) {
-    const li = document.createElement('li');
-    li.innerHTML = `
-      <i class="ldot" style="--c:${t.color}"></i>
-      <button class="l-name" title="${esc(t.prompt)}">${esc(t.name)}${t.builtin ? '' : ' <em>custom</em>'}</button>
-      <label class="mini-toggle" title="Grow automatically around every new topic"><input type="checkbox" ${t.auto ? 'checked' : ''}><span></span>auto</label>
-      ${t.builtin ? '' : `<button class="l-del" title="Delete lens" aria-label="Delete lens">${ICON.x}</button>`}`;
-    li.querySelector('.l-name').onclick = () => openLensEditor(t);
-    li.querySelector('input').onchange = e => { t.auto = e.target.checked; saveTypes(); };
-    const del = li.querySelector('.l-del');
-    if (del) {
-      let armed = null;
-      del.onclick = () => {
-        if (!armed) { del.textContent = 'Delete?'; armed = setTimeout(() => { armed = null; del.innerHTML = ICON.x; }, 3000); return; }
-        clearTimeout(armed);
-        types = types.filter(x => x.id !== t.id); saveTypes();
-      };
-    }
-    ul.appendChild(li);
-  }
+function typesChanged() {
+  renderHomeChips();
+  if (nodesWork) renderNodesDialog();
 }
 
+// Nodes: the chips on top grow around every new thought in this file; the rest are a click away.
+const nodesBack = $('#nodes-back'), nodesEach = $('#nodes-each');
+let nodesWork = null;   // working copy of the active ids while the dialog is open
+const EDIT_SVG = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M7.6 2.2l2.2 2.2-5.6 5.6H2V7.8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+
+function openNodesDialog() {
+  closePicker();
+  nodesWork = activeTypes().map(t => t.id);
+  try { nodesEach.checked = localStorage.getItem('ezuthu.each') !== '0'; } catch { nodesEach.checked = true; }
+  renderNodesDialog();
+  nodesBack.hidden = false;
+  setTimeout(() => $('#nodes-done').focus(), 30);
+}
+function closeNodesDialog() { nodesBack.hidden = true; nodesWork = null; }
+
+function renderNodesDialog() {
+  const on = nodesWork.map(id => types.find(t => t.id === id)).filter(Boolean);
+  $('#nodes-active').innerHTML = on.length
+    ? on.map(t => `<span class="chip-wrap" data-id="${t.id}">${chipHTML(t,
+        `<button type="button" class="cx" data-off="${t.id}" aria-label="Remove ${esc(t.name)}" title="Remove">${X_SVG}</button>`, 'lg on')}</span>`).join('')
+    : '<p class="empty-note">No nodes yet. Pick some below, they’ll grow around every new thought.</p>';
+  const off = types.filter(t => !nodesWork.includes(t.id));
+  $('#nodes-all').innerHTML =
+    `<button type="button" class="chip-create" id="nodes-create"><span class="pl">+</span>Create</button>` +
+    off.map(t => `<span class="chip-out" data-on="${t.id}" role="button" tabindex="0" title="Add ${esc(t.name)}">
+        <span class="cn">${esc(t.name)}</span>
+        <button type="button" class="ce" data-edit="${t.id}" aria-label="Edit ${esc(t.name)}" title="Edit">${EDIT_SVG}</button></span>`).join('');
+}
+
+$('#nodes-dialog').addEventListener('click', e => {
+  const t = e.target;
+  const offB = t.closest('[data-off]'), editB = t.closest('[data-edit]'), onB = t.closest('[data-on]');
+  if (offB) { nodesWork = nodesWork.filter(id => id !== offB.dataset.off); renderNodesDialog(); }
+  else if (editB) openLensEditor(types.find(x => x.id === editB.dataset.edit));
+  else if (onB) { nodesWork.push(onB.dataset.on); renderNodesDialog(); }
+  else if (t.closest('#nodes-create')) openLensEditor(null, { toWork: true });
+  else if (t.closest('.chip-wrap')) openLensEditor(types.find(x => x.id === t.closest('.chip-wrap').dataset.id));
+});
+$('#nodes-dialog').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Escape') closeNodesDialog();
+  else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-on]')) { e.preventDefault(); e.target.click(); }
+});
+nodesBack.addEventListener('pointerdown', e => { if (e.target === nodesBack) closeNodesDialog(); });
+$('#nodes-close').onclick = closeNodesDialog;
+$('#nodes-done').onclick = async () => {
+  const ids = [...nodesWork], each = nodesEach.checked;
+  try { localStorage.setItem('ezuthu.each', each ? '1' : '0'); } catch {}
+  closeNodesDialog();
+  if (page) setActive(ids);
+  if (each) {
+    let changed = false;
+    for (const t of types) { const a = ids.includes(t.id); if (!!t.auto !== a) { t.auto = a; changed = true; } }
+    if (changed) await saveTypes();
+  }
+};
+
+// Create / edit one node
 const modalBack = $('#modal-back'), lensForm = $('#lens-form');
+const iconPop = $('#icon-pop');
 let editing = null;
 function openLensEditor(type, after = null) {
-  editing = { type, after, color: type ? type.color : PALETTE[types.length % PALETTE.length] };
-  $('#lens-form-title').textContent = type ? `Edit “${type.name}”` : 'New lens';
+  editing = { type, after, color: type ? type.color : PALETTE[types.length % PALETTE.length], icon: type ? iconOf(type) : SHAPE_NAMES[types.length % SHAPE_NAMES.length] };
+  $('#lens-form-title .t').textContent = type ? 'Edit Node' : 'Create Nodes';
   lensForm.name.value = type ? type.name : '';
   lensForm.prompt.value = type ? type.prompt : '';
-  lensForm.auto.checked = type ? !!type.auto : false;
   $('#lens-reset').hidden = !(type && type.builtin);
+  $('#lens-delete').hidden = !(type && !type.builtin);
+  $('#lens-delete').textContent = 'Delete node';
+  iconPop.hidden = true;
   renderSwatches();
   modalBack.hidden = false;
   setTimeout(() => (type ? lensForm.prompt : lensForm.name).focus(), 30);
 }
+function paintEditor() {
+  const vars = chipVars(editing.color);
+  $('#name-chip').setAttribute('style', vars);
+  $('#name-chip .glyph').innerHTML = glyph(editing.icon, 13);
+  const tile = $('#icon-tile');
+  tile.setAttribute('style', vars);
+  tile.innerHTML = glyph(editing.icon, 18);
+}
 function renderSwatches() {
   const row = $('#swatch-row');
-  row.innerHTML = PALETTE.map(c => `<button type="button" class="sw${c === editing.color ? ' on' : ''}" style="--c:${c}" data-c="${c}"></button>`).join('') +
-    `<label class="sw custom" title="Pick any colour"><input type="color" value="${editing.color}"></label>`;
+  const list = PALETTE.slice(0, 8);
+  const custom = !list.includes(editing.color);
+  row.innerHTML = list.map(c => `<button type="button" class="sw${c === editing.color ? ' on' : ''}" style="--c:${c}" data-c="${c}" aria-label="Colour ${c}"></button>`).join('') +
+    `<label class="sw custom${custom ? ' on' : ''}" title="Pick any colour"${custom ? ` style="--c:${editing.color}"` : ''}><input type="color" value="${editing.color}"></label>`;
   row.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { editing.color = b.dataset.c; renderSwatches(); });
-  row.querySelector('input').oninput = e => { editing.color = e.target.value; row.querySelectorAll('.sw').forEach(s => s.classList.remove('on')); };
+  row.querySelector('input').oninput = e => {
+    editing.color = e.target.value;
+    row.querySelectorAll('.sw').forEach(s => s.classList.remove('on'));
+    const lab = row.querySelector('.custom'); lab.classList.add('on'); lab.style.setProperty('--c', editing.color);
+    paintEditor();
+  };
+  paintEditor();
 }
-function closeLensEditor() { modalBack.hidden = true; editing = null; }
+$('#icon-tile').onclick = e => {
+  e.stopPropagation();
+  if (!iconPop.hidden) { iconPop.hidden = true; return; }
+  iconPop.innerHTML = SHAPE_NAMES.map(s => `<button type="button" data-ic="${s}" class="${s === editing.icon ? 'on' : ''}" aria-label="${s}" title="${s}">${glyph(s, 14)}</button>`).join('');
+  iconPop.hidden = false;
+};
+iconPop.addEventListener('click', e => {
+  const b = e.target.closest('[data-ic]'); if (!b) return;
+  editing.icon = b.dataset.ic; iconPop.hidden = true; paintEditor();
+});
+lensForm.addEventListener('pointerdown', e => { if (!e.target.closest('#icon-pop, #icon-tile')) iconPop.hidden = true; });
+function closeLensEditor() { modalBack.hidden = true; editing = null; iconPop.hidden = true; }
 $('#lens-cancel').onclick = closeLensEditor;
 modalBack.addEventListener('pointerdown', e => { if (e.target === modalBack) closeLensEditor(); });
 $('#lens-reset').onclick = () => {
   const d = editing?.type?.default; if (!d) return;
-  lensForm.name.value = d.name; lensForm.prompt.value = d.prompt; lensForm.auto.checked = d.auto; editing.color = d.color; renderSwatches();
+  lensForm.name.value = d.name; lensForm.prompt.value = d.prompt; editing.color = d.color; editing.icon = iconOf(d); renderSwatches();
 };
-lensForm.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeLensEditor(); });
+$('#lens-delete').onclick = async e => {
+  const b = e.currentTarget, t = editing?.type; if (!t) return;
+  if (b.textContent !== 'Delete? Click again') { b.textContent = 'Delete? Click again'; return; }
+  closeLensEditor();
+  types = types.filter(x => x.id !== t.id);
+  if (nodesWork) nodesWork = nodesWork.filter(id => id !== t.id);
+  if (page && Array.isArray(page.active)) setActive(page.active.filter(id => id !== t.id));
+  await saveTypes();
+  toast(`“${t.name}” deleted`);
+};
+lensForm.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { if (!iconPop.hidden) iconPop.hidden = true; else closeLensEditor(); } });
 lensForm.addEventListener('submit', async e => {
   e.preventDefault();
   const name = lensForm.name.value.trim(), prompt = lensForm.prompt.value.trim();
   if (!name || !prompt) return;
-  const { type, after, color } = editing;
+  const { type, after, color, icon } = editing;
   let saved;
-  if (type) { Object.assign(type, { name, prompt, color, auto: lensForm.auto.checked }); saved = type; }
-  else { saved = { id: slugId(name), name, prompt, color, auto: lensForm.auto.checked }; types.push(saved); }
+  if (type) { Object.assign(type, { name, prompt, color, icon }); saved = type; }
+  else { saved = { id: slugId(name), name, prompt, color, icon, auto: false }; types.push(saved); }
   closeLensEditor();
+  if (after?.toWork && nodesWork) nodesWork.push(saved.id);
   await saveTypes();
-  toast(type ? `“${name}” updated` : `“${name}” added to your lenses`);
+  toast(type ? `“${name}” updated` : `“${name}” added to your nodes`);
   if (after?.spawnOn && byId(after.spawnOn)) spawnLenses(byId(after.spawnOn), [types.find(t => t.id === saved.id) || saved], { quote: after.quote });
 });
 
-function togglePanel(sel) {
-  const p = $(sel), other = sel === '#pages' ? '#lenses' : '#pages';
-  $(other).hidden = true;
-  p.hidden = !p.hidden;
-  if (!p.hidden && sel === '#pages') refreshPageList();
+function toggleFiles(force) {
+  const p = $('#files');
+  p.hidden = force === undefined ? !p.hidden : !force;
+  if (!p.hidden) refreshPageList();
 }
-$('#btn-pages').onclick = () => togglePanel('#pages');
-$('#btn-lenses').onclick = () => togglePanel('#lenses');
-$('#btn-new-lens').onclick = () => openLensEditor(null);
+$('#btn-files').onclick = () => toggleFiles();
+$('#btn-nodes').onclick = openNodesDialog;
 
 // ---------------------------------------------------------------- input: pan, zoom, drag
 let gesture = null;
@@ -902,7 +1077,7 @@ const selectableText = el => el.closest('.node .body, .node .text, .node .quote'
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 && e.button !== 1) return;
   closePicker();
-  if (e.button === 0) { $('#pages').hidden = true; $('#lenses').hidden = true; }
+  if (e.button === 0) toggleFiles(false);
 
   // Graph view: grab a dot, or pan.
   if (inGraph()) {
@@ -922,7 +1097,6 @@ stage.addEventListener('pointerdown', e => {
     const n = byId(nodeEl.dataset.id); if (!n) return;
     gesture = { kind: 'drag', node: n, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y, moved: false, el: nodeEl };
   } else if (!nodeEl || e.button === 1) {
-    if (e.button === 0 && e.target.closest('.hero')) return;
     gesture = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
     stage.classList.add('panning');
   } else return;
@@ -981,7 +1155,7 @@ stage.addEventListener('pointerleave', () => { if (graph.hover && !gesture) { gr
 stage.addEventListener('dblclick', e => {
   if (inGraph()) return;
   const nodeEl = e.target.closest('.node');
-  if (!nodeEl) { if (!page.nodes.length && !draft) openDraft(); return; }
+  if (!nodeEl) return;
   if (interactive(e.target) || selectableText(e.target)) return;
   const n = byId(nodeEl.dataset.id); if (!n) return;
   if (n.kind === 'user') editUserNode(n.id);
@@ -1020,22 +1194,24 @@ function relayout() {
 const typing = () => document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName) || document.activeElement?.isContentEditable;
 window.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
-  if (!modalBack.hidden) return;
+  if (!modalBack.hidden || !nodesBack.hidden) return;
   if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); zoomAt(innerWidth / 2, innerHeight / 2, 1.2); }
   else if (mod && e.key === '-') { e.preventDefault(); zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.2); }
   else if (mod && e.key === '0') { e.preventDefault(); resetZoom(); }
-  else if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); togglePanel('#pages'); }
+  else if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleFiles(); }
   else if (mod && e.key.toLowerCase() === 'z' && !typing()) { e.preventDefault(); undo(); }
   else if (e.key === 'Escape') {
     if (!picker.hidden) closePicker();
     else if (draft) closeDraft();
     else if (stopAll()) toast('Stopped');
-    else { $('#pages').hidden = true; $('#lenses').hidden = true; select(null); }
+    else { toggleFiles(false); select(null); }
   }
   else if (typing() || mod || e.altKey) return;
   else if (e.key === 'g' || e.key === 'G') toggleGraph();
   else if (e.key === 'f' || e.key === 'F') fitView();
-  else if (e.key === 'l' || e.key === 'L') togglePanel('#lenses');
+  else if (e.key === 'l' || e.key === 'L') openNodesDialog();
+  else if (e.key === 'PageDown' && page) { e.preventDefault(); switchSheet(page.cur + 1); }
+  else if (e.key === 'PageUp' && page) { e.preventDefault(); switchSheet(page.cur - 1); }
   else if (e.key === 'n' || e.key === 'N' || e.key === 'Enter') {
     e.preventDefault();
     if (!page.nodes.length) return openDraft();
@@ -1057,15 +1233,27 @@ $('#btn-fit').onclick = fitView;
 $('#btn-graph').onclick = toggleGraph;
 $('#btn-relayout').onclick = relayout;
 
-// ---------------------------------------------------------------- persistence & pages
+// ---------------------------------------------------------------- persistence, files & pages
+// A file holds one or more pages ("sheets"). The open sheet's nodes live in page.nodes while it's
+// shown; every sheet of a file shares its nodes selection and its context.
 let saveTimer = null;
 function scheduleSave(ms = 600) { clearTimeout(saveTimer); saveTimer = setTimeout(savePage, ms); }
-// If a save fails (server down), the page is kept in this window's storage and saved once it's back.
+function syncSheet() {
+  if (!page || !page.sheets) return;
+  const s = page.sheets[page.cur];
+  if (s) { s.nodes = page.nodes; s.view = { ...view }; }
+}
+function serializePage() {
+  syncSheet();
+  const { nodes, view: _v, ...rest } = page;
+  return JSON.stringify(rest, stripTransient);
+}
+// If a save fails (server down), the file is kept in this window's storage and saved once it's back.
 const backupKey = id => `ezuthu.backup.${id}`;
 async function savePage() {
   if (!page) return;
   clearTimeout(saveTimer);
-  const id = page.id, body = JSON.stringify(page, stripTransient);
+  const id = page.id, body = serializePage();
   try {
     const r = await fetch(`/api/pages/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -1076,36 +1264,51 @@ async function savePage() {
     if (!conn.unsavedSince) conn.unsavedSince = Date.now();
     if (conn.server) checkStatus(); else renderConnBanner();
   }
+  renderSheets();
 }
 window.addEventListener('beforeunload', () => {
-  if (page) fetch(`/api/pages/${page.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(page, stripTransient), keepalive: true });
+  if (page) fetch(`/api/pages/${page.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: serializePage(), keepalive: true });
 });
 // Tell the server the window is going away (it waits a little in case this is just a reload).
 window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/bye'); } catch {} });
 
-// Pages from the first version (thought / against / beyond, top-left positions) → lens nodes.
+// Files from the first version (thought / against / beyond, top-left positions) → lens nodes.
 function migrate(p) {
-  if (p.v >= 2) return p;
-  for (const n of p.nodes || []) {
-    n.x = (n.x || 0) + (n.w || 0) / 2;
-    if (n.kind === 'thought') n.kind = 'user';
-    else if (n.kind === 'against' || n.kind === 'beyond') {
-      const t = types.find(x => x.id === n.kind) || { id: n.kind, name: n.kind === 'against' ? 'Against' : 'Beyond', color: n.kind === 'against' ? '#8fa8c8' : '#e2b26b', prompt: '' };
-      n.lens = lensSnapshot(t); n.kind = 'ai'; n.mode = 'lens';
+  if (p.v < 2 || !p.v) {
+    for (const n of p.nodes || []) {
+      n.x = (n.x || 0) + (n.w || 0) / 2;
+      if (n.kind === 'thought') n.kind = 'user';
+      else if (n.kind === 'against' || n.kind === 'beyond') {
+        const t = types.find(x => x.id === n.kind) || { id: n.kind, name: n.kind === 'against' ? 'Against' : 'Beyond', color: n.kind === 'against' ? '#8fa8c8' : '#e2b26b', prompt: '' };
+        n.lens = lensSnapshot(t); n.kind = 'ai'; n.mode = 'lens';
+      }
     }
+    p.v = 2;
   }
-  p.v = 2;
+  // v3: pages inside a file
+  if (!Array.isArray(p.sheets) || !p.sheets.length) p.sheets = [{ id: uid(), nodes: p.nodes || [], view: p.view || null }];
+  for (const s of p.sheets) { s.id = s.id || uid(); s.nodes = Array.isArray(s.nodes) ? s.nodes : []; }
+  p.cur = Math.min(Math.max(0, p.cur | 0), p.sheets.length - 1);
+  delete p.nodes; delete p.view;
+  p.v = 3;
   return p;
 }
+
+const fixInterrupted = nodes => {
+  for (const n of nodes) {
+    if (n.status !== 'streaming') continue;
+    if (n.text) { n.status = 'stopped'; n.error = ''; } else setError(n, 'interrupted');
+  }
+};
 
 async function openPage(id) {
   let p;
   try {
     const r = await fetch(`/api/pages/${id}`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    p = migrate(await r.json());
+    p = await r.json();
   } catch {
-    toast('Couldn’t open that page: Ezuthu’s server isn’t reachable.');
+    toast('Couldn’t open that file: Ezuthu’s server isn’t reachable.');
     checkStatus();
     return;
   }
@@ -1113,29 +1316,134 @@ async function openPage(id) {
   let restored = false;
   try {
     const bk = JSON.parse(localStorage.getItem(backupKey(id)) || 'null');
-    if (bk?.page && bk.savedAt > (p.updated || 0)) { p = migrate(bk.page); restored = true; }
+    if (bk?.page && bk.savedAt > (p.updated || 0)) { p = bk.page; restored = true; }
   } catch {}
+  p = migrate(p);
   if (page) { stopAll(); await savePage(); }
   if (draft) { draft.el.remove(); draft = null; }
-  if (heroEl) { heroEl.remove(); heroEl = null; }
   closePicker(); hideSelTool();
-  undoStack.length = 0; selectedId = null; graph.hover = null;
-  p.nodes = p.nodes || [];
-  for (const n of p.nodes) {
-    if (n.status !== 'streaming') continue;
-    if (n.text) { n.status = 'stopped'; n.error = ''; } else setError(n, 'interrupted');
-  }
+  p.sheets.forEach(s => fixInterrupted(s.nodes));
+  if (!Array.isArray(p.active)) p.active = autoTypes().map(t => t.id);
   page = p;
   if (restored) { toast('Restored changes that hadn’t been saved yet'); scheduleSave(200); }
   try { localStorage.setItem('ezuthu.lastPage', id); } catch {}
-  view = p.nodes.length && p.view ? { ...p.view } : { x: innerWidth / 2, y: innerHeight / 2, z: 1 };
-  applyView();
-  renderAll();
   setTitle(p.title || 'Untitled', !!p.titleLocked, false);
   refreshPageList();
-  if (!p.nodes.length) openDraft();
+  showSheet(p.cur);
+}
+
+// Show one sheet of the open file.
+function showSheet(i) {
+  if (draft) { draft.el.remove(); draft = null; }
+  closePicker(); hideSelTool();
+  undoStack.length = 0; selectedId = null; graph.hover = null;
+  page.cur = i;
+  const s = page.sheets[i];
+  page.nodes = s.nodes;
+  view = s.nodes.length && s.view ? { ...s.view } : { x: innerWidth / 2, y: innerHeight / 2 - 20, z: 1 };
+  applyView();
+  renderAll();
+  if (!page.nodes.length) showHome();
   else reheat(0.15);
 }
+
+function switchSheet(i) {
+  if (!page || i < 0 || i >= page.sheets.length || i === page.cur) return;
+  syncSheet();
+  showSheet(i);
+  scheduleSave(300);
+}
+
+function addSheet() {
+  if (!page) return;
+  syncSheet();
+  page.sheets.push({ id: uid(), nodes: [], view: null });
+  showSheet(page.sheets.length - 1);
+  scheduleSave(200);
+}
+
+function deleteSheet(i) {
+  if (!page || page.sheets.length < 2) return;
+  syncSheet();
+  const gone = page.sheets[i];
+  for (const n of gone.nodes) streams.get(n.id)?.abort();
+  page.sheets.splice(i, 1);
+  const next = Math.min(i <= page.cur ? Math.max(0, page.cur - (i < page.cur ? 1 : 0)) : page.cur, page.sheets.length - 1);
+  page.cur = -1;
+  showSheet(next);
+  scheduleSave(200);
+  toast('Page deleted');
+}
+
+// What the other pages of this file are about: sent along so every page shares the file's context.
+function sheetContext() {
+  if (!page || !page.sheets || page.sheets.length < 2) return [];
+  const out = [];
+  page.sheets.forEach((s, i) => {
+    if (i === page.cur || !s.nodes.length) return;
+    const root = s.nodes.find(n => !n.parent);
+    const items = [];
+    if (root) items.push({ who: 'user', text: clipText(root.text, 400) });
+    for (const n of s.nodes) {
+      if (n === root || !n.text || items.length >= 7) continue;
+      items.push({ who: n.kind === 'user' ? 'user' : lensOf(n).name, text: clipText(n.text, 260) });
+    }
+    if (items.length) out.push({ page: i + 1, items });
+  });
+  return out;
+}
+
+// The page strip: thumbnails, "Page 2/3", and + for a new page.
+function sheetThumb(s, i) {
+  const nodes = s.nodes || [];
+  let inner = '';
+  if (nodes.length) {
+    const rs = nodes.map(n => ({ x: n.x - n.w / 2, y: n.y, w: n.w, h: n.kind === 'ai' ? 220 : 80, root: !n.parent, c: n.kind === 'ai' ? lensOf(n).color : null }));
+    const b = bounds(rs), W = 96, H = 128, pad = 10;
+    const k = Math.min((W - pad * 2) / b.w, (H - pad * 2) / b.h);
+    const ox = (W - b.w * k) / 2 - b.x * k, oy = (H - b.h * k) / 2 - b.y * k;
+    const byIdS = new Map(nodes.map(n => [n.id, n]));
+    const lines = nodes.filter(n => n.parent && byIdS.get(n.parent)).map(n => {
+      const p = byIdS.get(n.parent);
+      return `<line x1="${(p.x * k + ox).toFixed(1)}" y1="${((p.y + 40) * k + oy).toFixed(1)}" x2="${(n.x * k + ox).toFixed(1)}" y2="${((n.y + 40) * k + oy).toFixed(1)}"/>`;
+    }).join('');
+    const boxes = rs.map(r => `<rect x="${(r.x * k + ox).toFixed(1)}" y="${(r.y * k + oy).toFixed(1)}" width="${Math.max(2, r.w * k).toFixed(1)}" height="${Math.max(2, r.h * k).toFixed(1)}" rx="1.5" class="${r.root ? 'root' : ''}"${r.c ? ` style="--c:${r.c}"` : ''}/>`).join('');
+    inner = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${lines}${boxes}</svg>`;
+  }
+  const root = nodes.find(n => !n.parent);
+  const label = root ? clipText(root.text, 60) : 'Empty page';
+  return `<div class="thumb${i === page.cur ? ' on' : ''}" data-sheet="${i}" role="button" tabindex="0" title="Page ${i + 1}: ${esc(label)}">${inner}
+    ${page.sheets.length > 1 ? `<button class="thumb-x" data-del="${i}" aria-label="Delete page ${i + 1}" title="Delete page">${X_SVG}</button>` : ''}</div>`;
+}
+function renderSheets() {
+  if (!page || !page.sheets) return;
+  syncSheet();
+  const n = page.sheets.length;
+  $('#sheet-thumbs').innerHTML = page.sheets.map(sheetThumb).join('');
+  $('#sheet-count').textContent = `${page.cur + 1}/${n}`;
+  $('#sheets').classList.toggle('lonely', n === 1 && !page.nodes.length);
+  $('#sheet-prev').disabled = page.cur === 0;
+  $('#sheet-next').disabled = page.cur >= n - 1;
+}
+$('#sheet-thumbs').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    e.stopPropagation();
+    if (!del.classList.contains('arming')) {
+      del.classList.add('arming'); del.title = 'Click again to delete this page';
+      setTimeout(() => { del.classList.remove('arming'); del.title = 'Delete page'; }, 2500);
+      return;
+    }
+    return deleteSheet(+del.dataset.del);
+  }
+  const t = e.target.closest('[data-sheet]');
+  if (t) switchSheet(+t.dataset.sheet);
+});
+$('#sheet-thumbs').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.sheet) switchSheet(+e.target.dataset.sheet); });
+$('#sheet-prev').onclick = () => switchSheet(page.cur - 1);
+$('#sheet-next').onclick = () => switchSheet(page.cur + 1);
+$('#sheet-add').onclick = addSheet;
+$('#sheets').addEventListener('pointerdown', e => e.stopPropagation());
 
 async function newPage() {
   try {
@@ -1143,7 +1451,7 @@ async function newPage() {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     await openPage((await r.json()).id);
   } catch {
-    toast('Can’t make a new page while Ezuthu’s server is offline.');
+    toast('Can’t make a new file while Ezuthu’s server is offline.');
     checkStatus();
   }
 }
@@ -1173,7 +1481,7 @@ pageTitleEl.addEventListener('blur', () => {
   const t = pageTitleEl.textContent.trim();
   if (t && t !== page.title) setTitle(t, true); else pageTitleEl.textContent = page.title;
 });
-$('#btn-new-page').onclick = () => { newPage(); $('#pages').hidden = true; };
+$('#btn-new-file').onclick = () => { newPage(); toggleFiles(false); };
 
 const fmtDate = ts => {
   const d = new Date(ts), now = new Date();
@@ -1186,15 +1494,16 @@ async function refreshPageList() {
   let list;
   try { const r = await fetch('/api/pages'); if (!r.ok) throw 0; list = await r.json(); }
   catch { return []; }
-  const ul = $('#page-list'); ul.innerHTML = '';
+  const ul = $('#file-list'); ul.innerHTML = '';
   for (const p of list) {
     const li = document.createElement('li');
     if (page && p.id === page.id) li.className = 'active';
     const open = document.createElement('button'); open.className = 'p-open';
-    open.innerHTML = `<span class="p-title"></span><span class="p-date">${fmtDate(p.updated)}</span>`;
+    const pagesNote = p.sheets > 1 ? ` · ${p.sheets} pages` : '';
+    open.innerHTML = `<span class="p-title"></span><span class="p-date">${fmtDate(p.updated)}${pagesNote}</span>`;
     open.querySelector('.p-title').textContent = p.title;
-    open.onclick = () => { openPage(p.id); $('#pages').hidden = true; };
-    const del = document.createElement('button'); del.className = 'p-del'; del.title = 'Delete page'; del.setAttribute('aria-label', 'Delete page'); del.innerHTML = ICON.x;
+    open.onclick = () => { openPage(p.id); toggleFiles(false); };
+    const del = document.createElement('button'); del.className = 'p-del'; del.title = 'Delete file'; del.setAttribute('aria-label', 'Delete file'); del.innerHTML = ICON.x;
     let armed = null;
     del.onclick = async () => {
       if (!armed) {
@@ -1232,6 +1541,7 @@ function checkStatus() {
       pill.title = !conn.server ? 'Ezuthu’s server isn’t running'
         : conn.model ? `${s.model} · running locally in LM Studio` : `Click to start LM Studio and load the model. (${s.error || 'not reachable'})`;
     }
+    paintHomeModel(s);
     renderConnBanner();
 
     if (!wasServer && conn.server) {
@@ -1246,6 +1556,20 @@ function checkStatus() {
     return conn.model;
   })().finally(() => { statusBusy = null; });
   return statusBusy;
+}
+function paintHomeModel(s) {
+  const b = $('#home-model'); if (!b) return;
+  b.classList.toggle('ok', conn.model); b.classList.toggle('bad', !conn.model);
+  b.querySelector('.mname').textContent = !conn.server ? 'Server offline' : conn.model ? shortModel(s.name || s.model) : 'Model offline · Start';
+  b.title = pill.title;
+}
+// "qwen3.5-9b-uncensored-…" → "Qwen 9B"
+function shortModel(name) {
+  const words = prettyModel(name).split(' ').filter(Boolean);
+  if (!words.length) return 'Model';
+  const fam = words[0].split('/').pop().replace(/[\d.]+$/, '') || words[0];
+  const size = words.find(w => /^\d+(\.\d+)?b$/i.test(w));
+  return fam[0].toUpperCase() + fam.slice(1) + (size ? ' ' + size.toUpperCase() : '');
 }
 const prettyModel = name => String(name).replace(/[-_]/g, ' ').replace(/\b(gguf|q\d_k_m|uncensored|hauhaucs|aggressive)\b/gi, '').replace(/\s+/g, ' ').trim();
 

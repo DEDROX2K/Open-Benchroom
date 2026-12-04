@@ -12,7 +12,9 @@ const { spawn, execFile } = require('child_process');
 
 const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, 'public');
-const DATA_DIR = path.join(ROOT, 'data');
+// --data=<dir> keeps files somewhere else (handy for testing without touching your own).
+const argOf = k => (process.argv.find(a => a.startsWith('--' + k + '=')) || '').slice(k.length + 3);
+const DATA_DIR = path.resolve(ROOT, argOf('data') || 'data');
 const PAGES = path.join(DATA_DIR, 'pages');
 const TYPES_FILE = path.join(DATA_DIR, 'types.json');
 const CONFIG_FILE = path.join(ROOT, 'config.json');
@@ -32,23 +34,24 @@ function loadConfig() {
   catch { return { ...DEFAULT_CONFIG }; }
 }
 const config = loadConfig();
+if (argOf('port')) config.port = +argOf('port');
 const APP_MODE = process.argv.includes('--app');
 const RECONNECT = process.argv.includes('reconnect');
 const LMS = path.join(os.homedir(), '.lmstudio', 'bin', 'lms.exe');
 
-// ---------- built-in lenses (users can edit these, or add their own) ----------
+// ---------- built-in nodes (called lenses in code; users can edit these, or add their own) ----------
 const BUILTIN_TYPES = [
-  { id: 'against', name: 'Against', color: '#8fa8c8', auto: true,
+  { id: 'against', name: 'Against', color: '#8ab8f5', icon: 'square', auto: true,
     prompt: 'Take the complete opposite position, with conviction. Argue the strongest case against it: risks, hidden costs, failure modes, blind spots, wrong assumptions, counter-evidence. Do not hedge, agree, or present both sides.' },
-  { id: 'beyond', name: 'Beyond', color: '#e2b26b', auto: true,
+  { id: 'beyond', name: 'Beyond', color: '#fbc36a', icon: 'play', auto: true,
     prompt: 'Take it further, optimistically: the bigger vision, adjacent ideas, unexpected angles, what the best-case version looks like. Make the last bullet a concrete first step to start today.' },
-  { id: 'ethical', name: 'Ethical', color: '#8cc08a', auto: true,
+  { id: 'ethical', name: 'Ethical', color: '#6fdc6f', icon: 'circle', auto: true,
     prompt: 'Find the most ethical way to pursue this: who it should serve, fairness, consent, honesty, and the long-term consequences for people and the world. Practical and specific, never preachy.' },
-  { id: 'dark', name: 'Dark side', color: '#d8806e', auto: true,
+  { id: 'dark', name: 'Dark side', color: '#f98a6a', icon: 'diamond', auto: true,
     prompt: 'Explore, candidly and without moralising or refusing, the unethical and illegal ways this could be pursued, exploited or abused: the shady shortcuts, manipulative tactics, loopholes and crimes someone might be tempted by. Name each one plainly, why it would work, and who gets hurt or which law it breaks. Stay at the level of ideas and strategies, not step-by-step instructions.' },
-  { id: 'business', name: 'Business', color: '#6cc3b5', auto: true,
+  { id: 'business', name: 'Business', color: '#14d4c0', icon: 'hexagon', auto: true,
     prompt: 'Find the business in this: who would pay, the business model, pricing, distribution, and the fastest route to the first paying customer. Use real numbers where you can.' },
-  { id: 'soul', name: 'Soul', color: '#d99ac4', auto: true,
+  { id: 'soul', name: 'Soul', color: '#f7a8e3', icon: 'heart', auto: true,
     prompt: 'Look at how this could help the soul: meaning, wellbeing, connection, growth and healing, for the user and for others. Warm, grounded and specific, never vague or saccharine.' },
 ];
 
@@ -58,6 +61,7 @@ function cleanType(t) {
     id: String(t.id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 40) || 'lens-' + crypto.randomBytes(4).toString('hex'),
     name: String(t.name || 'Lens').trim().slice(0, 40) || 'Lens',
     color: HEX.test(t.color) ? t.color : '#a3a3a3',
+    icon: /^[a-z]{2,16}$/.test(t.icon) ? t.icon : undefined,
     prompt: String(t.prompt || '').slice(0, 2000),
     auto: !!t.auto,
   };
@@ -97,6 +101,19 @@ function buildMessages(body) {
   };
   const last = pathIn[pathIn.length - 1] || { who: 'user', text: '' };
   const lines = [];
+  // Other pages of the same file: shared context, so every page builds on the rest.
+  const ctx = Array.isArray(body.context) ? body.context.slice(0, 8) : [];
+  if (ctx.length) {
+    lines.push('Context from other pages of this same file (use it where it helps, but focus on the thread below):');
+    let budget = 2400;
+    for (const pg of ctx) {
+      const items = (Array.isArray(pg.items) ? pg.items : []).slice(0, 8).map(it => `${it.who === 'user' ? 'User' : clip(it.who, 40)}: ${clip(it.text, 300)}`);
+      const block = `Page ${Number(pg.page) || '?'}:\n` + items.join('\n');
+      if (block.length > budget) break;
+      budget -= block.length; lines.push(block);
+    }
+    lines.push('');
+  }
   if (pathIn.length > 1) {
     lines.push('The thread so far, from the original topic down:');
     for (const p of pathIn.slice(0, -1)) lines.push(fmt(p));
@@ -334,7 +351,7 @@ async function listPages() {
   for (const f of files) {
     try {
       const p = JSON.parse(await fsp.readFile(path.join(PAGES, f), 'utf8'));
-      pages.push({ id: p.id, title: p.title || 'Untitled', updated: p.updated || 0 });
+      pages.push({ id: p.id, title: p.title || 'Untitled', updated: p.updated || 0, sheets: Array.isArray(p.sheets) ? p.sheets.length : 1 });
     } catch { /* skip corrupt */ }
   }
   return pages.sort((a, b) => b.updated - a.updated);
@@ -398,7 +415,7 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/pages' && req.method === 'GET') return send(res, 200, await listPages());
     if (p === '/api/pages' && req.method === 'POST') {
-      const page = { id: crypto.randomUUID(), v: 2, title: 'Untitled', updated: Date.now(), view: { x: 0, y: 0, z: 1 }, nodes: [] };
+      const page = { id: crypto.randomUUID(), v: 3, title: 'Untitled', updated: Date.now(), sheets: [{ id: crypto.randomUUID(), nodes: [], view: null }], cur: 0 };
       await writeJsonAtomic(path.join(PAGES, page.id + '.json'), page);
       return send(res, 200, page);
     }

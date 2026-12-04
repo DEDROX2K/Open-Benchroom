@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ezuthu</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,12 +19,31 @@
     <canvas id="graph"></canvas>
   </div>
 
+  <!-- home: shown while the current page is empty -->
+  <section id="home" hidden>
+    <h1 class="home-title">Every side of an <em>idea</em></h1>
+    <div class="rail">
+    <div class="composer" id="composer">
+      <span class="rail-dot left"></span><span class="rail-dot right"></span>
+      <div class="chips" id="home-chips"></div>
+      <textarea id="home-input" rows="2" placeholder="What’s on your mind?"></textarea>
+      <div class="composer-foot">
+        <button class="model-chip" id="home-model" title="Local model"><span class="glyph"></span><span class="mname">Connecting…</span></button>
+        <span class="vsep"></span>
+        <label class="switch" id="web-switch" title="Web search isn’t connected yet"><span>Web</span><input type="checkbox" disabled><i></i></label>
+        <label class="switch" id="voice-switch" title="Dictate with your voice"><span>Voice</span><input type="checkbox"><i></i></label>
+      </div>
+      <button class="ok-btn" id="home-ok" disabled><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 6.5c0 3 2 5 4.5 5s4.5-2 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="4.5" cy="3.6" r="1.1" fill="currentColor"/><circle cx="11.5" cy="3.6" r="1.1" fill="currentColor"/></svg><span>OK</span></button>
+    </div>
+    </div>
+  </section>
+
   <header id="bar">
-    <button id="btn-pages" class="icon-btn" title="Pages (Ctrl+B)" aria-label="Pages"><i data-icon="sidebar"></i></button>
+    <button id="btn-files" class="icon-btn" title="Files (Ctrl+B)" aria-label="Files"><i data-icon="sidebar"></i></button>
     <span class="brand">Ezuthu</span>
     <span id="page-title" class="page-title" title="Click to rename"></span>
     <span class="sep"></span>
-    <button id="btn-lenses" class="text-btn" title="Manage lenses (L)"><i data-icon="aperture"></i>Lenses</button>
+    <button id="btn-nodes" class="text-btn" title="Nodes (L)"><span class="burst sm"></span>Nodes</button>
     <button id="model-pill" class="pill" title="Local model status">
       <span class="dot"></span><span id="model-name">Connecting…</span>
     </button>
@@ -30,21 +52,12 @@
     </label>
   </header>
 
-  <aside id="pages" class="panel" hidden>
+  <aside id="files" class="panel" hidden>
     <div class="panel-head">
-      <span>Pages</span>
-      <button id="btn-new-page" class="text-btn"><i data-icon="file-plus" data-size="16"></i>New page</button>
+      <span>Files</span>
+      <button id="btn-new-file" class="text-btn"><i data-icon="file-plus" data-size="16"></i>New file</button>
     </div>
-    <ul id="page-list"></ul>
-  </aside>
-
-  <aside id="lenses" class="panel" hidden>
-    <div class="panel-head">
-      <span>Lenses</span>
-      <button id="btn-new-lens" class="text-btn"><i data-icon="circle-plus" data-size="16"></i>New lens</button>
-    </div>
-    <p class="panel-note">Lenses set to auto grow on their own around every new topic. The rest are one click away under Grow.</p>
-    <ul id="lens-list"></ul>
+    <ul id="file-list"></ul>
   </aside>
 
   <div id="controls">
@@ -58,7 +71,20 @@
     <button class="icon-btn" id="btn-relayout" title="Tidy: unpin everything and let the layout settle" aria-label="Tidy layout"><i data-icon="layout-grid"></i></button>
   </div>
 
-  <div id="hint">Write one thought · select any text to argue with it · zoom out for the graph</div>
+  <!-- pages inside this file: they share the file's context -->
+  <div id="sheets">
+    <div id="sheet-thumbs"></div>
+    <div class="sheet-nav">
+      <div class="sheet-pager">
+        <button id="sheet-prev" aria-label="Previous page" title="Previous page (Page Up)"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span>Page <b id="sheet-count">1/1</b></span>
+        <button id="sheet-next" aria-label="Next page" title="Next page (Page Down)"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <button id="sheet-add" class="round-add" title="New page in this file" aria-label="New page"><svg viewBox="0 0 16 16" width="18" height="18"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+
+  <div id="hint">Select any text to argue with it · zoom out for the graph</div>
   <div id="conn" role="alert" hidden></div>
   <div id="toast" hidden></div>
 
@@ -67,27 +93,59 @@
     <button data-sel="reply">Reply</button>
     <button data-sel="against">Argue</button>
     <button data-sel="beyond">Expand</button>
-    <button data-sel="lens">Lens<i data-icon="circle-chevron-down" data-size="14"></i></button>
+    <button data-sel="lens">Node<i data-icon="circle-chevron-down" data-size="14"></i></button>
   </div>
 
-  <!-- lens picker popover -->
+  <!-- node picker popover (Grow) -->
   <div id="picker" hidden></div>
 
-  <!-- lens editor -->
-  <div id="modal-back" hidden>
-    <form id="lens-form" class="modal" autocomplete="off">
-      <h2 id="lens-form-title">New lens</h2>
-      <label class="field"><span>Name</span><input name="name" maxlength="40" required placeholder="e.g. 10 years later"></label>
-      <div class="field"><span>Colour</span><div id="swatch-row" class="swatch-row"></div></div>
-      <label class="field"><span>How should this lens think?</span>
-        <textarea name="prompt" rows="6" maxlength="2000" required placeholder="e.g. Imagine it is 10 years from now and this idea played out. Describe what actually happened, what surprised everyone, and what you'd wish you'd known."></textarea>
-      </label>
-      <label class="check"><input type="checkbox" name="auto"> Grow automatically around every new topic</label>
-      <div class="modal-foot">
+  <!-- Nodes: choose which nodes grow -->
+  <div id="nodes-back" class="sheet-back" hidden>
+    <div class="dialog" id="nodes-dialog" role="dialog" aria-labelledby="nodes-title">
+      <header class="dlg-head">
+        <h2 id="nodes-title"><span class="burst"></span>Nodes</h2>
+        <button class="dlg-x" id="nodes-close" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      </header>
+      <div class="chips big" id="nodes-active"></div>
+      <div class="dlg-rule"></div>
+      <div class="chips big" id="nodes-all"></div>
+      <div class="dlg-foot center">
+        <label class="each">
+          <input type="checkbox" id="nodes-each"><span class="box"></span>
+          <span class="each-text"><b>Each time</b><small>Start every new file with these nodes</small></span>
+        </label>
+        <button class="done" id="nodes-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / edit a node -->
+  <div id="modal-back" class="sheet-back" hidden>
+    <form id="lens-form" class="dialog" autocomplete="off">
+      <header class="dlg-head">
+        <h2 id="lens-form-title"><span class="plus-mark"></span><span class="t">Create Nodes</span></h2>
+        <button type="button" class="dlg-x" id="lens-cancel" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      </header>
+      <div class="dlg-rule"></div>
+      <div class="ci-row">
+        <div class="ci-col">
+          <span class="flabel">Color</span>
+          <div id="swatch-row" class="swatch-row"></div>
+        </div>
+        <div class="ci-col icon-col">
+          <span class="flabel">Icon</span>
+          <button type="button" class="icon-tile" id="icon-tile" aria-label="Choose icon"></button>
+          <div class="icon-pop" id="icon-pop" hidden></div>
+        </div>
+      </div>
+      <span class="flabel">How should this node think?</span>
+      <label class="name-chip" id="name-chip"><span class="glyph"></span><input name="name" maxlength="40" required placeholder="NAME" spellcheck="false"></label>
+      <textarea name="prompt" rows="5" maxlength="2000" required placeholder="e.g. Imagine it is 10 years from now and this idea played out. Describe what actually happened, what surprised everyone, and what you'd wish you'd known."></textarea>
+      <div class="dlg-foot">
         <button type="button" class="text-btn danger" id="lens-reset" hidden>Reset to default</button>
+        <button type="button" class="text-btn danger" id="lens-delete" hidden>Delete node</button>
         <span class="grow"></span>
-        <button type="button" class="secondary" id="lens-cancel">Cancel</button>
-        <button type="submit" class="primary">Save lens</button>
+        <button type="submit" class="done">Done</button>
       </div>
     </form>
   </div>
