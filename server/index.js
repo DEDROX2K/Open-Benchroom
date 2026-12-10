@@ -1,0 +1,308 @@
+// Open Benchroom server: one local HTTP server on 127.0.0.1 for the API and the web UI.
+// Zero dependencies. Run `node server/index.js --app` to open it in an Edge app window.
+import http from 'node:http';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Vault, defaultVaultPath, backupVault, atomicWriteJson, mergeDeep, readJson } from './core/vault.js';
+import { EventBus } from './core/events.js';
+import { Logger } from './core/logger.js';
+import { CanvasStore, CanvasError } from './core/canvasStore.js';
+import { Gateway } from './core/gateway.js';
+import { Pipeline, PipelineError } from './core/pipeline.js';
+import { canvasSink } from './core/canvasSink.js';
+import { ModuleHost } from './core/modules.js';
+import { Telemetry } from './core/telemetry.js';
+import { Desktop, openPath } from './core/desktop.js';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+const WEB = path.join(ROOT, 'web');
+const LOCAL_FILE = path.join(ROOT, 'local.json'); // only says where the vault is
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.md': 'text/markdown; charset=utf-8',
+};
+
+// Events the browser gets over /api/events.
+const PUBLIC_EVENTS = new Set(['model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted', 'frame.changed', 'canvas.updated', 'canvas.opened',
+  'canvas.created', 'canvas.deleted', 'mode.changed', 'request.queued', 'request.started', 'request.retry', 'request.done', 'request.error',
+  'telemetry.sample', 'sound.play', 'modules.changed', 'settings.changed', 'quick.open']);
+
+export async function createApp({ vaultPath, modulesDir = path.join(ROOT, 'modules'), fetchImpl, desktop: useDesktop = true, quiet = false } = {}) {
+  const local = await readJson(LOCAL_FILE, {}).catch(() => ({}));
+  const vault = await new Vault(vaultPath || local.vaultPath || process.env.BENCHROOM_VAULT || defaultVaultPath()).init();
+  const logger = new Logger(vault);
+  if (quiet) logger.log = (...a) => { try { fs.appendFileSync(logger.appLog, a.join(' ') + '\n'); } catch { /* ignore */ } };
+  const events = new EventBus((...a) => logger.log(...a));
+  const settings = () => vault.settings;
+  const store = new CanvasStore(vault, events);
+  const gateway = new Gateway({ settings, events, logger, fetchImpl });
+  const pipeline = new Pipeline({ gateway, logger, events, settings });
+  pipeline.registerSink('canvas', canvasSink(store));
+  const telemetry = new Telemetry({ events, settings, gateway });
+  const desktop = useDesktop ? new Desktop({ logger }) : null;
+  const app = { vault, logger, events, store, gateway, pipeline, telemetry, desktop, port: null, server: null, windows: new Map() };
+  const saveSettings = async patch => { const s = await vault.saveSettings(patch); events.emit('settings.changed', {}); return s; };
+  app.modules = new ModuleHost({ dir: modulesDir, vault, events, pipeline, gateway, store, logger, settings, saveSettings, desktop, baseUrl: () => `http://127.0.0.1:${app.port}` });
+  app.saveSettings = saveSettings;
+  app.handler = (req, res) => handle(app, req, res).catch(e => {
+    logger.log('Request failed:', req.method, req.url, e);
+    if (!res.headersSent) send(res, 500, { error: e.message });
+  });
+  return app;
+}
+
+// Bind to 127.0.0.1 on the first free port from `port` on.
+export function listen(app, port = 4317, tries = 10) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer(app.handler);
+    server.on('error', async e => {
+      if (e.code !== 'EADDRINUSE') return reject(e);
+      if (await isOurs(port)) return reject(Object.assign(new Error('already running'), { code: 'ALREADY_RUNNING', port }));
+      if (tries <= 1) return reject(e);
+      resolve(listen(app, port + 1, tries - 1));
+    });
+    server.listen(port, '127.0.0.1', () => { app.server = server; app.port = server.address().port; resolve(app); });
+  });
+}
+
+async function isOurs(port) {
+  try { const r = await fetch(`http://127.0.0.1:${port}/api/hello`, { signal: AbortSignal.timeout(1500) }); return (await r.json()).app === 'open-benchroom'; }
+  catch { return false; }
+}
+
+export async function startServices(app, { backups = true } = {}) {
+  await app.modules.loadAll();
+  app.gateway.watch(5000);
+  app.telemetry.start(250);
+  app.logger.prune(app.vault.settings.logs?.retentionDays ?? 30).catch(e => app.logger.log('Log cleanup failed:', e));
+  if (backups) {
+    const daily = () => backupVault(app.vault).then(r => r.created && app.logger.log('Backup saved:', r.file, r.removed.length ? `(removed ${r.removed.join(', ')})` : ''))
+      .catch(e => app.logger.log('Backup failed:', e.message));
+    setTimeout(daily, 15000).unref();
+    setInterval(daily, 60 * 60000).unref(); // makes today's backup once the date changes
+  }
+}
+
+export async function stopApp(app) {
+  app.telemetry.stop();
+  clearInterval(app.gateway.timer);
+  await app.modules.stopAll();
+  app.desktop?.stopHotkey();
+  for (const c of app.sse || []) c.end();
+  await new Promise(r => app.server ? app.server.close(r) : r());
+}
+
+// ---------- HTTP ----------
+function send(res, code, body, type = 'application/json; charset=utf-8') {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+
+function readBody(req, limit = 20 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > limit) { reject(Object.assign(new Error('Request too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { reject(Object.assign(new Error('Body must be JSON'), { status: 400 })); } });
+    req.on('error', reject);
+  });
+}
+
+const errStatus = e => e.status || ({ 'not-found': 404, 'bad-id': 400, 'read-only': 409, 'invalid': 422, 'bad-op': 400, conflict: 409 })[e.code] || 400;
+
+async function handle(app, req, res) {
+  const url = new URL(req.url, 'http://127.0.0.1');
+  const p = url.pathname;
+  const m = req.method;
+
+  // Only this machine's pages may call the API (blocks other websites reaching it through the browser).
+  if (p.startsWith('/api/') && m !== 'GET' && req.headers.origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.origin)) {
+    return send(res, 403, { error: 'forbidden origin' });
+  }
+
+  if (p.startsWith('/api/')) {
+    try { return await api(app, req, res, url, p, m); }
+    catch (e) {
+      if (e instanceof CanvasError || e instanceof PipelineError || e.status) return send(res, errStatus(e), { error: e.message, code: e.code });
+      throw e;
+    }
+  }
+
+  if (m !== 'GET' && m !== 'HEAD') return send(res, 405, 'method not allowed', 'text/plain');
+  // Module web files: /modules/<id>/web/...
+  const mm = p.match(/^\/modules\/([a-z0-9-]+)\/(web\/.+)$/);
+  let file;
+  if (mm) file = app.modules.webFile(mm[1], decodeURIComponent(mm[2]));
+  else {
+    const rel = p === '/' ? 'index.html' : decodeURIComponent(p).replace(/^\/+/, '');
+    file = path.resolve(WEB, rel);
+    if (file !== WEB && !file.startsWith(WEB + path.sep)) file = null;
+  }
+  if (!file) return send(res, 404, 'not found', 'text/plain');
+  try { return send(res, 200, await fsp.readFile(file), MIME[path.extname(file)] || 'application/octet-stream'); }
+  catch { return send(res, 404, 'not found', 'text/plain'); }
+}
+
+async function api(app, req, res, url, p, m) {
+  const { vault, store, pipeline, gateway, modules } = app;
+  const body = m === 'POST' || m === 'PUT' || m === 'PATCH' ? await readBody(req) : null;
+  let r;
+
+  if (p === '/api/hello') return send(res, 200, { app: 'open-benchroom', version: VERSION });
+  if (p === '/api/events' && m === 'GET') return sse(app, req, res, url);
+  // Each window beats every 10 s and says bye when it closes; see main() for how the server decides to exit.
+  if (p === '/api/heartbeat') { app.windows.set(String(body?.id || 'window'), Date.now()); app.lastBeat = Date.now(); return send(res, 200, { ok: true }); }
+  if (p === '/api/bye') { app.windows.delete(String(body?.id || 'window')); app.byeAt = Date.now(); return send(res, 200, { ok: true }); }
+
+  if (p === '/api/status' && m === 'GET') {
+    return send(res, 200, { version: VERSION, vaultPath: vault.root, model: gateway.status, queueDepth: gateway.queueDepth,
+      contextTokenLimit: vault.settings.contextTokenLimit, hotkey: app.desktop?.hotkeyState ?? null, platform: process.platform });
+  }
+  if (p === '/api/model/refresh' && m === 'POST') return send(res, 200, await gateway.refresh());
+  if (p === '/api/model/start' && m === 'POST') {
+    try { return send(res, 200, await gateway.startLmStudio()); }
+    catch (e) { return send(res, 200, { ...gateway.status, error: e.message }); }
+  }
+
+  // settings
+  if (p === '/api/settings' && m === 'GET') return send(res, 200, vault.settings);
+  if (p === '/api/settings' && m === 'PATCH') {
+    const patch = { ...body };
+    let restart = false;
+    if (patch.vaultPath && path.resolve(patch.vaultPath) !== vault.root) {
+      await atomicWriteJson(LOCAL_FILE, { vaultPath: path.resolve(patch.vaultPath) });
+      restart = true;
+    }
+    delete patch.vaultPath;
+    const s = await app.saveSettings(patch);
+    if ('quickChatHotkey' in patch) app.events.emit('settings.hotkey', { hotkey: s.quickChatHotkey });
+    if (patch.lmStudio) gateway.refresh().catch(() => {});
+    return send(res, 200, { settings: s, restart });
+  }
+
+  // modules
+  if (p === '/api/modules' && m === 'GET') return send(res, 200, modules.status());
+  if ((r = p.match(/^\/api\/modules\/([a-z0-9-]+)$/)) && m === 'POST') {
+    const list = await modules.setEnabled(r[1], !!body.enabled);
+    app.events.emit('modules.changed', {});
+    return send(res, 200, list);
+  }
+  if ((r = p.match(/^\/api\/m\/([a-z0-9-]+)\/(.*)$/))) {
+    const route = modules.findRoute(m, r[1], r[2]);
+    if (!route) return send(res, 404, { error: `No route ${m} ${p}` });
+    const out = await route.handler({ body, query: Object.fromEntries(url.searchParams), params: route.params, req });
+    return out && out.raw !== undefined ? send(res, out.status || 200, out.raw, out.type || 'text/plain; charset=utf-8') : send(res, 200, out ?? { ok: true });
+  }
+
+  // canvases
+  if (p === '/api/canvases' && m === 'GET') return send(res, 200, await store.list());
+  if (p === '/api/canvases' && m === 'POST') {
+    const c = await store.create({ title: body.title, mode: body.mode || 'free', private: !!body.private, nodes: body.nodes, edges: body.edges });
+    return send(res, 200, c);
+  }
+  if ((r = p.match(/^\/api\/canvases\/(c_[\w-]+)$/))) {
+    if (m === 'GET') { const { canvas, readOnly } = await store.load(r[1]); app.events.emit('canvas.opened', { canvasId: canvas.id }); return send(res, 200, { canvas, readOnly }); }
+    if (m === 'DELETE') { await store.remove(r[1]); return send(res, 200, { ok: true }); }
+  }
+  if ((r = p.match(/^\/api\/canvases\/(c_[\w-]+)\/ops$/)) && m === 'POST') {
+    const out = await store.applyOps(r[1], body.ops || [], { source: body.client || 'ui' });
+    return send(res, 200, { results: out.results, updatedAt: out.updatedAt, canvas: body.returnCanvas ? out.canvas : undefined });
+  }
+
+  // pipeline
+  if (p === '/api/run' && m === 'POST') {
+    let answered = false;
+    const reply = v => { if (!answered) { answered = true; send(res, 200, v); } };
+    const done = pipeline.run(body.request || {}, { dryRun: !!body.dryRun, step: !!body.step, onStart: runId => { if (!body.wait) reply({ runId, started: true }); } });
+    done.then(rec => reply(rec.empty ? { empty: true } : rec)).catch(e => { app.logger.log('Run failed:', e); if (!answered) send(res, 500, { error: e.message }); });
+    return;
+  }
+  if (p === '/api/runs' && m === 'GET') return send(res, 200, pipeline.listRuns(Number(url.searchParams.get('limit')) || 50));
+  if ((r = p.match(/^\/api\/runs\/(run_[\w-]+)$/)) && m === 'GET') {
+    const run = await pipeline.getRun(r[1]);
+    return run ? send(res, 200, run) : send(res, 404, { error: 'No such run' });
+  }
+  if ((r = p.match(/^\/api\/runs\/(run_[\w-]+)\/(resume|cancel|retry-write)$/)) && m === 'POST') {
+    if (r[2] === 'cancel') return send(res, 200, { ok: pipeline.cancel(r[1]) });
+    const work = r[2] === 'resume' ? pipeline.resume(r[1], { messages: body.messages }) : pipeline.retryWrite(r[1]);
+    if (body.wait) return send(res, 200, await work);
+    work.catch(e => app.logger.log('Run failed:', e));
+    return send(res, 200, { runId: r[1], started: true });
+  }
+
+  // vault
+  if (p === '/api/backup' && m === 'POST') {
+    try { return send(res, 200, await backupVault(vault, { force: true })); }
+    catch (e) { return send(res, 500, { error: `Backup failed: ${e.message}` }); }
+  }
+  if (p === '/api/open-folder' && m === 'POST') {
+    const target = { vault: vault.root, logs: vault.path('logs'), backups: vault.path('backups') }[body.which] || vault.root;
+    openPath(target);
+    return send(res, 200, { ok: true, path: target });
+  }
+
+  send(res, 404, { error: `No route ${m} ${p}` });
+}
+
+// Server-sent events: everything in PUBLIC_EVENTS. Telemetry samples only when asked for (?telemetry=1).
+function sse(app, req, res, url) {
+  const wantTelemetry = url.searchParams.get('telemetry') === '1';
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+  res.write(`event: hello\ndata: ${JSON.stringify({ version: VERSION, model: app.gateway.status })}\n\n`);
+  const off = app.events.on('*', (name, payload) => {
+    if (!PUBLIC_EVENTS.has(name)) return;
+    if (name === 'telemetry.sample' && !wantTelemetry) return;
+    res.write(`event: ${name}\ndata: ${JSON.stringify(payload)}\n\n`);
+  });
+  const ping = setInterval(() => res.write(': ping\n\n'), 20000);
+  app.sse = app.sse || new Set(); app.sse.add(res);
+  req.on('close', () => { off(); clearInterval(ping); app.sse.delete(res); });
+}
+
+// ---------- command line ----------
+async function main() {
+  const arg = k => { const a = process.argv.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
+  const APP_MODE = process.argv.includes('--app');
+  const RECONNECT = process.argv.includes('reconnect');
+  const app = await createApp({ vaultPath: arg('vault') });
+  try { await listen(app, Number(arg('port')) || 4317); }
+  catch (e) {
+    if (e.code === 'ALREADY_RUNNING') {
+      app.logger.log(`Open Benchroom is already running on port ${e.port}.`);
+      if (APP_MODE && !RECONNECT) app.desktop.openWindow(`http://127.0.0.1:${e.port}/`);
+      setTimeout(() => process.exit(0), 300);
+      return;
+    }
+    throw e;
+  }
+  await startServices(app);
+  const url = `http://127.0.0.1:${app.port}/`;
+  app.logger.log(`Open Benchroom ${VERSION} running at ${url} (vault: ${app.vault.root})`);
+  process.on('uncaughtException', e => app.logger.log('Unexpected error (kept running):', e));
+  process.on('unhandledRejection', e => app.logger.log('Unexpected error (kept running):', e));
+  if (APP_MODE) {
+    if (!RECONNECT) app.desktop.openWindow(url);
+    // Exit ~20 s after the last open window says bye (unless one comes back, e.g. a reload).
+    // Fallback: no heartbeat from any window for 10 minutes (minimised windows beat slowly).
+    app.lastBeat = Date.now(); app.byeAt = 0;
+    setInterval(() => {
+      if (app.gateway.active > 0) return;
+      const t = Date.now();
+      for (const [id, at] of app.windows) if (t - at > 10 * 60000) app.windows.delete(id);
+      if ((!app.windows.size && app.byeAt && t - app.byeAt > 20000) || t - app.lastBeat > 10 * 60000) {
+        app.logger.log('Window closed. Bye.');
+        stopApp(app).finally(() => process.exit(0));
+      }
+    }, 5000).unref();
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(e => { console.error(e); process.exit(1); });
+}
+
+export { mergeDeep };

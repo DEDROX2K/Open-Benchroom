@@ -1,21 +1,16 @@
 {
   "name": "open-benchroom",
-  "version": "0.1.0",
-  "description": "Open Benchroom — a thinking canvas for your local model. Every thought branches: the case against on the left, where it could go on the right.",
+  "version": "0.3.0",
+  "description": "Open Benchroom: a local thinking bench for the model on your own PC. Canvases, voices, journal and an Inspector that shows every step.",
   "private": true,
-  "main": "server.js",
+  "type": "module",
+  "main": "server/index.js",
   "scripts": {
-    "start": "node server.js --app",
-    "dev": "node server.js",
-    "icons": "node scripts/build-icons.cjs"
+    "start": "node server/index.js --app",
+    "dev": "node server/index.js",
+    "test": "node --test \"test/*.test.js\""
   },
   "engines": {
-    "node": ">=18"
-  },
-  "os": [
-    "win32"
-  ],
-  "devDependencies": {
-    "kubai-icons-static": "^0.21.0"
+    "node": ">=24"
   }
 }

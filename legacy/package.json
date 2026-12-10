@@ -1,0 +1,19 @@
+{
+  "name": "open-benchroom-legacy",
+  "version": "0.1.0",
+  "description": "The pre-rewrite app (formerly Ezuthu), kept as a reference.",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js --app",
+    "dev": "node server.js",
+    "icons": "node scripts/build-icons.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "kubai-icons-static": "^0.21.0"
+  },
+  "type": "commonjs"
+}

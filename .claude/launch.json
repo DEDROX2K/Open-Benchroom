@@ -4,13 +4,13 @@
     {
       "name": "open-benchroom",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js"],
+      "runtimeArgs": ["server/index.js"],
       "port": 4317
     },
     {
       "name": "open-benchroom-sandbox",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js", "--port=4318", "--data=C:/Users/AIRCAR~1/AppData/Local/Temp/claude/s/097636354757/scratchpad/testdata"],
+      "runtimeArgs": ["server/index.js", "--port=4318", "--vault=data/sandbox-vault"],
       "port": 4318
     }
   ]

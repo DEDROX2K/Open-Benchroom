@@ -1,0 +1,15 @@
+{
+  "id": "legacy-import",
+  "name": "Import from Ezuthu",
+  "description": "Copies pages from the old app (data/pages) into the vault as canvases, once. The old files are left untouched.",
+  "version": "0.3.0",
+  "requires": ["canvas"],
+  "settings": [],
+  "commands": [],
+  "panels": [],
+  "nodeTypes": ["prompt", "lensReply"],
+  "hooks": {},
+  "events": { "emits": [], "listens": [] },
+  "vaultPaths": ["imports"],
+  "entry": "index.js"
+}

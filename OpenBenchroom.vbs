@@ -8,4 +8,4 @@ extra = ""
 For Each a In WScript.Arguments
   extra = extra & " " & a
 Next
-sh.Run "node """ & here & "\server.js"" --app" & extra, 0, False
+sh.Run "node """ & here & "\server\index.js"" --app" & extra, 0, False

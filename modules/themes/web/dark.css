@@ -1,0 +1,26 @@
+/* Dark: deep cobalt night with bench-grey ink. */
+:root[data-theme="dark"] {
+  --bg: #0a0d2b;
+  --card: #141a45;
+  --panel: #10153a;
+  --glass: rgba(16, 21, 58, 0.9);
+  --ink: #e8e9f2;
+  --ink-2: #aeb1c9;
+  --ink-3: #6f7398;
+  --line: rgba(217, 217, 217, 0.10);
+  --line-2: rgba(217, 217, 217, 0.18);
+  --hover: rgba(217, 217, 217, 0.07);
+  --press: rgba(217, 217, 217, 0.12);
+  --fill: #1c2357;
+  --grid: rgba(217, 217, 217, 0.10);
+  --edge: rgba(160, 170, 255, 0.40);
+  --blue: #3f4cff;
+  --blue-deep: #2a35d6;
+  --sh-1: 0 0 0 1px var(--line-2);
+  --sh-2: 0 0 0 1px var(--line-2), 3px 3px 0 rgba(0, 0, 0, 0.35);
+  --sh-3: 0 0 0 1px var(--line-2), 6px 6px 0 rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .home-hero { background: #070a24; }
+:root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .chip.blue { color: #fff; }
+:root[data-theme="dark"] #toast { background: var(--card); box-shadow: 4px 4px 0 var(--blue), 0 0 0 1px var(--line-2); }

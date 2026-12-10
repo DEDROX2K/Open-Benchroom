@@ -1,0 +1,15 @@
+{
+  "id": "inspector",
+  "name": "Inspector",
+  "description": "Shows every step of every request: the 12 pipeline stages, with what went in and what came out.",
+  "version": "0.3.0",
+  "requires": ["canvas", "pipeline"],
+  "settings": [],
+  "commands": [{ "id": "inspector.toggle", "title": "Show or hide the Inspector", "shortcut": "I", "run": "toggle" }],
+  "panels": [{ "id": "inspector", "where": "right" }],
+  "nodeTypes": [],
+  "hooks": {},
+  "events": { "emits": [], "listens": ["run.stage", "run.finished"] },
+  "entry": null,
+  "web": "web/inspector.js"
+}

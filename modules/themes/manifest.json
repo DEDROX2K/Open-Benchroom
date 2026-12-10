@@ -1,0 +1,15 @@
+{
+  "id": "themes",
+  "name": "Themes",
+  "description": "Light (the default Open Benchroom look) and dark.",
+  "version": "0.3.0",
+  "requires": [],
+  "settings": [],
+  "commands": [],
+  "panels": [{ "id": "themes.settings", "where": "settings" }],
+  "nodeTypes": [],
+  "hooks": {},
+  "events": { "emits": [], "listens": ["settings.changed"] },
+  "entry": null,
+  "web": "web/themes.js"
+}
