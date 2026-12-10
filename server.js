@@ -1,4 +1,4 @@
-// Ezuthu — local server. Zero dependencies (Node 18+).
+// Open Benchroom — local server. Zero dependencies (Node 18+).
 // Serves the canvas UI, stores pages + lens types as JSON, and streams from LM Studio's local API.
 'use strict';
 
@@ -86,7 +86,7 @@ function buildMessages(body) {
   const mode = body.mode === 'reply' ? 'reply' : 'lens';
 
   const system = [
-    `You are "${name}", one lens on Ezuthu, a thinking canvas where a single topic grows outward into many perspectives.`,
+    `You are "${name}", one lens on Open Benchroom, a thinking canvas where a single topic grows outward into many perspectives.`,
     `Your lens: ${how}`,
     'Be concrete and specific to what the user wrote; never generic. Never begin with "Yes", "No", "Sure" or "Great".',
     mode === 'reply'
@@ -226,7 +226,7 @@ async function upstreamError(r) {
 }
 
 // ---------- crash safety: log, don't die ----------
-const LOG_FILE = path.join(DATA_DIR, 'ezuthu.log');
+const LOG_FILE = path.join(DATA_DIR, 'benchroom.log');
 function log(...args) {
   const line = `[${new Date().toISOString()}] ${args.map(a => (a instanceof Error ? a.stack : String(a))).join(' ')}\n`;
   process.stdout.write(line);
@@ -317,7 +317,7 @@ async function handleSuggest(req, res) {
   const thread = (Array.isArray(body.path) ? body.path.slice(-6) : [])
     .map(p => `${p.who === 'user' ? 'User' : clip(p.who, 40)}: ${clip(p.text, 800)}`).join('\n');
   const messages = [
-    { role: 'system', content: 'You design "lenses" for Ezuthu, a thinking canvas. A lens is a distinct perspective that grows a topic in a new direction (e.g. History, Health, Legal, Kids, 10 years later, Science, Spiritual, Engineering, Psychology, Contrarian investor). Reply with ONLY a JSON array, no prose, no code fences.' },
+    { role: 'system', content: 'You design "lenses" for Open Benchroom, a thinking canvas. A lens is a distinct perspective that grows a topic in a new direction (e.g. History, Health, Legal, Kids, 10 years later, Science, Spiritual, Engineering, Psychology, Contrarian investor). Reply with ONLY a JSON array, no prose, no code fences.' },
     { role: 'user', content: `${thread}\n\nSuggest 4 lenses that would be the most illuminating, surprising and relevant for exploring the LAST item above. Avoid these existing lenses: ${existing || 'none'}.\nReturn: [{"name": "1-3 words", "prompt": "one sentence, at most 25 words, on exactly how this lens should think"}]` },
   ];
   try {
@@ -330,7 +330,7 @@ async function handleSuggest(req, res) {
     const text = (await r.json()).choices?.[0]?.message?.content || '';
     const json = text.slice(text.indexOf('['), text.lastIndexOf(']') + 1);
     let list;
-    try { list = JSON.parse(json); } catch { throw new LmError('garbled', 'Suggestions came back in a format Ezuthu couldn’t read.'); }
+    try { list = JSON.parse(json); } catch { throw new LmError('garbled', 'Suggestions came back in a format Open Benchroom couldn’t read.'); }
     list = (Array.isArray(list) ? list : [])
       .filter(x => x && x.name && x.prompt)
       .slice(0, 6)
@@ -390,7 +390,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/bye') { byeAt = Date.now(); return send(res, 200, { ok: true }); }
 
     if (p === '/api/status') {
-      const launcher = path.join(ROOT, 'Ezuthu.vbs');
+      const launcher = path.join(ROOT, 'OpenBenchroom.vbs');
       try {
         const model = await resolveModel();
         return send(res, 200, { ok: true, model, name: displayNames[model] || model, launcher });
@@ -465,7 +465,14 @@ function openAppWindow(url) {
     path.join(process.env.ProgramFiles || '', 'Google', 'Chrome', 'Application', 'chrome.exe'),
   ];
   const browser = candidates.find(c => c && fs.existsSync(c));
-  const profile = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'Ezuthu', 'window');
+  const base = process.env.LOCALAPPDATA || os.tmpdir();
+  const profile = path.join(base, 'OpenBenchroom', 'window');
+  // Carry the window profile (and its saved settings) over from the app's old name, once.
+  const oldProfile = path.join(base, 'Ezuthu', 'window');
+  if (!fs.existsSync(profile) && fs.existsSync(oldProfile)) {
+    try { fs.mkdirSync(path.dirname(profile), { recursive: true }); fs.renameSync(oldProfile, profile); }
+    catch (e) { log('Could not move the old window profile:', e.message); }
+  }
   if (browser) {
     spawn(browser, [`--app=${url}`, `--user-data-dir=${profile}`, '--window-size=1400,900', '--no-first-run', '--no-default-browser-check'],
       { detached: true, stdio: 'ignore' }).unref();
@@ -476,7 +483,7 @@ function openAppWindow(url) {
 
 server.on('error', e => {
   if (e.code === 'EADDRINUSE') {
-    log(`Ezuthu is already running on port ${config.port}.`);
+    log(`Open Benchroom is already running on port ${config.port}.`);
     if (APP_MODE && !RECONNECT) openAppWindow(`http://127.0.0.1:${config.port}/`);
     setTimeout(() => process.exit(0), 500);
   } else { log("Server error:", e); process.exit(1); }
@@ -484,7 +491,7 @@ server.on('error', e => {
 
 server.listen(config.port, '127.0.0.1', async () => {
   const url = `http://127.0.0.1:${config.port}/`;
-  log(`Ezuthu running at ${url}`);
+  log(`Open Benchroom running at ${url}`);
   if (APP_MODE) {
     ensureLmStudio().then(m => log('Model:', m)).catch(e => log('LM Studio:', e.message));
     if (!RECONNECT) openAppWindow(url); // reconnect: a window is already open and will find us

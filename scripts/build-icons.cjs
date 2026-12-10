@@ -1,4 +1,4 @@
-// Bundles the Kubai two-tone icons Ezuthu uses into public/icons.js.
+// Bundles the Kubai two-tone icons Open Benchroom uses into public/icons.js.
 // Run after changing the list:  node scripts/build-icons.cjs
 const fs = require('fs');
 const path = require('path');

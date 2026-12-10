@@ -2,13 +2,13 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "ezuthu",
+      "name": "open-benchroom",
       "runtimeExecutable": "node",
       "runtimeArgs": ["server.js"],
       "port": 4317
     },
     {
-      "name": "ezuthu-sandbox",
+      "name": "open-benchroom-sandbox",
       "runtimeExecutable": "node",
       "runtimeArgs": ["server.js", "--port=4318", "--data=C:/Users/AIRCAR~1/AppData/Local/Temp/claude/s/097636354757/scratchpad/testdata"],
       "port": 4318

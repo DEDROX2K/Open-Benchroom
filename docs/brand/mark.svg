@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 60 362 120" width="724" height="240">
+  <title>Open Benchroom mark</title>
+  <g fill="#d9d9d9" stroke="#0b14c4" stroke-width="4" stroke-linejoin="round" paint-order="stroke">
+    <circle cx="92" cy="84" r="16"/><path d="M70 104l40-4 10 42-12 14H62l6-28z"/>
+    <circle cx="133" cy="88" r="17"/><path d="M114 108l36-4 15 34-14 18h-34z"/>
+    <circle cx="252" cy="92" r="16"/><path d="M237 110l31-4 17 22-3 28h-38z"/>
+    <circle cx="310" cy="90" r="17"/><path d="M294 108l38-4 8 16-10 38h-42l-6-28z"/>
+    <circle cx="197" cy="100" r="17"/><path d="M170 123l58-3 22 30-15 12h-75l-20-7z"/>
+    <path d="M28 172h347l-20-12H48z"/>
+  </g>
+  <g fill="none" stroke="#0b14c4" stroke-width="4" stroke-linejoin="round">
+    <path d="M80 138l15 8 17-14"/><path d="M133 160l30-10 10-22"/><path d="M226 156l20-6 16 8"/><path d="M270 140l22-12 14 18 30 2"/>
+  </g>
+</svg>

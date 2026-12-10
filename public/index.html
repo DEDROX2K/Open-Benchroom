@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ezuthu</title>
+  <meta name="theme-color" content="#0b14c4">
+  <title>Open Benchroom</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,6 +22,19 @@
 
   <!-- home: shown while the current page is empty -->
   <section id="home" hidden>
+    <svg class="home-mark" viewBox="20 60 362 120" aria-hidden="true">
+      <g fill="#d9d9d9" stroke="#0b14c4" stroke-width="4" stroke-linejoin="round" paint-order="stroke">
+        <circle cx="92" cy="84" r="16"/><path d="M70 104l40-4 10 42-12 14H62l6-28z"/>
+        <circle cx="133" cy="88" r="17"/><path d="M114 108l36-4 15 34-14 18h-34z"/>
+        <circle cx="252" cy="92" r="16"/><path d="M237 110l31-4 17 22-3 28h-38z"/>
+        <circle cx="310" cy="90" r="17"/><path d="M294 108l38-4 8 16-10 38h-42l-6-28z"/>
+        <circle cx="197" cy="100" r="17"/><path d="M170 123l58-3 22 30-15 12h-75l-20-7z"/>
+        <path d="M28 172h347l-20-12H48z"/>
+      </g>
+      <g fill="none" stroke="#0b14c4" stroke-width="4" stroke-linejoin="round">
+        <path d="M80 138l15 8 17-14"/><path d="M133 160l30-10 10-22"/><path d="M226 156l20-6 16 8"/><path d="M270 140l22-12 14 18 30 2"/>
+      </g>
+    </svg>
     <h1 class="home-title">Every side of an <em>idea</em></h1>
     <div class="rail">
     <div class="composer" id="composer">
@@ -36,11 +50,15 @@
       <button class="ok-btn" id="home-ok" disabled><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 6.5c0 3 2 5 4.5 5s4.5-2 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="4.5" cy="3.6" r="1.1" fill="currentColor"/><circle cx="11.5" cy="3.6" r="1.1" fill="currentColor"/></svg><span>OK</span></button>
     </div>
     </div>
+    <footer class="home-foot">
+      <span class="wordmark">Open<br>Benchroom</span>
+      <span class="tagline">/ Open source<br>Free/ Forever</span>
+    </footer>
   </section>
 
   <header id="bar">
     <button id="btn-files" class="icon-btn" title="Files (Ctrl+B)" aria-label="Files"><i data-icon="sidebar"></i></button>
-    <span class="brand">Ezuthu</span>
+    <span class="brand" aria-label="Open Benchroom"><span>Open</span><span>Benchroom</span></span>
     <span id="page-title" class="page-title" title="Click to rename"></span>
     <span class="sep"></span>
     <button id="btn-nodes" class="text-btn" title="Nodes (L)"><span class="burst sm"></span>Nodes</button>

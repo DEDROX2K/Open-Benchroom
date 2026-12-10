@@ -1,4 +1,4 @@
-// Ezuthu — the zoomed-out graph view (Obsidian-style): dots, thin links, labels that
+// Open Benchroom — the zoomed-out graph view (Obsidian-style): dots, thin links, labels that
 // fade in as you zoom, and hover that lights up a node's neighbourhood.
 'use strict';
 
@@ -11,7 +11,7 @@ function readTheme() {
   INK2 = cs.getPropertyValue('--ink-2').trim() || INK2;
   CARD = cs.getPropertyValue('--card').trim() || CARD;
 }
-const MONO = '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
+const MONO = '"IBM Plex Mono", "Cascadia Mono", Consolas, monospace';
 const graph = { canvas: document.getElementById('graph'), hover: null, needs: false };
 const gctx = graph.canvas.getContext('2d');
 
@@ -102,7 +102,7 @@ function drawGraph() {
   for (const n of page.nodes) {
     const p = P.get(n.id), r = dotRadius(n);
     gctx.globalAlpha = near && !near.has(n.id) ? 0.22 : 1;
-    gctx.save(); gctx.shadowColor = 'rgba(0,0,0,0.12)'; gctx.shadowBlur = 6; gctx.shadowOffsetY = 1;
+    gctx.save(); gctx.shadowColor = 'rgba(11,20,196,0.18)'; gctx.shadowBlur = 6; gctx.shadowOffsetY = 1;
     gctx.fillStyle = nodeColor(n);
     gctx.beginPath(); sq(p.x, p.y, r); gctx.fill(); gctx.restore();
     gctx.strokeStyle = CARD; gctx.lineWidth = 2; gctx.stroke();

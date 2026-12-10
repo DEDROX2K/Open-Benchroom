@@ -1,4 +1,8 @@
-# Ezuthu (எழுது — "write")
+![Open Benchroom](docs/brand/banner.png)
+
+# Open Benchroom
+
+`/ Open source` · `Free/ Forever`
 
 A thinking canvas for the model running on your own PC. There is no chat box. You write **one thought**, and it grows outward from that single point into **lenses**, each a different way of looking at it:
 
@@ -22,8 +26,8 @@ Everything runs locally. The model is served by LM Studio on `127.0.0.1`, pages 
 
 Requirements: Windows, Node 18+, and LM Studio with a chat model downloaded (currently Qwen3.5 9B).
 
-- **Double‑click `Ezuthu.vbs`.** It opens Ezuthu in its own app window and starts LM Studio's server and your model if needed. When you close the window, the server exits by itself.
-- `Ezuthu.cmd` does the same but keeps a console window open for logs.
+- **Double‑click `OpenBenchroom.vbs`.** It opens Open Benchroom in its own app window and starts LM Studio's server and your model if needed. When you close the window, the server exits by itself.
+- `OpenBenchroom.cmd` does the same but keeps a console window open for logs.
 - `powershell -ExecutionPolicy Bypass -File install-shortcut.ps1` adds Start menu and Desktop shortcuts.
 - Dev: `node server.js`, then open http://127.0.0.1:4317.
 
@@ -33,7 +37,7 @@ Every failure shows its own state on the node, with the fix that works:
 
 | State | Fix |
 |---|---|
-| **Ezuthu's server stopped** | A banner appears. Click **Copy start command**, press Win+R, paste, Enter. It restarts the server only (no second window) and the page reconnects by itself. Unsaved changes are kept in the window meanwhile and saved on reconnect. |
+| **Open Benchroom's server stopped** | A banner appears. Click **Copy start command**, press Win+R, paste, Enter. It restarts the server only (no second window) and the page reconnects by itself. Unsaved changes are kept in the window meanwhile and saved on reconnect. |
 | **Model isn't running** | **Start model** (or click the status pill); retries automatically once it's up |
 | **Model is still loading** | Retries by itself a few times |
 | **No reply for too long** | The reply went silent (4 min before the first word, 90 s between words): Retry |
@@ -41,7 +45,7 @@ Every failure shows its own state on the node, with the fix that works:
 | **Too much context** | **Retry with less context** (only the last couple of steps) |
 | **LM Studio returned an error** | Retry; **Details** shows the raw message |
 
-The server logs to `data/ezuthu.log`. An unexpected error is logged instead of crashing the server. In app mode the server exits about 20 s after the window closes, or after `idleExitMinutes` (default 10) with no window, and never while something is being written.
+The server logs to `data/benchroom.log`. An unexpected error is logged instead of crashing the server. In app mode the server exits about 20 s after the window closes, or after `idleExitMinutes` (default 10) with no window, and never while something is being written.
 
 ## Controls
 
@@ -67,7 +71,7 @@ The server logs to `data/ezuthu.log`. An unexpected error is logged instead of c
 
 | Key | Default | Meaning |
 |---|---|---|
-| `port` | 4317 | Local port for Ezuthu |
+| `port` | 4317 | Local port for Open Benchroom |
 | `lmStudioUrl` | `http://127.0.0.1:1234` | LM Studio's OpenAI‑compatible server |
 | `model` | `auto` | `auto` uses whichever LLM LM Studio has loaded, or put a model key here |
 | `temperature` | 0.8 | Creativity of every lens |
@@ -78,4 +82,4 @@ The built‑in lenses are defined in `BUILTIN_TYPES` in `server.js`, but you don
 
 ## Performance note
 
-This PC has a 4 GB RTX 3050 Laptop GPU, and the 6.5 GB Qwen3.5 9B doesn't fit in it, so part of it runs on the CPU. LM Studio serves 4 requests at once, so a new topic's six lenses stream four at a time and take roughly 1–1½ minutes in total. A smaller model that fits in VRAM would be several times faster. If LM Studio is still loading the model, Ezuthu waits and retries automatically.
+This PC has a 4 GB RTX 3050 Laptop GPU, and the 6.5 GB Qwen3.5 9B doesn't fit in it, so part of it runs on the CPU. LM Studio serves 4 requests at once, so a new topic's six lenses stream four at a time and take roughly 1–1½ minutes in total. A smaller model that fits in VRAM would be several times faster. If LM Studio is still loading the model, Open Benchroom waits and retries automatically.

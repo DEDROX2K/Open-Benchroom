@@ -1,7 +1,7 @@
 {
-  "name": "ezuthu",
+  "name": "open-benchroom",
   "version": "0.1.0",
-  "description": "Ezuthu — a thinking canvas for your local model. Every thought branches: the case against on the left, where it could go on the right.",
+  "description": "Open Benchroom — a thinking canvas for your local model. Every thought branches: the case against on the left, where it could go on the right.",
   "private": true,
   "main": "server.js",
   "scripts": {

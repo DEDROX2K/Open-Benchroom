@@ -1,5 +1,5 @@
-' Launches Ezuthu with no console window.
-' "wscript Ezuthu.vbs reconnect" restarts only the server, for a window that's already open.
+' Launches Open Benchroom with no console window.
+' "wscript OpenBenchroom.vbs reconnect" restarts only the server, for a window that's already open.
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 here = fso.GetParentFolderName(WScript.ScriptFullName)

@@ -1,5 +1,15 @@
-// Ezuthu — canvas client. One topic at the centre; every node can grow any lens.
+// Open Benchroom — canvas client. One topic at the centre; every node can grow any lens.
 'use strict';
+
+// The app used to be called Ezuthu: move its saved settings and backups to the new keys, once.
+try {
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith('ezuthu.')) continue;
+    const nk = 'benchroom.' + k.slice(7);
+    if (localStorage.getItem(nk) === null) localStorage.setItem(nk, localStorage.getItem(k));
+    localStorage.removeItem(k);
+  }
+} catch {}
 
 const $ = s => document.querySelector(s);
 const stage = $('#stage'), world = $('#world'), nodesEl = $('#nodes'), edgesEl = $('#edges');
@@ -82,14 +92,14 @@ const lensSnapshot = t => ({ id: t.id || null, name: t.name, color: t.color, pro
 // ---------------------------------------------------------------- error states
 // Each failure gets a state that says what happened and offers the fix that actually works.
 const ERROR_STATES = {
-  server:      { tone: 'bad',   icon: 'circle-x',    title: 'Ezuthu’s server stopped',     body: 'Nothing can be written or saved until it runs again. This retries by itself once the server is back.', actions: ['copy-start', 'retry'] },
+  server:      { tone: 'bad',   icon: 'circle-x',    title: 'Open Benchroom’s server stopped',     body: 'Nothing can be written or saved until it runs again. This retries by itself once the server is back.', actions: ['copy-start', 'retry'] },
   offline:     { tone: 'bad',   icon: 'cpu',         title: 'Model isn’t running',         body: 'LM Studio isn’t serving a model right now. Start it and this retries by itself.', actions: ['start', 'details'] },
   loading:     { tone: 'warn',  icon: 'cpu',         title: 'Model is still loading',      body: 'LM Studio is loading the model into memory. This retries by itself in a few seconds.', actions: ['retry', 'details'] },
   stalled:     { tone: 'warn',  icon: 'stop',        title: 'No reply for too long',       body: 'The model stopped sending text, usually because it’s busy with other nodes. Retry, or stop a few first.', actions: ['retry'] },
   empty:       { tone: 'warn',  icon: 'lightbulb',   title: 'Came back empty',             body: 'The model finished without writing anything. A retry usually fixes it.', actions: ['retry'] },
   context:     { tone: 'warn',  icon: 'layout-grid', title: 'Too much context',            body: 'This thread is longer than the model can read at once. Retry with only the last couple of steps.', actions: ['retry-short', 'details'] },
   model:       { tone: 'bad',   icon: 'circle-x',    title: 'LM Studio returned an error', body: 'The model couldn’t handle this request.', actions: ['retry', 'details'] },
-  interrupted: { tone: 'muted', icon: 'stop',        title: 'Interrupted',                 body: 'Ezuthu closed while this was being written.', actions: ['retry'] },
+  interrupted: { tone: 'muted', icon: 'stop',        title: 'Interrupted',                 body: 'Open Benchroom closed while this was being written.', actions: ['retry'] },
   stopped:     { tone: 'muted', icon: 'stop',        title: 'Stopped',                     body: 'You stopped this before it wrote anything.', actions: ['retry'] },
   unknown:     { tone: 'bad',   icon: 'circle-x',    title: 'Something went wrong',        body: '', actions: ['retry', 'details'] },
 };
@@ -144,7 +154,7 @@ function runErrorAction(id, act, btn) {
 
 // ---------------------------------------------------------------- connection
 const conn = { server: true, model: true, launcher: null, unsavedSince: null };
-try { conn.launcher = localStorage.getItem('ezuthu.launcher'); } catch {}
+try { conn.launcher = localStorage.getItem('benchroom.launcher'); } catch {}
 
 function retryWhere(codes) {
   if (!page) return;
@@ -154,7 +164,7 @@ function retryWhere(codes) {
 }
 
 function copyStartCommand() {
-  if (!conn.launcher) return toast('Double-click Ezuthu.vbs in the Ezuthu folder to start it again.');
+  if (!conn.launcher) return toast('Double-click OpenBenchroom.vbs in the Open Benchroom folder to start it again.');
   const cmd = `wscript "${conn.launcher}" reconnect`;
   navigator.clipboard.writeText(cmd)
     .then(() => toast('Copied. Press Win+R, paste it, then press Enter.'))
@@ -169,7 +179,7 @@ function renderConnBanner() {
     : 'Everything up to now is saved.';
   b.innerHTML = `
     <span class="cb-icon">${icon('circle-x', 18)}</span>
-    <div class="cb-text"><b>Ezuthu’s server stopped</b><span>Nothing can be written or saved until it runs again. ${since}</span></div>
+    <div class="cb-text"><b>Open Benchroom’s server stopped</b><span>Nothing can be written or saved until it runs again. ${since}</span></div>
     <button class="cb-btn primary" data-do="copy-start">${icon('copy', 14)}<span>Copy start command</span></button>
     <button class="cb-btn" data-do="recheck"><span>Check again</span></button>`;
   b.hidden = false;
@@ -692,7 +702,7 @@ async function generate(id) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
       body: JSON.stringify({ lens: { name: lens.name, prompt: lens.prompt }, mode: n.mode, quote: n.quote, think: !!n.think, path: n.shortCtx ? path.slice(-2) : path, context: n.shortCtx ? [] : sheetContext() }),
     }).catch(e => { throw network(e); });
-    if (!res.ok || !res.body) throw codedError('server', `Ezuthu’s server answered ${res.status}.`);
+    if (!res.ok || !res.body) throw codedError('server', `Open Benchroom’s server answered ${res.status}.`);
     const reader = res.body.getReader(), dec = new TextDecoder();
     let buf = '';
     for (;;) {
@@ -850,10 +860,10 @@ picker.addEventListener('click', async e => {
       else ctx.error = ({
         offline: 'The model isn’t running. Start it from the status pill at the top, then try again.',
         loading: 'The model is still loading. Try again in a few seconds.',
-        garbled: 'The suggestions came back in a format Ezuthu couldn’t read. Try again.',
+        garbled: 'The suggestions came back in a format Open Benchroom couldn’t read. Try again.',
         empty: 'The model didn’t suggest anything usable. Try again.',
       })[r.code] || `Couldn’t get suggestions: ${r.error}`;
-    } catch { ctx.error = 'Ezuthu’s server isn’t reachable, so suggestions can’t load.'; checkStatus(); }
+    } catch { ctx.error = 'Open Benchroom’s server isn’t reachable, so suggestions can’t load.'; checkStatus(); }
     ctx.loading = false; if (pickerCtx === ctx) renderPicker();
   } else if (row.classList.contains('pk-write')) {
     closePicker(); openDraft({ parent: p.id, quote: ctx.quote });
@@ -928,7 +938,7 @@ const EDIT_SVG = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="t
 function openNodesDialog() {
   closePicker();
   nodesWork = activeTypes().map(t => t.id);
-  try { nodesEach.checked = localStorage.getItem('ezuthu.each') !== '0'; } catch { nodesEach.checked = true; }
+  try { nodesEach.checked = localStorage.getItem('benchroom.each') !== '0'; } catch { nodesEach.checked = true; }
   renderNodesDialog();
   nodesBack.hidden = false;
   setTimeout(() => $('#nodes-done').focus(), 30);
@@ -967,7 +977,7 @@ nodesBack.addEventListener('pointerdown', e => { if (e.target === nodesBack) clo
 $('#nodes-close').onclick = closeNodesDialog;
 $('#nodes-done').onclick = async () => {
   const ids = [...nodesWork], each = nodesEach.checked;
-  try { localStorage.setItem('ezuthu.each', each ? '1' : '0'); } catch {}
+  try { localStorage.setItem('benchroom.each', each ? '1' : '0'); } catch {}
   closeNodesDialog();
   if (page) setActive(ids);
   if (each) {
@@ -1249,7 +1259,7 @@ function serializePage() {
   return JSON.stringify(rest, stripTransient);
 }
 // If a save fails (server down), the file is kept in this window's storage and saved once it's back.
-const backupKey = id => `ezuthu.backup.${id}`;
+const backupKey = id => `benchroom.backup.${id}`;
 async function savePage() {
   if (!page) return;
   clearTimeout(saveTimer);
@@ -1308,7 +1318,7 @@ async function openPage(id) {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     p = await r.json();
   } catch {
-    toast('Couldn’t open that file: Ezuthu’s server isn’t reachable.');
+    toast('Couldn’t open that file: Open Benchroom’s server isn’t reachable.');
     checkStatus();
     return;
   }
@@ -1326,7 +1336,7 @@ async function openPage(id) {
   if (!Array.isArray(p.active)) p.active = autoTypes().map(t => t.id);
   page = p;
   if (restored) { toast('Restored changes that hadn’t been saved yet'); scheduleSave(200); }
-  try { localStorage.setItem('ezuthu.lastPage', id); } catch {}
+  try { localStorage.setItem('benchroom.lastPage', id); } catch {}
   setTitle(p.title || 'Untitled', !!p.titleLocked, false);
   refreshPageList();
   showSheet(p.cur);
@@ -1451,7 +1461,7 @@ async function newPage() {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     await openPage((await r.json()).id);
   } catch {
-    toast('Can’t make a new file while Ezuthu’s server is offline.');
+    toast('Can’t make a new file while Open Benchroom’s server is offline.');
     checkStatus();
   }
 }
@@ -1460,7 +1470,7 @@ function setTitle(title, locked = page.titleLocked, save = true) {
   page.title = title || 'Untitled';
   page.titleLocked = !!locked;
   $('#page-title').textContent = page.title;
-  document.title = page.title === 'Untitled' ? 'Ezuthu' : `${page.title} — Ezuthu`;
+  document.title = page.title === 'Untitled' ? 'Open Benchroom' : `${page.title} — Open Benchroom`;
   if (save) { scheduleSave(200); setTimeout(refreshPageList, 400); }
 }
 
@@ -1533,19 +1543,19 @@ function checkStatus() {
     try { const r = await fetch('/api/status', { cache: 'no-store' }); if (r.ok) s = await r.json(); } catch {}
     const wasServer = conn.server, wasModel = conn.model;
     conn.server = !!s; conn.model = !!s?.ok;
-    if (s?.launcher) { conn.launcher = s.launcher; try { localStorage.setItem('ezuthu.launcher', s.launcher); } catch {} }
+    if (s?.launcher) { conn.launcher = s.launcher; try { localStorage.setItem('benchroom.launcher', s.launcher); } catch {} }
 
     if (!starting) {
       pill.classList.toggle('ok', conn.model); pill.classList.toggle('bad', !conn.model);
       $('#model-name').textContent = !conn.server ? 'Server offline' : conn.model ? prettyModel(s.name || s.model) : 'Model offline · Start';
-      pill.title = !conn.server ? 'Ezuthu’s server isn’t running'
+      pill.title = !conn.server ? 'Open Benchroom’s server isn’t running'
         : conn.model ? `${s.model} · running locally in LM Studio` : `Click to start LM Studio and load the model. (${s.error || 'not reachable'})`;
     }
     paintHomeModel(s);
     renderConnBanner();
 
     if (!wasServer && conn.server) {
-      toast('Reconnected to Ezuthu’s server');
+      toast('Reconnected to Open Benchroom’s server');
       savePage(); loadTypes(); refreshPageList();
       retryWhere(conn.model ? ['server', 'offline', 'loading'] : ['server']);
     } else if (conn.server && conn.model && !wasModel) {
@@ -1583,7 +1593,7 @@ async function startModel() {
   try {
     const r = await (await fetch('/api/lm/start', { method: 'POST' })).json();
     toast(r.ok ? 'Model ready' : `Couldn’t start the model: ${r.error || 'unknown error'}`);
-  } catch { toast('Couldn’t reach Ezuthu’s server to start the model.'); }
+  } catch { toast('Couldn’t reach Open Benchroom’s server to start the model.'); }
   finally { starting = false; pill.classList.remove('busy'); checkStatus(); }
 }
 pill.onclick = () => {
@@ -1607,8 +1617,8 @@ function toast(msg, action) {
 }
 
 // ---------------------------------------------------------------- boot
-try { $('#think-toggle').checked = localStorage.getItem('ezuthu.think') === '1'; } catch {}
-$('#think-toggle').onchange = e => { try { localStorage.setItem('ezuthu.think', e.target.checked ? '1' : '0'); } catch {} };
+try { $('#think-toggle').checked = localStorage.getItem('benchroom.think') === '1'; } catch {}
+$('#think-toggle').onchange = e => { try { localStorage.setItem('benchroom.think', e.target.checked ? '1' : '0'); } catch {} };
 
 (async function boot() {
   sizeGraph();
@@ -1617,7 +1627,7 @@ $('#think-toggle').onchange = e => { try { localStorage.setItem('ezuthu.think', 
   fetch('/api/heartbeat').catch(() => {});
   await loadTypes();
   const list = await refreshPageList();
-  let last = null; try { last = localStorage.getItem('ezuthu.lastPage'); } catch {}
+  let last = null; try { last = localStorage.getItem('benchroom.lastPage'); } catch {}
   if (last && list.some(p => p.id === last)) await openPage(last);
   else if (list.length) await openPage(list[0].id);
   else await newPage();

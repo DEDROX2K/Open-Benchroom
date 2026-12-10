@@ -1,4 +1,4 @@
-# Ezuthu — Project Handoff & Discussion Brief
+# Open Benchroom — Project Handoff & Discussion Brief
 
 > **Purpose of this document:** a self-contained summary of what has been built so far, how it works, what was learned, and what's open, so it can be shared with another AI or collaborator to plan what comes next.
 >
@@ -8,7 +8,7 @@
 
 ## 1. The idea
 
-**Ezuthu** (எழுது, Tamil for *"write"*) is a **thinking canvas** for a large language model running entirely on the user's own Windows PC. It is deliberately **not a chat box**.
+**Open Benchroom** (formerly *Ezuthu*) is a **thinking canvas** for a large language model running entirely on the user's own Windows PC. It is deliberately **not a chat box**.
 
 - You write **one thought**. It becomes the **root node** at the centre of an infinite canvas.
 - The thought **grows outward in every direction into "lenses"**, distinct perspectives that each generate a node:
@@ -51,7 +51,7 @@
 Zero dependencies, no build step.
 
 ```
-Ezuthu.vbs / .cmd → node server.js --app
+OpenBenchroom.vbs / .cmd → node server.js --app
 server.js (127.0.0.1:4317)
   /api/generate  build prompt for one lens (+ thread path, optional quoted excerpt, mode lens|reply),
                  stream from LM Studio, re-emit SSE {t:'c'|'r'|'wait'|'done'|'error'}; retries 5xx
@@ -90,7 +90,7 @@ Positions: `x` = card centre, `y` = card top (cards grow downward while streamin
 - **Selected text** → Reply (your words, with quote) / Argue (Against on the excerpt) / Expand (Beyond on the excerpt) / any lens on the excerpt.
 
 ### Prompting
-System prompt per lens: *"You are "<name>", one lens on Ezuthu… Your lens: <instructions>"* + rules (be specific, never open with Yes/No/Sure/Great) + format (lens mode: opening sentence + exactly 3 one-sentence bullets, ≤ 90 words; reply mode: 2–4 sentences, ≤ 80 words). The user message contains the **path from root to the node** (who said what, including quotes), then the target: the topic, the node to apply the lens to, the user's reply, or *"apply your lens ONLY to this excerpt"*.
+System prompt per lens: *"You are "<name>", one lens on Open Benchroom… Your lens: <instructions>"* + rules (be specific, never open with Yes/No/Sure/Great) + format (lens mode: opening sentence + exactly 3 one-sentence bullets, ≤ 90 words; reply mode: 2–4 sentences, ≤ 80 words). The user message contains the **path from root to the node** (who said what, including quotes), then the target: the topic, the node to apply the lens to, the user's reply, or *"apply your lens ONLY to this excerpt"*.
 
 **Deep think:** reason up to `thinkBudget` (500) tokens, then if no answer yet, a second call with thinking off uses the reasoning as notes, so it always ends in an answer.
 
@@ -139,7 +139,7 @@ Readable "Y" layout, collapsing long replies, text selection, editing thoughts, 
 - Regenerating a node doesn't refresh nodes grown from it (no stale indicator).
 - Undo covers delete/move/edit, not regenerate; no redo.
 - No search across pages, no export.
-- Not tested live: the app-window launcher (`Ezuthu.vbs`) and the offline-model message.
+- Not tested live: the app-window launcher (`OpenBenchroom.vbs`) and the offline-model message.
 - No automated tests; not in git; folder still named `AI model`.
 
 ---
@@ -174,8 +174,8 @@ Readable "Y" layout, collapsing long replies, text selection, editing thoughts, 
 
 ## 7. How to run
 
-1. LM Studio installed with Qwen3.5 9B downloaded (Ezuthu starts the server and loads the model if needed).
-2. Double-click **`Ezuthu.vbs`** (or `node server.js --app`).
+1. LM Studio installed with Qwen3.5 9B downloaded (Open Benchroom starts the server and loads the model if needed).
+2. Double-click **`OpenBenchroom.vbs`** (or `node server.js --app`).
 3. Optional: `powershell -ExecutionPolicy Bypass -File install-shortcut.ps1` for Start menu + Desktop shortcuts.
 4. Dev: `node server.js` → http://127.0.0.1:4317.
 

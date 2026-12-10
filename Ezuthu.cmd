@@ -1,4 +1,0 @@
-@echo off
-rem Launches Ezuthu with a visible console (useful for seeing logs).
-cd /d "%~dp0"
-node server.js --app

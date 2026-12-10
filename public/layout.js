@@ -1,4 +1,4 @@
-// Ezuthu — radial placement + force layout.
+// Open Benchroom — radial placement + force layout.
 // Positions: n.x = centre x, n.y = top y (so cards grow downward while streaming).
 // Roots and pinned nodes never move; everything else is pulled toward its parent,
 // pushed away from everything else, and never allowed to overlap.
