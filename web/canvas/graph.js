@@ -4,7 +4,7 @@
 // little with connections. Hover lights up a node's neighbours (others dim to 15%). Labels show when zoomed
 // in enough, and always for the first thought, the selected node and on hover. Streaming nodes pulse at
 // 2 Hz. Dragging a shape pins it; double-click unpins.
-import { look, drawShape, drawLabel, trace } from '../shapes.js';
+import { drawShape, drawLabel, trace } from '../shapes.js';
 
 export const GRAPH_Z = 0.42;
 const SIZE = { dots: 20, trefoil: 17, star: 16, petal: 16, diamond: 14, sparkle: 13, ring: 10, square: 8 };
@@ -54,7 +54,7 @@ export class GraphView {
   kick() { this.heat = 1; this.request(); }
   request() { if (!this.active || this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = 0; this.frame(); }); }
 
-  look(n) { return look(n, this.roots.has(n.id) && n.type === 'prompt'); }
+  look(n) { return this.s.look(n); }
   radius(id) {
     const n = this.s.node(id);
     const base = SIZE[n ? this.look(n).shape : 'ring'] || 10;
@@ -71,14 +71,14 @@ export class GraphView {
         let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
         if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1; }
         if (d2 > 1e7) continue;
-        const f = 40000 / d2, d = Math.sqrt(d2);
+        const f = 70000 / d2, d = Math.sqrt(d2);
         a.vx += f * dx / d; a.vy += f * dy / d; b.vx -= f * dx / d; b.vy -= f * dy / d;
       }
     }
     for (const e of this.s.c.edges) {
       const a = P.get(e.from), b = P.get(e.to);
       if (!a || !b) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - 260) * 0.02;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - 380) * 0.02;
       a.vx += f * dx / d; a.vy += f * dy / d; b.vx -= f * dx / d; b.vy -= f * dy / d;
     }
     let moved = 0;
@@ -152,9 +152,8 @@ export class GraphView {
       if (!(showAll || root || n.id === this.s.sel || near?.has(n.id))) continue;
       const p = this.pos.get(n.id); if (!p) continue;
       const s = this.toScreen(p), r = this.radius(n.id), lk = this.look(n);
-      const below = n.type === 'prompt' && !root;
       g.globalAlpha = dim(n.id);
-      drawLabel(g, label(n), s.x, below ? s.y + r + 8 : s.y - r - 9, { color: lk.color, below });
+      drawLabel(g, label(n), s.x, s.y - r - 9, { color: lk.color });
     }
     g.globalAlpha = 1;
     return streaming;

@@ -21,7 +21,7 @@ function star(points, outer, inner) {
 }
 const ring6 = (r, dot) => Array.from({ length: 6 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 3; return circle(12 + r * Math.cos(a), 12 + r * Math.sin(a), dot); }).join('');
 
-// Each shape: subpaths filled with the node colour (c) or white (w); round = drawn with a round-joined
+// Each shape: subpaths filled with the node colour (c) or a contrasting white or black (w); round = drawn with a round-joined
 // stroke of the same colour so points look soft.
 export const SHAPES = {
   dots: [{ d: circle(12, 12, 12), f: 'c' }, { d: circle(12, 12, 2.1) + ring6(6, 2.1), f: 'w' }],
@@ -36,11 +36,15 @@ export const SHAPES = {
 
 const hash = s => { let x = 0; for (const ch of String(s)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
 
-// { shape, color } for a node. root: it has no parent and is a prompt.
-export function look(n, root = false) {
-  if (root) return { shape: 'dots', color: n.color || PALETTE.black };
+// "Black" follows the theme (near-white in dark). Only the first thought uses it, so reading it each time is cheap.
+const themeBlack = () => getComputedStyle(document.documentElement).getPropertyValue('--hl-black').trim() || PALETTE.black;
+
+// { shape, color } for a node. root: it has no parent and is a prompt. voices: the canvas's voice and lens
+// names in order of first appearance, so each one on a canvas gets its own shape (and colour, if it has none).
+export function look(n, root = false, voices = null) {
+  if (root) return { shape: 'dots', color: n.color || themeBlack() };
   const voice = n.voiceName || n.lensName;
-  if (voice) { const k = hash(voice); return { shape: VOICE_SHAPES[k % VOICE_SHAPES.length], color: n.color || VOICE_COLOURS[k % VOICE_COLOURS.length] }; }
+  if (voice) { const i = voices?.indexOf(voice) ?? -1, k = i >= 0 ? i : hash(voice); return { shape: VOICE_SHAPES[k % VOICE_SHAPES.length], color: n.color || VOICE_COLOURS[k % VOICE_COLOURS.length] }; }
   if (n.color) return { shape: REPLY_TYPES.has(n.type) ? 'sparkle' : 'ring', color: n.color };
   if (n.type === 'prompt') return { shape: 'ring', color: PALETTE.blue };
   if (n.type === 'note') return { shape: 'square', color: PALETTE.grey };
@@ -59,7 +63,7 @@ export function inkOn(color) {
 export function shapeSvg(name, color, size = 16) {
   const parts = SHAPES[name] || SHAPES.ring;
   const body = parts.map(p => {
-    const fill = p.f === 'w' ? '#fff' : color;
+    const fill = p.f === 'w' ? inkOn(color) : color; // the dots and centres contrast with the shape
     return `<path d="${p.d}" fill="${fill}"${p.round ? ` stroke="${fill}" stroke-width="2.4" stroke-linejoin="round"` : ''}/>`;
   }).join('');
   return `<svg class="shape" viewBox="-1.5 -1.5 27 27" width="${size}" height="${size}" aria-hidden="true">${body}</svg>`;
@@ -73,7 +77,7 @@ export function drawShape(g, name, x, y, r, color) {
   const k = r / 12;
   g.save(); g.translate(x - 12 * k, y - 12 * k); g.scale(k, k);
   for (const p of SHAPES[name] || SHAPES.ring) {
-    const fill = p.f === 'w' ? '#fff' : color, path = path2d(p.d);
+    const fill = p.f === 'w' ? inkOn(color) : color, path = path2d(p.d);
     g.fillStyle = fill; g.fill(path);
     if (p.round) { g.strokeStyle = fill; g.lineWidth = 2.4; g.lineJoin = 'round'; g.stroke(path); }
   }
@@ -90,17 +94,23 @@ export function hl(text, color = PALETTE.black, tag = 'span') {
 }
 
 // The same label on a canvas: wraps to maxW, centred on x, the block's bottom edge at y (or top, below=true).
-export function drawLabel(g, text, x, y, { color = PALETTE.black, maxW = 190, size = 11.5, below = false, font } = {}) {
+export function drawLabel(g, text, x, y, { color = PALETTE.black, maxW = 230, size = 11.5, below = false, font, maxLines = 1 } = {}) {
   g.font = font || `500 ${size}px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`;
   const words = String(text).split(/\s+/), lines = [];
   let line = '';
   for (const w of words) {
     const t = line ? `${line} ${w}` : w;
     if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
-    if (lines.length === 2) break;
+    if (lines.length === maxLines) break;
   }
-  if (lines.length < 2 && line) lines.push(line);
-  if (lines.length === 2 && words.join(' ').length > lines.join(' ').length) lines[1] += '…';
+  if (lines.length < maxLines && line) lines.push(line);
+  if (!lines.length) lines.push(words[0] || '');
+  // Cut the last line to fit, with an ellipsis, when there is more text than lines.
+  if (words.join(' ').length > lines.join(' ').length || g.measureText(lines[lines.length - 1]).width > maxW) {
+    let l = lines[lines.length - 1];
+    while (l.length > 1 && g.measureText(l + '…').width > maxW) l = l.slice(0, -1);
+    lines[lines.length - 1] = l.replace(/\s+$/, '') + '…';
+  }
   const bh = Math.round(size * 1.15) + 6, padX = 6; // one block per line, stacked so they touch
   let top = below ? y : y - lines.length * bh;
   g.textAlign = 'center'; g.textBaseline = 'middle';

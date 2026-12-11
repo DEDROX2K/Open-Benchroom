@@ -1,29 +1,31 @@
-/* Dark: the same quiet neutrals, at night. Only tokens change; every screen follows them. */
+/* Dark: the same language at night. Only tokens change; every screen follows them. The cobalt brand
+   blocks stay; "black" labels and the first-thought disc turn near-white so they still stand out. */
 :root[data-theme="dark"] {
-  --bg: #111114;
-  --card: #18181d;
-  --panel: #141418;
-  --side: #151519;
-  --rail: #111114;
-  --glass: rgba(24, 24, 29, 0.92);
-  --ink: #ececf1;
-  --ink-2: #a1a1aa;
-  --ink-3: #6b6b73;
-  --line: #26262c;
-  --line-2: #33333b;
-  --hover: #202026;
-  --press: #26262d;
-  --fill: #202026;
-  --grid: rgba(255, 255, 255, 0.08);
-  --accent: #6b9bff;
-  --accent-soft: rgba(107, 155, 255, 0.18);
-  --primary: #ececf1; --primary-ink: #18181b; --primary-hover: #d4d4d8;
-  --code-bg: rgba(90, 140, 255, 0.16); --code: #8fb3ff;
-  --tile: #3a3a42; --tile-2: #303037;
-  --edge: #4a4a54;
-  --sh-2: 0 0 0 1px var(--line), 0 1px 3px rgba(0, 0, 0, 0.3);
-  --sh-3: 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, 0.4);
+  --hl-black: #f2f2f2; --hl-black-ink: #111111;
+  --bg: #121212;
+  --card: #1a1a1a;
+  --panel: #161616;
+  --side: #171717;
+  --chrome: #161616;
+  --tab: #232323; --tab-on: #2f2f2f;
+  --glass: rgba(26, 26, 26, 0.94);
+  --ink: #f2f2f2;
+  --ink-2: #a6a6a6;
+  --ink-3: #6c6c6c;
+  --line: #2a2a2a;
+  --line-2: #383838;
+  --hover: #232323;
+  --press: #2a2a2a;
+  --fill: #222222;
+  --edge: #4a4a4a;
+  --accent: #6f7bff;
+  --accent-soft: rgba(111, 123, 255, 0.2);
+  --code-bg: rgba(111, 123, 255, 0.16); --code: #9aa3ff;
+  --tile: #2c2c2c; --tile-2: #242424;
+  --scroll: rgba(255, 255, 255, 0.16); --scroll-hover: rgba(255, 255, 255, 0.3);
   color-scheme: dark;
 }
-:root[data-theme="dark"] .sheet { background: #d9d9de; color: #3a3a40; }
-:root[data-theme="dark"] .sheet.back { background: #a9a9b0; }
+:root[data-theme="dark"] .sheet { background: #d9d9d9; color: #333; }
+:root[data-theme="dark"] .sheet.back { background: #a9a9a9; }
+:root[data-theme="dark"] .ch-x { background: rgba(255, 255, 255, .08); }
+:root[data-theme="dark"] .ch-x:hover { background: rgba(255, 255, 255, .18); }

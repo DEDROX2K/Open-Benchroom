@@ -186,7 +186,7 @@ class CanvasScreen {
   parentOf(id) { return this.c.edges.find(e => e.to === id)?.from ?? null; }
   isRoot(n) { return !this.c.edges.some(e => e.to === n.id) && n.type === 'prompt'; }
   // Shape and colour of a node (see ../shapes.js): the same in the cards, the graph and the minimap.
-  look(n) { return look(n, this.isRoot(n)); }
+  look(n) { return look(n, this.isRoot(n), this.voices); }
   colorOf(n) { return this.look(n).color; }
 
   async ops(list) {
@@ -228,6 +228,7 @@ class CanvasScreen {
 
   // ---------- rendering ----------
   renderAll() {
+    this.voices = [...new Set(this.c.nodes.map(n => n.voiceName || n.lensName).filter(Boolean))];
     const seen = new Set();
     for (const n of this.c.nodes) { seen.add(n.id); this.renderNode(n); }
     for (const [id, el] of this.els) if (!seen.has(id)) { el.remove(); this.els.delete(id); }
@@ -313,7 +314,9 @@ class CanvasScreen {
     for (const e of this.c.edges) {
       const a = this.node(e.from), b = this.node(e.to);
       if (!a || !b) continue;
-      const x1 = a.x + a.w / 2, y1 = a.y + (a.h || 120), x2 = b.x + b.w / 2, y2 = b.y;
+      // From the parent's bottom to the child's top; when the child sits above, from top to bottom instead.
+      const up = b.y + (b.h || 120) < a.y;
+      const x1 = a.x + a.w / 2, y1 = up ? a.y : a.y + (a.h || 120), x2 = b.x + b.w / 2, y2 = up ? b.y + (b.h || 120) : b.y;
       // A circuit-like trace: down, 45°, down.
       const d = trace(x1, y1, x2, y2, true).map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x)},${Math.round(y)}`).join(' ');
       const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); path.setAttribute('class', `e k-${e.kind}`);

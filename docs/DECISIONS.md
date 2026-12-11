@@ -31,14 +31,20 @@ Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are impo
 ## Interpretations
 
 - **Dry run** runs stages 1–6 and records stages 7–12 as `skipped`, so every run record has all 12 stages.
-- **Graph view** switches on below zoom 0.42. Labels show when `zoom / 0.42 > 0.6`, and always for the hovered node's neighbours.
+- **Graph view** switches on below zoom 0.42. Labels show when `zoom / 0.42 > 0.6`, and always for the first thought, the selected node and the hovered node's neighbours.
 - **Window profile** (Electron) lives in `%LOCALAPPDATA%\OpenBenchroom\electron` (the Edge fallback uses `...\window`), not in the vault: it is browser state, not user data.
 - **Vault location** is remembered in `local.json` next to the app (git-ignored). It holds only `{ "vaultPath": ... }`; everything else is in the vault's `settings.json`.
-- **Fonts** are system fonts only (Bahnschrift Condensed, Cascadia Mono, Segoe UI) so the app makes no network calls.
+- **Fonts** are system fonts only (Segoe UI for text, Cascadia Mono for tabs, labels and small print) so the app makes no network calls.
 - **Quick chat** is a right-side panel in the app window, not a separate window (user's choice, 2026-12-11). The hotkey focuses the last used window and opens the panel there.
 - **App icon** is `web/icon.svg` (the logo on a blue square); `npx electron scripts/make-icons.js` rebuilds `electron/icon.ico` and `icon.png` from it.
 - **Icons** are Master Icons (icons.master.co, MIT), the 20 px **sharp** set (square caps, mitred joins), chosen by the user 2026-12-11. Only the icons in use are copied into `web/icons.js` by `scripts/vendor-icons.js`; licences are in `docs/third-party/master-icons/`.
-- **Home layout** (user's reference, 2026-12-11): an icon rail, a sidebar (search, Canvases/Journal switch, a tree with counts: canvases grouped by mode, journal days by month) and a main column with the sections in spec order. Search lives in the sidebar. Model status moved from the footer to the home header; the vault path is at the foot of the sidebar.
+- **Home layout** (user's reference, 2026-12-11): a sidebar (search, Canvases/Journal switch, a tree with counts: canvases grouped by mode, journal days by month) and a main column with the sections in spec order. Search lives in the sidebar. Model status moved from the footer to the home header; the vault path is at the foot of the sidebar.
+- **Visual language** (user's nodes-view design, 2026-12-11), used on every screen:
+  - A title bar drawn by the page (the Electron window has no native one): a cobalt logo block that goes home, a mono tab for each open canvas (and the journal or settings), a + for a new canvas, tool buttons (journal, quick chat, settings), and three square window buttons in cobalt tints. Open tabs are kept in localStorage. Ctrl+W closes a tab, Ctrl+Tab moves between them. A plain browser shows the bar without window buttons.
+  - Thoughts are shapes (`web/shapes.js`): the first thought a black disc of dots, your thoughts blue rings, replies red sparkles, notes grey squares, and each voice or lens on a canvas its own shape (trefoil, star, diamond, petal) in its own colour.
+  - Highlight labels: a solid block of colour behind each line of text, like iOS text backgrounds. Used for node labels, card headers, headings and chat names.
+  - Links are thin grey octilinear traces (straight, 45°, straight). The canvas is light grey with no dot grid. Cards are white with hairlines and 2–4 px radii. Brand blue (#000DC0) is the main action colour.
+  - Scrollbars are thin rounded thumbs with no track.
 - **Window lifetime**: in Electron the app quits when the last window closes, once running requests finish. (The Edge fallback still uses the heartbeat: the server exits 20 s after the last window closes, or after 10 minutes with no heartbeat.)
 - **Retries**: 500 and 503 are retried with backoff 1, 2, 4, 8, 16 s. A refused connection is not retried; the model state becomes `offline` with the start-up hint.
 - The spec's v0.8 rename of Ezuthu → Open Benchroom was done first, at the user's request.
