@@ -1,0 +1,94 @@
+// Google Drive storage in the app's hidden appDataFolder, over plain fetch (no gapi, no SDK).
+// Files are JSON documents named like "Notes.canvas", "Plan.workbench", "Essay.page".
+import * as auth from './auth.js';
+
+const API = 'https://www.googleapis.com/drive/v3';
+const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
+const FIELDS = 'id,name,modifiedTime,mimeType';
+
+export class DriveError extends Error {
+  constructor(message, status) { super(message); this.name = 'DriveError'; this.status = status; }
+}
+
+export const TYPES = ['canvas', 'workbench', 'page'];
+/** "Plan.workbench" -> "workbench", anything else -> null. */
+export const kindOf = name => { const m = /\.([a-z]+)$/.exec(name || ''); return m && TYPES.includes(m[1]) ? m[1] : null; };
+export const titleOf = name => String(name || '').replace(/\.(canvas|workbench|page)$/, '');
+
+async function call(url, init = {}, retry = true) {
+  let token = auth.getToken();
+  if (!token) {
+    try { token = await auth.refresh(); } catch (e) { auth.expire(); throw e; }
+  }
+  const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+  if (res.status === 401 && retry) {
+    // The token was rejected: drop it and get another one; if Google needs a click, sign out so the login page shows.
+    try { await auth.refresh(); } catch (e) { auth.expire(); throw e; }
+    return call(url, init, false);
+  }
+  if (res.status === 401) { auth.expire(); throw new auth.AuthError('Your Google session ended. Sign in again.'); }
+  if (!res.ok) {
+    let msg = `${res.status} ${res.statusText}`;
+    try { const j = await res.json(); if (j?.error?.message) msg = j.error.message; } catch { /* not JSON */ }
+    throw new DriveError(msg, res.status);
+  }
+  return res;
+}
+
+/** Every file in the app's folder, newest first: [{ id, name, modifiedTime }]. */
+export async function listFiles() {
+  const out = [];
+  let pageToken = '';
+  do {
+    const u = new URL(`${API}/files`);
+    u.searchParams.set('spaces', 'appDataFolder');
+    u.searchParams.set('pageSize', '1000');
+    u.searchParams.set('orderBy', 'modifiedTime desc');
+    u.searchParams.set('fields', `nextPageToken,files(${FIELDS})`);
+    if (pageToken) u.searchParams.set('pageToken', pageToken);
+    const j = await (await call(u)).json();
+    out.push(...(j.files || []));
+    pageToken = j.nextPageToken || '';
+  } while (pageToken);
+  return out;
+}
+
+/** The parsed JSON inside a file. */
+export async function readFile(id) {
+  return (await call(`${API}/files/${encodeURIComponent(id)}?alt=media`)).json();
+}
+
+// Writes to one file go out one at a time, in order, so a slow save can never land after a newer one.
+const chains = new Map();
+const queued = (id, job) => {
+  const run = (chains.get(id) || Promise.resolve()).catch(() => {}).then(job);
+  const tail = run.finally(() => { if (chains.get(id) === tail) chains.delete(id); });
+  chains.set(id, tail);
+  return run;
+};
+
+/** Replace a file's content with `json`. Resolves with { id, name, modifiedTime }. */
+export function writeFile(id, json) {
+  return queued(id, async () => (await call(
+    `${UPLOAD}/files/${encodeURIComponent(id)}?uploadType=media&fields=${FIELDS}`,
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(json) },
+  )).json());
+}
+
+/** Make a new file in the app's folder. Resolves with { id, name, modifiedTime }. */
+export async function createFile(name, json) {
+  const boundary = `ob${crypto.randomUUID()}`;
+  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: ['appDataFolder'] })}\r\n`
+    + `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(json)}\r\n--${boundary}--`;
+  return (await call(`${UPLOAD}/files?uploadType=multipart&fields=${FIELDS}`,
+    { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
+}
+
+export async function renameFile(id, name) {
+  return (await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`,
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })).json();
+}
+
+export async function deleteFile(id) {
+  await call(`${API}/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}

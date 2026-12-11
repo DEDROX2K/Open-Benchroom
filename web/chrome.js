@@ -27,11 +27,11 @@ export function mountChrome(host) {
   paintModel(host.state.status); host.on('status', paintModel);
   const quitGlyph = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M10 3v7M6.2 5.6a6 6 0 1 0 7.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>';
   const tools = h('div.ch-tools',
-    modelBtn,
+    host.state.serverless ? null : modelBtn,
     host.has('journal') ? tool('journal', 'Today’s journal', () => host.navigate('#/journal')) : null,
     host.openQuick ? tool('chat', 'Quick chat', () => host.toggleQuick()) : null,
     tool('settings', 'Settings (Ctrl+,)', () => host.navigate('#/settings')),
-    h('button.ch-tool', { title: 'Quit Open Benchroom (Ctrl+Q)', 'aria-label': 'Quit Open Benchroom', html: quitGlyph, on: { click: () => host.quit() } }));
+    host.state.serverless ? null : h('button.ch-tool', { title: 'Quit Open Benchroom (Ctrl+Q)', 'aria-label': 'Quit Open Benchroom', html: quitGlyph, on: { click: () => host.quit() } }));
 
   const win = window.benchroomWindow;
   const winBtn = (cls, title, glyph, run) => h(`button.ch-win.${cls}`, { title, 'aria-label': title, html: glyph, on: { click: run } });

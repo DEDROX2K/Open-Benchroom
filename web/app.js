@@ -6,6 +6,9 @@ import { renderSettings } from './settings.js';
 import { renderCanvas } from './canvas/canvas.js';
 import { renderModel } from './model.js';
 import { mountChrome } from './chrome.js';
+import * as auth from './auth.js';
+import { renderLogin } from './login.js';
+import { renderDriveCheck } from './drive-check.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
   'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry',
@@ -17,7 +20,8 @@ const windowId = crypto.randomUUID();
 export const host = {
   api, h, toast, ui,
   windowId,
-  state: { status: null, settings: null, modules: [] },
+  state: { status: null, settings: null, modules: [], serverless: false },
+  auth,
   homeSections: [], screens: new Map(), panels: [], nodeActions: [], commands: [], settingsSections: [],
   modes: [{ id: 'free', name: 'Blank canvas', chip: 'Free', text: 'One thought in the middle. Reply to anything, branch anywhere.', builtIn: true }],
 
@@ -49,6 +53,7 @@ export const host = {
 
   // Quits the whole app: every window and the server. Asks first if replies are still being written.
   async quit() {
+    if (host.state.serverless) return; // nothing to quit on the web
     const st = await host.refreshStatus();
     const busy = (st?.active || 0) + (st?.queueDepth || 0);
     if (busy && !confirm(`${busy} ${busy === 1 ? 'reply is' : 'replies are'} still being written. Quit anyway? ${busy === 1 ? 'It' : 'They'} will be lost.`)) return;
@@ -76,9 +81,11 @@ function connect() {
 host.on('model.state', s => { if (host.state.status) host.state.status.model = { ...host.state.status.model, ...s }; host.refreshStatus(); });
 
 // The server (in app mode) exits a little after the last window closes.
+function startHeartbeat() {
 const beat = () => fetch('/api/heartbeat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: windowId }) }).catch(() => {});
 setInterval(beat, 10000); beat();
 addEventListener('pagehide', () => navigator.sendBeacon('/api/bye', new Blob([JSON.stringify({ id: windowId })], { type: 'application/json' })));
+}
 
 // ---------- modules ----------
 async function loadModules() {
@@ -102,8 +109,9 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   document.title = 'Open Benchroom';
   try {
-    if (!parts.length) cleanup = await renderHome(root, host);
+    if (!parts.length) cleanup = host.state.serverless ? await renderDriveCheck(root, host) : await renderHome(root, host);
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(root, host, parts[1]);
+    else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(root, host);
     else if (parts[0] === 'settings') cleanup = await renderSettings(root, host);
     else if (parts[0] === 'model') cleanup = await renderModel(root, host);
     else if (host.screens.has(parts[0])) cleanup = await host.screens.get(parts[0])(root, parts.slice(1), host);
@@ -121,10 +129,19 @@ addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'q' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); host.quit(); }
 });
 
+// Signed out (or the Google session ended): show the sign-in page, never the app.
+auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
+
 (async function boot() {
-  connect();
+  if (!auth.isSignedIn()) { renderLogin($('#app'), { appName: 'Open Benchroom' }); return; }
   await Promise.all([host.refreshStatus(), host.refreshSettings().catch(() => {})]);
-  await loadModules().catch(e => toast(`Modules didn’t load: ${e.message}`));
+  // The local server is optional: on the web (Cloudflare Pages) there is none and its URLs just return the page.
+  host.state.serverless = !host.state.status;
+  if (!host.state.serverless) {
+    connect();
+    startHeartbeat();
+    await loadModules().catch(e => toast(`Modules didn’t load: ${e.message}`));
+  }
   mountChrome(host);
   await route();
 })();

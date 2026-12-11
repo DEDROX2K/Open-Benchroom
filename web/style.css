@@ -551,3 +551,13 @@ body.quick-open .qpanel { transform: none; }
 .qp-sep { width: 1px; height: 20px; background: var(--line); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+
+/* ---------- sign-in page ---------- */
+.login { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+.login-mark { display: flex; align-items: center; justify-content: center; width: 72px; height: 56px; margin-bottom: 8px; background: var(--brand); }
+.login-mark img { height: 28px; }
+.login h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+.login-sub { margin: 0 0 14px; color: var(--ink-2); max-width: 320px; }
+.login-btn { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px; }
+.login-btn svg { background: #fff; border-radius: 2px; padding: 2px; box-sizing: content-box; }
+.login-msg { min-height: 20px; margin: 6px 0 0; max-width: 360px; color: var(--bad); font-size: 13px; }

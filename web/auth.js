@@ -1,0 +1,114 @@
+// Google sign-in (Google Identity Services, loaded from Google's CDN at sign-in time) for a single user.
+// The access token lives in sessionStorage only (closing the tab signs you out of this tab); the profile
+// (name, picture) is cached there too so the sidebar can show it. Drive access is limited to the app's own
+// hidden appDataFolder (scope drive.appdata): the app cannot see the rest of the user's Drive.
+
+const SCOPES = [
+  'https://www.googleapis.com/auth/drive.appdata',
+  'https://www.googleapis.com/auth/userinfo.profile',
+  'https://www.googleapis.com/auth/userinfo.email',
+].join(' ');
+const KEY = 'benchroom.auth';          // sessionStorage: { token, expiresAt, profile }
+const HINT = 'benchroom.loginHint';    // localStorage: last email, so the next sign-in skips the account chooser
+
+export class AuthError extends Error { constructor(message, code = 'auth') { super(message); this.name = 'AuthError'; this.code = code; } }
+
+const listeners = new Set();
+export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+const emit = what => { for (const fn of [...listeners]) { try { fn(what); } catch (e) { console.error(e); } } };
+
+const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const write = s => sessionStorage.setItem(KEY, JSON.stringify(s));
+
+/** The access token if there is a live one, else null. */
+export function getToken() {
+  const { token, expiresAt } = read();
+  return token && expiresAt > Date.now() ? token : null;
+}
+export const isSignedIn = () => !!getToken();
+export const getProfile = () => read().profile || null;
+export const rememberedEmail = () => localStorage.getItem(HINT) || '';
+
+let config = null;
+async function loadConfig() {
+  if (config) return config;
+  let mod;
+  try { mod = await import('./config.js'); }
+  catch { throw new AuthError('web/config.js is missing. Copy web/config.example.js to web/config.js and fill in GOOGLE_CLIENT_ID.', 'config'); }
+  if (!mod.GOOGLE_CLIENT_ID || /YOUR_CLIENT_ID/.test(mod.GOOGLE_CLIENT_ID)) throw new AuthError('GOOGLE_CLIENT_ID is not set in web/config.js.', 'config');
+  return (config = mod);
+}
+
+let gsi = null;
+function loadGsi() {
+  if (window.google?.accounts?.oauth2) return Promise.resolve();
+  return (gsi ??= new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => { gsi = null; s.remove(); reject(new AuthError('Could not reach Google to sign in. Check your connection.', 'network')); };
+    document.head.append(s);
+  }));
+}
+
+let client = null, pending = null;
+async function tokenClient() {
+  if (client) return client;
+  const { GOOGLE_CLIENT_ID } = await loadConfig();
+  await loadGsi();
+  client = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: SCOPES,
+    callback: r => { const p = pending; pending = null; if (!p) return; r.error ? p.reject(new AuthError(r.error_description || r.error, r.error)) : p.resolve(r); },
+    error_callback: e => { const p = pending; pending = null; p?.reject(new AuthError(e?.type === 'popup_closed' ? 'Sign-in was cancelled.' : e?.message || e?.type || 'Sign-in failed.', e?.type || 'auth')); },
+  });
+  return client;
+}
+
+async function request(prompt) {
+  const c = await tokenClient();
+  const r = await new Promise((resolve, reject) => {
+    pending = { resolve, reject };
+    c.requestAccessToken({ prompt, login_hint: rememberedEmail() || undefined });
+  });
+  const prev = read();
+  write({ token: r.access_token, expiresAt: Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000, profile: prev.profile });
+  await loadProfile(r.access_token);
+  return r.access_token;
+}
+
+async function loadProfile(token) {
+  try {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) return;
+    const p = await res.json();
+    const profile = { name: p.name || p.email || 'You', email: p.email || '', picture: p.picture || '' };
+    write({ ...read(), profile });
+    if (profile.email) localStorage.setItem(HINT, profile.email);
+  } catch { /* the app works without an avatar */ }
+}
+
+/** Interactive sign-in. Must be called from a click (it opens Google's popup). Resolves with the profile. */
+export async function signIn() {
+  await request(rememberedEmail() ? '' : 'select_account');
+  emit('in');
+  return getProfile();
+}
+
+/** Get a new token without asking again where Google allows it; throws AuthError if it needs a click. */
+let refreshing = null;
+export function refresh() {
+  return (refreshing ??= request('').finally(() => { refreshing = null; }));
+}
+
+/** Called when a token stops working and cannot be renewed quietly: forget it and tell the app. */
+export function expire() { sessionStorage.removeItem(KEY); emit('expired'); }
+
+export async function signOut() {
+  const token = getToken();
+  sessionStorage.removeItem(KEY);
+  localStorage.removeItem(HINT);
+  try { if (token && window.google?.accounts?.oauth2) await new Promise(r => google.accounts.oauth2.revoke(token, r)); } catch { /* signing out locally is enough */ }
+  emit('out');
+}
