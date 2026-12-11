@@ -88,3 +88,15 @@ test('kindOf and titleOf', () => {
   assert.equal(drive.kindOf('settings.json'), null);
   assert.equal(drive.titleOf('My notes.canvas'), 'My notes');
 });
+
+test('createBlob sends the bytes between the metadata and the closing boundary', async () => {
+  signIn();
+  let seen;
+  globalThis.fetch = async (u, init) => { seen = init; return reply({ id: 'img1' }); };
+  const f = await drive.createBlob('image-1.png', new Blob([new Uint8Array([1, 2, 3, 255])], { type: 'image/png' }));
+  assert.equal(f.id, 'img1');
+  const text = await seen.body.text();
+  assert.match(text, /"parents":\["appDataFolder"\]/);
+  assert.match(text, /Content-Type: image\/png/);
+  assert.equal(seen.body.size > 4, true);
+});

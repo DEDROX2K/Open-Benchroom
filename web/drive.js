@@ -97,3 +97,17 @@ export async function deleteFile(id) {
 export async function getFile(id) {
   return (await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`)).json();
 }
+
+/** Store a binary file (an image) in the app's folder. Resolves with { id, name, modifiedTime }. */
+export async function createBlob(name, blob, mimeType = blob.type || 'application/octet-stream') {
+  const boundary = `ob${crypto.randomUUID()}`;
+  const head = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: ['appDataFolder'], mimeType })}\r\n--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`;
+  const body = new Blob([head, blob, `\r\n--${boundary}--`]);
+  return (await call(`${UPLOAD}/files?uploadType=multipart&fields=${FIELDS}`,
+    { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
+}
+
+/** The raw bytes of a file as a Blob. */
+export async function readBlob(id) {
+  return (await call(`${API}/files/${encodeURIComponent(id)}?alt=media`)).blob();
+}
