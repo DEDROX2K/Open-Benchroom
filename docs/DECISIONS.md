@@ -22,6 +22,18 @@ Answers to the open decisions in `BUILD_SPEC.md` section 15, and choices made wh
 | 14 | Voice prompts | First drafts; review before release |
 | 15 | Unsaved quick chats | `quick/YYYY-MM-DD.md` |
 
+## Web-first pivot (decided 2026-12-11, supersedes the vault and network decisions above)
+
+The app is now browser-first: it is hosted as static files and keeps the user's files in their own Google Drive. Electron stays as an optional shell around the same web app.
+
+- **Storage**: Google Drive `appDataFolder` (the hidden app folder; scope `drive.appdata`) holds every user file: `*.canvas`, `*.workbench`, `*.page` and `settings.json`. It is called with plain `fetch` against the Drive v3 REST API (`web/drive.js`), not the gapi library. The vault is only used by the local AI relay.
+- **Auth**: Google OAuth 2.0 through Google Identity Services (`accounts.google.com/gsi/client`, loaded from Google's CDN when signing in). Single user. The access token lives in `sessionStorage`; expired tokens are renewed quietly where Google allows it, otherwise the sign-in page shows.
+- **Hosting**: Cloudflare Pages, static, no build step, serving `web/` from `main` (https://open-benchroom.pages.dev). No server-side rendering.
+- **Network**: Google (sign-in, Drive, profile picture) is allowed in addition to LM Studio at 127.0.0.1:1234 and the local AI relay. Still no telemetry or update checks.
+- **Sync**: yes, through Drive. This replaces "Sync between PCs: Not in v1" (#11).
+- **Local server is optional**: with no server (on the web) the app runs "serverless": no events, modules or model controls. AI features appear only where the relay is reachable.
+- **`web/config.js`** holds `GOOGLE_CLIENT_ID` (a public identifier, not a secret) and the Pages URL. It is committed (decided 2026-12-11) so Cloudflare Pages, which builds from the repo, has it. Never put a client secret in it.
+
 ## Window shell (decided 2026-12-11)
 
 **Electron** replaces the Edge app window. The spec said "Do not use Electron" and "zero npm dependencies"; the user changed both. Electron is the only dependency. It was picked over Tauri because the backend is a Node server: Electron runs it in-process, while Tauri would need a Rust toolchain, a build step and a bundled `node.exe` sidecar, and on Windows renders with WebView2 (Edge) anyway. What it gives: global hotkey, always-on-top and focus without the PowerShell helper, real window lifetime, and room for a tray and installer later. All page requests to anything but 127.0.0.1/localhost are blocked in the Electron session.
