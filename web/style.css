@@ -561,3 +561,28 @@ body.quick-open .qpanel { transform: none; }
 .login-btn { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px; }
 .login-btn svg { background: #fff; border-radius: 2px; padding: 2px; box-sizing: content-box; }
 .login-msg { min-height: 20px; margin: 6px 0 0; max-width: 360px; color: var(--bad); font-size: 13px; }
+
+/* ---------- home (Drive files) ---------- */
+.sb-grow { flex: 1; }
+.me { display: flex; align-items: center; gap: 10px; padding: 14px 18px 8px; border-top: 1px solid var(--line); }
+.avatar { width: 32px; height: 32px; flex: none; border-radius: 50%; object-fit: cover; background: var(--fill); }
+.avatar.blank { display: inline-flex; align-items: center; justify-content: center; background: var(--brand); color: #fff; font-weight: 600; }
+.me-text { min-width: 0; }
+.me-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-mail { font-family: var(--mono); font-size: 11px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-out { display: flex; align-items: center; gap: 8px; height: 34px; margin: 0 10px 10px; padding: 0 8px; border: 0; border-radius: var(--r-md); background: none; color: var(--ink-2); font-size: 13px; text-align: left; }
+.me-out:hover { background: var(--hover); color: var(--ink); }
+.me-out span { display: inline-flex; }
+.new-btn { display: inline-flex; align-items: center; gap: 6px; }
+.new-btn svg { display: block; }
+.files h2 .count { margin-left: 10px; font-family: var(--mono); font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+.files .tr { grid-template-columns: 1fr 130px 32px; cursor: pointer; }
+.files .tr:hover { background: var(--hover); }
+.files .tr:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.row-del { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-md); background: none; color: var(--ink-3); opacity: 0; }
+.tr:hover .row-del, .row-del:focus-visible { opacity: 1; }
+.row-del:hover { background: var(--press); color: var(--bad); }
+input.rename { width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--brand); border-radius: var(--r-md); background: var(--card); color: var(--ink); font: inherit; outline: 0; }
+.files-note { max-width: 420px; margin: 80px auto; text-align: center; color: var(--ink-2); }
+.files-note p { margin: 0 0 10px; }
+.placeholder { max-width: 420px; margin: 120px auto; text-align: center; color: var(--ink-2); }
