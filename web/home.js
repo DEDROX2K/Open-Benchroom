@@ -106,7 +106,7 @@ export async function renderHome(root, host) {
 
   async function remove(f) {
     if (!confirm(`Delete “${drive.titleOf(f.name)}”? This can’t be undone.`)) return;
-    try { await drive.deleteFile(f.id); files = files.filter(x => x.id !== f.id); paint(); }
+    try { await drive.deleteFile(f.id); files = files.filter(x => x.id !== f.id); host.emit('file.deleted', { kind: drive.kindOf(f.name), id: f.id }); paint(); }
     catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t delete it: ${e.message}`); }
   }
 

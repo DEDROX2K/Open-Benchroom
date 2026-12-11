@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scaffold, fileName, cleanTitle, defaultLabels } from '../web/files.js';
+import { scaffold, fileName, cleanTitle } from '../web/files.js';
+import { defaultLabels } from '../web/workbench-model.js';
 
 test('scaffolds match the documented schemas', () => {
   const w = scaffold('workbench', 'Plan');
-  assert.equal(w.kind, 'airpaste-workbench'); assert.equal(w.title, 'Plan'); assert.deepEqual(w.groups, []);
+  assert.equal(w.kind, 'airpaste-workbench'); assert.equal(w.title, 'Plan'); assert.equal(w.groups.length, 1); assert.equal(w.groups[0].name, 'Group 1'); assert.deepEqual(w.groups[0].items, []);
   assert.deepEqual(Object.keys(w.labels), ['status', 'priority']);
   const p = scaffold('page');
   assert.equal(p.kind, 'airpaste-page'); assert.equal(p.blocks.length, 1); assert.equal(p.blocks[0].type, 'paragraph');

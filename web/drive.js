@@ -92,3 +92,8 @@ export async function renameFile(id, name) {
 export async function deleteFile(id) {
   await call(`${API}/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
+
+/** A file's name and modified time, without its content. */
+export async function getFile(id) {
+  return (await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`)).json();
+}

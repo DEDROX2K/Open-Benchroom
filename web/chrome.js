@@ -5,6 +5,7 @@
 import { h, icon } from './ui.js';
 
 const KEY = 'benchroom.tabs';
+const isDoc = key => /^(canvas|workbench|page)\//.test(key || '');
 const load = () => { try { const t = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(t) ? t.filter(x => x && x.key && x.hash) : []; } catch { return []; } };
 
 export function mountChrome(host) {
@@ -49,13 +50,13 @@ export function mountChrome(host) {
 
   // ---------- tabs ----------
   const keyOf = parts => {
-    if (parts[0] === 'canvas' && parts[1]) return `canvas/${parts[1]}`;
+    if (['canvas', 'workbench', 'page'].includes(parts[0]) && parts[1]) return `${parts[0]}/${parts[1]}`;
     if (parts[0] === 'settings') return 'settings';
     if (parts[0] === 'journal') return 'journal';
     if (parts[0] === 'model') return 'model';
     return null; // home and others: no tab
   };
-  const fallbackTitle = key => ({ settings: 'Settings', journal: 'Journal', model: 'Model' }[key] || 'Canvas');
+  const fallbackTitle = key => ({ settings: 'Settings', journal: 'Journal', model: 'Model' }[key] || 'Untitled');
   let active = null;
 
   function paint() {
@@ -87,8 +88,8 @@ export function mountChrome(host) {
       let t = tabs.find(x => x.key === active);
       if (!t) { t = { key: active, hash: location.hash, title: fallbackTitle(active) }; tabs.push(t); }
       t.hash = location.hash;
-      if (active.startsWith('canvas/') && titleNow() && titleNow() !== 'Open Benchroom') t.title = titleNow();
-      else if (!active.startsWith('canvas/')) t.title = fallbackTitle(active);
+      if (isDoc(active) && titleNow() && titleNow() !== 'Open Benchroom') t.title = titleNow();
+      else if (!isDoc(active)) t.title = fallbackTitle(active);
       save();
     }
     paint();
@@ -97,10 +98,11 @@ export function mountChrome(host) {
   // The canvas screen sets document.title (and changes it on rename): follow it.
   new MutationObserver(() => {
     const t = tabs.find(x => x.key === active);
-    if (t && active.startsWith('canvas/') && titleNow() !== 'Open Benchroom' && t.title !== titleNow()) { t.title = titleNow(); save(); paint(); }
+    if (t && isDoc(active) && titleNow() !== 'Open Benchroom' && t.title !== titleNow()) { t.title = titleNow(); save(); paint(); }
   }).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
 
   host.on('canvas.deleted', p => { const id = p?.canvasId || p?.id; if (id) { tabs = tabs.filter(t => t.key !== `canvas/${id}`); save(); paint(); } });
+  host.on('file.deleted', p => { if (p?.kind && p?.id) { const k = `${p.kind}/${encodeURIComponent(p.id)}`; tabs = tabs.filter(t => t.key !== k); save(); paint(); } });
   host.on('routed', routed);
   addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w' && active) { e.preventDefault(); closeTab(active); }

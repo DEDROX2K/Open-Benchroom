@@ -10,6 +10,7 @@ import * as auth from './auth.js';
 import { renderLogin } from './login.js';
 import { renderDriveCheck } from './drive-check.js';
 import { createNew } from './files.js';
+import { renderWorkbench } from './workbench.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
   'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry',
@@ -112,7 +113,8 @@ async function route() {
   document.title = 'Open Benchroom';
   try {
     if (!parts.length) cleanup = host.state.serverless ? await renderDriveCheck(root, host) : await renderHome(root, host);
-    else if (parts[1] && (['workbench', 'page'].includes(parts[0]) || (parts[0] === 'canvas' && (host.state.serverless || !/^c_/.test(parts[1]))))) root.append(h('div.screen', h('div.placeholder', h('h2', `The ${parts[0]} editor isn’t built yet`), h('p', 'Your file is saved in Drive. It opens here in a later step.'), h('a', { href: '#/' }, 'Back to home'))));
+    else if (parts[1] && (parts[0] === 'page' || (parts[0] === 'canvas' && (host.state.serverless || !/^c_/.test(parts[1]))))) root.append(h('div.screen', h('div.placeholder', h('h2', `The ${parts[0]} editor isn’t built yet`), h('p', 'Your file is saved in Drive. It opens here in a later step.'), h('a', { href: '#/' }, 'Back to home'))));
+    else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(root, host, parts[1]);
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(root, host, parts[1]);
     else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(root, host);
     else if (parts[0] === 'settings') cleanup = await renderSettings(root, host);
