@@ -4,3 +4,4 @@ node_modules/
 *.tmp
 local.json
 legacy/data/
+web/config.js
