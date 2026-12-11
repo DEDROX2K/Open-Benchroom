@@ -6,6 +6,18 @@ import { PipelineError } from './pipeline.js';
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
 const GAP_Y = 80, GAP_X = 40;
 
+// Moves a new box sideways (dir 1 = right, -1 = left) until it overlaps no node. Exported for tests.
+export function freeSpot(nodes, pos, w, h, dir = 1, gap = 24) {
+  const hits = p => nodes.find(b => p.x < b.x + (b.w || 320) + gap && p.x + w + gap > b.x && p.y < b.y + (b.h || 120) + gap && p.y + h + gap > b.y);
+  const p = { ...pos };
+  for (let i = 0; i < 40; i++) {
+    const b = hits(p);
+    if (!b) return p;
+    p.x = dir > 0 ? b.x + (b.w || 320) + gap : b.x - w - gap;
+  }
+  return pos;
+}
+
 export function canvasSink(store) {
   const who = n => n.voice?.name || n.voiceName || n.lens?.name || n.lensName || (REPLY_TYPES.has(n.type) ? 'Model' : 'You');
 
@@ -44,8 +56,11 @@ export function canvasSink(store) {
       const t = ctx.target, p = t.parentNode;
       const kids = p ? ctx.canvas.edges.filter(e => e.from === p.id).length : 0;
       const w = 360;
-      const x = p ? p.x + (kids % 2 ? 1 : -1) * Math.ceil(kids / 2) * (w + GAP_X) + (p.w - w) / 2 : (ctx.request.position?.x ?? 0);
-      const y = p ? p.y + (p.h || 120) + GAP_Y : (ctx.request.position?.y ?? 0);
+      const dir = kids % 2 ? 1 : -1;
+      const want = p
+        ? { x: p.x + dir * Math.ceil(kids / 2) * (w + GAP_X) + (p.w - w) / 2, y: p.y + (p.h || 120) + GAP_Y }
+        : { x: ctx.request.position?.x ?? 0, y: ctx.request.position?.y ?? 0 };
+      const { x, y } = freeSpot(ctx.canvas.nodes, want, w, 160, dir);
       const type = t.lens ? 'lensReply' : t.voice ? 'voiceReply' : 'reply';
       const node = {
         type, x, y, w, h: 160, text: '', status: 'queued',

@@ -15,6 +15,7 @@ import { Pipeline, PipelineError } from './core/pipeline.js';
 import { canvasSink } from './core/canvasSink.js';
 import { ModuleHost } from './core/modules.js';
 import { Telemetry } from './core/telemetry.js';
+import { ModelStarter } from './core/modelStarter.js';
 import { Desktop, openPath } from './core/desktop.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,7 +32,7 @@ const MIME = {
 // Events the browser gets over /api/events.
 const PUBLIC_EVENTS = new Set(['model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted', 'frame.changed', 'canvas.updated', 'canvas.opened',
   'canvas.created', 'canvas.deleted', 'mode.changed', 'request.queued', 'request.started', 'request.retry', 'request.done', 'request.error',
-  'telemetry.sample', 'sound.play', 'modules.changed', 'settings.changed', 'quick.open']);
+  'telemetry.sample', 'sound.play', 'modules.changed', 'settings.changed', 'quick.open', 'model.start', 'app.quitting']);
 
 export async function createApp({ vaultPath, modulesDir = path.join(ROOT, 'modules'), fetchImpl, desktop: useDesktop = true, quiet = false } = {}) {
   const local = await readJson(LOCAL_FILE, {}).catch(() => ({}));
@@ -45,9 +46,11 @@ export async function createApp({ vaultPath, modulesDir = path.join(ROOT, 'modul
   const pipeline = new Pipeline({ gateway, logger, events, settings });
   pipeline.registerSink('canvas', canvasSink(store));
   const telemetry = new Telemetry({ events, settings, gateway });
+  const starter = new ModelStarter({ gateway, events, logger });
+  gateway.isStarting = () => starter.running;
   // `desktop` may be a factory ({ logger }) => desktop; the Electron shell passes its own. Default: Edge app windows.
   const desktop = typeof useDesktop === 'function' ? useDesktop({ logger }) : useDesktop ? new Desktop({ logger }) : null;
-  const app = { vault, logger, events, store, gateway, pipeline, telemetry, desktop, port: null, server: null, windows: new Map() };
+  const app = { vault, logger, events, store, gateway, pipeline, telemetry, starter, desktop, port: null, server: null, windows: new Map() };
   const saveSettings = async patch => { const s = await vault.saveSettings(patch); events.emit('settings.changed', {}); return s; };
   app.modules = new ModuleHost({ dir: modulesDir, vault, events, pipeline, gateway, store, logger, settings, saveSettings, desktop, baseUrl: () => `http://127.0.0.1:${app.port}` });
   app.saveSettings = saveSettings;
@@ -92,6 +95,7 @@ export async function startServices(app, { backups = true } = {}) {
 
 export async function stopApp(app) {
   app.telemetry.stop();
+  app.starter?.stop();
   clearInterval(app.gateway.timer);
   await app.modules.stopAll();
   app.desktop?.stopHotkey();
@@ -158,17 +162,29 @@ async function api(app, req, res, url, p, m) {
   if (p === '/api/events' && m === 'GET') return sse(app, req, res, url);
   // Each window beats every 10 s and says bye when it closes; see main() for how the server decides to exit.
   if (p === '/api/heartbeat') { app.windows.set(String(body?.id || 'window'), Date.now()); app.lastBeat = Date.now(); return send(res, 200, { ok: true }); }
+  // Quit the whole app (Quit in the title bar, Ctrl+Q). The Electron shell sets app.quit; the plain server exits.
+  if (p === '/api/quit' && m === 'POST') {
+    send(res, 200, { ok: true });
+    setTimeout(() => {
+      app.logger.log('Quit from the app.');
+      app.events.emit('app.quitting', {});
+      if (app.quit) return app.quit();
+      stopApp(app).catch(e => app.logger.log('Stop failed:', e)).finally(() => process.exit(0));
+    }, 100);
+    return;
+  }
   if (p === '/api/bye') { app.windows.delete(String(body?.id || 'window')); app.byeAt = Date.now(); return send(res, 200, { ok: true }); }
 
   if (p === '/api/status' && m === 'GET') {
-    return send(res, 200, { version: VERSION, vaultPath: vault.root, model: gateway.status, queueDepth: gateway.queueDepth,
+    return send(res, 200, { version: VERSION, vaultPath: vault.root, model: gateway.status, queueDepth: gateway.queueDepth, active: gateway.active, starting: app.starter.running,
       contextTokenLimit: vault.settings.contextTokenLimit, hotkey: app.desktop?.hotkeyState ?? null, platform: process.platform });
   }
   if (p === '/api/model/refresh' && m === 'POST') return send(res, 200, await gateway.refresh());
-  if (p === '/api/model/start' && m === 'POST') {
-    try { return send(res, 200, await gateway.startLmStudio()); }
-    catch (e) { return send(res, 200, { ...gateway.status, error: e.message }); }
-  }
+  // Starting the model runs in the background; the Model screen follows it (GET, and 'model.start' events).
+  if (p === '/api/model/start' && m === 'GET') return send(res, 200, { job: app.starter.snapshot(), status: gateway.status, lms: app.starter.lms });
+  if (p === '/api/model/start' && m === 'POST') return send(res, 200, { job: app.starter.start() });
+  if (p === '/api/model/cancel' && m === 'POST') return send(res, 200, { job: app.starter.cancel() });
+  if (p === '/api/model/unload' && m === 'POST') return send(res, 200, await app.starter.unload());
 
   // settings
   if (p === '/api/settings' && m === 'GET') return send(res, 200, vault.settings);

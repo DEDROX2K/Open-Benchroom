@@ -135,13 +135,12 @@ function renderRecent(el, list, host) {
 // Start LM Studio button when it isn't running.
 export function renderStatus(host) {
   const dot = h('span.dot'), name = h('span');
-  const model = h('button.model', { title: 'Model status. Click to check again.', on: { click: async () => { name.textContent = 'Checking…'; await api('/api/model/refresh', { method: 'POST' }).catch(() => {}); host.refreshStatus(); } } }, dot, name);
+  const model = h('button.model', { title: 'Model status. Click to see what LM Studio is doing.', on: { click: () => host.navigate('#/model') } }, dot, name);
+  // Starting runs in the background (minutes on this PC): kick it off and show the Model screen to follow it.
   const start = h('button.btn.sm', { hidden: true, on: { click: async () => {
-    start.disabled = true; start.textContent = 'Starting LM Studio…';
     const s = await api('/api/model/start', { method: 'POST' }).catch(e => ({ error: e.message }));
-    start.disabled = false; start.textContent = 'Start LM Studio';
     if (s?.error) host.toast(s.error);
-    host.refreshStatus();
+    host.navigate('#/model');
   } } }, 'Start LM Studio');
   const el = h('div.status', model, start);
   const paint = st => {
@@ -149,7 +148,7 @@ export function renderStatus(host) {
     const state = m.state || 'unknown';
     dot.className = 'dot ' + ({ loaded: 'ok', offline: 'bad', loading: 'warn', unloaded: 'warn' }[state] || '');
     name.textContent = state === 'offline' ? 'LM Studio offline' : state === 'loaded' ? m.model : state === 'loading' ? `loading ${m.model || ''}` : state === 'unloaded' ? (m.missing ? 'model not found' : 'no model loaded') : 'checking…';
-    model.title = state === 'offline' ? 'LM Studio isn’t running. Start its server, or click Start LM Studio.' : m.missing ? 'Pick a model in Settings → Model.' : 'Model status. Click to check again.';
+    model.title = state === 'offline' ? 'LM Studio isn’t running. Start its server, or click Start LM Studio.' : m.missing ? 'Pick a model in Settings → Model.' : 'Model status. Click to see what LM Studio is doing.';
     start.hidden = !(state === 'offline' || state === 'unloaded') || st?.platform !== 'win32';
     const v = document.querySelector('.sb-foot .vault'); if (v) v.textContent = st?.vaultPath || '';
   };

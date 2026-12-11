@@ -118,3 +118,23 @@ test('validation catches bad node types and statuses', () => {
   assert.ok(errs.some(e => /unknown type/.test(e)));
   assert.ok(errs.some(e => /unknown status/.test(e)));
 });
+
+test('old pages keep their last-edited date and view when imported', async () => {
+  const { convertSheet } = await import('../modules/legacy-import/index.js');
+  const { newCanvas } = await import('../server/core/canvasStore.js');
+  const page = { title: 'Old idea', updated: Date.UTC(2026, 11, 6, 17, 5) };
+  const conv = convertSheet(page, { nodes: [{ id: 'a', kind: 'user', text: 'hi' }], view: { x: 5, y: 6, z: 0.5 } }, 0, 1);
+  const c = newCanvas({ title: conv.title, view: conv.view, updatedAt: conv.updatedAt });
+  assert.equal(c.updatedAt, '2026-12-06T17:05:00.000Z');
+  assert.equal(c.createdAt, c.updatedAt);
+  assert.deepEqual(c.view, { x: 5, y: 6, zoom: 0.5 });
+  assert.ok(Date.now() - Date.parse(newCanvas({ updatedAt: 'nonsense' }).updatedAt) < 5000);
+});
+
+test('a reply is moved aside instead of landing on another node', async () => {
+  const { freeSpot } = await import('../server/core/canvasSink.js');
+  const nodes = [{ x: 0, y: 200, w: 360, h: 160 }, { x: 384, y: 200, w: 360, h: 160 }];
+  assert.deepEqual(freeSpot(nodes, { x: 0, y: 200 }, 360, 160, 1), { x: 768, y: 200 });
+  assert.deepEqual(freeSpot(nodes, { x: 0, y: 200 }, 360, 160, -1), { x: -384, y: 200 });
+  assert.deepEqual(freeSpot(nodes, { x: 0, y: 600 }, 360, 160, 1), { x: 0, y: 600 });
+});

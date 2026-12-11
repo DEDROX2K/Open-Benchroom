@@ -4,11 +4,12 @@ const { api, h, toast, $ } = ui;
 import { renderHome } from './home.js';
 import { renderSettings } from './settings.js';
 import { renderCanvas } from './canvas/canvas.js';
+import { renderModel } from './model.js';
 import { mountChrome } from './chrome.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
   'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry',
-  'telemetry.sample', 'sound.play', 'modules.changed', 'settings.changed', 'quick.open'];
+  'telemetry.sample', 'sound.play', 'modules.changed', 'settings.changed', 'quick.open', 'model.start', 'app.quitting'];
 
 const listeners = new Map();
 const windowId = crypto.randomUUID();
@@ -45,7 +46,23 @@ export const host = {
     host.navigate(`#/canvas/${c.id}`);
     return c;
   },
+
+  // Quits the whole app: every window and the server. Asks first if replies are still being written.
+  async quit() {
+    const st = await host.refreshStatus();
+    const busy = (st?.active || 0) + (st?.queueDepth || 0);
+    if (busy && !confirm(`${busy} ${busy === 1 ? 'reply is' : 'replies are'} still being written. Quit anyway? ${busy === 1 ? 'It' : 'They'} will be lost.`)) return;
+    stopping = true;
+    await api('/api/quit', { method: 'POST' }).catch(() => {});
+    showStopped();
+  },
 };
+let stopping = false;
+// In the desktop app the window closes itself; a browser tab can't, so it says so.
+function showStopped() {
+  es?.close();
+  document.body.replaceChildren(h('div.stopped', h('div', h('h1', 'Open Benchroom has stopped'), h('p.faint', 'You can close this tab. Start it again with OpenBenchroom.vbs or npm start.'))));
+}
 window.benchroom = host; // handy in the console
 
 // ---------- live events ----------
@@ -54,7 +71,7 @@ function connect() {
   es = new EventSource('/api/events');
   for (const name of EVENTS) es.addEventListener(name, e => { let d = {}; try { d = JSON.parse(e.data); } catch { /* keep {} */ } host.emit(name, d); });
   es.onopen = () => { if (downSince) { downSince = 0; host.emit('server', { up: true }); toast('Reconnected to the server'); host.refreshStatus(); } };
-  es.onerror = () => { if (!downSince) { downSince = Date.now(); host.emit('server', { up: false }); } };
+  es.onerror = () => { if (stopping) return; if (!downSince) { downSince = Date.now(); host.emit('server', { up: false }); } };
 }
 host.on('model.state', s => { if (host.state.status) host.state.status.model = { ...host.state.status.model, ...s }; host.refreshStatus(); });
 
@@ -73,6 +90,7 @@ async function loadModules() {
   }
 }
 host.on('modules.changed', () => location.reload());
+host.on('app.quitting', () => { stopping = true; showStopped(); }); // quit from another window
 
 // ---------- router ----------
 let cleanup = null;
@@ -87,6 +105,7 @@ async function route() {
     if (!parts.length) cleanup = await renderHome(root, host);
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(root, host, parts[1]);
     else if (parts[0] === 'settings') cleanup = await renderSettings(root, host);
+    else if (parts[0] === 'model') cleanup = await renderModel(root, host);
     else if (host.screens.has(parts[0])) cleanup = await host.screens.get(parts[0])(root, parts.slice(1), host);
     else { root.append(h('div.screen', h('div.empty', 'Nothing here. ', h('a', { href: '#/' }, 'Go home')))); }
   } catch (e) {
@@ -99,6 +118,7 @@ addEventListener('hashchange', route);
 
 addEventListener('keydown', e => {
   if (e.key === ',' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); host.navigate('#/settings'); }
+  if (e.key.toLowerCase() === 'q' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); host.quit(); }
 });
 
 (async function boot() {

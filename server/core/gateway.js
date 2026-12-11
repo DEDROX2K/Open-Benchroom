@@ -1,9 +1,5 @@
 // LM Studio client: request body, FIFO queue (max concurrent from settings), retries, cancel,
 // and the model state shown in the footer. v0.3 is non-streaming; streaming arrives in v0.4.
-import os from 'node:os';
-import path from 'node:path';
-import fs from 'node:fs';
-import { execFile } from 'node:child_process';
 
 export const OFFLINE_HINT = 'LM Studio isn’t answering on 127.0.0.1:1234. Open LM Studio and start its server (Developer → Start server), or run "lms server start", then load your model.';
 
@@ -42,6 +38,14 @@ export class Gateway {
   }
 
   // ---------- model state ----------
+  // While a start job runs (see modelStarter.js) the footer says "loading" rather than flicker between
+  // offline and unloaded; the value returned is always the real state, which the job itself relies on.
+  shown(real) {
+    const starting = this.isStarting?.() && real.state !== 'loaded';
+    this.setStatus(starting ? { ...real, state: 'loading' } : real);
+    return { ...this.status, state: real.state };
+  }
+
   async refresh() {
     let ids;
     try {
@@ -49,8 +53,7 @@ export class Gateway {
       if (!r.ok) throw new GatewayError('http', `LM Studio answered ${r.status}`);
       ids = ((await r.json()).data || []).map(m => m.id).filter(Boolean);
     } catch (e) {
-      this.setStatus({ state: 'offline', error: isRefused(e) ? OFFLINE_HINT : (e.message || 'LM Studio is not reachable') });
-      return this.status;
+      return this.shown({ state: 'offline', error: isRefused(e) ? OFFLINE_HINT : (e.message || 'LM Studio is not reachable') });
     }
     const want = this.cfg.model;
     // LM Studio's own REST API (still on 127.0.0.1:1234) says whether a model is loaded and with what context length.
@@ -65,32 +68,13 @@ export class Gateway {
     if (missing) state = 'unloaded';
     else if (detail?.state && detail.state !== 'loaded') state = detail.state === 'loading' ? 'loading' : 'unloaded';
     const contextLength = Number(detail?.loaded_context_length) || null;
-    this.setStatus({ state, model: missing ? null : want, available, missing, contextLength, error: null });
-    return this.status;
+    return this.shown({ state, model: missing ? null : want, available, missing, contextLength, error: null });
   }
 
   watch(ms = 5000) {
     this.refresh().catch(() => {});
     this.timer = setInterval(() => this.refresh().catch(() => {}), ms);
     this.timer.unref?.();
-  }
-
-  // Starts LM Studio's server and loads the configured model with the lms CLI (Windows).
-  async startLmStudio() {
-    const lms = path.join(os.homedir(), '.lmstudio', 'bin', process.platform === 'win32' ? 'lms.exe' : 'lms');
-    if (!fs.existsSync(lms)) throw new GatewayError('no-lms', `LM Studio's command line tool wasn't found at ${lms}.`);
-    const run = (args, timeout) => new Promise((resolve, reject) =>
-      execFile(lms, args, { timeout, windowsHide: true }, (err, out, errOut) => err ? reject(new Error((errOut || err.message).trim())) : resolve(out)));
-    const port = new URL(this.cfg.baseUrl).port || '1234';
-    if ((await this.refresh()).state === 'offline') {
-      this.setStatus({ state: 'loading' });
-      await run(['server', 'start', '--port', port], 30000);
-    }
-    if ((await this.refresh()).state !== 'loaded' && this.cfg.model) {
-      this.setStatus({ state: 'loading' });
-      await run(['load', this.cfg.model, '-y'], 300000);
-    }
-    return this.refresh();
   }
 
   // ---------- queue (FIFO) ----------

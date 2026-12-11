@@ -23,7 +23,7 @@ export function h(sel, props, ...kids) {
     if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
     else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
     else if (k === 'html') el.innerHTML = v; // only ever trusted, app-made markup (icons)
-    else if (k in el && typeof v !== 'string') el[k] = v;
+    else if (k === 'value' || (k in el && typeof v !== 'string')) el[k] = v; // a textarea ignores a value attribute
     else el.setAttribute(k, v === true ? '' : v);
   }
   for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k instanceof Node ? k : document.createTextNode(String(k)));

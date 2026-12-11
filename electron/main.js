@@ -54,6 +54,13 @@ async function main() {
 
   // Last window closed: let running requests finish, then stop. A window opened meanwhile (hotkey) cancels it.
   let quitting = false;
+  // Quit (title bar, Ctrl+Q): the page has already asked about running replies, so stop now.
+  app.quit = () => {
+    if (quitting) return;
+    quitting = true;
+    for (const w of BrowserWindow.getAllWindows()) w.destroy();
+    stopApp(app).catch(e => app.logger.log('Stop failed:', e)).finally(() => electron.quit());
+  };
   electron.on('window-all-closed', () => {
     const tryQuit = () => {
       if (quitting || BrowserWindow.getAllWindows().length) return;

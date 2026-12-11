@@ -26,7 +26,9 @@ export function convertSheet(page, sheet, idx, total) {
   }));
   const title = (page.title || 'Untitled') + (total > 1 ? ` · page ${idx + 1}` : '');
   const v = sheet.view || {};
-  return { title, nodes, edges, view: { x: Number(v.x) || 0, y: Number(v.y) || 0, zoom: Number(v.z) || 1 } };
+  const t = Number(page.updated);
+  const updatedAt = t > 0 ? new Date(t).toISOString() : undefined;
+  return { title, nodes, edges, updatedAt, view: { x: Number(v.x) || 0, y: Number(v.y) || 0, zoom: Number(v.z) || 1 } };
 }
 
 export async function start(api) {
@@ -41,8 +43,8 @@ export async function start(api) {
       const sheets = (Array.isArray(page.sheets) ? page.sheets : [{ nodes: page.nodes || [], view: page.view }]).filter(s => s.nodes?.length);
       for (const [i, sheet] of sheets.entries()) {
         const conv = convertSheet(page, sheet, i, sheets.length);
-        const c = await api.canvas.create({ title: conv.title, mode: 'free', nodes: conv.nodes, edges: conv.edges });
-        await api.canvas.applyOps(c.id, [{ op: 'patchCanvas', patch: { view: conv.view } }]);
+        // The view goes in with create: a patch afterwards would stamp the canvas as edited now.
+        const c = await api.canvas.create({ title: conv.title, mode: 'free', nodes: conv.nodes, edges: conv.edges, view: conv.view, updatedAt: conv.updatedAt });
         imported.push({ from: path.join(dir, f), sheet: i, canvasId: c.id });
       }
     }

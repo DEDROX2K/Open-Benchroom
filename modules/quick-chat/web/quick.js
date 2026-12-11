@@ -38,7 +38,7 @@ export default function register(host) {
     ta.value = ''; ta.style.height = 'auto';
     msgs.querySelector('.qp-empty')?.remove();
     add({ role: 'user', text });
-    // "Model thinking… 3sec", which becomes "Model thought for 12sec:" above the reply.
+    // "Model thinking… 3sec", which becomes "Model answered in 12sec" above the reply.
     const started = Date.now();
     const note = h('span.qm-note', 'thinking…');
     const wait = h('div.qm-thread', h('span.qm-av', { html: shapeSvg('sparkle', PALETTE.red, 13) }), h('span.qm-who', 'Model'), note);
@@ -59,7 +59,7 @@ export default function register(host) {
       add({ role: 'model', text: p.error?.code === 'offline' ? 'LM Studio isn’t running. Start its server and load the model, then send again.' : `Didn’t finish: ${p.error?.message || p.status}` }, '.err');
       return;
     }
-    note.textContent = `thought for ${secs(Date.now() - started)}:`;
+    note.textContent = `answered in ${secs(Date.now() - started)}`; // wall time, whether or not the model was thinking
     const c = await api(`/api/m/quick-chat/chat/${chat.id}`).catch(() => null);
     const last = c?.messages?.[c.messages.length - 1];
     if (last && last.role === 'assistant') add(last);
@@ -78,7 +78,7 @@ export default function register(host) {
       menu(saveBtn, [
         { label: 'Keep (saved in quick/)', run: () => toast('Kept in today’s quick chats.') },
         { label: 'Send to canvas', run: async () => { const r = await api(`/api/m/quick-chat/chat/${chat.id}/save`, { method: 'POST', body: { to: 'canvas' } }); toast('Saved as a canvas.', { label: 'Open', run: () => host.navigate(`#/canvas/${r.canvasId}`) }); } },
-        { label: 'Send to journal', disabled: !host.has('journal'), run: async () => { await api(`/api/m/quick-chat/chat/${chat.id}/save`, { method: 'POST', body: { to: 'journal' } }); toast('Added to today’s journal.'); } },
+        { label: 'Send to journal', disabled: !host.has('journal'), run: async () => { await api(`/api/m/quick-chat/chat/${chat.id}/save`, { method: 'POST', body: { to: 'journal' } }); host.emit('journal.changed', { date: 'today' }); toast('Added to today’s journal.'); } },
       ]);
     });
 

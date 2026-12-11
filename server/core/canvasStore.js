@@ -20,12 +20,16 @@ export class CanvasError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
-export function newCanvas({ title = 'Untitled', mode = 'free', private: isPrivate = false } = {}) {
+// createdAt/updatedAt/view may be given (e.g. by an import, to keep the original dates); otherwise now.
+export function newCanvas({ title = 'Untitled', mode = 'free', private: isPrivate = false, createdAt, updatedAt, view } = {}) {
   const t = now();
+  const when = v => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+  const created = when(createdAt) || when(updatedAt) || t;
   return {
     format: CANVAS_FORMAT, version: CANVAS_VERSION, id: newId('c'),
     title: String(title).slice(0, 200) || 'Untitled', mode, private: !!isPrivate,
-    createdAt: t, updatedAt: t, view: { x: 0, y: 0, zoom: 1 }, nodes: [], edges: [], frames: [],
+    createdAt: created, updatedAt: when(updatedAt) || created,
+    view: { x: Number(view?.x) || 0, y: Number(view?.y) || 0, zoom: Number(view?.zoom) || 1 }, nodes: [], edges: [], frames: [],
   };
 }
 

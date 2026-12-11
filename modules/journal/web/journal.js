@@ -48,10 +48,29 @@ export default function register(host) {
 
     const ta = h('textarea.jtext', { value: day.body, placeholder: 'Write anything. It saves by itself.', spellcheck: true });
     const saved = h('div.jsave', day.exists ? '' : 'New day');
-    const save = debounceSave(async () => {
+    let inflight = Promise.resolve();
+    let base = day.body; // the text the server has, as far as this page knows
+    const save = debounceSave(() => (inflight = (async () => {
       saved.textContent = 'Saving…';
-      try { await api(`/api/m/journal/day/${date}`, { method: 'PUT', body: { body: ta.value } }); saved.textContent = `Saved ${new Date().toLocaleTimeString()}`; }
+      const body = ta.value;
+      try { await api(`/api/m/journal/day/${date}`, { method: 'PUT', body: { body } }); base = body; saved.textContent = `Saved ${new Date().toLocaleTimeString()}`; }
       catch (e) { saved.textContent = `Not saved: ${e.message}`; toast(`Journal not saved: ${e.message}`); }
+    })()));
+    // Something else appended to this day (quick chat → Send to journal). Fold the addition into what is on
+    // screen, so the next autosave cannot write the older text over it.
+    const offChanged = host.on('journal.changed', async p => {
+      if ((p?.date === 'today' ? localDay() : p?.date) !== date) return;
+      await inflight;
+      const fresh = await api(`/api/m/journal/day/${date}`).catch(() => null);
+      if (!fresh || fresh.body === base) return;
+      const at = ta.selectionStart;
+      const typed = ta.value !== base;
+      if (!typed) ta.value = fresh.body;
+      else if (fresh.body.startsWith(base)) ta.value = ta.value.replace(/\s*$/, '') + '\n\n' + fresh.body.slice(base.length).replace(/^\s+/, '');
+      else { toast('The journal changed elsewhere. Your typing is kept; check the end of the page.'); ta.value = fresh.body.replace(/\s*$/, '') + '\n\n' + ta.value; }
+      base = fresh.body;
+      ta.setSelectionRange(at, at);
+      if (typed) save(); else saved.textContent = `Updated ${new Date().toLocaleTimeString()}`;
     });
     ta.addEventListener('input', () => { saved.textContent = 'Typing…'; save(); });
     const go = d => { save.flush(); host.navigate(`#/journal/${d}`); };
@@ -75,6 +94,6 @@ export default function register(host) {
     setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 30);
     const beforeUnload = () => save.flush();
     addEventListener('pagehide', beforeUnload);
-    return () => { save.flush(); removeEventListener('pagehide', beforeUnload); };
+    return () => { save.flush(); offChanged(); removeEventListener('pagehide', beforeUnload); };
   });
 }

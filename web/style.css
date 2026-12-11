@@ -457,6 +457,28 @@ button.list-row:hover { background: var(--hover); }
 .frow { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: center; margin-bottom: 12px; }
 .frow > label { font-size: 13.5px; color: var(--ink-2); }
 .frow .help { grid-column: 2; margin-top: -6px; font-size: 12px; color: var(--ink-3); }
+/* Model screen (web/model.js) */
+.mdl-head { padding-bottom: 16px; }
+.mdl-state { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 16px; }
+.mdl-state .mono { font-size: 12px; }
+.mdl-actions { gap: 8px; }
+.mdl-bar { height: 6px; margin: 14px 0; background: var(--fill); overflow: hidden; }
+.mdl-bar i { display: block; height: 100%; width: 0; background: var(--brand); transition: width var(--slow) var(--ease); }
+.mdl-bar.busy i { width: 30% !important; animation: mdl-slide 1.4s var(--ease) infinite; }
+@keyframes mdl-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.mdl-steps { list-style: none; margin: 0; padding: 0; }
+.mdl-steps li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.mdl-steps li:first-child { border-top: 0; }
+.mdl-steps .st { min-width: 64px; text-align: center; font-family: var(--mono); font-size: 10.5px; padding: 1px 6px; background: var(--fill); color: var(--ink-2); }
+.mdl-steps .st.ok { background: color-mix(in srgb, var(--green) 22%, transparent); color: var(--ok); }
+.mdl-steps .st.error, .mdl-steps .st.cancelled { background: var(--red); color: #fff; }
+.mdl-steps .st.running { background: var(--brand); color: #fff; animation: breathe 1s var(--ease) infinite; }
+.mdl-steps .st.skipped, .mdl-steps .st.pending { color: var(--ink-3); }
+.mdl-log { max-height: 360px; min-height: 120px; margin-bottom: 10px; }
+.ch-tool.ch-model { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 8px; font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+.ch-tool.ch-model .dot { width: 6px; height: 6px; }
+.stopped { display: grid; place-items: center; height: 100vh; text-align: center; }
+.stopped h1 { margin: 0 0 8px; font-size: 22px; background: var(--brand); color: #fff; display: inline-block; padding: 0 6px; }
 .mod { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .mod:first-of-type { border-top: 0; }
 .mod .mi { flex: 1; min-width: 0; }

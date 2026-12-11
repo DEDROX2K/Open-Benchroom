@@ -58,7 +58,10 @@ export default function register(host) {
           parts.push(d);
         });
         body.replaceChildren(...parts);
-        if (focusStage) body.querySelector('.stage.focus')?.scrollIntoView({ block: 'nearest' });
+        // A paused run's editable request matters more than the focused stage: show it first.
+        const pb = body.querySelector('.pausebox');
+        if (pb) { pb.scrollIntoView({ block: 'start' }); pb.querySelector('textarea')?.focus({ preventScroll: true }); }
+        else if (focusStage) body.querySelector('.stage.focus')?.scrollIntoView({ block: 'nearest' });
       }
 
       function pauseBox(r) {

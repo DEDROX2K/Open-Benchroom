@@ -165,10 +165,18 @@ class CanvasScreen {
     this.panel = p.render(this.sideEl, { host: this.host, canvasId: this.id, screen: this, close: () => this.toggleSide(false) });
   }
 
+  // Width the Inspector covers on the right; the visible canvas is the stage minus this.
+  sideW() { return this.sideEl && !this.sideEl.hidden ? this.sideEl.offsetWidth : 0; }
+  visW() { return this.stage.clientWidth - this.sideW(); }
+
   toggleSide(force) {
     if (!this.sideEl) return;
     const open = force ?? this.sideEl.hidden;
+    if (open === !this.sideEl.hidden) { if (open) this.panel?.shown?.(); return; }
+    const before = this.sideW();
     this.sideEl.hidden = !open;
+    // Keep what was in the middle in the middle of what is still visible.
+    this.view.x += (before - this.sideW()) / 2; this.applyView();
     this.el.classList.toggle('side-open', open);
     this.sideBtn?.classList.toggle('on', open);
     if (open) this.panel?.shown?.();
@@ -383,7 +391,7 @@ class CanvasScreen {
     api(`/api/canvases/${this.id}/ops`, { method: 'POST', body: { ops: [{ op: 'patchCanvas', patch: { view: v } }], client: this.host.windowId } }).catch(() => {});
   }
 
-  zoomAt(factor, sx = this.stage.clientWidth / 2, sy = this.stage.clientHeight / 2) {
+  zoomAt(factor, sx = this.visW() / 2, sy = this.stage.clientHeight / 2) {
     const v = this.view, z = Math.min(ZMAX, Math.max(ZMIN, v.z * factor));
     v.x = sx - (sx - v.x) * z / v.z; v.y = sy - (sy - v.y) * z / v.z; v.z = z;
     this.applyView(); this.saveViewSoon();
@@ -391,7 +399,7 @@ class CanvasScreen {
 
   centerOn(wx, wy, z = this.view.z) {
     this.view.z = z;
-    this.view.x = this.stage.clientWidth / 2 - wx * z;
+    this.view.x = this.visW() / 2 - wx * z;
     this.view.y = this.stage.clientHeight / 2 - wy * z;
     this.applyView();
   }
@@ -401,7 +409,7 @@ class CanvasScreen {
     if (!ns.length) { this.centerOn(0, 0, 1); return; }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
-    const W = this.stage.clientWidth - 120 - (this.sideEl && !this.sideEl.hidden ? 460 : 0), H = this.stage.clientHeight - 260;
+    const W = this.visW() - 120, H = this.stage.clientHeight - 260;
     const z = Math.min(1, Math.max(ZMIN, Math.min(W / (x1 - x0), H / (y1 - y0))));
     this.view.z = z;
     this.view.x = 60 + (W - (x1 - x0) * z) / 2 - x0 * z;
@@ -415,7 +423,7 @@ class CanvasScreen {
       const n = this.node(this.sel) || this.c.nodes[0];
       if (n) this.centerOn(n.x + n.w / 2, n.y + (n.h || 120) / 2, 1); else this.centerOn(0, 0, 1);
     } else {
-      const cx = (this.stage.clientWidth / 2 - this.view.x) / this.view.z, cy = (this.stage.clientHeight / 2 - this.view.y) / this.view.z;
+      const cx = (this.visW() / 2 - this.view.x) / this.view.z, cy = (this.stage.clientHeight / 2 - this.view.y) / this.view.z;
       this.centerOn(cx, cy, 0.3);
     }
     this.saveViewSoon();
@@ -456,7 +464,22 @@ class CanvasScreen {
   placeChild(parent, w) {
     const kids = this.c.edges.filter(e => e.from === parent.id).length;
     const side = kids % 2 ? 1 : -1, step = Math.ceil(kids / 2);
-    return { x: parent.x + (parent.w - w) / 2 + side * step * (w + 40), y: parent.y + (parent.h || 120) + 80 };
+    const ph = this.els.get(parent.id)?.offsetHeight || parent.h || 120;
+    return this.freeSpot({ x: parent.x + (parent.w - w) / 2 + side * step * (w + 40), y: parent.y + ph + 80 }, w, 160, side);
+  }
+
+  // Moves a new box sideways (dir 1 = right, -1 = left) until it overlaps no node. Uses drawn heights.
+  freeSpot(pos, w, hgt, dir = 1) {
+    const gap = 24;
+    const boxes = this.c.nodes.map(n => ({ x: n.x, y: n.y, w: n.w || 320, h: this.els.get(n.id)?.offsetHeight || n.h || 120 }));
+    const hits = p => boxes.find(b => p.x < b.x + b.w + gap && p.x + w + gap > b.x && p.y < b.y + b.h + gap && p.y + hgt + gap > b.y);
+    const p = { ...pos };
+    for (let i = 0; i < 40; i++) {
+      const b = hits(p);
+      if (!b) return p;
+      p.x = dir > 0 ? b.x + b.w + gap : b.x - w - gap;
+    }
+    return pos;
   }
 
   async send({ dryRun = false, step = false, inspect = false } = {}) {
@@ -467,12 +490,18 @@ class CanvasScreen {
     let pos;
     if (parent) pos = this.placeChild(parent, w);
     else {
-      const c = this.toWorld(this.stage.getBoundingClientRect().left + this.stage.clientWidth / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2 - 80);
-      pos = { x: c.x - w / 2, y: c.y - 60 };
+      const c = this.toWorld(this.stage.getBoundingClientRect().left + this.visW() / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2 - 80);
+      pos = this.freeSpot({ x: c.x - w / 2, y: c.y - 60 }, w, 120);
     }
     const node = { id: newId('n'), type: 'prompt', text, x: Math.round(pos.x), y: Math.round(pos.y), w, h: 90, status: 'done' };
     const ops = [{ op: 'addNode', node }];
     if (parent) ops.push({ op: 'addEdge', edge: { id: newId('e'), from: parent.id, to: node.id, label: '', kind: 'reply' } });
+    // The first thought names an untitled canvas (the user can still rename it).
+    if (!parent && !this.c.nodes.length && this.c.title === 'Untitled') {
+      const t = text.replace(/\s+/g, ' ').slice(0, 60).trim();
+      ops.push({ op: 'patchCanvas', patch: { title: t } });
+      this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Open Benchroom`;
+    }
     this.c.nodes.push({ ...node, createdAt: new Date().toISOString(), tags: [], history: [] });
     if (parent) this.c.edges.push(ops[1].edge);
     this.input.value = ''; autosize(this.input);
@@ -491,7 +520,7 @@ class CanvasScreen {
   }
 
   async addNote(at) {
-    const p = at || this.toWorld(this.stage.getBoundingClientRect().left + this.stage.clientWidth / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2);
+    const p = at || this.toWorld(this.stage.getBoundingClientRect().left + this.visW() / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2);
     const node = { id: newId('n'), type: 'note', text: '', x: Math.round(p.x - 160), y: Math.round(p.y - 40), w: 320, h: 100, status: 'done' };
     this.c.nodes.push({ ...node, tags: [], history: [] });
     this.renderAll();
@@ -587,7 +616,7 @@ class CanvasScreen {
     const n = this.node(this.sel);
     let f;
     if (n) f = { x: n.x - 40, y: n.y - 60, w: n.w + 80, h: (n.h || 120) + 100 };
-    else { const c = this.toWorld(this.stage.getBoundingClientRect().left + this.stage.clientWidth / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2); f = { x: c.x - 300, y: c.y - 200, w: 600, h: 400 }; }
+    else { const c = this.toWorld(this.stage.getBoundingClientRect().left + this.visW() / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2); f = { x: c.x - 300, y: c.y - 200, w: 600, h: 400 }; }
     const frame = { id: newId('f'), title: 'Frame', color: null, ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Math.round(v)])) };
     this.c.frames.push(frame);
     const inside = this.c.nodes.filter(x => this.frameAt(x)?.id === frame.id);
@@ -659,6 +688,8 @@ class CanvasScreen {
 
   pointerDown(e) {
     if (e.target.closest('.minimap, .composer, .topbar, .zoomctl, .side, .menu')) return;
+    // Pan calls preventDefault, which keeps focus where it was: leave the composer by hand so G, I, F work.
+    if (document.activeElement === this.input && !e.target.closest('textarea, input, [contenteditable="true"]')) this.input.blur();
     const nodeEl = e.target.closest('.node'), frameBar = e.target.closest('.fbar'), resize = e.target.closest('.fresize');
     const pan = e.button === 1 || (e.button === 0 && (this.space || (!nodeEl && !frameBar && !resize)));
     if (pan) {
