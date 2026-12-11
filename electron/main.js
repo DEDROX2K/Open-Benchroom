@@ -1,0 +1,67 @@
+// Open Benchroom desktop app: Electron runs the same server in-process and shows it in its own windows.
+// Start with `npm start` (or OpenBenchroom.vbs). `node server/index.js` still runs the server alone for dev.
+// Options: --port=4317, --vault=<path>, --profile=<dir> (window data; a different one allows a second,
+// separate instance, e.g. a test copy next to the one you use).
+import { app as electron, BrowserWindow, session } from 'electron';
+import path from 'node:path';
+import os from 'node:os';
+import { createApp, listen, startServices, stopApp, VERSION } from '../server/index.js';
+import { ElectronDesktop } from './desktop.js';
+
+const arg = k => { const a = process.argv.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
+
+// Window data (cache, cookies) is browser state, not user data: keep it out of the vault.
+electron.setPath('userData', path.resolve(arg('profile') || path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'OpenBenchroom', 'electron')));
+electron.setAppUserModelId('OpenBenchroom');
+
+if (!electron.requestSingleInstanceLock()) electron.quit();
+else main().catch(e => { console.error(e); electron.exit(1); });
+
+async function main() {
+  await electron.whenReady();
+
+  // The page may talk only to this machine. Blocks anything Chromium or a page would fetch from the internet.
+  session.defaultSession.webRequest.onBeforeRequest((details, done) => {
+    let host = '';
+    try { host = new URL(details.url).hostname; } catch { /* data:, blob: and similar */ }
+    const external = /^(https?|wss?|ftp):/.test(details.url) && !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(host);
+    done({ cancel: external });
+  });
+  session.defaultSession.setPermissionRequestHandler((_wc, perm, ok) => ok(['clipboard-sanitized-write', 'fullscreen'].includes(perm)));
+
+  let app = null, url;
+  let desktop;
+  try {
+    app = await createApp({ vaultPath: arg('vault'), desktop: ({ logger }) => (desktop = new ElectronDesktop({ logger })) });
+    await listen(app, Number(arg('port')) || 4317);
+    url = `http://127.0.0.1:${app.port}/`;
+  } catch (e) {
+    // An older `node server/index.js` is already serving: just show it.
+    if (e.code !== 'ALREADY_RUNNING') throw e;
+    app.logger.log(`Open Benchroom is already running on port ${e.port}; opening a window on it.`);
+    desktop.openWindow(`http://127.0.0.1:${e.port}/`);
+    electron.on('window-all-closed', () => electron.quit());
+    return;
+  }
+
+  process.on('uncaughtException', e => app.logger.log('Unexpected error (kept running):', e));
+  process.on('unhandledRejection', e => app.logger.log('Unexpected error (kept running):', e));
+  await startServices(app);
+  app.logger.log(`Open Benchroom ${VERSION} (Electron ${process.versions.electron}) running at ${url} (vault: ${app.vault.root})`);
+  desktop.openWindow(url);
+
+  electron.on('second-instance', () => desktop.openWindow(url));
+
+  // Last window closed: let running requests finish, then stop. A window opened meanwhile (hotkey) cancels it.
+  let quitting = false;
+  electron.on('window-all-closed', () => {
+    const tryQuit = () => {
+      if (quitting || BrowserWindow.getAllWindows().length) return;
+      if (app.gateway.active > 0) return void setTimeout(tryQuit, 1000);
+      quitting = true;
+      app.logger.log('Window closed. Bye.');
+      stopApp(app).catch(e => app.logger.log('Stop failed:', e)).finally(() => electron.quit());
+    };
+    tryQuit();
+  });
+}

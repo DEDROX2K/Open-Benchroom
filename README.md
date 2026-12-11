@@ -15,7 +15,7 @@ A thinking bench for the model running on your own PC. Write one thought on a ca
 3. Install **LM Studio** from lmstudio.ai.
 4. In LM Studio, download a chat model (Open Benchroom expects `qwen3.5-9b-uncensored`; you can pick another in Settings).
 5. Download this repository (Code → Download ZIP) and unzip it somewhere permanent, such as `Documents\Open Benchroom`.
-6. Double-click **`OpenBenchroom.vbs`**. Open Benchroom opens in its own window. There is nothing to install: it has no dependencies.
+6. Open a terminal in that folder and run `npm install` once (it downloads Electron, the app's window). Then double-click **`OpenBenchroom.vbs`**. Open Benchroom opens in its own window.
 7. If the bottom bar says **offline**, click **Start LM Studio** (or open LM Studio, go to Developer, and press Start server).
 8. Optional: right-click `install-shortcut.ps1` → Run with PowerShell, to add Start menu and Desktop shortcuts.
 9. Your work is saved in **`%USERPROFILE%\Benchroom`**. Change it in Settings → Vault if you like.
@@ -48,12 +48,13 @@ Nothing is sent anywhere except to LM Studio at 127.0.0.1:1234.
 
 - **"offline"**: LM Studio's server isn't running. Click Start LM Studio, or start it in LM Studio.
 - **A reply shows an error**: click **Retry** on it, or open the Inspector (More → Show in Inspector) to see which step failed and why.
-- **The window shows "Open Benchroom's server stopped"**: double-click `OpenBenchroom.vbs` again; the open window reconnects.
+- **The window shows "Open Benchroom's server stopped"**: close it and double-click `OpenBenchroom.vbs` again.
 - Details of every error are in `%USERPROFILE%\Benchroom\logs\app.log`.
 
 ## For developers
 
-- `node server/index.js` starts the server at http://127.0.0.1:4317 (`--port=`, `--vault=`, `--app` to open the window).
+- `npm install` once (it fetches Electron, the only dependency), then `npm start` opens the app (`-- --port=`, `-- --vault=`).
+- `node server/index.js` starts only the server at http://127.0.0.1:4317, for a normal browser (`--app` opens an Edge app window instead).
 - `npm test` runs the tests (Node's built-in runner).
 - `node test/helpers/mock-lmstudio.js 1234` runs a fake LM Studio for trying the app without a model.
 - Features are modules in `modules/`; see `docs/BUILD_SPEC.md` and `docs/DECISIONS.md`.

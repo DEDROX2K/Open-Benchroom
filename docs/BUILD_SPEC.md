@@ -4,7 +4,7 @@ Read this whole file before writing code. Build in milestone order (section 14).
 
 ## 0. Rules for the builder
 - Windows 11 only. Node.js v24. Plain JavaScript (ES modules). No build step, no bundler, no TypeScript.
-- Zero npm dependencies. Use Node built-ins (http, fs, path, os, child_process, crypto, test). If you think a dependency is required, stop and ask first.
+- Zero npm dependencies, except Electron (the window shell; see DECISIONS.md). Use Node built-ins (http, fs, path, os, child_process, crypto, test). If you think a dependency is required, stop and ask first.
 - Everything runs locally. No outbound network calls except to LM Studio at 127.0.0.1:1234.
 - Never write user data outside the vault folder.
 - Every file write is atomic: write to `<file>.tmp`, then rename over the target.
@@ -19,7 +19,7 @@ Read this whole file before writing code. Build in milestone order (section 14).
 - Model: Qwen3.5 9B uncensored, Q4_K_M GGUF (~6.5 GB). Thinking-capable.
 - GPU: NVIDIA RTX 3050 Laptop, 4 GB VRAM. The model does not fit in VRAM, so part runs on CPU.
 - App server: Node HTTP server bound to `127.0.0.1` on a free port (default 4317). Frontend is static files served by the same server.
-- Window: launch Microsoft Edge in app mode: `msedge.exe --app=http://127.0.0.1:4317`. Do not use Electron.
+- Window: Electron (`electron/main.js`) runs the server in-process and shows it in its own windows. Changed from Edge app mode on 2026-12-11; see DECISIONS.md. `node server/index.js --app` still opens an Edge app window as a fallback.
 
 ## 2. Repository layout
 
@@ -488,9 +488,9 @@ Enter options are buttons in the composer: Send (Enter), Step, Dry run. Replay i
 - Control bar above the box: length, tone, format, stance, creativity (slider), depth, language, thinking, preset chip. Each control shows its current value. Changes apply to the next send.
 - "@" opens a voice picker. "/" opens a command list (mode switch, lens, compact, export).
 
-### 9.6 Quick chat window
-- Small always-on-top window (420×600) opened by hotkey or the home input.
-- Header: title (auto from first message), mode chip, voice chips for active voices, pin, save menu (keep, send to canvas, send to journal), close.
+### 9.6 Quick chat panel
+- A panel on the right of the app window (400 px, resizable), opened by the hotkey or the home input. The hotkey brings the app to the front first. Changed from a separate always-on-top window on 2026-12-11. The panel stays open while you move between screens.
+- Header: title (auto from first message), mode chip, voice chips for active voices, new chat, save menu (keep, send to canvas, send to journal), close (Esc).
 - Body: messages in order. Each message shows the voice name and color if it is not the default model.
 - Composer as in 9.5.
 
@@ -561,7 +561,7 @@ For each mode, the module defines: `setup` (fields in the new-canvas dialog), `l
 
 ## 12. Sound
 
-- Engine: Web Audio API in the browser (the Edge app window).
+- Engine: Web Audio API in the browser (the Electron window).
 - Load signals: the server sends `telemetry.sample` at 4 Hz to the browser over a WebSocket or Server-Sent Events stream (built into Node, no dependency). The browser turns samples into sound.
 - CPU ticks: a short click per tick. Tick interval = 1000 ms / (1 + cpu/10), so idle is about 1 tick per second and 100% CPU is about 11 ticks per second. Cap at 15.
 - GPU hum: a sine oscillator. Frequency 60 Hz + gpuUtil × 1.5 Hz. Gain = 0.02 + gpuUtil × 0.0005.
@@ -582,7 +582,7 @@ For each mode, the module defines: `setup` (fields in the new-canvas dialog), `l
 Use Node's built-in test runner (`node --test`). UI tests are manual checklists.
 
 ### v0.3 Core
-- [ ] `node server/index.js` starts, serves `/`, and opens Edge in app mode.
+- [ ] `npm start` starts the server, serves `/`, and opens the Electron window.
 - [ ] Vault is created on first run with the folders in section 2 and default settings.
 - [ ] Creating a canvas writes a valid `.canvas` file (validated by a test).
 - [ ] A forced crash mid-write leaves the previous file intact (test by killing the process between `.tmp` write and rename).

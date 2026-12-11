@@ -4,13 +4,17 @@
   "description": "Open Benchroom: a local thinking bench for the model on your own PC. Canvases, voices, journal and an Inspector that shows every step.",
   "private": true,
   "type": "module",
-  "main": "server/index.js",
+  "main": "electron/main.js",
   "scripts": {
-    "start": "node server/index.js --app",
+    "start": "electron .",
     "dev": "node server/index.js",
+    "app:edge": "node server/index.js --app",
     "test": "node --test \"test/*.test.js\""
   },
   "engines": {
     "node": ">=24"
+  },
+  "dependencies": {
+    "electron": "^45.7.0"
   }
 }

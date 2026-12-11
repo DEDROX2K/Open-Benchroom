@@ -282,6 +282,7 @@ export class ModuleHost {
         openWindow: (urlPath, opts) => host.desktop?.openWindow(host.baseUrl() + urlPath, opts),
         startHotkey: (hotkey, onPress) => { const r = host.desktop?.startHotkey(hotkey, onPress); track(() => host.desktop?.stopHotkey()); return r; },
         helperCommand: (cmd, title) => host.desktop?.helperCommand(cmd, title) ?? false,
+        focusApp: () => host.desktop?.focusApp?.() ?? false,
         hotkeyState: () => host.desktop?.hotkeyState ?? null,
       },
       settings: () => moduleSettings(m.manifest, host.settings()),

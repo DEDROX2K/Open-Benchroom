@@ -65,13 +65,13 @@ export default function register(host) {
 
     const dt = new Date(date + 'T12:00:00');
     const main = h('div.jmain',
-      h('div.mono.faint', { style: { fontSize: '12px' } }, date === today ? '/ Today' : `/ ${date}`),
+      h('div.jday', date === today ? 'Today' : date),
       h('h1', dt.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
       day.yesterdayFirstLine ? h('div.jprompt', `Yesterday you began with: “${day.yesterdayFirstLine}”`) : null,
       ta, saved);
 
     const { topbar } = await import('/settings.js');
-    root.append(h('div.screen', topbar(host, h('span.chip.blue', 'Journal'), h('span.grow')), h('div.journal', strip, main, side)));
+    root.append(h('div.screen', topbar(host), h('div.journal', strip, main, side)));
     setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 30);
     const beforeUnload = () => save.flush();
     addEventListener('pagehide', beforeUnload);

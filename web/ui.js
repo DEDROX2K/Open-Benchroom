@@ -1,4 +1,5 @@
 // Small shared UI helpers: DOM building, icons, toast, menus, Markdown (no raw HTML), API calls.
+import { ICONS } from './icons.js';
 
 export async function api(path, { method = 'GET', body, signal } = {}) {
   const res = await fetch(path, {
@@ -32,44 +33,14 @@ export function h(sel, props, ...kids) {
 export const $ = (s, root = document) => root.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ---------- icons (24×24 strokes) ----------
-const P = {
-  back: '<path d="M15 5l-7 7 7 7"/>',
-  graph: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="M8 7.5l7.6 0.9M7 8.3l1.5 7.3M16.6 10l-5.8 6.3"/>',
-  inspector: '<rect x="3.5" y="4" width="17" height="16" rx="1"/><path d="M14 4v16M6.5 8h4.5M6.5 11.5h4.5M6.5 15h3"/>',
-  sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/>',
-  frame: '<rect x="3.5" y="5.5" width="17" height="14" rx="1"/><path d="M3.5 9.5h17"/>',
-  fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  minus: '<path d="M5 12h14"/>',
-  reply: '<path d="M10 7L5 12l5 5"/><path d="M5 12h9a5 5 0 015 5v1"/>',
-  lens: '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/>',
-  ask: '<path d="M5 6.5h14v9.5H11l-4 3.5v-3.5H5z"/>',
-  pin: '<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/>',
-  star: '<path d="M12 4l2.4 5 5.4.6-4 3.8 1.1 5.4L12 16.2 7.1 18.8l1.1-5.4-4-3.8 5.4-.6z"/>',
-  more: '<circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>',
-  send: '<path d="M5 12l14-7-5 14-2.5-5.5z"/>',
-  stop: '<rect x="7" y="7" width="10" height="10" rx="1"/>',
-  retry: '<path d="M19 12a7 7 0 11-2-4.9"/><path d="M19 4.5V8h-3.5"/>',
-  x: '<path d="M6 6l12 12M18 6L6 18"/>',
-  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
-  journal: '<rect x="5" y="3.5" width="14" height="17" rx="1"/><path d="M9 8h6M9 11.5h6M9 15h4"/>',
-  chat: '<path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/>',
-  folder: '<path d="M3.5 6.5h6l2 2h9v10h-17z"/>',
-  lock: '<rect x="5.5" y="10.5" width="13" height="9" rx="1"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/>',
-  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="1"/><path d="M15.5 8.5v-3h-10v10h3"/>',
-  trash: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
-  edit: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
-  collapse: '<path d="M7 14l5-5 5 5"/>',
-  expand: '<path d="M7 10l5 5 5-5"/>',
-  step: '<path d="M7 5v14M11 5l8 7-8 7z"/>',
-  dry: '<path d="M12 4c3 4 5 6.5 5 9.5a5 5 0 01-10 0C7 10.5 9 8 12 4z"/><path d="M5 19L19 5"/>',
-};
-export const icon = (name, size = 18) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
+// ---------- icons: Master Icons, 20 px "sharp" (web/icons.js, made by scripts/vendor-icons.js) ----------
+export function icon(name, size = 18) {
+  const svg = ICONS[name];
+  if (!svg) return `<svg width="${size}" height="${size}" aria-hidden="true"></svg>`;
+  return svg.replace(/ width="\d+" height="\d+"/, ` width="${size}" height="${size}"`).replace('<svg ', '<svg class="ic" ');
+}
 export const iconBtn = (name, title, onClick, extra = {}) => h('button.icon-btn', { title, 'aria-label': title, html: icon(name), on: { click: onClick }, ...extra });
 
-// The bench: five figures at a table (the brand mark).
-export const MARK_SVG = `<svg class="mark" viewBox="20 60 362 120" aria-hidden="true"><g fill="#d9d9d9" stroke="#0b14c4" stroke-width="4" stroke-linejoin="round" paint-order="stroke"><circle cx="92" cy="84" r="16"/><path d="M70 104l40-4 10 42-12 14H62l6-28z"/><circle cx="133" cy="88" r="17"/><path d="M114 108l36-4 15 34-14 18h-34z"/><circle cx="252" cy="92" r="16"/><path d="M237 110l31-4 17 22-3 28h-38z"/><circle cx="310" cy="90" r="17"/><path d="M294 108l38-4 8 16-10 38h-42l-6-28z"/><circle cx="197" cy="100" r="17"/><path d="M170 123l58-3 22 30-15 12h-75l-20-7z"/><path d="M28 172h347l-20-12H48z"/></g><g fill="none" stroke="#0b14c4" stroke-width="4" stroke-linejoin="round"><path d="M80 138l15 8 17-14"/><path d="M133 160l30-10 10-22"/><path d="M226 156l20-6 16 8"/><path d="M270 140l22-12 14 18 30 2"/></g></svg>`;
 
 // ---------- toast ----------
 let toastTimer;

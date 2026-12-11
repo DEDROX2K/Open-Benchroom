@@ -2,7 +2,6 @@
 // Replies go through the same pipeline as everything else, via the "quick" sink.
 import crypto from 'node:crypto';
 
-export const WINDOW_TITLE = 'Quick chat — Open Benchroom';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const hhmm = iso => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -44,7 +43,7 @@ export function parseChats(text) {
 }
 
 // ---------- state ----------
-let api, pending = '', lastAlive = 0, pinned = true;
+let api;
 const days = new Map(); // date → chats[]
 
 async function loadDay(date) {
@@ -67,17 +66,17 @@ const dayOf = chat => localDay(new Date(chat.createdAt));
 async function save(chat) { const d = dayOf(chat); await api.storage.writeText(`quick/${d}.md`, formatChats(d, await loadDay(d))); }
 
 async function newChat(firstText) {
-  const chat = { id: `q_${crypto.randomUUID()}`, title: firstText.split('\n')[0].slice(0, 60) || 'Quick chat', createdAt: new Date().toISOString(), messages: [] };
+  const chat = { id: `q_${crypto.randomUUID()}`, title: firstText.split('\n')[0].replace(/[*_`#>[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Quick chat', createdAt: new Date().toISOString(), messages: [] };
   (await loadDay(localDay())).push(chat);
   return chat;
 }
 
-function openWindow() {
-  if (Date.now() - lastAlive < 8000) { api.desktop.helperCommand('focus', WINDOW_TITLE); api.events.emit('quick.open', {}); return 'focused'; }
-  api.desktop.openWindow('/#/quick', { width: 420, height: 600 });
-  if (pinned) api.desktop.helperCommand('topmost', WINDOW_TITLE);
-  api.events.emit('quick.open', {});
-  return 'opened';
+// Quick chat is a panel inside the app window: bring a window to the front (opening one if there is
+// none), then tell the pages; the one that has focus opens the panel.
+function openPanel(text = '') {
+  if (!api.desktop.focusApp()) api.desktop.openWindow('/');
+  api.events.emit('quick.open', { text });
+  return 'panel';
 }
 
 // ---------- the pipeline sink ----------
@@ -105,10 +104,7 @@ export function init(a) {
   api = a;
   api.pipeline.registerSink('quick', sink);
 
-  api.http.route('POST', 'open', async ({ body }) => { if (body?.text) pending = String(body.text); return { ok: true, window: openWindow() }; });
-  api.http.route('GET', 'pending', async () => { const t = pending; pending = ''; return { text: t, pinned }; });
-  api.http.route('POST', 'alive', async () => { lastAlive = Date.now(); return { ok: true }; });
-  api.http.route('POST', 'pin', async ({ body }) => { pinned = !!body?.on; api.desktop.helperCommand(pinned ? 'topmost' : 'notopmost', WINDOW_TITLE); return { pinned }; });
+  api.http.route('POST', 'open', async ({ body }) => ({ ok: true, window: openPanel(String(body?.text || '')) }));
 
   api.http.route('GET', 'chats', async ({ query }) => {
     const date = DATE.test(query.date || '') ? query.date : localDay();
@@ -160,7 +156,7 @@ export function init(a) {
 }
 
 export function start(a) {
-  const startHotkey = () => a.desktop.startHotkey(a.appSettings().quickChatHotkey || 'Ctrl+Alt+Space', () => openWindow());
+  const startHotkey = () => a.desktop.startHotkey(a.appSettings().quickChatHotkey || 'Ctrl+Alt+Space', () => openPanel());
   startHotkey();
   a.events.on('settings.hotkey', startHotkey);
 }

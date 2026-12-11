@@ -1,5 +1,6 @@
-// Desktop glue (Windows): Edge app windows, and the hidden PowerShell helper that owns the global
-// quick-chat hotkey and can keep a window on top. On other systems these fall back to the default browser.
+// Fallback desktop glue for `node server/index.js --app` (the desktop app uses electron/desktop.js):
+// Edge app windows, and the hidden PowerShell helper that owns the global quick-chat hotkey and can keep
+// a window on top. On other systems these fall back to the default browser.
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -69,6 +70,9 @@ export class Desktop {
     try { h.stdin.end(); } catch { /* gone */ }
     setTimeout(() => { try { h.kill(); } catch { /* gone */ } }, 1500).unref();
   }
+
+  // Brings an app window to the front (the Edge fallback can only find the home page by its title).
+  focusApp() { return this.helperCommand('focus', 'Open Benchroom'); }
 
   // Commands the helper understands: topmost|notopmost|focus <window title>
   helperCommand(cmd, title) {

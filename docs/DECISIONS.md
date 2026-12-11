@@ -7,7 +7,7 @@ Answers to the open decisions in `BUILD_SPEC.md` section 15, and choices made wh
 | # | Decision | Answer |
 |---|---|---|
 | 1 | App name | **Open Benchroom** |
-| 2 | Quick chat hotkey | **PowerShell helper** (`scripts/hotkey-helper.ps1`), started with the app. No native dependency. |
+| 2 | Quick chat hotkey | ~~PowerShell helper~~ → Electron `globalShortcut` since 2026-12-11 (the helper is kept for the Edge fallback). |
 | 3 | Canvas storage | Plain JSON `.canvas` files |
 | 4 | Module format | Plain JS with `manifest.json` |
 | 5 | Inspector visibility | Collapsed by default |
@@ -22,15 +22,23 @@ Answers to the open decisions in `BUILD_SPEC.md` section 15, and choices made wh
 | 14 | Voice prompts | First drafts; review before release |
 | 15 | Unsaved quick chats | `quick/YYYY-MM-DD.md` |
 
+## Window shell (decided 2026-12-11)
+
+**Electron** replaces the Edge app window. The spec said "Do not use Electron" and "zero npm dependencies"; the user changed both. Electron is the only dependency. It was picked over Tauri because the backend is a Node server: Electron runs it in-process, while Tauri would need a Rust toolchain, a build step and a bundled `node.exe` sidecar, and on Windows renders with WebView2 (Edge) anyway. What it gives: global hotkey, always-on-top and focus without the PowerShell helper, real window lifetime, and room for a tray and installer later. All page requests to anything but 127.0.0.1/localhost are blocked in the Electron session.
+
 Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are imported once), and the **brand light theme is the default**, with a dark theme in the `themes` module.
 
 ## Interpretations
 
 - **Dry run** runs stages 1–6 and records stages 7–12 as `skipped`, so every run record has all 12 stages.
 - **Graph view** switches on below zoom 0.42. Labels show when `zoom / 0.42 > 0.6`, and always for the hovered node's neighbours.
-- **Edge window profile** lives in `%LOCALAPPDATA%\OpenBenchroom\window`, not in the vault: it is browser state, not user data.
+- **Window profile** (Electron) lives in `%LOCALAPPDATA%\OpenBenchroom\electron` (the Edge fallback uses `...\window`), not in the vault: it is browser state, not user data.
 - **Vault location** is remembered in `local.json` next to the app (git-ignored). It holds only `{ "vaultPath": ... }`; everything else is in the vault's `settings.json`.
 - **Fonts** are system fonts only (Bahnschrift Condensed, Cascadia Mono, Segoe UI) so the app makes no network calls.
-- **Window lifetime**: each window sends a heartbeat every 10 s. The server exits 20 s after the last window closes, or after 10 minutes with no heartbeat.
+- **Quick chat** is a right-side panel in the app window, not a separate window (user's choice, 2026-12-11). The hotkey focuses the last used window and opens the panel there.
+- **App icon** is `web/icon.svg` (the logo on a blue square); `npx electron scripts/make-icons.js` rebuilds `electron/icon.ico` and `icon.png` from it.
+- **Icons** are Master Icons (icons.master.co, MIT), the 20 px **sharp** set (square caps, mitred joins), chosen by the user 2026-12-11. Only the icons in use are copied into `web/icons.js` by `scripts/vendor-icons.js`; licences are in `docs/third-party/master-icons/`.
+- **Home layout** (user's reference, 2026-12-11): an icon rail, a sidebar (search, Canvases/Journal switch, a tree with counts: canvases grouped by mode, journal days by month) and a main column with the sections in spec order. Search lives in the sidebar. Model status moved from the footer to the home header; the vault path is at the foot of the sidebar.
+- **Window lifetime**: in Electron the app quits when the last window closes, once running requests finish. (The Edge fallback still uses the heartbeat: the server exits 20 s after the last window closes, or after 10 minutes with no heartbeat.)
 - **Retries**: 500 and 503 are retried with backoff 1, 2, 4, 8, 16 s. A refused connection is not retried; the model state becomes `offline` with the start-up hint.
 - The spec's v0.8 rename of Ezuthu → Open Benchroom was done first, at the user's request.

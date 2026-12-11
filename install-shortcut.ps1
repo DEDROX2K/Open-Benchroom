@@ -10,6 +10,7 @@ foreach ($t in $targets) {
   $s.TargetPath = "$env:WINDIR\System32\wscript.exe"
   $s.Arguments = "`"$here\OpenBenchroom.vbs`""
   $s.WorkingDirectory = $here
+  $s.IconLocation = "$here\electron\icon.ico"
   $s.Description = 'Open Benchroom — a notebook that thinks both ways'
   $s.Save()
   Write-Host "Created $t"

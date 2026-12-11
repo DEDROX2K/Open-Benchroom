@@ -33,14 +33,16 @@ export class Minimap {
     const k = Math.min((W - PAD * 2) / (x1 - x0 || 1), (H - PAD * 2) / (y1 - y0 || 1));
     const ox = PAD - x0 * k + ((W - PAD * 2) - (x1 - x0) * k) / 2, oy = PAD - y0 * k + ((H - PAD * 2) - (y1 - y0) * k) / 2;
     this.map = { k, ox, oy };
-    for (const f of c.frames) { g.strokeStyle = 'rgba(11,20,196,0.35)'; g.lineWidth = 1; g.strokeRect(ox + f.x * k, oy + f.y * k, f.w * k, f.h * k); }
+    const css = getComputedStyle(document.documentElement), tok = (n, fb) => css.getPropertyValue(n).trim() || fb;
+    const accent = tok('--accent', '#2563eb');
+    for (const f of c.frames) { g.strokeStyle = tok('--line-2', '#dcdce0'); g.lineWidth = 1; g.strokeRect(ox + f.x * k, oy + f.y * k, f.w * k, f.h * k); }
     for (const n of c.nodes) {
-      g.fillStyle = n.id === s.sel ? '#0b14c4' : s.colorOf(n);
+      g.fillStyle = n.id === s.sel ? accent : s.colorOf(n);
       g.globalAlpha = n.id === s.sel ? 1 : 0.8;
       g.fillRect(ox + n.x * k, oy + n.y * k, Math.max(2, n.w * k), Math.max(2, (n.h || 120) * k));
     }
     g.globalAlpha = 1;
-    g.strokeStyle = '#0b14c4'; g.lineWidth = 1.5;
+    g.strokeStyle = tok('--ink-2', '#6b6b73'); g.lineWidth = 1.5;
     g.strokeRect(ox + vis.x0 * k, oy + vis.y0 * k, (vis.x1 - vis.x0) * k, (vis.y1 - vis.y0) * k);
   }
 }

@@ -1,7 +1,7 @@
 {
   "id": "quick-chat",
   "name": "Quick chat",
-  "description": "A small always-on-top chat window, from the home input or the global hotkey. Chats are saved in quick/YYYY-MM-DD.md.",
+  "description": "A chat panel on the right of the app window, from the home input or the global hotkey. Chats are saved in quick/YYYY-MM-DD.md.",
   "version": "0.3.0",
   "requires": [],
   "settings": [],

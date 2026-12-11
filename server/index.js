@@ -1,5 +1,6 @@
 // Open Benchroom server: one local HTTP server on 127.0.0.1 for the API and the web UI.
-// Zero dependencies. Run `node server/index.js --app` to open it in an Edge app window.
+// The desktop app is electron/main.js (`npm start`), which runs this server in-process.
+// `node server/index.js` runs the server alone (dev); `--app` also opens an Edge app window as a fallback.
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -44,7 +45,8 @@ export async function createApp({ vaultPath, modulesDir = path.join(ROOT, 'modul
   const pipeline = new Pipeline({ gateway, logger, events, settings });
   pipeline.registerSink('canvas', canvasSink(store));
   const telemetry = new Telemetry({ events, settings, gateway });
-  const desktop = useDesktop ? new Desktop({ logger }) : null;
+  // `desktop` may be a factory ({ logger }) => desktop; the Electron shell passes its own. Default: Edge app windows.
+  const desktop = typeof useDesktop === 'function' ? useDesktop({ logger }) : useDesktop ? new Desktop({ logger }) : null;
   const app = { vault, logger, events, store, gateway, pipeline, telemetry, desktop, port: null, server: null, windows: new Map() };
   const saveSettings = async patch => { const s = await vault.saveSettings(patch); events.emit('settings.changed', {}); return s; };
   app.modules = new ModuleHost({ dir: modulesDir, vault, events, pipeline, gateway, store, logger, settings, saveSettings, desktop, baseUrl: () => `http://127.0.0.1:${app.port}` });

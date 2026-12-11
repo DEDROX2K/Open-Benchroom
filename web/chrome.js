@@ -1,0 +1,101 @@
+// The title bar on every screen: the logo block (home), a tab for each open canvas (and the journal or
+// settings when open), a + for a new canvas, a few tool buttons, and the window buttons. The window has no
+// native title bar in the desktop app; in a plain browser the window buttons simply aren't shown.
+// Open tabs are kept in localStorage, so they come back next time.
+import { h, icon } from './ui.js';
+
+const KEY = 'benchroom.tabs';
+const load = () => { try { const t = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(t) ? t.filter(x => x && x.key && x.hash) : []; } catch { return []; } };
+
+export function mountChrome(host) {
+  let tabs = load();
+  const save = () => localStorage.setItem(KEY, JSON.stringify(tabs.map(({ key, hash, title }) => ({ key, hash, title }))));
+
+  const logo = h('button.ch-logo', { title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } }, h('img', { src: '/logo.svg', alt: '' }));
+  const strip = h('div.ch-tabs', { role: 'tablist' });
+  const plus = h('button.ch-new', { title: 'New canvas', 'aria-label': 'New canvas', html: icon('plus', 16), on: { click: () => host.newCanvas({ mode: 'free' }) } });
+  const tool = (name, title, run) => h('button.ch-tool', { title, 'aria-label': title, html: icon(name, 18), on: { click: run } });
+  const tools = h('div.ch-tools',
+    host.has('journal') ? tool('journal', 'Today’s journal', () => host.navigate('#/journal')) : null,
+    host.openQuick ? tool('chat', 'Quick chat', () => host.toggleQuick()) : null,
+    tool('settings', 'Settings (Ctrl+,)', () => host.navigate('#/settings')));
+
+  const win = window.benchroomWindow;
+  const winBtn = (cls, title, glyph, run) => h(`button.ch-win.${cls}`, { title, 'aria-label': title, html: glyph, on: { click: run } });
+  const G = d => `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="square"/></svg>`;
+  const maxBtn = win ? winBtn('max', 'Maximise', G('M1.5 1.5H8.5V8.5H1.5Z'), () => win.maximize()) : null;
+  const winBox = win ? h('div.ch-winbox',
+    winBtn('min', 'Minimise', G('M1.5 5H8.5'), () => win.minimize()), maxBtn,
+    winBtn('close', 'Close', G('M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5'), () => win.close())) : null;
+  win?.onMaximized(on => { document.body.classList.toggle('win-max', on); maxBtn.title = on ? 'Restore' : 'Maximise'; });
+
+  const bar = h('header.chrome', logo, strip, plus, h('div.ch-drag'), tools, winBox);
+  document.body.classList.add('has-chrome');
+  if (win) document.body.classList.add('frameless');
+  document.body.prepend(bar);
+
+  // ---------- tabs ----------
+  const keyOf = parts => {
+    if (parts[0] === 'canvas' && parts[1]) return `canvas/${parts[1]}`;
+    if (parts[0] === 'settings') return 'settings';
+    if (parts[0] === 'journal') return 'journal';
+    return null; // home and others: no tab
+  };
+  const fallbackTitle = key => key === 'settings' ? 'Settings' : key === 'journal' ? 'Journal' : 'Canvas';
+  let active = null;
+
+  function paint() {
+    strip.replaceChildren(...tabs.map(t => {
+      const close = h('span.ch-x', { title: 'Close tab', role: 'button', html: icon('x', 11) });
+      const el = h(`div.ch-tab${t.key === active ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(t.key === active), title: t.title, tabindex: 0 },
+        h('span.ch-t', t.title || fallbackTitle(t.key)), close);
+      el.addEventListener('click', e => { if (e.target.closest('.ch-x')) closeTab(t.key); else if (t.key !== active) host.navigate(t.hash); });
+      el.addEventListener('auxclick', e => { if (e.button === 1) { e.preventDefault(); closeTab(t.key); } });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') host.navigate(t.hash); });
+      return el;
+    }));
+    logo.classList.toggle('on', !active);
+    strip.querySelector('.ch-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function closeTab(key) {
+    const i = tabs.findIndex(t => t.key === key);
+    if (i < 0) return;
+    tabs.splice(i, 1); save();
+    if (key === active) { const next = tabs[i] || tabs[i - 1]; host.navigate(next ? next.hash : '#/'); }
+    else paint();
+  }
+
+  const titleNow = () => document.title.replace(/\s*—\s*Open Benchroom$/, '').trim();
+  function routed(parts) {
+    active = keyOf(parts);
+    if (active) {
+      let t = tabs.find(x => x.key === active);
+      if (!t) { t = { key: active, hash: location.hash, title: fallbackTitle(active) }; tabs.push(t); }
+      t.hash = location.hash;
+      if (active.startsWith('canvas/') && titleNow() && titleNow() !== 'Open Benchroom') t.title = titleNow();
+      else if (!active.startsWith('canvas/')) t.title = fallbackTitle(active);
+      save();
+    }
+    paint();
+  }
+
+  // The canvas screen sets document.title (and changes it on rename): follow it.
+  new MutationObserver(() => {
+    const t = tabs.find(x => x.key === active);
+    if (t && active.startsWith('canvas/') && titleNow() !== 'Open Benchroom' && t.title !== titleNow()) { t.title = titleNow(); save(); paint(); }
+  }).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
+
+  host.on('canvas.deleted', p => { const id = p?.canvasId || p?.id; if (id) { tabs = tabs.filter(t => t.key !== `canvas/${id}`); save(); paint(); } });
+  host.on('routed', routed);
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w' && active) { e.preventDefault(); closeTab(active); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Tab' && tabs.length) {
+      e.preventDefault();
+      const i = tabs.findIndex(t => t.key === active), n = tabs.length;
+      const next = tabs[((i < 0 ? -1 : i) + (e.shiftKey ? -1 : 1) + n) % n];
+      host.navigate(next.hash);
+    }
+  });
+  paint();
+}

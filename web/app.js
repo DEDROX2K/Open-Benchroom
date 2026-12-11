@@ -4,6 +4,7 @@ const { api, h, toast, $ } = ui;
 import { renderHome } from './home.js';
 import { renderSettings } from './settings.js';
 import { renderCanvas } from './canvas/canvas.js';
+import { mountChrome } from './chrome.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
   'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry',
@@ -81,7 +82,6 @@ async function route() {
   const root = $('#app');
   root.replaceChildren();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  document.body.classList.toggle('quick-window', parts[0] === 'quick');
   document.title = 'Open Benchroom';
   try {
     if (!parts.length) cleanup = await renderHome(root, host);
@@ -93,6 +93,7 @@ async function route() {
     console.error(e);
     root.replaceChildren(h('div.screen', h('div.settings', h('h1', 'Something went wrong'), h('p', e.message), h('a', { href: '#/' }, 'Go home'))));
   }
+  host.emit('routed', parts);
 }
 addEventListener('hashchange', route);
 
@@ -104,5 +105,6 @@ addEventListener('keydown', e => {
   connect();
   await Promise.all([host.refreshStatus(), host.refreshSettings().catch(() => {})]);
   await loadModules().catch(e => toast(`Modules didn’t load: ${e.message}`));
+  mountChrome(host);
   await route();
 })();

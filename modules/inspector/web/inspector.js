@@ -14,7 +14,7 @@ export default function register(host) {
       const body = h('div.insp-body');
       root.append(
         h('div.insp-head', h('h3', 'Inspector'), h('span.grow'),
-          h('button.icon-btn', { title: 'Close (I)', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>', on: { click: close } })),
+          h('button.icon-btn', { title: 'Close (I)', html: host.ui.icon('x'), on: { click: close } })),
         h('div.tabs', h('button.on', 'Pipeline'), h('button', { disabled: true, title: 'Coming in v0.4' }, 'API'), h('button', { disabled: true, title: 'Coming in v0.5' }, 'Context'), h('button', { disabled: true, title: 'Coming in v0.4' }, 'Model')),
         body);
 

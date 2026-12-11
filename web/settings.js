@@ -105,9 +105,8 @@ export async function renderSettings(root, host) {
   }
 }
 
+// The tools that float over a screen (canvas: title, mode, frame, fit, graph, Inspector). Home, tabs and the
+// window buttons live in the title bar (chrome.js), so a screen with nothing to add gets an empty bar.
 export function topbar(host, ...extra) {
-  return h('header.topbar',
-    h('button.icon-btn', { title: 'Home', 'aria-label': 'Home', html: icon('back'), on: { click: () => host.navigate('#/') } }),
-    h('button.brand', { title: 'Home', on: { click: () => host.navigate('#/') } }, h('span', 'Open'), h('span', 'Benchroom')),
-    ...extra);
+  return h('header.topbar', ...extra.filter(Boolean));
 }

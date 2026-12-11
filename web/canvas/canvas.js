@@ -5,6 +5,7 @@ import { api, h, icon, markdown, menu, toast, autosize, closeMenu } from '../ui.
 import { topbar } from '../settings.js';
 import { GraphView, GRAPH_Z } from './graph.js';
 import { Minimap } from './minimap.js';
+import { look, shapeSvg, hl, trace } from '../shapes.js';
 
 const ZMIN = 0.1, ZMAX = 3;
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
@@ -99,15 +100,18 @@ class CanvasScreen {
 
     this.graphBtn = h('button.icon-btn', { title: 'Graph view (G)', html: icon('graph'), on: { click: () => this.toggleGraph() } });
     this.sideBtn = this.host.has('inspector') ? h('button.icon-btn', { title: 'Inspector (I)', html: icon('inspector'), on: { click: () => this.toggleSide() } }) : null;
-    return topbar(this.host, h1,
-      this.readOnly ? h('span.chip.readonly-badge', { title: 'Made by a newer version of Open Benchroom' }, 'read-only') : null,
-      this.c.private ? h('span', { title: 'Private canvas', html: icon('lock', 16) }) : null,
-      this.modeChip, h('span.grow'),
-      h('button.icon-btn', { title: 'Add a frame', html: icon('frame'), on: { click: () => this.addFrame() } }),
-      h('button.icon-btn', { title: 'Fit everything (F)', html: icon('fit'), on: { click: () => this.fit() } }),
-      this.graphBtn,
-      this.host.has('sound') ? h('span#sound-slot') : null,
-      this.sideBtn);
+    return topbar(this.host,
+      h('div.tb-left', h1,
+        this.readOnly ? h('span.chip.readonly-badge', { title: 'Made by a newer version of Open Benchroom' }, 'read-only') : null,
+        this.c.private ? h('span.chip', { title: 'Private canvas', html: icon('lock', 13) + '<span>private</span>' }) : null,
+        this.modeChip),
+      h('span.grow'),
+      h('div.tools',
+        h('button.icon-btn', { title: 'Add a frame', html: icon('frame'), on: { click: () => this.addFrame() } }),
+        h('button.icon-btn', { title: 'Fit everything (F)', html: icon('fit'), on: { click: () => this.fit() } }),
+        this.graphBtn,
+        this.host.has('sound') ? h('span#sound-slot') : null,
+        this.sideBtn));
   }
 
   buildZoom() {
@@ -181,12 +185,9 @@ class CanvasScreen {
   node(id) { return this.c.nodes.find(n => n.id === id); }
   parentOf(id) { return this.c.edges.find(e => e.to === id)?.from ?? null; }
   isRoot(n) { return !this.c.edges.some(e => e.to === n.id) && n.type === 'prompt'; }
-  colorOf(n) {
-    if (n.color) return n.color;
-    if (n.type === 'prompt') return '#0b14c4';
-    if (n.type === 'note') return '#7b7e95';
-    return '#9a9cad';
-  }
+  // Shape and colour of a node (see ../shapes.js): the same in the cards, the graph and the minimap.
+  look(n) { return look(n, this.isRoot(n)); }
+  colorOf(n) { return this.look(n).color; }
 
   async ops(list) {
     if (this.readOnly) { toast('This canvas is read-only.'); return null; }
@@ -257,7 +258,8 @@ class CanvasScreen {
       n.private ? h('span', { title: 'Private', html: icon('lock', 14) }) : null,
       n.pinned ? h('span', { title: 'Pinned', html: icon('pin', 14) }) : null,
       n.starred ? h('span.star', { title: 'Starred', html: icon('star', 14) }) : null);
-    const head = h('div.nh', h('span.who', who), badges);
+    const lk = this.look(n);
+    const head = h('div.nh', h('span.mark', { html: shapeSvg(lk.shape, lk.color, 15) }), hl(who, lk.color, 'span'), badges);
 
     let body;
     if ((status === 'queued' || status === 'streaming') && !n.text) {
@@ -312,8 +314,8 @@ class CanvasScreen {
       const a = this.node(e.from), b = this.node(e.to);
       if (!a || !b) continue;
       const x1 = a.x + a.w / 2, y1 = a.y + (a.h || 120), x2 = b.x + b.w / 2, y2 = b.y;
-      const dy = Math.max(40, Math.abs(y2 - y1) / 2);
-      const d = `M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}`;
+      // A circuit-like trace: down, 45°, down.
+      const d = trace(x1, y1, x2, y2, true).map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x)},${Math.round(y)}`).join(' ');
       const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); path.setAttribute('class', `e k-${e.kind}`);
       const hit = document.createElementNS(ns, 'path'); hit.setAttribute('d', d); hit.setAttribute('class', 'hit');
       const label = e.label || ({ reply: 'reply', lens: 'lens', voice: 'voice' }[e.kind] || e.kind);

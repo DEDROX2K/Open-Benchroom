@@ -1,9 +1,13 @@
-// Graph view, shown below 42% zoom: dots and thin links with a simple force layout.
-// Root: larger, white fill. Size = base + 2 px per connection, capped at 3× base. Hover lights up a node's
-// neighbours (others dim to 15%) with a purple outline. Labels above 60% graph zoom or on hover.
-// Streaming nodes pulse at 2 Hz. Dragging a dot pins it; double-click unpins.
+// Graph view (the nodes view), shown below 42% zoom: each thought is a shape with a highlight label, linked
+// by thin octilinear traces, laid out by a simple force layout. The first thought is a black disc of dots,
+// your thoughts blue rings, replies red sparkles, voices their own shapes (see ../shapes.js). Size grows a
+// little with connections. Hover lights up a node's neighbours (others dim to 15%). Labels show when zoomed
+// in enough, and always for the first thought, the selected node and on hover. Streaming nodes pulse at
+// 2 Hz. Dragging a shape pins it; double-click unpins.
+import { look, drawShape, drawLabel, trace } from '../shapes.js';
+
 export const GRAPH_Z = 0.42;
-const BASE = 6, ROOT_BASE = 10;
+const SIZE = { dots: 20, trefoil: 17, star: 16, petal: 16, diamond: 14, sparkle: 13, ring: 10, square: 8 };
 
 export class GraphView {
   constructor(screen, canvasEl) {
@@ -50,9 +54,11 @@ export class GraphView {
   kick() { this.heat = 1; this.request(); }
   request() { if (!this.active || this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = 0; this.frame(); }); }
 
+  look(n) { return look(n, this.roots.has(n.id) && n.type === 'prompt'); }
   radius(id) {
-    const base = this.roots.has(id) ? ROOT_BASE : BASE;
-    return Math.min(base * 3, base + 2 * (this.degree.get(id) || 0));
+    const n = this.s.node(id);
+    const base = SIZE[n ? this.look(n).shape : 'ring'] || 10;
+    return base + Math.min(6, Math.max(0, (this.degree.get(id) || 0) - 1));
   }
 
   step() {
@@ -97,55 +103,58 @@ export class GraphView {
 
   draw() {
     const g = this.ctx, d = devicePixelRatio || 1, c = this.s.c, v = this.s.view;
-    const css = getComputedStyle(this.el);
-    const ink = css.getPropertyValue('--ink').trim() || '#0c0f2e', ink2 = css.getPropertyValue('--ink-2').trim() || '#4f5270';
+    const css = getComputedStyle(this.el), tok = (k, fb) => css.getPropertyValue(k).trim() || fb;
+    const edge = tok('--edge', '#c8c8c8'), edgeHot = tok('--ink-2', '#6f6f6f'), brand = tok('--brand', '#000DC0');
     g.setTransform(d, 0, 0, d, 0, 0);
     g.clearRect(0, 0, this.el.width, this.el.height);
     const near = this.hover ? new Set([this.hover.id, ...c.edges.filter(e => e.from === this.hover.id || e.to === this.hover.id).flatMap(e => [e.from, e.to])]) : null;
+    const dim = id => near && !near.has(id) ? 0.15 : 1;
 
-    g.lineWidth = 1;
+    g.lineWidth = 1; g.lineJoin = 'miter';
     for (const e of c.edges) {
       const a = this.pos.get(e.from), b = this.pos.get(e.to);
       if (!a || !b) continue;
       const lit = !near || (near.has(e.from) && near.has(e.to) && (e.from === this.hover.id || e.to === this.hover.id));
       g.globalAlpha = lit ? 1 : 0.15;
-      g.strokeStyle = lit && near ? '#7c7f99' : '#a7a9bb';
+      g.strokeStyle = lit && near ? edgeHot : edge;
+      g.setLineDash(e.kind === 'lens' || e.kind === 'voice' ? [5, 4] : []);
       const pa = this.toScreen(a), pb = this.toScreen(b);
-      g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
+      g.beginPath();
+      trace(pa.x, pa.y, pb.x, pb.y).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.stroke();
     }
+    g.setLineDash([]);
 
     let streaming = false;
     const t = performance.now();
     for (const n of c.nodes) {
       const p = this.pos.get(n.id); if (!p) continue;
-      const s = this.toScreen(p), r = this.radius(n.id), root = this.roots.has(n.id);
-      g.globalAlpha = near && !near.has(n.id) ? 0.15 : 1;
-      g.beginPath(); g.arc(s.x, s.y, r, 0, Math.PI * 2);
-      g.fillStyle = root ? '#ffffff' : this.s.colorOf(n); g.fill();
-      g.lineWidth = root ? 2 : 1.5; g.strokeStyle = root ? ink : 'rgba(255,255,255,0.9)'; g.stroke();
-      if (p.pinned) { g.fillStyle = ink; g.beginPath(); g.arc(s.x, s.y, 1.8, 0, Math.PI * 2); g.fill(); }
+      const s = this.toScreen(p), r = this.radius(n.id), lk = this.look(n);
+      g.globalAlpha = dim(n.id);
+      drawShape(g, lk.shape, s.x, s.y, r, lk.color);
+      if (p.pinned) { g.fillStyle = tok('--ink', '#111'); g.fillRect(s.x + r * 0.75, s.y - r - 2, 4, 4); }
       if (n.status === 'streaming' || n.status === 'queued') {
         streaming = true;
         const k = (t % 500) / 500; // 2 Hz
-        g.globalAlpha = (1 - k) * (near && !near.has(n.id) ? 0.15 : 1);
-        g.strokeStyle = this.s.colorOf(n); g.lineWidth = 2;
-        g.beginPath(); g.arc(s.x, s.y, r + 2 + k * 8, 0, Math.PI * 2); g.stroke();
+        g.globalAlpha = (1 - k) * dim(n.id);
+        g.strokeStyle = lk.color; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(s.x, s.y, r + 3 + k * 9, 0, Math.PI * 2); g.stroke();
       }
-      if (this.hover?.id === n.id) {
-        g.globalAlpha = 1; g.strokeStyle = '#7c3aed'; g.lineWidth = 2.5;
-        g.beginPath(); g.arc(s.x, s.y, r + 4, 0, Math.PI * 2); g.stroke();
+      if (this.hover?.id === n.id || this.s.sel === n.id) {
+        g.globalAlpha = 1; g.strokeStyle = brand; g.lineWidth = 1.25; g.setLineDash([3, 3]);
+        g.beginPath(); g.arc(s.x, s.y, r + 5, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
       }
     }
 
     const showAll = v.z / GRAPH_Z > 0.6;
-    g.textAlign = 'center'; g.font = '12px "Cascadia Mono", Consolas, monospace';
     for (const n of c.nodes) {
-      if (!(showAll || near?.has(n.id))) continue;
+      const root = this.roots.has(n.id);
+      if (!(showAll || root || n.id === this.s.sel || near?.has(n.id))) continue;
       const p = this.pos.get(n.id); if (!p) continue;
-      const s = this.toScreen(p), r = this.radius(n.id);
-      g.globalAlpha = near && !near.has(n.id) ? 0.15 : 1;
-      g.fillStyle = this.roots.has(n.id) ? ink : ink2;
-      g.fillText(label(n), s.x, s.y + r + 15);
+      const s = this.toScreen(p), r = this.radius(n.id), lk = this.look(n);
+      const below = n.type === 'prompt' && !root;
+      g.globalAlpha = dim(n.id);
+      drawLabel(g, label(n), s.x, below ? s.y + r + 8 : s.y - r - 9, { color: lk.color, below });
     }
     g.globalAlpha = 1;
     return streaming;
@@ -191,5 +200,5 @@ export class GraphView {
 
 function label(n) {
   const t = String(n.text || n.voiceName || n.lensName || n.type).replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim();
-  return t.length > 28 ? t.slice(0, 27) + '…' : t;
+  return t.length > 80 ? t.slice(0, 79) + '…' : t;
 }
