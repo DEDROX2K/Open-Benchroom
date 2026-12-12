@@ -116,7 +116,7 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   document.title = 'Open Benchroom';
   try {
-    if (!parts.length) cleanup = host.state.serverless ? await renderDriveCheck(root, host) : await renderHome(root, host);
+    if (!parts.length) cleanup = await renderHome(root, host);
     else if (parts[0] === 'page' && parts[1]) cleanup = await renderPage(root, host, parts[1]);
     else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(root, host, parts[1]);
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(root, host, parts[1]);
