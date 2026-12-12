@@ -3,6 +3,7 @@
 import { h } from './ui.js';
 import * as auth from './auth.js';
 import * as drive from './drive.js';
+import { scaffold, fileName } from './files.js';
 
 export async function renderDriveCheck(root, host) {
   const me = auth.getProfile();
@@ -26,8 +27,35 @@ export async function renderDriveCheck(root, host) {
       if (id) await drive.deleteFile(id).catch(() => {});
     } finally { run.disabled = false; }
   } } }, 'Run Drive check');
+  // Full check: every file type goes through create, edit, rename, list, read back and delete, plus an image blob.
+  const full = h('button.btn', { on: { click: async () => {
+    full.disabled = run.disabled = true; log.textContent = ''; delete log.dataset.started;
+    const made = []; let bad = 0;
+    const step = async (label, fn) => { try { const r = await fn(); say(`ok    ${label}`); return r; } catch (e) { bad++; say(`FAIL  ${label}: ${e.message}`); return null; } };
+    try {
+      for (const kind of drive.TYPES) {
+        const title = `check ${kind} ${Date.now()}`;
+        const f = await step(`${kind}: create`, () => drive.createFile(fileName(title, kind), scaffold(kind, title)));
+        if (!f) continue; made.push(f.id);
+        const doc = await step(`${kind}: read back`, () => drive.readFile(f.id));
+        if (doc) {
+          doc.__edited = true;
+          await step(`${kind}: write`, () => drive.writeFile(f.id, doc));
+          await step(`${kind}: edit persisted`, async () => { if (!(await drive.readFile(f.id)).__edited) throw new Error('edit missing'); });
+        }
+        await step(`${kind}: rename`, async () => { await drive.renameFile(f.id, fileName(title + ' renamed', kind)); const g = await drive.getFile(f.id); if (g.name !== fileName(title + ' renamed', kind)) throw new Error('name is ' + g.name); });
+        await step(`${kind}: listed`, async () => { if (!(await drive.listFiles()).some(x => x.id === f.id)) throw new Error('not in the list'); });
+      }
+      const img = await step('image: upload', () => drive.createBlob(`check-${Date.now()}.png`, new Blob([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], { type: 'image/png' })));
+      if (img) { made.push(img.id); await step('image: read back', async () => { const b = await drive.readBlob(img.id); if (!b?.size) throw new Error('empty'); }); }
+    } finally {
+      for (const id of made) await step('cleanup: delete', () => drive.deleteFile(id));
+      say(bad ? `\n${bad} step(s) failed.` : '\nEverything works.');
+      full.disabled = run.disabled = false;
+    }
+  } } }, 'Run full check');
   const out = h('button.btn', { on: { click: () => auth.signOut() } }, 'Sign out');
   root.append(h('div.screen', h('div.settings', h('h1', 'Signed in'),
     h('p', me ? `${me.name}${me.email ? ` (${me.email})` : ''}` : 'Signed in with Google.'),
-    h('div.row', run, out), log)));
+    h('div.row', run, full, out), log)));
 }
