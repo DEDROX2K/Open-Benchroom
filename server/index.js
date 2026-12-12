@@ -120,10 +120,29 @@ function readBody(req, limit = 20 * 1024 * 1024) {
 
 const errStatus = e => e.status || ({ 'not-found': 404, 'bad-id': 400, 'read-only': 409, 'invalid': 422, 'bad-op': 400, conflict: 409 })[e.code] || 400;
 
+const LOCAL_ORIGIN = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
+const WEB_ORIGINS = ['https://open-benchroom.pages.dev'];
+const RELAY_ROUTES = /^\/api\/(hello|status|events|scratch|run|runs\/run_[\w-]+(\/cancel)?|canvases\/c_[\w-]+(\/ops)?)$/;
+
 async function handle(app, req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');
   const p = url.pathname;
   const m = req.method;
+
+  // The hosted web app (Cloudflare Pages) may use the AI relay on this machine: only the routes below, only from the
+  // origins in WEB_ORIGINS (plus settings.webOrigins). Everything else stays local-only.
+  const origin = req.headers.origin;
+  if (p.startsWith('/api/') && origin && !LOCAL_ORIGIN.test(origin) && [...WEB_ORIGINS, ...(app.vault.settings.webOrigins || [])].includes(origin)) {
+    if (!RELAY_ROUTES.test(p)) return send(res, 403, { error: 'not available to the web app' });
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Private-Network', 'true');
+    res.setHeader('Access-Control-Max-Age', '600');
+    if (m === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    return api(app, req, res, url, p, m).catch(e => send(res, e instanceof CanvasError || e instanceof PipelineError || e.status ? errStatus(e) : 500, { error: e.message, code: e.code }));
+  }
 
   // Only this machine's pages may call the API (blocks other websites reaching it through the browser).
   if (p.startsWith('/api/') && m !== 'GET' && req.headers.origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.origin)) {

@@ -48,7 +48,7 @@ class CanvasScreen {
     this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom(), this.buildComposer());
     const mm = h('canvas.minimap', { title: 'Minimap: click to move there' });
     this.el.append(mm);
-    if (this.store.kind === 'drive' && this.host.state.serverless) this.el.append(h('div.cv-banner', 'AI isn’t available on this device. Writing and arranging still work.'));
+    if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Open Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     root.append(this.el);
 
     this.graph = new GraphView(this, graphEl);
@@ -582,7 +582,8 @@ class CanvasScreen {
 
   // AI needs the local server. A Drive canvas is lent to it first; with no server, say so and carry on.
   async aiReady() {
-    if (this.host.state.serverless) { toast('AI isn’t available on this device. Your canvas still works.'); return false; }
+    if (this.host.state.serverless && !(await this.host.connectRelay())) { toast('Couldn’t reach the Open Benchroom app on this computer. Start it (with LM Studio) and try again.'); return false; }
+    this.el.querySelector('.cv-banner')?.remove();
     try { await this.store.lend(); return true; }
     catch (e) { toast(`Couldn’t reach the AI relay: ${e.message}`); return false; }
   }

@@ -1,8 +1,10 @@
 // Small shared UI helpers: DOM building, icons, toast, menus, Markdown (no raw HTML), API calls.
 import { ICONS } from './icons.js';
 
+import { relay } from './relay.js';
+
 export async function api(path, { method = 'GET', body, signal } = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(relay.base && path.startsWith('/api/') ? relay.base + path : path, {
     method, signal, headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });

@@ -8,6 +8,7 @@ import { renderModel } from './model.js';
 import { mountChrome } from './chrome.js';
 import * as auth from './auth.js';
 import { renderLogin, renderHandoff } from './login.js';
+import { relay, probeRelay } from './relay.js';
 import { renderDriveCheck } from './drive-check.js';
 import { scaffold, fileName, cleanTitle } from './files.js';
 import * as drive from './drive.js';
@@ -42,6 +43,17 @@ export const host = {
   registerSettingsSection(s) { host.settingsSections.push(s); },
   has(moduleId) { return host.state.modules.some(m => m.id === moduleId && m.state === 'running'); },
   navigate(hash) { if (location.hash === hash) route(); else location.hash = hash; },
+
+  /** Hosted web app: look for the desktop app on this computer and, if it runs, use it for AI. */
+  async connectRelay() {
+    if (!host.state.serverless) return true;
+    if (relay.base && host.state.status) return true;
+    const st = await probeRelay();
+    if (!st) return false;
+    host.state.status = st; host.state.relay = true;
+    connect(); host.emit('status', st); host.emit('relay', true);
+    return true;
+  },
 
   async refreshStatus() {
     try { host.state.status = await api('/api/status'); host.emit('status', host.state.status); } catch { /* server down: the event stream will say */ }
@@ -80,7 +92,8 @@ window.benchroom = host; // handy in the console
 // ---------- live events ----------
 let es, downSince = 0;
 function connect() {
-  es = new EventSource('/api/events');
+  es?.close();
+  es = new EventSource(`${relay.base}/api/events`);
   for (const name of EVENTS) es.addEventListener(name, e => { let d = {}; try { d = JSON.parse(e.data); } catch { /* keep {} */ } host.emit(name, d); });
   es.onopen = () => { if (downSince) { downSince = 0; host.emit('server', { up: true }); toast('Reconnected to the server'); host.refreshStatus(); } };
   es.onerror = () => { if (stopping) return; if (!downSince) { downSince = Date.now(); host.emit('server', { up: false }); } };
@@ -150,6 +163,7 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   await Promise.all([host.refreshStatus(), host.refreshSettings().catch(() => {})]);
   // The local server is optional: on the web (Cloudflare Pages) there is none and its URLs just return the page.
   host.state.serverless = !host.state.status;
+  if (host.state.serverless) await host.connectRelay();
   if (host.state.serverless) document.documentElement.dataset.auto = 'os'; // the web app follows the system light/dark setting
   if (!host.state.serverless) {
     connect();
