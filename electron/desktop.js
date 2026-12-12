@@ -36,6 +36,9 @@ export class ElectronDesktop {
     });
   }
 
+  /** Open a web address in the user's default browser (http and https only). */
+  openExternal(url) { if (/^https?:\/\//.test(url)) shell.openExternal(url); }
+
   openWindow(url, { width = 1400, height = 900 } = {}) {
     const win = new BrowserWindow({
       width, height, minWidth: 720, minHeight: 480, show: false, autoHideMenuBar: true, backgroundColor: '#f4f4f4', icon: ICON,

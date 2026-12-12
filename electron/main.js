@@ -1,6 +1,6 @@
 // Open Benchroom desktop app: Electron runs the same server in-process and shows it in its own windows.
 // Start with `npm start` (or OpenBenchroom.vbs). `node server/index.js` still runs the server alone for dev.
-// Options: --port=4317, --vault=<path>, --profile=<dir> (window data; a different one allows a second,
+// Options: --port=3000, --vault=<path>, --profile=<dir> (window data; a different one allows a second,
 // separate instance, e.g. a test copy next to the one you use).
 import { app as electron, BrowserWindow, session } from 'electron';
 import path from 'node:path';
@@ -20,11 +20,13 @@ else main().catch(e => { console.error(e); electron.exit(1); });
 async function main() {
   await electron.whenReady();
 
-  // The page may talk only to this machine. Blocks anything Chromium or a page would fetch from the internet.
+  // The page may talk only to this machine and to the Google hosts the web app needs (Drive, the profile picture,
+  // fonts). Sign-in itself happens in the user's own browser. Everything else is blocked.
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
     let host = '';
     try { host = new URL(details.url).hostname; } catch { /* data:, blob: and similar */ }
-    const external = /^(https?|wss?|ftp):/.test(details.url) && !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(host);
+    const allowed = /^(127\.0\.0\.1|localhost|\[::1\]|www\.googleapis\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|[\w-]+\.googleusercontent\.com)$/.test(host);
+    const external = /^(https?|wss?|ftp):/.test(details.url) && !allowed;
     done({ cancel: external });
   });
   session.defaultSession.setPermissionRequestHandler((_wc, perm, ok) => ok(['clipboard-sanitized-write', 'fullscreen'].includes(perm)));
@@ -33,7 +35,7 @@ async function main() {
   let desktop;
   try {
     app = await createApp({ vaultPath: arg('vault'), desktop: ({ logger }) => (desktop = new ElectronDesktop({ logger })) });
-    await listen(app, Number(arg('port')) || 4317);
+    await listen(app, Number(arg('port')) || 3000);
     url = `http://127.0.0.1:${app.port}/`;
   } catch (e) {
     // An older `node server/index.js` is already serving: just show it.

@@ -7,7 +7,7 @@ import { renderCanvas } from './canvas/canvas.js';
 import { renderModel } from './model.js';
 import { mountChrome } from './chrome.js';
 import * as auth from './auth.js';
-import { renderLogin } from './login.js';
+import { renderLogin, renderHandoff } from './login.js';
 import { renderDriveCheck } from './drive-check.js';
 import { scaffold, fileName, cleanTitle } from './files.js';
 import * as drive from './drive.js';
@@ -142,6 +142,9 @@ addEventListener('keydown', e => {
 auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
 
 (async function boot() {
+  // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
+  const handoff = new URLSearchParams(location.search).get('handoff');
+  if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { renderHandoff($('#app'), handoff); return; }
   if (!auth.isSignedIn()) { renderLogin($('#app'), { appName: 'Open Benchroom' }); return; }
   await Promise.all([host.refreshStatus(), host.refreshSettings().catch(() => {})]);
   // The local server is optional: on the web (Cloudflare Pages) there is none and its URLs just return the page.

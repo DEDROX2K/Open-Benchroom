@@ -153,6 +153,10 @@ async function handle(app, req, res) {
   catch { return send(res, 404, 'not found', 'text/plain'); }
 }
 
+const NONCE = /^[a-f0-9-]{36}$/;
+const handoffs = new Map();
+const pruneHandoffs = () => { for (const [k, v] of handoffs) if (Date.now() - v.at > 5 * 60e3) handoffs.delete(k); };
+
 async function api(app, req, res, url, p, m) {
   const { vault, store, pipeline, gateway, modules } = app;
   const body = m === 'POST' || m === 'PUT' || m === 'PATCH' ? await readBody(req) : null;
@@ -222,6 +226,32 @@ async function api(app, req, res, url, p, m) {
     const c = await store.create({ title: body.title, mode: body.mode || 'free', private: !!body.private, nodes: body.nodes, edges: body.edges });
     return send(res, 200, c);
   }
+  // Sign-in hand-off for the desktop app: Google refuses to sign in inside an embedded window, so the app opens
+  // the default browser on this server (http://localhost:<port>/?handoff=<nonce>); that page signs in with Google and
+  // posts the token here, and the app picks it up once. Held in memory for 5 minutes.
+  if (p === '/api/auth/open-browser' && m === 'POST') {
+    const nonce = String(body?.nonce || '');
+    if (!NONCE.test(nonce)) return send(res, 400, { error: 'bad nonce' });
+    pruneHandoffs(); handoffs.set(nonce, { at: Date.now() });
+    const to = `http://localhost:${app.port}/?handoff=${nonce}`;
+    app.desktop?.openExternal?.(to);
+    return send(res, 200, { url: to });
+  }
+  if (p === '/api/auth/handoff' && m === 'POST') {
+    const nonce = String(body?.nonce || ''), e = handoffs.get(nonce);
+    if (!NONCE.test(nonce) || !e || e.token) return send(res, 400, { error: 'unknown or used nonce' });
+    if (typeof body.token !== 'string' || body.token.length < 20 || body.token.length > 4096) return send(res, 400, { error: 'bad token' });
+    handoffs.set(nonce, { at: Date.now(), token: body.token, expiresAt: Number(body.expiresAt) || Date.now() + 3300e3, profile: body.profile && typeof body.profile === 'object' ? { name: String(body.profile.name || ''), email: String(body.profile.email || ''), picture: String(body.profile.picture || '') } : null });
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/auth/handoff' && m === 'GET') {
+    const nonce = String(url.searchParams.get('nonce') || ''), e = handoffs.get(nonce);
+    if (!NONCE.test(nonce) || !e) return send(res, 404, { error: 'unknown nonce' });
+    if (!e.token) return send(res, 200, { pending: true });
+    handoffs.delete(nonce);
+    return send(res, 200, { token: e.token, expiresAt: e.expiresAt, profile: e.profile });
+  }
+
   // a canvas kept on Drive, lent to the pipeline for AI runs (memory only; the browser keeps the real copy)
   if (p === '/api/scratch' && m === 'POST') return send(res, 200, store.putMemory(body.canvas));
   if ((r = p.match(/^\/api\/canvases\/(c_[\w-]+)$/))) {

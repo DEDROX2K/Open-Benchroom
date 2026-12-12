@@ -75,10 +75,18 @@ export class Desktop {
   focusApp() { return this.helperCommand('focus', 'Open Benchroom'); }
 
   // Commands the helper understands: topmost|notopmost|focus <window title>
+  openExternal(url) { openExternal(url); }
+
   helperCommand(cmd, title) {
     if (!this.helper) return false;
     try { this.helper.stdin.write(`${cmd} ${title}\n`); return true; } catch { return false; }
   }
+}
+
+export function openExternal(url) {
+  if (!/^https?:\/\/[\w.:/?=&%-]+$/.test(url)) return;
+  if (isWin) spawn('cmd.exe', ['/c', 'start', '""', url.replace(/&/g, '^&')], { detached: true, stdio: 'ignore' }).unref();
+  else spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], { detached: true, stdio: 'ignore' }).unref();
 }
 
 export function openPath(p) {

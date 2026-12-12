@@ -99,7 +99,46 @@ export async function signIn() {
 /** Get a new token without asking again where Google allows it; throws AuthError if it needs a click. */
 let refreshing = null;
 export function refresh() {
+  // The desktop app can't open Google's popup (see signInViaBrowser), so an ended session means signing in again.
+  if (isDesktop()) return Promise.reject(new AuthError('Your Google session ended. Sign in again.', 'desktop'));
   return (refreshing ??= request('').finally(() => { refreshing = null; }));
+}
+
+// ---------- the desktop app ----------
+// Google refuses to sign in inside an embedded window, so the desktop app opens the user's own browser on its local
+// server (?handoff=<nonce>); that page signs in with Google and posts the token back (handOff), and the app polls for it.
+export const isDesktop = () => !!window.benchroomWindow;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const json = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+export function importSession(s) {
+  write({ token: s.token, expiresAt: s.expiresAt, profile: s.profile || undefined });
+  if (s.profile?.email) localStorage.setItem(HINT, s.profile.email);
+  emit('in');
+}
+
+/** Desktop sign-in: open the browser, wait for the token. `signal` cancels the wait. */
+export async function signInViaBrowser({ signal } = {}) {
+  const nonce = crypto.randomUUID();
+  const opened = await json('/api/auth/open-browser', { nonce }).catch(() => null);
+  if (!opened?.ok) throw new AuthError('Couldn’t open your browser.', 'desktop');
+  const until = Date.now() + 5 * 60e3;
+  while (Date.now() < until) {
+    await sleep(1500);
+    if (signal?.aborted) throw new AuthError('Sign-in was cancelled.', 'cancelled');
+    const r = await fetch(`/api/auth/handoff?nonce=${nonce}`).catch(() => null);
+    if (r?.status === 404) throw new AuthError('The sign-in expired. Try again.', 'expired');
+    const j = r?.ok ? await r.json() : null;
+    if (j?.token) { importSession(j); return getProfile(); }
+  }
+  throw new AuthError('Sign-in timed out. Try again.', 'timeout');
+}
+
+/** In the browser page opened for a hand-off, after signIn(): give the token to the desktop app. */
+export async function handOff(nonce) {
+  const { token, expiresAt, profile } = read();
+  const r = await json('/api/auth/handoff', { nonce, token, expiresAt, profile }).catch(() => null);
+  if (!r?.ok) throw new AuthError('The desktop app didn’t accept the sign-in. Is it still open?', 'handoff');
 }
 
 /** Called when a token stops working and cannot be renewed quietly: forget it and tell the app. */
