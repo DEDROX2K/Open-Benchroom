@@ -138,3 +138,17 @@ test('a reply is moved aside instead of landing on another node', async () => {
   assert.deepEqual(freeSpot(nodes, { x: 0, y: 200 }, 360, 160, -1), { x: -384, y: 200 });
   assert.deepEqual(freeSpot(nodes, { x: 0, y: 600 }, 360, 160, 1), { x: 0, y: 600 });
 });
+
+test('a canvas lent from Drive lives in memory: ops apply, nothing is written to the vault', async () => {
+  const { root, store } = await setup();
+  try {
+    const { newCanvas } = await import('../server/core/canvasStore.js');
+    const c = newCanvas({ title: 'From Drive' });
+    store.putMemory(c);
+    const out = await store.applyOps(c.id, [{ op: 'addNode', node: { type: 'prompt', text: 'hi' } }], { source: 'pipeline' });
+    assert.equal(out.canvas.nodes.length, 1);
+    assert.equal((await store.load(c.id)).canvas.nodes[0].text, 'hi');
+    assert.equal((await store.list()).length, 0);
+    assert.throws(() => store.putMemory({ ...c, nodes: [{ id: 'bad' }] }), /id must|invalid/);
+  } finally { rm(root); }
+});

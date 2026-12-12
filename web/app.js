@@ -9,7 +9,9 @@ import { mountChrome } from './chrome.js';
 import * as auth from './auth.js';
 import { renderLogin } from './login.js';
 import { renderDriveCheck } from './drive-check.js';
-import { createNew } from './files.js';
+import { scaffold, fileName, cleanTitle } from './files.js';
+import * as drive from './drive.js';
+import { newNode } from './canvas/canvas-ops.js';
 import { renderWorkbench } from './workbench.js';
 import { renderPage } from './page.js';
 
@@ -48,11 +50,12 @@ export const host = {
   async refreshSettings() { host.state.settings = await api('/api/settings'); host.emit('settings', host.state.settings); return host.state.settings; },
 
   async newCanvas({ title = 'Untitled', mode = 'free', rootText = '' } = {}) {
-    if (host.state.serverless) { const f = await createNew('canvas', title); host.navigate(`#/canvas/${encodeURIComponent(f.id)}`); return f; }
-    const c = await api('/api/canvases', { method: 'POST', body: { title, mode } });
-    if (rootText) await api(`/api/canvases/${c.id}/ops`, { method: 'POST', body: { ops: [{ op: 'addNode', node: { type: 'prompt', text: rootText, x: -230, y: -60, w: 460 } }] } });
-    host.navigate(`#/canvas/${c.id}`);
-    return c;
+    // New canvases are files in Drive (the vault only holds the older ones).
+    const doc = scaffold('canvas', cleanTitle(title)); doc.mode = mode;
+    if (rootText) doc.nodes.push(newNode({ type: 'prompt', text: rootText, x: -230, y: -60, w: 460 }));
+    const f = await drive.createFile(fileName(title, 'canvas'), doc);
+    host.navigate(`#/canvas/${encodeURIComponent(f.id)}`);
+    return f;
   },
 
   // Quits the whole app: every window and the server. Asks first if replies are still being written.
@@ -114,7 +117,6 @@ async function route() {
   document.title = 'Open Benchroom';
   try {
     if (!parts.length) cleanup = host.state.serverless ? await renderDriveCheck(root, host) : await renderHome(root, host);
-    else if (parts[0] === 'canvas' && parts[1] && (host.state.serverless || !/^c_/.test(parts[1]))) root.append(h('div.screen', h('div.placeholder', h('h2', `The canvas editor isn’t built yet`), h('p', 'Your file is saved in Drive. It opens here in a later step.'), h('a', { href: '#/' }, 'Back to home'))));
     else if (parts[0] === 'page' && parts[1]) cleanup = await renderPage(root, host, parts[1]);
     else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(root, host, parts[1]);
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(root, host, parts[1]);

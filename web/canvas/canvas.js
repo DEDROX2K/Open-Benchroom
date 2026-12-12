@@ -1,11 +1,12 @@
 // Canvas screen: an infinite canvas of nodes, curved edges and frames, the composer, and the
-// right-side panel (Inspector). Every change goes to the server as ops; changes made elsewhere
-// (the pipeline, another window) arrive as events and are merged in.
+// right-side panel (Inspector). Every change goes to a store (stores.js) as ops: a Drive file for canvases made in
+// the web app, or the local server for vault canvases. Changes made elsewhere (the pipeline) are merged in.
 import { api, h, icon, markdown, menu, toast, autosize, closeMenu } from '../ui.js';
 import { topbar } from '../settings.js';
 import { GraphView, GRAPH_Z } from './graph.js';
 import { Minimap } from './minimap.js';
 import { look, shapeSvg, hl, trace } from '../shapes.js';
+import { ServerStore, DriveStore } from './stores.js';
 
 const ZMIN = 0.1, ZMAX = 3;
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
@@ -15,21 +16,21 @@ const STATUS_TEXT = { queued: 'queued', streaming: 'writing…', error: 'error',
 const newId = p => `${p}_${crypto.randomUUID()}`;
 
 export async function renderCanvas(root, host, id) {
-  const screen = new CanvasScreen(host, id);
+  const screen = new CanvasScreen(host, id, /^c_/.test(id) ? new ServerStore(id) : new DriveStore(id));
   await screen.mount(root);
   return () => screen.destroy();
 }
 
 class CanvasScreen {
-  constructor(host, id) {
-    this.host = host; this.id = id;
+  constructor(host, id, store) {
+    this.host = host; this.id = id; this.store = store;
     this.els = new Map(); this.sel = null; this.space = false; this.undo = [];
     this.offs = []; this.timers = {};
   }
 
   // ---------- setup ----------
   async mount(root) {
-    const { canvas, readOnly } = await api(`/api/canvases/${this.id}`);
+    const { canvas, readOnly } = await this.store.load();
     this.c = canvas; this.readOnly = readOnly;
     this.view = { x: canvas.view?.x ?? 0, y: canvas.view?.y ?? 0, z: canvas.view?.zoom ?? 1 };
     document.title = `${canvas.title} — Open Benchroom`;
@@ -47,6 +48,7 @@ class CanvasScreen {
     this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom(), this.buildComposer());
     const mm = h('canvas.minimap', { title: 'Minimap: click to move there' });
     this.el.append(mm);
+    if (this.store.kind === 'drive' && this.host.state.serverless) this.el.append(h('div.cv-banner', 'AI isn’t available on this device. Writing and arranging still work.'));
     root.append(this.el);
 
     this.graph = new GraphView(this, graphEl);
@@ -68,6 +70,8 @@ class CanvasScreen {
     this.graph.destroy();
     this.panel?.destroy?.();
     this.flushView();
+    this.store.detach();
+    this.store.flush();
     closeMenu();
   }
 
@@ -199,7 +203,7 @@ class CanvasScreen {
 
   async ops(list) {
     if (this.readOnly) { toast('This canvas is read-only.'); return null; }
-    try { return await api(`/api/canvases/${this.id}/ops`, { method: 'POST', body: { ops: list, client: this.host.windowId } }); }
+    try { return await this.store.applyOps(list, this.host.windowId); }
     catch (e) { toast(`Couldn’t save: ${e.message}`); this.reload(); return null; }
   }
 
@@ -207,7 +211,7 @@ class CanvasScreen {
   reloadSoon() { clearTimeout(this.timers.reload); this.timers.reload = setTimeout(() => this.reload(), 60); }
   async reload() {
     try {
-      const { canvas } = await api(`/api/canvases/${this.id}`);
+      const { canvas } = await this.store.load();
       const keepView = this.view;
       this.c = canvas; this.view = keepView;
       if (this.titleEl.contentEditable !== 'true') this.titleEl.textContent = canvas.title;
@@ -217,9 +221,11 @@ class CanvasScreen {
 
   bindEvents() {
     const mine = p => p.canvasId === this.id && p.source !== this.host.windowId;
-    for (const ev of ['node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted', 'frame.changed', 'canvas.updated']) {
-      this.offs.push(this.host.on(ev, p => { if (mine(p)) this.reloadSoon(); }));
-    }
+    if (this.store.kind === 'server') {
+      for (const ev of ['node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted', 'frame.changed', 'canvas.updated']) {
+        this.offs.push(this.host.on(ev, p => { if (mine(p)) this.reloadSoon(); }));
+      }
+    } else { this.store.attach(this.host); this.store.onRemote = () => this.reloadSoon(); } // a Drive canvas pulls what the pipeline wrote
     this.offs.push(this.host.on('run.finished', p => {
       const pending = this.pendingSelect;
       if (pending && pending.runId === p.runId) {
@@ -388,7 +394,7 @@ class CanvasScreen {
     const o = this.c.view || {};
     if (this.readOnly || (o.x === v.x && o.y === v.y && o.zoom === v.zoom)) return;
     this.c.view = v;
-    api(`/api/canvases/${this.id}/ops`, { method: 'POST', body: { ops: [{ op: 'patchCanvas', patch: { view: v } }], client: this.host.windowId } }).catch(() => {});
+    this.store.applyOps([{ op: 'patchCanvas', patch: { view: v } }], this.host.windowId).catch(() => {});
   }
 
   zoomAt(factor, sx = this.visW() / 2, sy = this.stage.clientHeight / 2) {
@@ -508,8 +514,9 @@ class CanvasScreen {
     this.renderAll();
     this.select(node.id);
     if (!(await this.ops(ops))) return;
+    if (!(await this.aiReady())) return;
     try {
-      const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.id, parentId: node.id, text }, dryRun, step } });
+      const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: node.id, text }, dryRun, step } });
       if (!r.runId) return;
       (this.myRuns ||= new Set()).add(r.runId);
       if (!dryRun && !step) this.pendingSelect = { runId: r.runId, promptId: node.id };
@@ -573,6 +580,13 @@ class CanvasScreen {
     await this.ops([...u.nodes.map(n => ({ op: 'addNode', node: n })), ...u.edges.map(e => ({ op: 'addEdge', edge: e }))]);
   }
 
+  // AI needs the local server. A Drive canvas is lent to it first; with no server, say so and carry on.
+  async aiReady() {
+    if (this.host.state.serverless) { toast('AI isn’t available on this device. Your canvas still works.'); return false; }
+    try { await this.store.lend(); return true; }
+    catch (e) { toast(`Couldn’t reach the AI relay: ${e.message}`); return false; }
+  }
+
   async cancel(n) {
     const runId = n.generation?.runId;
     if (!runId) return toast('Can’t find the request for this node.');
@@ -588,7 +602,8 @@ class CanvasScreen {
     this.renderAll();
     await this.ops([{ op: 'deleteNode', id: n.id }]);
     this.select(parent.id);
-    const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.id, parentId: parent.id, text: parent.text } } }).catch(e => { toast(e.message); return null; });
+    if (!(await this.aiReady())) return;
+    const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: parent.id, text: parent.text } } }).catch(e => { toast(e.message); return null; });
     if (r?.runId) { (this.myRuns ||= new Set()).add(r.runId); this.pendingSelect = { runId: r.runId, promptId: parent.id }; }
   }
 

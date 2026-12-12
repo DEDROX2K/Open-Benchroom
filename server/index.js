@@ -222,6 +222,8 @@ async function api(app, req, res, url, p, m) {
     const c = await store.create({ title: body.title, mode: body.mode || 'free', private: !!body.private, nodes: body.nodes, edges: body.edges });
     return send(res, 200, c);
   }
+  // a canvas kept on Drive, lent to the pipeline for AI runs (memory only; the browser keeps the real copy)
+  if (p === '/api/scratch' && m === 'POST') return send(res, 200, store.putMemory(body.canvas));
   if ((r = p.match(/^\/api\/canvases\/(c_[\w-]+)$/))) {
     if (m === 'GET') { const { canvas, readOnly } = await store.load(r[1]); app.events.emit('canvas.opened', { canvasId: canvas.id }); return send(res, 200, { canvas, readOnly }); }
     if (m === 'DELETE') { await store.remove(r[1]); return send(res, 200, { ok: true }); }
