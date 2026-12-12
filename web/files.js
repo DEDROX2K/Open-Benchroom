@@ -5,9 +5,9 @@ import { defaultLabels, newGroup } from './workbench-model.js';
 const now = () => new Date().toISOString();
 
 export const KINDS = {
-  canvas: { label: 'Canvas', plural: 'Canvases', icon: 'canvas' },
-  workbench: { label: 'Workbench', plural: 'Workbenches', icon: 'grid' },
-  page: { label: 'Page', plural: 'Pages', icon: 'file' },
+  canvas: { label: 'Canvas', plural: 'Canvases', icon: 'canvas', ms: 'dashboard' },
+  workbench: { label: 'Workbench', plural: 'Workbenches', icon: 'grid', ms: 'table_rows' },
+  page: { label: 'Page', plural: 'Pages', icon: 'file', ms: 'article' },
 };
 
 /** The empty document for a new file. */

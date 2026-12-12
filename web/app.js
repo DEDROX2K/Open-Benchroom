@@ -142,6 +142,7 @@ addEventListener('keydown', e => {
 auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
 
 (async function boot() {
+  document.fonts?.load('20px "Material Symbols Outlined"').then(f => { if (f.length) document.documentElement.classList.add('ms-ready'); }).catch(() => {});
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { renderHandoff($('#app'), handoff); return; }
@@ -149,6 +150,7 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   await Promise.all([host.refreshStatus(), host.refreshSettings().catch(() => {})]);
   // The local server is optional: on the web (Cloudflare Pages) there is none and its URLs just return the page.
   host.state.serverless = !host.state.status;
+  if (host.state.serverless) document.documentElement.dataset.auto = 'os'; // the web app follows the system light/dark setting
   if (!host.state.serverless) {
     connect();
     startHeartbeat();

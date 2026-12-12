@@ -1,7 +1,7 @@
 // Home: everything in the user's Drive app folder, grouped as Canvases / Workbenches / Pages, newest first.
 // Sidebar: who is signed in and sign-out. Main: a New button and one table per type. Double-click a name to
 // rename it; the trash icon (on hover) deletes after a confirm. No folders, no search.
-import { h, icon, ago, menu, toast } from './ui.js';
+import { h, icon, ago, menu, toast, ms } from './ui.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
@@ -21,7 +21,7 @@ export async function renderHome(root, host) {
       h('button.ghost', { title: 'Hide sidebar', 'aria-label': 'Hide sidebar', html: icon('sidebar', 18), on: { click: () => setSidebar(false) } })),
     h('div.sb-grow'),
     h('div.me', avatar, h('div.me-text', h('div.me-name', me?.name || 'Signed in'), me?.email ? h('div.me-mail', me.email) : null)),
-    h('button.me-out', { on: { click: () => auth.signOut() } }, h('span', { html: icon('right', 15) }), 'Sign out'));
+    h('button.me-out', { on: { click: () => auth.signOut() } }, ms('logout', 18), 'Sign out'));
 
   const newBtn = h('button.btn.primary.sm.new-btn', { html: `${icon('plus', 15)}<span>New</span>`, on: { click: () => menu(newBtn, Object.entries(KINDS).map(([kind, k]) => ({ label: k.label, icon: k.icon, run: () => create(kind) }))) } });
   const head = h('header.main-head',
@@ -29,7 +29,8 @@ export async function renderHome(root, host) {
     h('span.main-title', 'Home'), h('span.grow'), newBtn);
   const body = h('div.main-body');
   screen.append(sidebar, h('main.main', head, body));
-  if (localStorage.getItem(SIDEBAR_KEY) === '0') screen.classList.add('sb-off');
+  const pref = localStorage.getItem(SIDEBAR_KEY);
+  if (pref === '0' || (pref === null && innerWidth < 900)) screen.classList.add('sb-off'); // narrow windows start with the sidebar hidden
   root.append(screen);
 
   let files = null;
@@ -68,7 +69,7 @@ export async function renderHome(root, host) {
       click: e => { if (e.target.closest('.row-del, input')) return; clearTimeout(opening); opening = setTimeout(() => open(f, kind), 230); },
       keydown: e => { if (e.target === el && e.key === 'Enter') open(f, kind); if (e.target === el && e.key === 'F2') rename(f, name); },
     } },
-      h('span.c-name', h('span', { html: icon(k.icon, 16) }), name),
+      h('span.c-name', h('span.ftype', ms(k.ms, 20)), name),
       h('span.c-when', { title: f.modifiedTime ? new Date(f.modifiedTime).toLocaleString() : '' }, ago(f.modifiedTime)), del);
     name.addEventListener('dblclick', e => { e.stopPropagation(); clearTimeout(opening); rename(f, name); });
     return el;

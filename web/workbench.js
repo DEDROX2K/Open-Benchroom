@@ -28,6 +28,8 @@ export async function renderWorkbench(root, host, fileId) {
   }
   document.title = `${S.title || 'Untitled'} — Open Benchroom`;
 
+  const root$ = document.documentElement;
+  screen.dataset.theme = root$.dataset.theme === 'dark' || (root$.dataset.auto === 'os' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   const shadow = screen.attachShadow({ mode: 'open' });
   shadow.innerHTML = `<link rel="stylesheet" href="workbench.css"><div class="wb-root"><div class="app"><main class="sheet" id="sheet"></main></div></div>`;
   const wb = shadow.querySelector('.wb-root');
