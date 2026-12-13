@@ -6,6 +6,8 @@ import { renderSettings } from './settings.js';
 import { renderCanvas } from './canvas/canvas.js';
 import { renderModel } from './model.js';
 import { mountChrome } from './chrome.js';
+import { mountNav } from './nav.js';
+import * as library from './library.js';
 import * as auth from './auth.js';
 import { renderLogin, renderHandoff } from './login.js';
 import { relay, probeRelay } from './relay.js';
@@ -20,6 +22,7 @@ const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused
   'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry',
   'telemetry.sample', 'sound.play', 'modules.changed', 'settings.changed', 'quick.open', 'model.start', 'app.quitting'];
 
+const KINDS_OK = ['canvas', 'workbench', 'page'];
 const listeners = new Map();
 const windowId = crypto.randomUUID();
 
@@ -42,6 +45,8 @@ export const host = {
   registerMode(m) { host.modes.push(m); },
   registerSettingsSection(s) { host.settingsSections.push(s); },
   has(moduleId) { return host.state.modules.some(m => m.id === moduleId && m.state === 'running'); },
+  /** New thought: go to Home and put the cursor in the composer. */
+  focusHome() { sessionStorage.setItem('benchroom.focusHome', '1'); if (!location.hash || location.hash === '#/') host.emit('home.focus'); else location.hash = '#/'; },
   navigate(hash) { if (location.hash === hash) route(); else location.hash = hash; },
 
   /** Hosted web app: look for the desktop app on this computer and, if it runs, use it for AI. */
@@ -66,6 +71,7 @@ export const host = {
     const doc = scaffold('canvas', cleanTitle(title)); doc.mode = mode;
     if (rootText) doc.nodes.push(newNode({ type: 'prompt', text: rootText, x: -230, y: -60, w: 460 }));
     const f = await drive.createFile(fileName(title, 'canvas'), doc);
+    library.add(f);
     host.navigate(`#/canvas/${encodeURIComponent(f.id)}`);
     return f;
   },
@@ -130,6 +136,7 @@ async function route() {
   document.title = 'Open Benchroom';
   try {
     if (!parts.length) cleanup = await renderHome(root, host);
+    else if (parts[0] === 'library' && KINDS_OK.includes(parts[1])) cleanup = await renderHome(root, host, { kind: parts[1] });
     else if (parts[0] === 'page' && parts[1]) cleanup = await renderPage(root, host, parts[1]);
     else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(root, host, parts[1]);
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(root, host, parts[1]);
@@ -171,5 +178,6 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
     await loadModules().catch(e => toast(`Modules didn’t load: ${e.message}`));
   }
   mountChrome(host);
+  mountNav(host);
   await route();
 })();

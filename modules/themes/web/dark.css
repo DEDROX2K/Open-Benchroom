@@ -7,7 +7,7 @@
   --panel: #161616;
   --side: #171717;
   --chrome: #161616;
-  --tab: #232323; --tab-on: #2f2f2f;
+  --tab: transparent; --tab-on: #262626; --canvas: #141414;
   --glass: rgba(26, 26, 26, 0.94);
   --ink: #f2f2f2;
   --ink-2: #a6a6a6;

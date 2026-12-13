@@ -1,0 +1,7 @@
+/* Brand fonts. Chivo Mono comes from Google Fonts (open licence). SF Pro and VCR OSD Mono are used from the computer
+   if installed, otherwise from the files in web/assets/fonts/ (add them there: SF-Pro.woff2, VCR_OSD_MONO.woff2).
+   SF Pro's licence only allows it on Apple platforms, so check yours before shipping the file in a public repo. */
+@import url("https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500&display=swap");
+
+@font-face { font-family: "VCR OSD Mono"; src: local("VCR OSD Mono"), local("VCR_OSD_MONO"), url("fonts/VCR_OSD_MONO.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "SF Pro"; src: local("SF Pro Text"), local("SF Pro Display"), local("SFProText-Regular"); font-weight: 400 500; font-display: swap; }

@@ -7,6 +7,7 @@ import { GraphView, GRAPH_Z } from './graph.js';
 import { Minimap } from './minimap.js';
 import { look, shapeSvg, hl, trace } from '../shapes.js';
 import { ServerStore, DriveStore } from './stores.js';
+import { ensurePages } from './canvas-ops.js';
 
 const ZMIN = 0.1, ZMAX = 3;
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
@@ -14,6 +15,7 @@ const WHO = { prompt: 'You', note: 'Note', reply: 'Model', summary: 'Summary', v
   rebuttal: 'Rebuttal', choice: 'Choice', outcome: 'Outcome', claim: 'Claim', evidence: 'Evidence', counter: 'Counter', judgeSummary: 'Judge', matrixCell: 'Cell' };
 const STATUS_TEXT = { queued: 'queued', streaming: 'writing…', error: 'error', cancelled: 'cancelled', idle: '' };
 const newId = p => `${p}_${crypto.randomUUID()}`;
+const readOnlyOf = s => s.readOnly;
 
 export async function renderCanvas(root, host, id) {
   const screen = new CanvasScreen(host, id, /^c_/.test(id) ? new ServerStore(id) : new DriveStore(id));
@@ -45,7 +47,7 @@ class CanvasScreen {
     const graphEl = h('canvas.cv-graph');
     this.stage.append(this.world, graphEl);
 
-    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom(), this.buildComposer());
+    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom(), this.buildComposer(), this.buildPager());
     const mm = h('canvas.minimap', { title: 'Minimap: click to move there' });
     this.el.append(mm);
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Open Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
@@ -62,6 +64,12 @@ class CanvasScreen {
     this.applyView();
     this.selectDefault();
     setTimeout(() => this.input.focus(), 50);
+    // Made from the home screen: its first thought is already here; ask the chosen voices now.
+    if (sessionStorage.getItem('benchroom.autorun') === this.id) {
+      sessionStorage.removeItem('benchroom.autorun');
+      const root = canvas.nodes.find(n => n.type === 'prompt');
+      if (root && !readOnlyOf(this)) this.ask(root, root.text);
+    }
   }
 
   destroy() {
@@ -124,6 +132,107 @@ class CanvasScreen {
       h('button.icon-btn', { title: 'Zoom in', html: icon('plus', 16), on: { click: () => this.zoomAt(1.25) } }),
       this.zoomLabel,
       h('button.icon-btn', { title: 'Zoom out', html: icon('minus', 16), on: { click: () => this.zoomAt(0.8) } }));
+  }
+
+  // ---------- pages ----------
+  // Bottom right: thumbnails of the pages, then ‹ Page 1/2 › and +. The open page lives at the top level of the canvas
+  // file; the others keep their content in c.pages[i].data (see canvas-ops.js).
+  buildPager() {
+    this.pager = h('div.pager');
+    this.renderPager();
+    return this.pager;
+  }
+
+  pageList() { return this.c.pages?.length ? this.c.pages : [{ id: '', title: 'Page 1' }]; }
+
+  renderPager() {
+    const pages = this.pageList(), cur = Math.max(0, pages.findIndex(p => p.id === this.c.activePage));
+    const ro = this.readOnly;
+    const thumbs = pages.map((p, i) => {
+      const data = i === cur ? this.c : (p.data || {});
+      const b = h(`button.pg-thumb${i === cur ? '.on' : ''}`, { title: p.title || `Page ${i + 1}`, 'aria-label': p.title || `Page ${i + 1}`, on: { click: () => this.goPage(i) } }, this.thumb(data));
+      b.addEventListener('dblclick', () => this.pageMenu(b, p, i));
+      b.addEventListener('contextmenu', e => { e.preventDefault(); this.pageMenu(b, p, i); });
+      return b;
+    });
+    const step = d => h('button.icon-btn', { title: d < 0 ? 'Previous page (PageUp)' : 'Next page (PageDown)', html: d < 0 ? '‹' : '›', disabled: pages.length < 2, on: { click: () => this.goPage(cur + d) } });
+    const label = h('button.pg-label', { title: 'Rename or delete this page', on: { click: e => this.pageMenu(e.currentTarget, pages[cur], cur) } },
+      h('span', pages[cur].title || 'Page'), h('b', `${cur + 1}/${pages.length}`));
+    this.pager.replaceChildren(
+      h('div.pg-thumbs', ...thumbs),
+      h('div.pg-row', h('div.pg-nav', step(-1), label, step(1)),
+        h('button.pg-add', { title: 'Add a page', 'aria-label': 'Add a page', html: icon('plus', 18), disabled: ro, on: { click: () => this.addPage() } })));
+  }
+
+  // A small picture of a page: its nodes as blocks, scaled to fit.
+  thumb(data) {
+    const c = h('canvas', { width: 80, height: 104 }), g = c.getContext('2d');
+    const ns = data.nodes || [];
+    if (ns.length) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
+      const k = Math.min(64 / Math.max(1, x1 - x0), 88 / Math.max(1, y1 - y0)), ox = 8 + (64 - (x1 - x0) * k) / 2, oy = 8 + (88 - (y1 - y0) * k) / 2;
+      const ink = getComputedStyle(document.documentElement).getPropertyValue('--line-2') || '#ccc';
+      g.fillStyle = ink.trim();
+      for (const n of ns) g.fillRect(ox + (n.x - x0) * k, oy + (n.y - y0) * k, Math.max(3, n.w * k), Math.max(3, (n.h || 120) * k));
+    }
+    return c;
+  }
+
+  pageMenu(anchor, p, i) {
+    const ro = this.readOnly;
+    menu(anchor, [
+      { label: 'Rename page', icon: 'edit', disabled: ro, run: () => this.renamePage(p, i) },
+      { label: 'Delete page', icon: 'trash', danger: true, disabled: ro || this.pageList().length < 2, run: () => this.deletePage(p, i) },
+    ]);
+  }
+
+  async renamePage(p, i) {
+    const t = prompt('Page name', p.title || `Page ${i + 1}`)?.trim();
+    if (!t || t === p.title) return;
+    if (!(await this.ops([{ op: 'patchPage', id: p.id, patch: { title: t } }]))) return;
+    await this.afterPageChange(false);
+  }
+
+  async deletePage(p, i) {
+    if (this.pageList().length < 2) return;
+    if (!confirm(`Delete "${p.title || `Page ${i + 1}`}" and everything on it?`)) return;
+    this.flushView();
+    if (!(await this.ops([{ op: 'deletePage', id: p.id }]))) return;
+    await this.afterPageChange(true);
+    toast('Page deleted');
+  }
+
+  async addPage() {
+    if (this.readOnly) return;
+    this.flushView();
+    if (!(await this.ops([{ op: 'addPage' }]))) return;
+    await this.afterPageChange(true);
+    this.input.focus();
+  }
+
+  async goPage(i) {
+    const pages = this.pageList();
+    if (i < 0 || i >= pages.length || pages[i].id === this.c.activePage || !pages[i].id) return;
+    this.flushView();
+    if (!(await this.ops([{ op: 'switchPage', id: pages[i].id }]))) return;
+    await this.afterPageChange(true);
+  }
+
+  // Take the canvas back from the store after a page op; when the open page changed, show its content and view.
+  async afterPageChange(opened) {
+    const { canvas } = await this.store.load();
+    this.c = canvas;
+    if (opened) {
+      this.view = { x: canvas.view?.x ?? 0, y: canvas.view?.y ?? 0, z: canvas.view?.zoom ?? 1 };
+      this.sel = null; this.undo = [];
+      this.renderAll();
+      if (!canvas.nodes.length) this.centerOn(0, 0, 1);
+      else if (canvas.view.x === 0 && canvas.view.y === 0) this.fit(false);
+      this.applyView();
+      this.selectDefault();
+    }
+    this.renderPager();
   }
 
   buildComposer() {
@@ -213,9 +322,10 @@ class CanvasScreen {
     try {
       const { canvas } = await this.store.load();
       const keepView = this.view;
-      this.c = canvas; this.view = keepView;
+      const sameView = canvas.activePage === this.c.activePage;
+      this.c = canvas; if (sameView) this.view = keepView; else this.view = { x: canvas.view?.x ?? 0, y: canvas.view?.y ?? 0, z: canvas.view?.zoom ?? 1 };
       if (this.titleEl.contentEditable !== 'true') this.titleEl.textContent = canvas.title;
-      this.renderAll();
+      this.renderAll(); this.renderPager();
     } catch (e) { if (e.status === 404) { toast('This canvas was deleted.'); this.host.navigate('#/'); } }
   }
 
@@ -514,14 +624,24 @@ class CanvasScreen {
     this.renderAll();
     this.select(node.id);
     if (!(await this.ops(ops))) return;
+    await this.ask(node, text, { dryRun, step, inspect });
+  }
+
+  // Ask the model about a prompt node: once as itself, or once per voice the canvas has (see the home screen).
+  async ask(node, text, { dryRun = false, step = false, inspect = false } = {}) {
     if (!(await this.aiReady())) return;
+    const voices = this.c.voices?.length ? this.c.voices : [null];
     try {
-      const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: node.id, text }, dryRun, step } });
-      if (!r.runId) return;
-      (this.myRuns ||= new Set()).add(r.runId);
-      if (!dryRun && !step) this.pendingSelect = { runId: r.runId, promptId: node.id };
-      if (inspect) this.inspect(r.runId, 'send');
-      else if (dryRun || step) this.inspect(r.runId, step ? 'budget' : null);
+      for (const v of voices) {
+        const request = { canvasId: this.c.id, parentId: node.id, text };
+        if (v) request.voiceDef = v;
+        const r = await api('/api/run', { method: 'POST', body: { request, dryRun, step } });
+        if (!r.runId) continue;
+        (this.myRuns ||= new Set()).add(r.runId);
+        if (!dryRun && !step && !this.pendingSelect) this.pendingSelect = { runId: r.runId, promptId: node.id };
+        if (voices.length === 1 && inspect) this.inspect(r.runId, 'send');
+        else if (voices.length === 1 && (dryRun || step)) this.inspect(r.runId, step ? 'budget' : null);
+      }
       if (dryRun) toast('Dry run: stages 1–6 recorded, nothing sent.');
     } catch (e) { toast(`Couldn’t start: ${e.message}`); }
   }
@@ -689,7 +809,9 @@ class CanvasScreen {
         if (e.key === '-') { e.preventDefault(); this.zoomAt(0.8); }
         return;
       }
-      if (e.key === 'g' || e.key === 'G') this.toggleGraph();
+      if (e.key === 'PageDown') { e.preventDefault(); this.goPage(this.pageList().findIndex(p => p.id === this.c.activePage) + 1); }
+      else if (e.key === 'PageUp') { e.preventDefault(); this.goPage(this.pageList().findIndex(p => p.id === this.c.activePage) - 1); }
+      else if (e.key === 'g' || e.key === 'G') this.toggleGraph();
       else if (e.key === 'i' || e.key === 'I') this.toggleSide();
       else if (e.key === 'f' || e.key === 'F') this.fit();
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && !this.readOnly) this.remove([this.sel]);

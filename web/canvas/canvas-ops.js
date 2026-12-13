@@ -59,6 +59,10 @@ export function validateCanvas(c) {
   need(iso(c.createdAt) && iso(c.updatedAt), 'createdAt and updatedAt must be ISO dates');
   need(c.view && num(c.view.x) && num(c.view.y) && num(c.view.zoom), 'view needs x, y and zoom');
   need(Array.isArray(c.nodes) && Array.isArray(c.edges) && Array.isArray(c.frames), 'nodes, edges and frames must be arrays');
+  if (c.pages !== undefined) {
+    need(Array.isArray(c.pages) && c.pages.length >= 1 && c.pages.every(p => p && str(p.id) && p.id.startsWith('p_')), 'pages must be a list of pages with ids starting p_');
+    need(Array.isArray(c.pages) && c.pages.some(p => p.id === c.activePage), 'activePage must be one of the pages');
+  }
   if (errs.length) return errs;
   const ids = new Set();
   for (const n of c.nodes) {
@@ -98,7 +102,27 @@ export function applyOps(c, ops) {
   return { results, emitted };
 }
 
-const PATCHABLE_CANVAS = ['title', 'view', 'mode'];
+const PATCHABLE_CANVAS = ['title', 'view', 'mode', 'voices'];
+
+// ---------- pages ----------
+// A canvas may hold several pages. The open page's nodes, edges, frames and view stay at the top level of the file
+// (so the pipeline, the graph and every other op keep working on "the canvas"); `pages` lists them all in order, and
+// each page that isn't open keeps its content in `data`. A file with no `pages` is a single page.
+export function ensurePages(c) {
+  if (Array.isArray(c.pages) && c.pages.length) return;
+  const id = newId('p');
+  c.pages = [{ id, title: 'Page 1' }]; c.activePage = id;
+}
+const stash = c => {
+  const cur = c.pages.find(p => p.id === c.activePage);
+  if (cur) cur.data = { nodes: c.nodes, edges: c.edges, frames: c.frames, view: c.view };
+};
+const openPage = (c, page) => {
+  const d = page.data || {};
+  c.nodes = d.nodes || []; c.edges = d.edges || []; c.frames = d.frames || [];
+  c.view = d.view || { x: 0, y: 0, zoom: 1 };
+  c.activePage = page.id; delete page.data;
+};
 const LOCKED_NODE = ['id', 'createdAt', 'history'];
 
 export function applyOp(c, op, emitted) {
@@ -146,6 +170,38 @@ export function applyOp(c, op, emitted) {
       emitted.push(['canvas.updated', { patch: op.patch }]);
       if (op.patch?.mode !== undefined) emitted.push(['mode.changed', { from: op.from ?? null, to: c.mode }]);
       return {};
+    }
+    case 'addPage': {
+      ensurePages(c); stash(c);
+      const p = { id: newId('p'), title: String(op.title || `Page ${c.pages.length + 1}`).slice(0, 80) };
+      c.pages.push(p); openPage(c, p);
+      emitted.push(['canvas.updated', { patch: { activePage: p.id } }]);
+      return { id: p.id };
+    }
+    case 'switchPage': {
+      ensurePages(c);
+      const p = c.pages.find(x => x.id === (op.id || c.activePage));
+      if (!p) throw new CanvasError('not-found', `No page ${op.id}`);
+      if (p.id !== c.activePage) { stash(c); openPage(c, p); emitted.push(['canvas.updated', { patch: { activePage: p.id } }]); }
+      return { id: p.id };
+    }
+    case 'patchPage': {
+      ensurePages(c);
+      const p = c.pages.find(x => x.id === (op.id || c.activePage));
+      if (!p) throw new CanvasError('not-found', `No page ${op.id}`);
+      if (typeof op.patch?.title === 'string') p.title = op.patch.title.slice(0, 80) || p.title;
+      return { id: p.id };
+    }
+    case 'deletePage': {
+      ensurePages(c);
+      if (c.pages.length < 2) throw new CanvasError('invalid', 'A canvas needs at least one page.');
+      const i = c.pages.findIndex(x => x.id === op.id);
+      if (i < 0) throw new CanvasError('not-found', `No page ${op.id}`);
+      const wasOpen = c.pages[i].id === c.activePage;
+      c.pages.splice(i, 1);
+      if (wasOpen) openPage(c, c.pages[Math.min(i, c.pages.length - 1)]);
+      emitted.push(['canvas.updated', { patch: { activePage: c.activePage } }]);
+      return { id: op.id };
     }
     case 'addFrame': { const f = newFrame(op.frame); c.frames.push(f); emitted.push(['frame.changed', { frameId: f.id }]); return { id: f.id }; }
     case 'patchFrame': {

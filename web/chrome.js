@@ -2,9 +2,10 @@
 // settings when open), a + for a new canvas, a few tool buttons, and the window buttons. The window has no
 // native title bar in the desktop app; in a plain browser the window buttons simply aren't shown.
 // Open tabs are kept in localStorage, so they come back next time.
-import { h, icon } from './ui.js';
+import { h, icon, ms } from './ui.js';
 
 const KEY = 'benchroom.tabs';
+const TAB_ICON = { canvas: 'dashboard', workbench: 'table_rows', page: 'article', settings: 'settings', journal: 'menu_book', model: 'memory' };
 const isDoc = key => /^(canvas|workbench|page)\//.test(key || '');
 const load = () => { try { const t = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(t) ? t.filter(x => x && x.key && x.hash) : []; } catch { return []; } };
 
@@ -12,9 +13,12 @@ export function mountChrome(host) {
   let tabs = load();
   const save = () => localStorage.setItem(KEY, JSON.stringify(tabs.map(({ key, hash, title }) => ({ key, hash, title }))));
 
-  const logo = h('button.ch-logo', { title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } }, h('img', { src: '/logo.svg', alt: '' }));
+  const navBtn = h('button.ch-tool', { title: 'Sidebar', 'aria-label': 'Toggle sidebar', on: { click: () => host.toggleNav?.() } }, ms('left_panel_open', 20));
+  const nav = h('div.ch-pills', navBtn,
+    h('button.ch-tool', { title: 'Back', 'aria-label': 'Back', on: { click: () => history.back() } }, ms('chevron_left', 20)),
+    h('button.ch-tool', { title: 'Forward', 'aria-label': 'Forward', on: { click: () => history.forward() } }, ms('chevron_right', 20)));
   const strip = h('div.ch-tabs', { role: 'tablist' });
-  const plus = h('button.ch-new', { title: 'New canvas', 'aria-label': 'New canvas', html: icon('plus', 16), on: { click: () => host.newCanvas({ mode: 'free' }) } });
+  const plus = h('button.ch-new', { title: 'New thought', 'aria-label': 'New thought', html: icon('plus', 16), on: { click: () => host.focusHome() } });
   const tool = (name, title, run) => h('button.ch-tool', { title, 'aria-label': title, html: icon(name, 18), on: { click: run } });
   // Model state at a glance; opens the Model screen, which shows what LM Studio is doing while it loads.
   const mDot = h('span.dot'), mText = h('span');
@@ -43,7 +47,7 @@ export function mountChrome(host) {
     winBtn('close', 'Close', G('M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5'), () => win.close())) : null;
   win?.onMaximized(on => { document.body.classList.toggle('win-max', on); maxBtn.title = on ? 'Restore' : 'Maximise'; });
 
-  const bar = h('header.chrome', logo, strip, plus, h('div.ch-drag'), tools, winBox);
+  const bar = h('header.chrome', nav, strip, plus, h('div.ch-drag'), tools, winBox);
   document.body.classList.add('has-chrome');
   if (win) document.body.classList.add('frameless');
   document.body.prepend(bar);
@@ -63,13 +67,12 @@ export function mountChrome(host) {
     strip.replaceChildren(...tabs.map(t => {
       const close = h('span.ch-x', { title: 'Close tab', role: 'button', html: icon('x', 11) });
       const el = h(`div.ch-tab${t.key === active ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(t.key === active), title: t.title, tabindex: 0 },
-        h('span.ch-t', t.title || fallbackTitle(t.key)), close);
+        ms(TAB_ICON[t.key.split('/')[0]] || 'draft', 16), h('span.ch-t', t.title || fallbackTitle(t.key)), close);
       el.addEventListener('click', e => { if (e.target.closest('.ch-x')) closeTab(t.key); else if (t.key !== active) host.navigate(t.hash); });
       el.addEventListener('auxclick', e => { if (e.button === 1) { e.preventDefault(); closeTab(t.key); } });
       el.addEventListener('keydown', e => { if (e.key === 'Enter') host.navigate(t.hash); });
       return el;
     }));
-    logo.classList.toggle('on', !active);
     strip.querySelector('.ch-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
