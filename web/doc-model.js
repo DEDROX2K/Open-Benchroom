@@ -65,3 +65,10 @@ export function pageToMarkdown(raw) {
   flush();
   return chunks.join('\n\n') + (chunks.length ? '\n' : '');
 }
+
+/** Words and a reading time (about 220 words a minute) for a Markdown text. Code blocks, links' targets and images don't count. */
+export function wordStats(md) {
+  const t = String(md || '').replace(/```[\s\S]*?```/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#>*_`~|]+/g, ' ');
+  const words = (t.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
+  return { words, minutes: words ? Math.max(1, Math.round(words / 220)) : 0 };
+}

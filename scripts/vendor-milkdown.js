@@ -16,7 +16,7 @@ fs.writeFileSync(path.join(TMP, 'package.json'), JSON.stringify({ name: 'milkdow
 run('npm install --no-audit --no-fund @milkdown/crepe esbuild');
 
 // The only API the app uses. `Crepe` is the whole editor; its theme CSS is bundled separately below.
-fs.writeFileSync(path.join(TMP, 'entry.js'), "export { Crepe } from '@milkdown/crepe';\n");
+fs.writeFileSync(path.join(TMP, 'entry.js'), "export { Crepe } from '@milkdown/crepe';\nexport { editorViewCtx, parserCtx } from '@milkdown/kit/core';\n");
 fs.writeFileSync(path.join(TMP, 'entry.css'), "@import '@milkdown/crepe/theme/common/style.css';\n@import '@milkdown/crepe/theme/frame.css';\n");
 
 const out = path.join(ROOT, 'web', 'vendor', 'milkdown');

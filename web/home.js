@@ -1,6 +1,8 @@
 // Home: a poster and one OPTIONS window. The window lists "new" entries and every file in the Drive app folder,
 // newest first. Type to filter, ↑/↓ to move the red bar, Enter opens, F2 renames, Delete removes (after a confirm).
-import { h, ago, toast } from './ui.js';
+import { h, ago, toast, markdown } from './ui.js';
+import { makeBriefing, cachedBriefing, briefingAuto } from './briefing.js';
+import { art } from './pixelart.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
@@ -23,8 +25,30 @@ export async function renderHome(root, host) {
   const find = h('input.cmd-input', { placeholder: 'Type to find a file…', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
   const list = h('div.opts', { role: 'listbox' });
   const win = h('div.win.home-win', h('span.win-tab', 'Files'), h('div.win-title', 'Options...'), h('div.cmd-find', find), list);
+  // ---------- AI briefing: tasks, what's coming, and where you left off ----------
+  const briefBody = h('div.brief-body');
+  const brief = h('div.win.brief', h('span.win-tab', 'Briefing'), briefBody);
+  let briefCtl = null;
+  const showBrief = b => {
+    briefBody.replaceChildren(h('div.brief-text', { html: markdown(b.text) }),
+      h('div.brief-foot', h('span.meta', `Updated ${new Date(b.at).toTimeString().slice(0, 5)}`), h('span.grow'),
+        h('button.btn.sm', { type: 'button', on: { click: () => navigator.clipboard.writeText(b.text).then(() => toast('Copied')) } }, 'Copy'),
+        h('button.btn.sm', { type: 'button', on: { click: () => runBrief() } }, 'Refresh')));
+  };
+  const showBriefStart = msg => briefBody.replaceChildren(h('div.brief-start', h('span', msg || 'A short AI summary of your tasks and the chats and documents you worked on lately.'),
+    h('button.btn.primary.sm', { type: 'button', on: { click: () => runBrief() } }, 'Summarise my day')));
+  async function runBrief() {
+    if (briefCtl) return;
+    briefCtl = new AbortController();
+    briefBody.replaceChildren(h('div.brief-wait', 'Reading your tasks and recent work…'));
+    try {
+      const b = await makeBriefing(host, files || [], { signal: briefCtl.signal, onUpdate: t => { briefBody.replaceChildren(h('div.brief-text', { html: markdown(t) })); } });
+      showBrief(b);
+    } catch (e) { if (!briefCtl?.signal.aborted) showBriefStart(`Couldn’t make it: ${e.message}`); }
+    finally { briefCtl = null; }
+  }
   const out = h('div.home-foot', h('button.btn.ghost.sm', { on: { click: () => auth.signOut() } }, `Sign out${me?.email ? ' · ' + me.email : ''}`));
-  const screen = h('div.screen.home', h('div.home-wrap', poster, win, out));
+  const screen = h('div.screen.home', h('div.home-wrap', poster, brief, win, out));
   root.append(screen);
 
   const make = kind => async () => {
@@ -38,8 +62,8 @@ export async function renderHome(root, host) {
     const news = Object.entries(KINDS).map(([kind, k]) => ({ news: true, tag: 'New', label: `New ${k.label.toLowerCase()}`, run: make(kind) }));
     const fs = (files || []).filter(f => drive.kindOf(f.name))
       .sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))
-      .filter(f => !q || drive.titleOf(f.name).toLowerCase().includes(q))
-      .map(f => ({ file: f, kind: drive.kindOf(f.name), tag: KINDS[drive.kindOf(f.name)].tag, label: drive.titleOf(f.name), meta: ago(f.modifiedTime), run: () => open(f, drive.kindOf(f.name)) }));
+      .filter(f => !q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q)))
+      .map(f => ({ file: f, kind: drive.kindOf(f.name), tag: KINDS[drive.kindOf(f.name)].tag, label: drive.titleOf(f.name), meta: [...drive.tagsOf(f).map(t => `#${t}`), ago(f.modifiedTime)].join('  '), run: () => open(f, drive.kindOf(f.name)) }));
     return q ? fs : [...news, ...fs];
   };
 
@@ -56,7 +80,9 @@ export async function renderHome(root, host) {
         r.file ? h('span.row-del', { role: 'button', title: 'Delete', 'aria-label': `Delete ${r.label}`, on: { click: e => { e.stopPropagation(); remove(r.file); } } }, '×') : null);
       return el;
     });
-    if (!els.length) els.push(h('li', files ? 'Nothing matches' : 'Loading your files…'));
+    const pix = (n, t) => h('li.pix', { html: `${art(n, 5)}<span>${t}</span>` });
+    if (!els.length) els.push(files ? pix('search', 'Nothing matches') : h('li', 'Loading your files…'));
+    else if (files && !q && !rs.some(r => r.file)) els.push(pix('folder', 'Nothing here yet. Pick one above and begin.'));
     list.replaceChildren(...els);
     list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   }
@@ -109,6 +135,9 @@ export async function renderHome(root, host) {
   };
   addEventListener('keydown', onKey);
   find.focus();
+  const cached = cachedBriefing();
+  cached ? showBrief(cached) : showBriefStart();
   await load();
-  return () => removeEventListener('keydown', onKey);
+  if (!cached && briefingAuto() && files) runBrief();
+  return () => { removeEventListener('keydown', onKey); briefCtl?.abort(); };
 }

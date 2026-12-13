@@ -5,6 +5,11 @@ import { h, toast } from './ui.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew } from './files.js';
+import { mountMascot } from './mascot.js';
+import { dueCount, dueNow, recentNotices, onNotify, scanAll } from './notify.js';
+import { icon } from './ui.js';
+import { look, setLook } from './look.js';
+import { todaysNote } from './daily.js';
 
 const SUFFIX = /\s*—\s*Open Benchroom$/;
 
@@ -24,7 +29,32 @@ export function mountChrome(host) {
     winBtn('close', 'Close', G('M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5'), () => win.close())) : null;
   win?.onMaximized(on => { document.body.classList.toggle('win-max', on); maxBtn.title = on ? 'Restore' : 'Maximise'; });
 
-  const bar = h('header.chrome', wordmark, h('div.bar-mid', titleEl), h('div.ch-drag'), stamp, winBox);
+  // ---------- notifications: the bell shows how many tasks are overdue or due today; its panel lists them ----------
+  const badge = h('span.bell-n');
+  const bell = h('button.bell', { title: 'Notifications', 'aria-label': 'Notifications', 'aria-haspopup': 'dialog', html: icon('bell', 20) });
+  bell.append(badge);
+  const paintBell = () => { const n = dueCount(); badge.textContent = n > 9 ? '9+' : String(n); badge.hidden = !n; bell.classList.toggle('has', !!n); };
+  paintBell(); onNotify(paintBell);
+  let panel = null;
+  const closePanel = () => { panel?.remove(); panel = null; };
+  function openPanel() {
+    if (panel) return closePanel();
+    const paint = () => {
+      const d = dueNow(), row = (i, cls) => h('button.nrow' + cls, { on: { click: () => { closePanel(); host.navigate(`#/workbench/${encodeURIComponent(i.wb)}`); } } }, h('span.tag', i.date.slice(5)), h('span.grow', i.name || 'Untitled'), h('span.meta', i.wbTitle));
+      const sect = (title, list) => list.length ? [h('div.nhead', title), ...list] : [];
+      const recent = recentNotices().map(r => h('button.nrow', { on: { click: () => { closePanel(); if (r.href) host.navigate(r.href); } } }, h('span.tag', new Date(r.at).toTimeString().slice(0, 5)), h('span.grow', r.text)));
+      const body = [...sect('Overdue', d.overdue.map(i => row(i, '.late'))), ...sect('Due today', d.today.map(i => row(i, ''))), ...sect('This session', recent)];
+      panel.querySelector('.nbody').replaceChildren(...(body.length ? body : [h('div.nempty', 'Nothing needs you right now.')]));
+    };
+    panel = h('div.notif.win', h('span.win-tab', 'Notifications'), h('div.nbody'),
+      h('div.nfoot', h('button.btn.sm', { on: { click: async e => { e.currentTarget.disabled = true; try { await scanAll(true); } catch { /* offline */ } paint(); e.currentTarget.disabled = false; } } }, 'Check again'),
+        h('button.btn.sm', { on: { click: () => { closePanel(); host.navigate('#/settings'); } } }, 'Reminder settings')));
+    document.body.append(panel); paint();
+    setTimeout(() => addEventListener('pointerdown', function away(e) { if (!panel || panel.contains(e.target) || bell.contains(e.target)) { if (panel) addEventListener('pointerdown', away, { once: true }); return; } closePanel(); }, { once: true }), 0);
+  }
+  bell.addEventListener('click', openPanel);
+
+  const bar = h('header.chrome', wordmark, h('div.bar-mid', titleEl), h('div.ch-drag'), bell, mountMascot(host), stamp, winBox);
   document.body.classList.add('has-chrome');
   if (win) document.body.classList.add('frameless');
   document.body.prepend(bar);
@@ -65,6 +95,7 @@ export function mountChrome(host) {
       { tag: 'New', label: 'New canvas', run: () => make('canvas') },
       { tag: 'New', label: 'New document', run: () => make('page') },
       { tag: 'New', label: 'New workbench', run: () => make('workbench') },
+      { tag: 'Go', label: 'Today’s note', run: async () => { try { const f = await todaysNote(); host.navigate(`#/page/${encodeURIComponent(f.id)}`); } catch (e) { toast(`Couldn’t open it: ${e.message}`); } } },
       host.has('journal') ? { tag: 'Go', label: 'Journal', run: go('#/journal') } : null,
       host.openQuick ? { tag: 'Go', label: 'Quick chat', run: () => host.toggleQuick() } : null,
       host.state.serverless ? null : { tag: 'Go', label: 'Model', run: go('#/model') },
@@ -77,7 +108,8 @@ export function mountChrome(host) {
     let items = baseItems(), recent = [], q = '', sel = 0;
     const input = h('input.cmd-input', { placeholder: 'Type to filter…', 'aria-label': 'Filter', autocomplete: 'off', spellcheck: false });
     const list = h('div.opts', { role: 'listbox' });
-    const visible = () => [...items, ...recent].filter(i => !q || i.label.toLowerCase().includes(q));
+    const secret = () => (q === 'paper' ? [{ tag: 'Secret', label: look().paper ? 'Paper theme: turn off' : 'Paper theme: turn on', run: () => setLook({ paper: !look().paper }) }] : []);
+    const visible = () => [...secret(), ...items, ...recent].filter(i => !q || i.tag === 'Secret' || i.label.toLowerCase().includes(q));
     const paint = () => {
       const v = visible(); sel = Math.min(sel, Math.max(0, v.length - 1));
       list.replaceChildren(...(v.length ? v.map((it, i) => h('button' + (i === sel ? '.on' : ''), { role: 'option', on: { click: () => pick(it), mousemove: () => { if (sel !== i) { sel = i; paint(); } } } },

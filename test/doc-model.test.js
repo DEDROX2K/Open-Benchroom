@@ -31,3 +31,11 @@ test('junk input still produces something safe', () => {
   assert.equal(pageToMarkdown(null), '');
   assert.equal(pageToMarkdown({ blocks: 'nope' }), '');
 });
+
+test('wordStats counts words and rounds reading time up to a minute', async () => {
+  const { wordStats } = await import('../web/doc-model.js');
+  assert.deepEqual(wordStats(''), { words: 0, minutes: 0 });
+  assert.deepEqual(wordStats('# Title\n\nOne two **three** [four](http://x.y).'), { words: 5, minutes: 1 });
+  assert.equal(wordStats('word '.repeat(660)).minutes, 3);
+  assert.equal(wordStats('```js\nconst a = 1\n```\nhello').words, 1);
+});

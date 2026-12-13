@@ -17,7 +17,7 @@ const MAP = {
   journal: 'notebook', chat: 'message', folder: 'folder', 'folder-open': 'folder', lock: 'lock', copy: 'copy',
   trash: 'trash', edit: 'pencil', collapse: 'chevron-up', expand: 'chevron-down', right: 'chevron-right', step: 'arrow-right',
   dry: 'sliders-horizontal', home: 'home', search: 'search', canvas: 'layout', sidebar: 'layout', file: 'file',
-  clock: 'clock', calendar: 'calendar', sparkles: 'sparkles', 'chat-new': 'message-text', up: 'arrow-up', grid: 'grid-2x2-2', list: 'list-box',
+  clock: 'clock', calendar: 'calendar', sparkles: 'sparkles', 'chat-new': 'message-text', up: 'arrow-up', bell: 'bell', check: 'check', task: 'check', grid: 'grid-2x2-2', list: 'list-box',
 };
 const read = f => fs.readFileSync(path.join(SRC, 'svg', `${f}.svg`), 'utf8').replace(/<!--[\s\S]*?-->/g, '').trim();
 

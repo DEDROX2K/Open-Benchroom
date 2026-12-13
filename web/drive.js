@@ -4,7 +4,7 @@ import * as auth from './auth.js';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
-const FIELDS = 'id,name,modifiedTime,mimeType';
+const FIELDS = 'id,name,modifiedTime,mimeType,appProperties';
 
 export class DriveError extends Error {
   constructor(message, status) { super(message); this.name = 'DriveError'; this.status = status; }
@@ -112,6 +112,13 @@ export async function renameFile(id, name) {
   return (await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`,
     { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })).json();
 }
+
+/** Keep a short comma-separated list of tags on a file (Drive's appProperties, so the file itself isn't touched). */
+export async function setTags(id, tags) {
+  return (await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`,
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appProperties: { tags: tags.join(',').slice(0, 120) } }) })).json();
+}
+export const tagsOf = f => String(f?.appProperties?.tags || '').split(',').filter(Boolean);
 
 export async function deleteFile(id) {
   await call(`${API}/files/${encodeURIComponent(id)}`, { method: 'DELETE' });

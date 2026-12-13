@@ -54,6 +54,7 @@ export function normalizeWorkbench(raw) {
       id: str(i.id) || uid(), name: str(i.name),
       status: has('status', i.status) ? i.status : null, priority: has('priority', i.priority) ? i.priority : null,
       date: day(i.date), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
+      ...(i.source && typeof i.source === 'object' && str(i.source.canvasId) ? { source: { canvasId: str(i.source.canvasId), nodeId: str(i.source.nodeId), title: str(i.source.title) } } : {}),
     })),
   }));
   return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled workbench'), labels, groups };

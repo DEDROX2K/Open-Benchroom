@@ -3,6 +3,12 @@
 import { api, h, toast } from './ui.js';
 import * as auth from './auth.js';
 import { relay, relayAddress, setRelayAddress, probeRelay } from './relay.js';
+import { ACCENTS, look, setLook } from './look.js';
+import { remindersOn, setReminders } from './notify.js';
+import { dailyOn, setDaily } from './daily.js';
+import { briefingAuto, setBriefingAuto } from './briefing.js';
+import { soundOn, setSound, soundVolume, setVolume, play } from './sound.js';
+import { prices, setPrices, prompts, savePrompt, forgetPrompt, memoryOn, setMemoryOn, memoryFile, forgetMemoryCache } from './prefs.js';
 
 export async function renderSettings(root, host) {
   const local = !host.state.serverless;
@@ -55,6 +61,51 @@ export async function renderSettings(root, host) {
   }
   page.append(win('AI', ...aiRows));
   paintAi();
+
+  // ---------- Look and sound ----------
+  const swatches = h('div.row');
+  const paintSwatches = () => swatches.replaceChildren(...ACCENTS.map(a => h('button.look-swatch' + (look().accent === a.id ? '.on' : ''), { type: 'button', title: a.name, 'aria-label': a.name, style: { background: a.color }, on: { click: () => { setLook({ accent: a.id }); paintSwatches(); } } })));
+  paintSwatches();
+  const vol = h('input', { type: 'range', min: 0, max: 100, value: Math.round(soundVolume() * 100), 'aria-label': 'Volume', on: { input: e => setVolume(e.target.value / 100), change: () => play('select') } });
+  page.append(win('Look and sound',
+    row('Accent colour', swatches, 'The bright colour used for selections, stamps and the strike line.'),
+    row('Startup screen', toggle(look().boot, v => setLook({ boot: v })), 'A short typed boot sequence, once each time you open the app. Any key skips it.'),
+    row('Summary on Home', toggle(briefingAuto(), v => setBriefingAuto(v)), 'Writes the AI summary by itself when Home opens (it needs the model). Off: press Summarise my day when you want it.'),
+    row('Daily note', toggle(dailyOn(), v => setDaily(v)), 'Opens today’s note (a document named with the date) the first time you open the app each day.'),
+    row('Sound effects', toggle(soundOn(), v => setSound(v)), 'Key clicks, button presses and menu blips in the Mechanical set from UI SFX. Off by default.'),
+    row('Volume', vol)));
+  page.append(win('Reminders',
+    row('Desktop reminders', toggle(remindersOn(), async v => { const ok = await setReminders(v); if (v && !ok) { toast('Notifications are blocked for this site. Allow them in the browser, then try again.'); setTimeout(() => location.reload(), 1800); } }), 'Once a day, a notification lists tasks that are overdue or due today. The bell in the top bar always shows them.')));
+
+  // ---------- Memory, prompts and cost (kept in this browser / your Drive; work with or without the local app) ----------
+  const price = prices();
+  page.append(win('Memory',
+    row('Use memory', toggle(memoryOn(), v => setMemoryOn(v)), 'Sends your memory file to the model with every message, so it always knows what you tell it to.'),
+    row('Memory file', btn('Open it', async () => {
+      try { const f = await memoryFile(true); forgetMemoryCache(); host.navigate(`#/page/${encodeURIComponent(f.id)}`); }
+      catch (e) { toast(`Couldn’t open the memory file: ${e.message}`); }
+    }), 'A normal document called Memory in your files. Write things like who you are, your projects and how you like answers. Keep it short: only the first 6000 characters are sent.')));
+
+  const promptList = h('div.set-list');
+  const paintPrompts = () => {
+    const ps = prompts();
+    promptList.replaceChildren(...(ps.length ? ps.map(p => h('div.set-row',
+      h('label', `/${p.name}`), h('div.set-ctl', h('span.set-val', p.text.replace(/\s+/g, ' ').slice(0, 70)), btn('Delete', () => { forgetPrompt(p.name); paintPrompts(); }, '.danger'))))
+      : [h('div.set-help', 'Nothing saved yet.')]));
+  };
+  const pName = h('input.field', { type: 'text', placeholder: 'name, e.g. summary', spellcheck: false, 'aria-label': 'Command name' });
+  const pText = h('textarea.field', { rows: 3, placeholder: 'The text it types into the chat box…', 'aria-label': 'Prompt text' });
+  page.append(win('Saved prompts', promptList,
+    row('New', h('div.stack', pName, pText, btn('Save prompt', () => {
+      const n = savePrompt(pName.value, pText.value);
+      if (!n) return toast('Give it a name and some text.');
+      pName.value = ''; pText.value = ''; paintPrompts(); toast(`Saved. Type /${n} in a canvas chat box.`);
+    })), 'Type / in the chat box to use them. You can also save any of your thoughts from its … menu.')));
+  paintPrompts();
+
+  page.append(win('Cost',
+    row('Input price', num(price.in, v => setPrices({ ...prices(), in: v }), { min: 0, step: 'any' }), 'US dollars per million tokens sent. Leave at 0 for a local model: replies then show only a token count.'),
+    row('Output price', num(price.out, v => setPrices({ ...prices(), out: v }), { min: 0, step: 'any' }), 'US dollars per million tokens the model writes. Each reply shows its tokens and, once prices are set, a cost estimate.')));
 
   if (!local) {
     page.append(win('This computer', h('div.set-off', h('span.stamp.hot', 'Offline'),

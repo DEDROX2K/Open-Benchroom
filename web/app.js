@@ -16,6 +16,11 @@ import { newNode } from './canvas/canvas-ops.js';
 import { renderWorkbench } from './workbench.js';
 import { renderPage } from './page.js';
 import { renderStyleguide } from './styleguide.js';
+import { applyLook } from './look.js';
+import { showBoot } from './boot.js';
+import { installSound } from './sound.js';
+import { installNotifications } from './notify.js';
+import { maybeOpenDaily } from './daily.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
   'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry',
@@ -157,6 +162,7 @@ addEventListener('keydown', e => {
 auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
 
 (async function boot() {
+  applyLook(); showBoot();
   document.fonts?.load('20px "Material Symbols Outlined"').then(f => { if (f.length) document.documentElement.classList.add('ms-ready'); }).catch(() => {});
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
@@ -174,5 +180,8 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
     await loadModules().catch(e => toast(`Modules didn’t load: ${e.message}`));
   }
   mountChrome(host);
+  installSound(host);
+  installNotifications(host);
   await route();
+  maybeOpenDaily(host);
 })();

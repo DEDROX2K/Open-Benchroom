@@ -8,6 +8,12 @@ import { Minimap } from './minimap.js';
 import { look, shapeSvg, hl, trace } from '../shapes.js';
 import { ServerStore, DriveStore } from './stores.js';
 import { radialSpot, linkPoints, HUB } from './layout.js';
+import { play } from '../sound.js';
+import { addTask, targetId, setTarget, workbenches, createInbox } from '../tasks.js';
+import { art } from '../pixelart.js';
+import { usageText, prompts, savePrompt, memoryText } from '../prefs.js';
+import { suggestTitle, suggestTags } from '../autotag.js';
+import * as drive from '../drive.js';
 
 const ZMIN = 0.1, ZMAX = 3;
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
@@ -43,7 +49,7 @@ class CanvasScreen {
     this.edgesEl.setAttribute('class', 'cv-edges');
     this.nodesEl = h('div.cv-nodes');
     // The chat box (hub) lives in the canvas itself, at the origin: replies grow around it and it pans and zooms with them.
-    this.world.append(this.framesEl, this.edgesEl, this.nodesEl, this.buildComposer());
+    this.world.append(this.framesEl, this.edgesEl, this.nodesEl, this.buildComposer(), h('div.hub-pet', { html: art('canvas', 6) + '<span>Say something. It grows from here.</span>' }));
     const graphEl = h('canvas.cv-graph');
     this.stage.append(this.world, graphEl);
 
@@ -59,7 +65,8 @@ class CanvasScreen {
     this.bindEvents();
     this.renderAll();
     if (!canvas.view || (canvas.view.x === 0 && canvas.view.y === 0 && canvas.nodes.length)) this.fit(false);
-    else if (!canvas.nodes.length) this.centerOn(0, 0, 1);
+    else if (!canvas.nodes.length) this.centerOn(0, 0, Math.min(1, (this.visW() - 24) / HUB.w));
+    if (innerWidth < 700) this.centerOn(0, 0, Math.min(1, (this.visW() - 24) / HUB.w)); // phone: open on the chat box
     this.applyView();
     this.selectDefault();
     setTimeout(() => this.input.focus(), 50);
@@ -159,6 +166,7 @@ class CanvasScreen {
       { id: 'note', title: 'Add a note here', run: () => this.addNote() },
       ...this.host.modes.filter(m => m.id !== this.c.mode).map(m => ({ id: `mode-${m.id}`, title: `Switch mode: ${m.name}`, run: () => this.ops([{ op: 'patchCanvas', patch: { mode: m.id }, from: this.c.mode }]).then(() => { this.c.mode = m.id; this.modeChip.textContent = m.name; }) })),
       ...this.host.commands.filter(c => c.canvas && c.run),
+      ...prompts().map(p => ({ id: p.name, title: p.text.replace(/\s+/g, ' ').slice(0, 48), run: () => { this.input.value = p.text; autosize(this.input); this.input.focus(); } })),
     ].filter(c => !q || c.id.includes(q) || c.title.toLowerCase().includes(q));
     if (!cmds.length) return;
     const r = this.input.getBoundingClientRect();
@@ -231,6 +239,7 @@ class CanvasScreen {
       }
     } else { this.store.attach(this.host); this.store.onRemote = () => this.reloadSoon(); } // a Drive canvas pulls what the pipeline wrote
     this.offs.push(this.host.on('run.finished', p => {
+      if (this.myRuns?.has(p.runId)) this.tagSoon();
       const pending = this.pendingSelect;
       if (pending && pending.runId === p.runId) {
         this.pendingSelect = null;
@@ -308,11 +317,13 @@ class CanvasScreen {
 
     const err = n.status === 'error' && n.error ? h('div.err', n.error) : null;
     const fb = (label, ic, title, run, on) => h(`button.fb${on ? '.on' : ''}`, { title, html: icon(ic) + (label ? `<span>${label}</span>` : ''), on: { click: e => { e.stopPropagation(); run(e); } } });
-    const foot = h('div.nf', h('span.status', (STATUS_TEXT[status] || '') + (n.partial ? ' · partial' : '')));
+    const use = status === 'done' ? usageText(n.generation?.usage) : '';
+    const foot = h('div.nf', h('span.status', { title: use ? 'Tokens used by this reply (prompt + answer). Set prices in Settings to see a cost.' : '' }, [STATUS_TEXT[status] || '', n.partial ? 'partial' : '', use].filter(Boolean).join(' · ')));
     if (!this.readOnly) {
       if (status === 'queued' || status === 'streaming') foot.append(fb('Stop', 'stop', 'Stop this request', () => this.cancel(n)));
       else if (status === 'error' || status === 'cancelled') foot.append(fb('Retry', 'retry', 'Run it again', () => this.retry(n)));
       else foot.append(fb('Reply', 'reply', 'Reply to this (Enter)', () => { this.select(n.id); this.input.focus(); }));
+      if (n.text?.trim() && status === 'done') foot.append(fb('Task', 'task', 'Add this to your workbench as a task', e => this.makeTask(n, e.currentTarget)));
       for (const a of this.host.nodeActions) if (!a.when || a.when(n)) foot.append(fb(a.label, a.icon || 'ask', a.title || a.label, e => a.run(n, this, e)));
       foot.append(fb('', 'pin', n.pinned ? 'Unpin' : 'Pin', () => this.patch(n, { pinned: !n.pinned }), n.pinned));
       foot.append(fb('', 'star', n.starred ? 'Unstar' : 'Star', () => this.patch(n, { starred: !n.starred }), n.starred));
@@ -504,6 +515,7 @@ class CanvasScreen {
   async send({ dryRun = false, step = false, inspect = false } = {}) {
     const text = this.input.value.trim();
     if (!text || this.readOnly) return;
+    play('send');
     const parent = this.node(this.sel);
     const w = parent ? 380 : 460;
     const pos = this.spot(parent, w, 90);
@@ -512,19 +524,20 @@ class CanvasScreen {
     if (parent) ops.push({ op: 'addEdge', edge: { id: newId('e'), from: parent.id, to: node.id, label: '', kind: 'reply' } });
     // The first thought names an untitled canvas (the user can still rename it).
     if (!parent && !this.c.nodes.length && this.c.title === 'Untitled') {
-      const t = text.replace(/\s+/g, ' ').slice(0, 60).trim();
+      const t = suggestTitle(text) || text.replace(/\s+/g, ' ').slice(0, 60).trim();
       ops.push({ op: 'patchCanvas', patch: { title: t } });
       this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Open Benchroom`;
     }
     this.c.nodes.push({ ...node, createdAt: new Date().toISOString(), tags: [], history: [] });
     if (parent) this.c.edges.push(ops[1].edge);
     this.input.value = ''; autosize(this.input);
+    this.tagSoon();
     this.renderAll();
     this.select(node.id);
     if (!(await this.ops(ops))) return;
     if (!(await this.aiReady())) return;
     try {
-      const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: node.id, text, ...(this.voice ? { voice: this.voice } : {}) }, dryRun, step } });
+      const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: node.id, text, memory: await memoryText(), ...(this.voice ? { voice: this.voice } : {}) }, dryRun, step } });
       if (!r.runId) return;
       (this.myRuns ||= new Set()).add(r.runId);
       if (!dryRun && !step) this.pendingSelect = { runId: r.runId, promptId: node.id };
@@ -550,6 +563,41 @@ class CanvasScreen {
     this.c.nodes.push({ ...copy, tags: [], history: [] });
     this.renderAll(); this.select(copy.id);
     await this.ops([{ op: 'addNode', node: copy }]);
+  }
+
+  // Tags come from the words that repeat across the canvas; kept on the Drive file so Home can show and search them.
+  tagSoon() {
+    if (this.store.kind !== 'drive' || this.readOnly) return;
+    clearTimeout(this.timers.tags);
+    this.timers.tags = setTimeout(async () => {
+      const tags = suggestTags(this.c.nodes.map(n => n.text).join('\n'));
+      if (!tags.length || tags.join() === this.tagged) return;
+      this.tagged = tags.join();
+      try { await drive.setTags(this.id, tags); } catch { /* tags are a nicety */ }
+    }, 4000);
+  }
+
+  // One click: the node becomes a task in your chosen workbench (asked once; see web/tasks.js).
+  async makeTask(n, anchor, choose = false) {
+    if (this.readOnly) return;
+    const target = targetId();
+    if (!target || choose) return this.pickTaskTarget(n, anchor);
+    try {
+      const r = await addTask({ wbId: target, node: n, canvas: this.c });
+      play('success');
+      toast(`Task added to “${r.wbTitle}”${r.item.date ? ` · due ${r.item.date}` : ''}`, { label: 'Open', run: () => this.host.navigate(`#/workbench/${encodeURIComponent(target)}`) });
+    } catch (e) {
+      if (e.status === 404) { setTarget(''); return this.pickTaskTarget(n, anchor); } // that workbench is gone: choose again
+      toast(`Couldn’t add the task: ${e.message}`);
+    }
+  }
+
+  async pickTaskTarget(n, anchor) {
+    let list = [];
+    try { list = await workbenches(); } catch (e) { return toast(`Couldn’t read your workbenches: ${e.message}`); }
+    const use = w => { setTarget(w.id); this.makeTask(n, anchor); };
+    menu(anchor || this.hub, [{ head: 'Add tasks to…' }, ...list.slice(0, 12).map(w => ({ label: w.title, run: () => use(w) })), list.length ? '-' : null,
+      { label: 'New workbench “Tasks”', run: async () => { try { use(await createInbox('Tasks')); } catch (e) { toast(`Couldn’t make it: ${e.message}`); } } }].filter(Boolean));
   }
 
   async addNote(at) {
@@ -631,7 +679,7 @@ class CanvasScreen {
     await this.ops([{ op: 'deleteNode', id: n.id }]);
     this.select(parent.id);
     if (!(await this.aiReady())) return;
-    const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: parent.id, text: parent.text } } }).catch(e => { toast(e.message); return null; });
+    const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: parent.id, text: parent.text, memory: await memoryText() } } }).catch(e => { toast(e.message); return null; });
     if (r?.runId) { (this.myRuns ||= new Set()).add(r.runId); this.pendingSelect = { runId: r.runId, promptId: parent.id }; }
   }
 
@@ -639,9 +687,11 @@ class CanvasScreen {
     const ro = this.readOnly;
     menu(anchor, [
       { label: 'Edit text', icon: 'edit', disabled: ro, run: () => this.edit(n) },
+      n.text?.trim() ? { label: 'Add as task in another workbench…', icon: 'task', run: () => this.makeTask(n, anchor, true) } : null,
       { label: 'Copy text', icon: 'copy', run: () => navigator.clipboard.writeText(n.text || '').then(() => toast('Copied')) },
       { label: n.collapsed ? 'Expand' : 'Collapse', icon: n.collapsed ? 'expand' : 'collapse', disabled: ro, run: () => this.patch(n, { collapsed: !n.collapsed }) },
       n.generation?.runId && this.panel ? { label: 'Show in Inspector', icon: 'inspector', run: () => this.inspect(n.generation.runId) } : null,
+      n.type === 'prompt' && n.text?.trim() ? { label: 'Save as slash command', icon: 'star', run: () => { const name = prompt('Name for the slash command (letters and dashes):', suggestTitle(n.text, 24).toLowerCase()); const s = name && savePrompt(name, n.text); if (s) toast(`Saved. Type /${s} in the chat box.`); } } : null,
       n.history?.length ? { label: `Earlier versions (${n.history.length})`, icon: 'retry', run: () => this.historyMenu(n, anchor) } : null,
       '-',
       { label: 'Delete', icon: 'trash', danger: true, disabled: ro, run: () => this.remove([n.id]) },
@@ -746,6 +796,13 @@ class CanvasScreen {
   }
 
   pointerDown(e) {
+    (this.ptrs ||= new Map()).set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.ptrs.size === 2) { // two fingers: pinch to zoom, drag to pan
+      this.gesture = null; this.stage.classList.remove('panning');
+      const [a, b] = [...this.ptrs.values()];
+      this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      return;
+    }
     if (e.target.closest('.minimap, .hub, .topbar, .zoomctl, .side, .menu')) return;
     // Pan calls preventDefault, which keeps focus where it was: leave the composer by hand so G, I, F work.
     if (document.activeElement === this.input && !e.target.closest('textarea, input, [contenteditable="true"]')) this.input.blur();
@@ -777,6 +834,14 @@ class CanvasScreen {
   }
 
   pointerMove(e) {
+    if (this.ptrs?.has(e.pointerId)) this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pinch && this.ptrs.size === 2) {
+      const [a, b] = [...this.ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, r = this.stage.getBoundingClientRect();
+      this.view.x += mx - this.pinch.mx; this.view.y += my - this.pinch.my;
+      this.zoomAt(d / this.pinch.d, mx - r.left, my - r.top);
+      this.pinch = { d, mx, my };
+      return;
+    }
     const g = this.gesture; if (!g) return;
     const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
     if (!g.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
@@ -796,6 +861,8 @@ class CanvasScreen {
   }
 
   async pointerUp(e) {
+    this.ptrs?.delete(e.pointerId);
+    if (this.pinch) { if (this.ptrs.size < 2) { this.pinch = null; this.saveViewSoon(); } return; }
     const g = this.gesture; this.gesture = null;
     this.stage.classList.remove('panning');
     if (!g) return;

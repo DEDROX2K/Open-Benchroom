@@ -2,9 +2,12 @@
 // Ported from the AirPaste prototype. It draws inside a shadow root with workbench.css so its class names can't
 // clash with the rest of the app. Saves to Drive 400 ms after the last change, and flushes when you leave.
 import * as drive from './drive.js';
+import { art } from './pixelart.js';
 import * as auth from './auth.js';
 import { esc, toast } from './ui.js';
 import { cleanTitle } from './files.js';
+import { noteWorkbench } from './notify.js';
+import { localDay } from './due.js';
 import {
   PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, doneId, isLate, fmtDate, dateRange,
 } from './workbench-model.js';
@@ -40,6 +43,10 @@ export async function renderWorkbench(root, host, fileId) {
   const sheet = shadow.getElementById('sheet');
 
   let sel = new Set();
+  let view = 'list';                 // 'list' or 'cal'
+  const flt = new Set();             // active label filters, like 'status:st_work' or 'priority:none'
+  const now0 = new Date(); let cal = { y: now0.getFullYear(), m: now0.getMonth() };
+  let dragId = null;
   let pop = null;          // { col, itemId, edit, anchor }
   let drawerId = null;
   let saveT = 0, dirty = false, writing = Promise.resolve();
@@ -64,6 +71,7 @@ export async function renderWorkbench(root, host, fileId) {
     writing = writing.then(async () => {
       try {
         await drive.writeFile(fileId, JSON.parse(snapshot));
+        noteWorkbench(fileId, S);
         if (title !== fileTitle) { await drive.renameFile(fileId, `${title}.workbench`); fileTitle = title; }
         setSaved(dirty ? 'Saving…' : 'Saved');
       } catch (e) {
@@ -79,6 +87,13 @@ export async function renderWorkbench(root, host, fileId) {
   function findItem(id) { for (const g of S.groups) { const i = g.items.find(x => x.id === id); if (i) return { g, i }; } return {}; }
   const label = (col, id) => S.labels[col].find(l => l.id === id) || null;
   const touch = i => { i.updatedAt = iso(); };
+  const matches = i => {
+    for (const col of ['status', 'priority']) {
+      const on = [...flt].filter(k => k.startsWith(`${col}:`)).map(k => k.slice(col.length + 1));
+      if (on.length && !on.includes(i[col] || 'none')) return false;
+    }
+    return true;
+  };
 
   // ---------- render ----------
   function lblBtn(col, i) {
@@ -91,7 +106,7 @@ export async function renderWorkbench(root, host, fileId) {
     const late = isLate(S, i);
     return `<div class="row row--item${sel.has(i.id) ? ' is-sel' : ''}" data-id="${i.id}">
     <span class="spine"></span>
-    <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
+    <label class="cb"><span class="grip" draggable="true" data-id="${i.id}" title="Drag to another place or group">::</span><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
     <span><input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"></span>
     <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="Open task">${ICON_NOTE}</button></span>
     <span class="lblcell">${lblBtn('priority', i)}</span>
@@ -116,15 +131,17 @@ export async function renderWorkbench(root, host, fileId) {
   }
 
   function groupHtml(g) {
-    const allSel = g.items.length && g.items.every(i => sel.has(i.id));
+    const shown = g.items.filter(matches);
+    const allSel = shown.length && shown.every(i => sel.has(i.id));
     const n = g.items.length;
+    const countText = flt.size ? `${shown.length}/${n}` : `${n}`;
     const sum = `<div class="row row--sum"><span class="spine"></span><span></span><span class="sumname">${g.collapsed ? `${n} ${n === 1 ? 'task' : 'tasks'}` : ''}</span><span></span><span>${barHtml(g, 'priority')}</span><span>${barHtml(g, 'status')}</span><span class="sumdate">${dateRange(g)}</span></div>`;
     return `<section class="group${g.collapsed ? ' is-collapsed' : ''}" style="--g:${g.color}" data-g="${g.id}">
     <div class="group__head">
       <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!g.collapsed}" aria-label="Collapse group">${ICON_CHEV}</button>
       <button class="group__dot" data-act="gcolor" data-g="${g.id}" aria-label="Change group colour"></button>
       <input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" aria-label="Group name">
-      <span class="group__count">${n} ${n === 1 ? 'task' : 'tasks'}</span>
+      <span class="group__count">${countText} ${n === 1 ? 'task' : 'tasks'}</span>
       <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete group">
         <span class="ms" aria-hidden="true">x</span>
       </button>
@@ -136,7 +153,7 @@ export async function renderWorkbench(root, host, fileId) {
         <label class="cb"><input type="checkbox" data-act="selall" data-g="${g.id}" ${allSel ? 'checked' : ''} aria-label="Select all in group"></label>
         <span class="h">Task</span><span class="h"></span><span class="h">Priority</span><span class="h">Status</span><span class="h">Date</span>
       </div>
-      ${g.items.map(i => rowHtml(g, i)).join('')}
+      ${shown.map(i => rowHtml(g, i)).join('')}
       <div class="row row--add"><span class="spine"></span><span></span><input class="add-input" data-field="add" data-g="${g.id}" placeholder="+ Add task" aria-label="Add task to ${esc(g.name)}"></div>
       ${sum}`}
     </div></div>
@@ -148,7 +165,8 @@ export async function renderWorkbench(root, host, fileId) {
     sheet.innerHTML = `
     <header class="wb-head"><div><div class="wb-crumb">Workbenches / <b>${esc(S.title || 'Untitled')}.workbench</b></div>
     <input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled workbench" aria-label="Workbench name"></div><span class="wb-saved" id="saved">${dirty ? 'Saving…' : 'Saved'}</span></header>
-    ${S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty"><b>No groups yet</b>Add a group to start listing work.</div>`}
+    ${toolsHtml()}
+    ${view === 'cal' ? calHtml() : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No groups yet</b>Add a group to start listing work.</div>`}
     <button class="add-group" data-act="addgroup"><span class="ms" aria-hidden="true">+</span>Add new group</button>
   `;
     screen.scrollTop = scrollTop;
@@ -219,6 +237,7 @@ export async function renderWorkbench(root, host, fileId) {
     <aside class="drawer" role="dialog" aria-label="Task">
       <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close"><span class="ms" aria-hidden="true">x</span></button></div>
       <div class="drawer__meta">${lblBtn('status', i)}${lblBtn('priority', i)}</div>
+      ${i.source ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
       <div class="drawer__body"><textarea data-field="notes" data-id="${i.id}" placeholder="Notes, links, next steps">${esc(i.notes)}</textarea></div>
       <div class="drawer__foot">Created ${new Date(i.createdAt).toLocaleString()}<br>Last edited ${new Date(i.updatedAt).toLocaleString()}</div>
     </aside>`;
@@ -233,6 +252,81 @@ export async function renderWorkbench(root, host, fileId) {
     const g = newGroup(S.groups.length);
     S.groups.push(g); save(); render(`[data-g="${g.id}"].group__name`);
     sheet.querySelector(`.group__name[data-g="${g.id}"]`)?.select();
+  }
+
+  // ---------- toolbar, filter, calendar ----------
+  function toolsHtml() {
+    const chips = col => [...S.labels[col], { id: 'none', name: 'No label', color: 'var(--blank)' }].map(l => {
+      const k = `${col}:${l.id}`;
+      return `<button class="fchip${flt.has(k) ? ' is-on' : ''}" style="--c:${l.color}" data-act="flt" data-k="${k}" aria-pressed="${flt.has(k)}" title="${COLS[col]}: ${esc(l.name)}">${esc(l.name)}</button>`;
+    }).join('');
+    const open = S.groups.some(g => !g.collapsed);
+    return `<div class="wb-tools">
+      <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" class="${view === 'list' ? 'on' : ''}">List</button><button data-act="view" data-v="cal" class="${view === 'cal' ? 'on' : ''}">Calendar</button></div>
+      ${view === 'list' && S.groups.length ? `<button class="tbtn" data-act="collapseall">${open ? 'Collapse all' : 'Expand all'}</button>` : ''}
+      <div class="flt"><span class="flt-h">Filter</span><span class="flt-g">${chips('status')}</span><span class="flt-g">${chips('priority')}</span>${flt.size ? '<button class="tbtn" data-act="fltclear">Clear</button>' : ''}</div>
+    </div>`;
+  }
+
+  function calHtml() {
+    const { y, m } = cal, first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+    const rows = Math.ceil((off + days) / 7), today = localDay();
+    const items = S.groups.flatMap(g => g.items).filter(matches);
+    const by = new Map();
+    for (const i of items) if (i.date) (by.get(i.date) || by.set(i.date, []).get(i.date)).push(i);
+    const chip = i => { const st = label('status', i.status); return `<button class="cal-chip${isLate(S, i) ? ' is-late' : ''}" draggable="true" data-drag="${i.id}" data-act="open" data-id="${i.id}" style="--c:${st ? st.color : 'var(--ink-2)'}" title="${esc(i.name)}">${esc(i.name || 'Untitled')}</button>`; };
+    let cells = '';
+    for (let n = 0; n < rows * 7; n++) {
+      const d = n - off + 1;
+      if (d < 1 || d > days) { cells += '<div class="cal-day is-off"></div>'; continue; }
+      const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, list = by.get(date) || [];
+      cells += `<div class="cal-day${date === today ? ' is-today' : ''}" data-date="${date}"><span class="cal-n">${d}</span>${list.slice(0, 3).map(chip).join('')}${list.length > 3 ? `<span class="cal-more">+${list.length - 3} more</span>` : ''}</div>`;
+    }
+    const undated = items.filter(i => !i.date);
+    return `<section class="cal">
+      <div class="cal-head"><button class="tbtn" data-act="calprev" aria-label="Previous month">&lt;</button><b>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button class="tbtn" data-act="calnext" aria-label="Next month">&gt;</button><button class="tbtn" data-act="caltoday">Today</button></div>
+      <div class="cal-wd">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}</div>
+      <div class="cal-grid" style="--rows:${rows}">${cells}</div>
+      <div class="cal-undated"><span class="flt-h">No date · drag onto a day</span><div>${undated.map(chip).join('') || '<span class="cal-more">Everything has a date.</span>'}</div></div>
+    </section>`;
+  }
+
+  // ---------- drag: reorder within a group, move between groups, or drop on a day ----------
+  function clearDrag() { dragId = null; $$('.is-dragging,.drop-before,.drop-after,.drop-into,.is-over').forEach(e => e.classList.remove('is-dragging', 'drop-before', 'drop-after', 'drop-into', 'is-over')); }
+  function onDragStart(e) {
+    const el = e.composedPath()[0]?.closest?.('[data-drag], .grip');
+    if (!el) return;
+    dragId = el.dataset.drag || el.dataset.id;
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId);
+    (el.closest('.row--item') || el).classList.add('is-dragging');
+  }
+  function dropTarget(e) {
+    const p = e.composedPath();
+    const day = p.find(n => n.classList?.contains('cal-day') && n.dataset.date); if (day) return { kind: 'day', el: day, date: day.dataset.date };
+    const row = p.find(n => n.classList?.contains('row--item')); const grp = p.find(n => n.classList?.contains('group'));
+    if (row && row.dataset.id !== dragId) { const r = row.getBoundingClientRect(); return { kind: 'row', el: row, id: row.dataset.id, after: e.clientY > r.top + r.height / 2 }; }
+    if (grp && !row) return { kind: 'group', el: grp, gid: grp.dataset.g };
+    return null;
+  }
+  function onDragOver(e) {
+    if (!dragId) return;
+    const t = dropTarget(e); if (!t) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+    $$('.drop-before,.drop-after,.drop-into,.is-over').forEach(x => x.classList.remove('drop-before', 'drop-after', 'drop-into', 'is-over'));
+    t.el.classList.add(t.kind === 'row' ? (t.after ? 'drop-after' : 'drop-before') : t.kind === 'group' ? 'drop-into' : 'is-over');
+  }
+  function onDrop(e) {
+    if (!dragId) return;
+    const t = dropTarget(e); const id = dragId; clearDrag();
+    if (!t) return;
+    e.preventDefault();
+    const { g: from, i } = findItem(id); if (!i) return;
+    if (t.kind === 'day') { i.date = t.date; touch(i); save(); render(); return; }
+    from.items = from.items.filter(x => x !== i);
+    let to, idx;
+    if (t.kind === 'row') { to = findItem(t.id).g; idx = to.items.findIndex(x => x.id === t.id) + (t.after ? 1 : 0); }
+    else { to = S.groups.find(x => x.id === t.gid); idx = to.items.length; }
+    to.items.splice(idx, 0, i); touch(i); save(); render();
   }
 
   function onClick(e) {
@@ -284,6 +378,13 @@ export async function renderWorkbench(root, host, fileId) {
         sel.clear(); save(); render(); break;
       }
       case 'collapse': g.collapsed = !g.collapsed; save(); render(); break;
+      case 'collapseall': { const open = S.groups.some(x => !x.collapsed); S.groups.forEach(x => { x.collapsed = open; }); save(); render(); break; }
+      case 'view': view = t.dataset.v; render(); break;
+      case 'flt': { const k = t.dataset.k; flt.has(k) ? flt.delete(k) : flt.add(k); render(); break; }
+      case 'fltclear': flt.clear(); render(); break;
+      case 'calprev': cal = cal.m ? { y: cal.y, m: cal.m - 1 } : { y: cal.y - 1, m: 11 }; render(); break;
+      case 'calnext': cal = cal.m < 11 ? { y: cal.y, m: cal.m + 1 } : { y: cal.y + 1, m: 0 }; render(); break;
+      case 'caltoday': cal = { y: now0.getFullYear(), m: now0.getMonth() }; render(); break;
       case 'gcolor': g.color = GROUP_COLORS[(GROUP_COLORS.indexOf(g.color) + 1) % GROUP_COLORS.length]; save(); render(); break;
       case 'gdel': {
         if (g.items.length && !confirm(`Delete “${g.name}” and its ${g.items.length} tasks?`)) break;
@@ -345,6 +446,10 @@ export async function renderWorkbench(root, host, fileId) {
   // Clicks outside the shadow root (the title bar) also close the picker.
   const onDocClick = e => { if (pop && !e.composedPath().includes(screen)) closePop(); };
 
+  shadow.addEventListener('dragstart', onDragStart);
+  shadow.addEventListener('dragover', onDragOver);
+  shadow.addEventListener('drop', onDrop);
+  shadow.addEventListener('dragend', clearDrag);
   shadow.addEventListener('click', onClick);
   shadow.addEventListener('input', onInput);
   shadow.addEventListener('change', onChange);
