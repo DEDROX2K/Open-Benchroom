@@ -14,7 +14,8 @@ test('scaffolds match the documented schemas', () => {
   assert.throws(() => scaffold('nope'));
 });
 test('names', () => {
-  assert.equal(fileName('  a/b\\c ', 'page'), 'a b c.page');
+  assert.equal(fileName('  a/b\\c ', 'page'), 'a b c.md');
+  assert.equal(fileName('Plan', 'workbench'), 'Plan.workbench');
   assert.equal(cleanTitle('   '), 'Untitled');
   assert.equal(cleanTitle('x'.repeat(500)).length, 120);
   assert.ok(defaultLabels().status.length >= 3);

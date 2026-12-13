@@ -5,9 +5,9 @@ import { defaultLabels, newGroup } from './workbench-model.js';
 const now = () => new Date().toISOString();
 
 export const KINDS = {
-  canvas: { label: 'Canvas', plural: 'Canvases', icon: 'canvas', ms: 'dashboard' },
-  workbench: { label: 'Workbench', plural: 'Workbenches', icon: 'grid', ms: 'table_rows' },
-  page: { label: 'Page', plural: 'Pages', icon: 'file', ms: 'article' },
+  canvas: { label: 'Canvas', plural: 'Canvases', tag: 'Canvas', icon: 'canvas', ms: 'dashboard' },
+  workbench: { label: 'Workbench', plural: 'Workbenches', tag: 'Bench', icon: 'grid', ms: 'table_rows' },
+  page: { label: 'Document', plural: 'Documents', tag: 'Doc', icon: 'file', ms: 'article' },
 };
 
 /** The empty document for a new file. */
@@ -19,9 +19,12 @@ export function scaffold(kind, title = 'Untitled') {
   throw new Error(`Unknown file type: ${kind}`);
 }
 
-export const fileName = (title, kind) => `${cleanTitle(title)}.${kind}`;
+/** Documents are Markdown files ("Essay.md"); the other kinds use their own name as the extension. */
+export const fileName = (title, kind) => `${cleanTitle(title)}.${kind === 'page' ? 'md' : kind}`;
 /** Drive names can't be empty and shouldn't carry path characters. */
 export const cleanTitle = t => String(t ?? '').replace(/[\\/\r\n\t]+/g, ' ').trim().slice(0, 120) || 'Untitled';
 
 /** Create a file on Drive and return it as { id, name, modifiedTime }. */
-export const createNew = (kind, title = 'Untitled') => drive.createFile(fileName(title, kind), scaffold(kind, cleanTitle(title)));
+export const createNew = (kind, title = 'Untitled') => kind === 'page'
+  ? drive.createText(fileName(title, kind), '')
+  : drive.createFile(fileName(title, kind), scaffold(kind, cleanTitle(title)));

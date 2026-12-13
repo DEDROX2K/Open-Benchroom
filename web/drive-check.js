@@ -33,7 +33,14 @@ export async function renderDriveCheck(root, host) {
     const made = []; let bad = 0;
     const step = async (label, fn) => { try { const r = await fn(); say(`ok    ${label}`); return r; } catch (e) { bad++; say(`FAIL  ${label}: ${e.message}`); return null; } };
     try {
-      for (const kind of drive.TYPES) {
+      const md = await step('document (.md): create', () => drive.createText(`check doc ${Date.now()}.md`, '# Hello\n\nfirst'));
+      if (md) {
+        made.push(md.id);
+        await step('document: read back', async () => { if (!(await drive.readText(md.id)).includes('first')) throw new Error('text missing'); });
+        await step('document: write', () => drive.writeText(md.id, '# Hello\n\nsecond'));
+        await step('document: edit persisted', async () => { if (!(await drive.readText(md.id)).includes('second')) throw new Error('edit missing'); });
+      }
+      for (const kind of ['canvas', 'workbench']) {
         const title = `check ${kind} ${Date.now()}`;
         const f = await step(`${kind}: create`, () => drive.createFile(fileName(title, kind), scaffold(kind, title)));
         if (!f) continue; made.push(f.id);

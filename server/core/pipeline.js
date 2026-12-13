@@ -223,9 +223,6 @@ async function stInput(ctx, st) {
     command: slash ? { name: slash[1].toLowerCase(), args: slash[2] } : null,
     sink: r.sink || 'canvas', canvasId: r.canvasId || null, parentId: r.parentId || null, chatId: r.chatId || null,
     voice: r.voice || null, lens: r.lens || null, mode: r.mode || null, tweaks: r.tweaks || null,
-    // A voice sent whole by the web app (it keeps its own voices): just enough to speak as it.
-    voiceDef: r.voiceDef && typeof r.voiceDef.prompt === 'string' && r.voiceDef.prompt.trim()
-      ? { id: String(r.voiceDef.id || 'voice').slice(0, 80), name: String(r.voiceDef.name || 'Voice').slice(0, 60), color: typeof r.voiceDef.color === 'string' ? r.voiceDef.color.slice(0, 20) : null, systemPrompt: r.voiceDef.prompt.slice(0, 4000) } : null,
     model: r.model || null, temperature: r.temperature, maxTokens: r.maxTokens, thinking: r.thinking,
     private: !!r.private, position: r.position || null,
   };
@@ -242,8 +239,7 @@ async function stResolve(ctx, st) {
   ctx.sink = sink;
   const base = await sink.resolve(ctx);
   let voice = null, lens = null;
-  const voiceId = q.voiceDef ? null : q.voice || q.mentions[0] || null;
-  if (q.voiceDef) voice = q.voiceDef;
+  const voiceId = q.voice || q.mentions[0] || null;
   if (voiceId) {
     if (this.providers.voice) voice = await this.providers.voice(voiceId, ctx);
     if (!voice) warn(this.providers.voice ? `No voice "${voiceId}"; the default model voice answers.` : 'Voices are off; the default model voice answers.');

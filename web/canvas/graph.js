@@ -22,7 +22,7 @@ export class GraphView {
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvasEl);
   }
 
-  destroy() { cancelAnimationFrame(this.raf); this.ro.disconnect(); }
+  destroy() { cancelAnimationFrame(this.raf); this.raf = 0; this.ro.disconnect(); }
 
   resize() {
     const d = devicePixelRatio || 1, r = this.el.getBoundingClientRect();

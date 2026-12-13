@@ -9,8 +9,8 @@ import {
   PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, doneId, isLate, fmtDate, dateRange,
 } from './workbench-model.js';
 
-const ICON_CHEV = '<span class="ms" aria-hidden="true">expand_more</span>';
-const ICON_NOTE = '<span class="ms" aria-hidden="true">sticky_note_2</span>';
+const ICON_CHEV = '<span class="ms" aria-hidden="true">v</span>';
+const ICON_NOTE = '<span class="ms" aria-hidden="true">=</span>';
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
 let cssPromise = null;
@@ -36,6 +36,7 @@ export async function renderWorkbench(root, host, fileId) {
   shadow.adoptedStyleSheets = [await sheetCss()];
   shadow.innerHTML = `<div class="wb-root"><div class="app"><main class="sheet" id="sheet"></main></div></div>`;
   const wb = shadow.querySelector('.wb-root');
+  wb.classList.add('intro'); setTimeout(() => wb.classList.remove('intro'), 900); // entrance animation plays once, not on every redraw
   const sheet = shadow.getElementById('sheet');
 
   let sel = new Set();
@@ -98,7 +99,7 @@ export async function renderWorkbench(root, host, fileId) {
     <span class="datecell">
       <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Date">${i.date ? fmtDate(i.date) : 'Set date'}</button>
       <input class="date-native" type="date" tabindex="-1" data-field="date" data-id="${i.id}" value="${i.date || ''}">
-      ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date"><span class="ms" aria-hidden="true">close</span></button>` : ''}
+      ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date"><span class="ms" aria-hidden="true">x</span></button>` : ''}
     </span>
   </div>`;
   }
@@ -125,7 +126,7 @@ export async function renderWorkbench(root, host, fileId) {
       <input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" aria-label="Group name">
       <span class="group__count">${n} ${n === 1 ? 'task' : 'tasks'}</span>
       <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete group">
-        <span class="ms" aria-hidden="true">delete</span>
+        <span class="ms" aria-hidden="true">x</span>
       </button>
     </div>
     <div class="scroll"><div class="tbl">
@@ -148,7 +149,7 @@ export async function renderWorkbench(root, host, fileId) {
     <header class="wb-head"><div><div class="wb-crumb">Workbenches / <b>${esc(S.title || 'Untitled')}.workbench</b></div>
     <input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled workbench" aria-label="Workbench name"></div><span class="wb-saved" id="saved">${dirty ? 'Saving…' : 'Saved'}</span></header>
     ${S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty"><b>No groups yet</b>Add a group to start listing work.</div>`}
-    <button class="add-group" data-act="addgroup"><span class="ms" aria-hidden="true">add</span>Add new group</button>
+    <button class="add-group" data-act="addgroup"><span class="ms" aria-hidden="true">+</span>Add new group</button>
   `;
     screen.scrollTop = scrollTop;
     renderBulk();
@@ -160,7 +161,7 @@ export async function renderWorkbench(root, host, fileId) {
     if (!sel.size) return;
     const b = document.createElement('div');
     b.className = 'bulk';
-    b.innerHTML = `<b>${sel.size} selected</b><button data-act="bulkdone">Mark done</button><button class="danger" data-act="bulkdel">Delete</button><button data-act="bulkclear" aria-label="Clear selection"><span class="ms" aria-hidden="true">close</span></button>`;
+    b.innerHTML = `<b>${sel.size} selected</b><button data-act="bulkdone">Mark done</button><button class="danger" data-act="bulkdel">Delete</button><button data-act="bulkclear" aria-label="Clear selection"><span class="ms" aria-hidden="true">x</span></button>`;
     wb.appendChild(b);
   }
 
@@ -180,7 +181,7 @@ export async function renderWorkbench(root, host, fileId) {
     const ls = S.labels[col];
     el.innerHTML = edit ? `
     <div class="pop__list">
-      ${ls.map(l => `<div class="edit-row"><button class="sw" style="--c:${l.color}" data-act="lcolor" data-lid="${l.id}" aria-label="Change colour"></button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="x" data-act="ldel" data-lid="${l.id}" aria-label="Delete label"><span class="ms" aria-hidden="true">close</span></button></div>`).join('')}
+      ${ls.map(l => `<div class="edit-row"><button class="sw" style="--c:${l.color}" data-act="lcolor" data-lid="${l.id}" aria-label="Change colour"></button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="x" data-act="ldel" data-lid="${l.id}" aria-label="Delete label"><span class="ms" aria-hidden="true">x</span></button></div>`).join('')}
       <button class="pop__new" data-act="lnew">+ New label</button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ldone">Apply</button></div>` : `
@@ -188,7 +189,7 @@ export async function renderWorkbench(root, host, fileId) {
       ${ls.map(l => `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color}" data-act="set" data-lid="${l.id}">${esc(l.name)}</button>`).join('')}
       <button class="chip chip--blank${i && !i[col] ? ' is-on' : ''}" style="--c:var(--blank)" data-act="set" data-lid="" aria-label="No label"></button>
     </div>
-    <div class="pop__foot"><button class="pop__btn" data-act="ledit"><span class="ms" aria-hidden="true">edit</span>Edit labels</button></div>`;
+    <div class="pop__foot"><button class="pop__btn" data-act="ledit"><span class="ms" aria-hidden="true">~</span>Edit labels</button></div>`;
     wb.appendChild(el);
     place(el, anchor);
     (el.querySelector(edit ? 'input' : '.chip.is-on') || el.querySelector('button'))?.focus({ preventScroll: true });
@@ -216,7 +217,7 @@ export async function renderWorkbench(root, host, fileId) {
     wrap.className = 'drawer-wrap';
     wrap.innerHTML = `<div class="scrim" data-act="dclose"></div>
     <aside class="drawer" role="dialog" aria-label="Task">
-      <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>
+      <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close"><span class="ms" aria-hidden="true">x</span></button></div>
       <div class="drawer__meta">${lblBtn('status', i)}${lblBtn('priority', i)}</div>
       <div class="drawer__body"><textarea data-field="notes" data-id="${i.id}" placeholder="Notes, links, next steps">${esc(i.notes)}</textarea></div>
       <div class="drawer__foot">Created ${new Date(i.createdAt).toLocaleString()}<br>Last edited ${new Date(i.updatedAt).toLocaleString()}</div>

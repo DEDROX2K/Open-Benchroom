@@ -7,7 +7,7 @@ import { GraphView, GRAPH_Z } from './graph.js';
 import { Minimap } from './minimap.js';
 import { look, shapeSvg, hl, trace } from '../shapes.js';
 import { ServerStore, DriveStore } from './stores.js';
-import { ensurePages } from './canvas-ops.js';
+import { radialSpot, linkPoints, HUB } from './layout.js';
 
 const ZMIN = 0.1, ZMAX = 3;
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
@@ -15,7 +15,6 @@ const WHO = { prompt: 'You', note: 'Note', reply: 'Model', summary: 'Summary', v
   rebuttal: 'Rebuttal', choice: 'Choice', outcome: 'Outcome', claim: 'Claim', evidence: 'Evidence', counter: 'Counter', judgeSummary: 'Judge', matrixCell: 'Cell' };
 const STATUS_TEXT = { queued: 'queued', streaming: 'writing…', error: 'error', cancelled: 'cancelled', idle: '' };
 const newId = p => `${p}_${crypto.randomUUID()}`;
-const readOnlyOf = s => s.readOnly;
 
 export async function renderCanvas(root, host, id) {
   const screen = new CanvasScreen(host, id, /^c_/.test(id) ? new ServerStore(id) : new DriveStore(id));
@@ -43,13 +42,13 @@ class CanvasScreen {
     this.edgesEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.edgesEl.setAttribute('class', 'cv-edges');
     this.nodesEl = h('div.cv-nodes');
-    this.world.append(this.framesEl, this.edgesEl, this.nodesEl);
+    // The chat box (hub) lives in the canvas itself, at the origin: replies grow around it and it pans and zooms with them.
+    this.world.append(this.framesEl, this.edgesEl, this.nodesEl, this.buildComposer());
     const graphEl = h('canvas.cv-graph');
     this.stage.append(this.world, graphEl);
 
-    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom(), this.buildComposer(), this.buildPager());
-    const mm = h('canvas.minimap', { title: 'Minimap: click to move there' });
-    this.el.append(mm);
+    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom());
+    const mm = h('canvas.minimap');
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Open Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     root.append(this.el);
 
@@ -64,12 +63,6 @@ class CanvasScreen {
     this.applyView();
     this.selectDefault();
     setTimeout(() => this.input.focus(), 50);
-    // Made from the home screen: its first thought is already here; ask the chosen voices now.
-    if (sessionStorage.getItem('benchroom.autorun') === this.id) {
-      sessionStorage.removeItem('benchroom.autorun');
-      const root = canvas.nodes.find(n => n.type === 'prompt');
-      if (root && !readOnlyOf(this)) this.ask(root, root.text);
-    }
   }
 
   destroy() {
@@ -119,7 +112,6 @@ class CanvasScreen {
         this.modeChip),
       h('span.grow'),
       h('div.tools',
-        h('button.icon-btn', { title: 'Add a frame', html: icon('frame'), on: { click: () => this.addFrame() } }),
         h('button.icon-btn', { title: 'Fit everything (F)', html: icon('fit'), on: { click: () => this.fit() } }),
         this.graphBtn,
         this.host.has('sound') ? h('span#sound-slot') : null,
@@ -134,107 +126,6 @@ class CanvasScreen {
       h('button.icon-btn', { title: 'Zoom out', html: icon('minus', 16), on: { click: () => this.zoomAt(0.8) } }));
   }
 
-  // ---------- pages ----------
-  // Bottom right: thumbnails of the pages, then ‹ Page 1/2 › and +. The open page lives at the top level of the canvas
-  // file; the others keep their content in c.pages[i].data (see canvas-ops.js).
-  buildPager() {
-    this.pager = h('div.pager');
-    this.renderPager();
-    return this.pager;
-  }
-
-  pageList() { return this.c.pages?.length ? this.c.pages : [{ id: '', title: 'Page 1' }]; }
-
-  renderPager() {
-    const pages = this.pageList(), cur = Math.max(0, pages.findIndex(p => p.id === this.c.activePage));
-    const ro = this.readOnly;
-    const thumbs = pages.map((p, i) => {
-      const data = i === cur ? this.c : (p.data || {});
-      const b = h(`button.pg-thumb${i === cur ? '.on' : ''}`, { title: p.title || `Page ${i + 1}`, 'aria-label': p.title || `Page ${i + 1}`, on: { click: () => this.goPage(i) } }, this.thumb(data));
-      b.addEventListener('dblclick', () => this.pageMenu(b, p, i));
-      b.addEventListener('contextmenu', e => { e.preventDefault(); this.pageMenu(b, p, i); });
-      return b;
-    });
-    const step = d => h('button.icon-btn', { title: d < 0 ? 'Previous page (PageUp)' : 'Next page (PageDown)', html: d < 0 ? '‹' : '›', disabled: pages.length < 2, on: { click: () => this.goPage(cur + d) } });
-    const label = h('button.pg-label', { title: 'Rename or delete this page', on: { click: e => this.pageMenu(e.currentTarget, pages[cur], cur) } },
-      h('span', pages[cur].title || 'Page'), h('b', `${cur + 1}/${pages.length}`));
-    this.pager.replaceChildren(
-      h('div.pg-thumbs', ...thumbs),
-      h('div.pg-row', h('div.pg-nav', step(-1), label, step(1)),
-        h('button.pg-add', { title: 'Add a page', 'aria-label': 'Add a page', html: icon('plus', 18), disabled: ro, on: { click: () => this.addPage() } })));
-  }
-
-  // A small picture of a page: its nodes as blocks, scaled to fit.
-  thumb(data) {
-    const c = h('canvas', { width: 80, height: 104 }), g = c.getContext('2d');
-    const ns = data.nodes || [];
-    if (ns.length) {
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
-      const k = Math.min(64 / Math.max(1, x1 - x0), 88 / Math.max(1, y1 - y0)), ox = 8 + (64 - (x1 - x0) * k) / 2, oy = 8 + (88 - (y1 - y0) * k) / 2;
-      const ink = getComputedStyle(document.documentElement).getPropertyValue('--line-2') || '#ccc';
-      g.fillStyle = ink.trim();
-      for (const n of ns) g.fillRect(ox + (n.x - x0) * k, oy + (n.y - y0) * k, Math.max(3, n.w * k), Math.max(3, (n.h || 120) * k));
-    }
-    return c;
-  }
-
-  pageMenu(anchor, p, i) {
-    const ro = this.readOnly;
-    menu(anchor, [
-      { label: 'Rename page', icon: 'edit', disabled: ro, run: () => this.renamePage(p, i) },
-      { label: 'Delete page', icon: 'trash', danger: true, disabled: ro || this.pageList().length < 2, run: () => this.deletePage(p, i) },
-    ]);
-  }
-
-  async renamePage(p, i) {
-    const t = prompt('Page name', p.title || `Page ${i + 1}`)?.trim();
-    if (!t || t === p.title) return;
-    if (!(await this.ops([{ op: 'patchPage', id: p.id, patch: { title: t } }]))) return;
-    await this.afterPageChange(false);
-  }
-
-  async deletePage(p, i) {
-    if (this.pageList().length < 2) return;
-    if (!confirm(`Delete "${p.title || `Page ${i + 1}`}" and everything on it?`)) return;
-    this.flushView();
-    if (!(await this.ops([{ op: 'deletePage', id: p.id }]))) return;
-    await this.afterPageChange(true);
-    toast('Page deleted');
-  }
-
-  async addPage() {
-    if (this.readOnly) return;
-    this.flushView();
-    if (!(await this.ops([{ op: 'addPage' }]))) return;
-    await this.afterPageChange(true);
-    this.input.focus();
-  }
-
-  async goPage(i) {
-    const pages = this.pageList();
-    if (i < 0 || i >= pages.length || pages[i].id === this.c.activePage || !pages[i].id) return;
-    this.flushView();
-    if (!(await this.ops([{ op: 'switchPage', id: pages[i].id }]))) return;
-    await this.afterPageChange(true);
-  }
-
-  // Take the canvas back from the store after a page op; when the open page changed, show its content and view.
-  async afterPageChange(opened) {
-    const { canvas } = await this.store.load();
-    this.c = canvas;
-    if (opened) {
-      this.view = { x: canvas.view?.x ?? 0, y: canvas.view?.y ?? 0, z: canvas.view?.zoom ?? 1 };
-      this.sel = null; this.undo = [];
-      this.renderAll();
-      if (!canvas.nodes.length) this.centerOn(0, 0, 1);
-      else if (canvas.view.x === 0 && canvas.view.y === 0) this.fit(false);
-      this.applyView();
-      this.selectDefault();
-    }
-    this.renderPager();
-  }
-
   buildComposer() {
     this.ctxLine = h('div.ctx');
     this.input = h('textarea', { rows: 1, placeholder: this.readOnly ? 'This canvas is read-only.' : 'Write a thought, or reply to the selected node…', disabled: this.readOnly, spellcheck: true });
@@ -243,14 +134,19 @@ class CanvasScreen {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send({ inspect: e.ctrlKey || e.metaKey }); }
       if (e.key === 'Escape') { this.input.blur(); }
     });
-    const btn = (label, title, ic, opts) => h('button.btn.ghost.sm', { title, html: icon(ic, 14) + `<span>${label}</span>`, disabled: this.readOnly, on: { click: () => this.send(opts) } });
-    this.composer = h('div.composer', this.ctxLine, this.input,
-      h('div.foot', h('span.hint', 'Enter send · Shift+Enter new line · Ctrl+Enter send + Inspector'), h('span.grow'),
-        btn('Dry run', 'Run stages 1–6 without calling the model', 'dry', { dryRun: true }),
-        btn('Step', 'Pause before sending so you can see and edit the request', 'step', { step: true }),
-        h('button.btn.primary.sm', { html: icon('send', 14) + '<span>Send</span>', disabled: this.readOnly, on: { click: () => this.send({}) } })));
-    return this.composer;
+    const btn = (label, title, opts) => h('button.btn.sm', { title, disabled: this.readOnly, on: { click: () => this.send(opts) } }, label);
+    this.voiceRow = h('div.hub-voices', { role: 'listbox', 'aria-label': 'Voice' });
+    this.modelStamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } }, '…');
+    this.hub = h('div.win.hub', h('span.win-tab', 'Say'), this.voiceRow, this.ctxLine, this.input,
+      h('div.foot', this.modelStamp, h('span.grow'),
+        this.host.has('inspector') ? btn('Dry run', 'Run stages 1–6 without calling the model', { dryRun: true }) : null,
+        this.host.has('inspector') ? btn('Step', 'Pause before sending so you can see and edit the request', { step: true }) : null,
+        h('button.btn.primary.sm.send', { title: 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, 'Send')));
+    return this.hub;
   }
+
+  /** The hub's box in canvas coordinates (its height is what is drawn). */
+  hubBox() { return { ...HUB, h: (this.hub?.offsetHeight || HUB.h) + 26 }; }
 
   // "/" in the composer lists commands.
   slashMenu() {
@@ -260,7 +156,6 @@ class CanvasScreen {
     const cmds = [
       { id: 'graph', title: 'Graph view', run: () => this.toggleGraph() },
       { id: 'fit', title: 'Fit everything', run: () => this.fit() },
-      { id: 'frame', title: 'Add a frame', run: () => this.addFrame() },
       { id: 'note', title: 'Add a note here', run: () => this.addNote() },
       ...this.host.modes.filter(m => m.id !== this.c.mode).map(m => ({ id: `mode-${m.id}`, title: `Switch mode: ${m.name}`, run: () => this.ops([{ op: 'patchCanvas', patch: { mode: m.id }, from: this.c.mode }]).then(() => { this.c.mode = m.id; this.modeChip.textContent = m.name; }) })),
       ...this.host.commands.filter(c => c.canvas && c.run),
@@ -322,10 +217,9 @@ class CanvasScreen {
     try {
       const { canvas } = await this.store.load();
       const keepView = this.view;
-      const sameView = canvas.activePage === this.c.activePage;
-      this.c = canvas; if (sameView) this.view = keepView; else this.view = { x: canvas.view?.x ?? 0, y: canvas.view?.y ?? 0, z: canvas.view?.zoom ?? 1 };
+      this.c = canvas; this.view = keepView;
       if (this.titleEl.contentEditable !== 'true') this.titleEl.textContent = canvas.title;
-      this.renderAll(); this.renderPager();
+      this.renderAll();
     } catch (e) { if (e.status === 404) { toast('This canvas was deleted.'); this.host.navigate('#/'); } }
   }
 
@@ -351,8 +245,25 @@ class CanvasScreen {
   }
 
   // ---------- rendering ----------
+  // A canvas with nothing on it shows the centred card (mode chip, text box, Send, model); otherwise the composer sits at the bottom.
+  // The hub: the voice row (Model plus every voice already on this canvas) and the AI status stamp.
+  paintHub() {
+    this.el.classList.toggle('blank', !this.c.nodes.length);
+    const m = this.host.state.status?.model;
+    const on = this.host.state.serverless ? !!this.host.state.relay : m?.state === 'loaded';
+    this.modelStamp.className = `stamp ${on ? 'solid' : 'hot'}`;
+    this.modelStamp.textContent = on ? (m?.model || 'AI on') : this.host.state.serverless ? 'AI off' : ({ offline: 'Offline', loading: 'Loading', unloaded: 'No model' }[m?.state] || 'No model');
+    if (this.voice && !this.voices.includes(this.voice)) this.voice = null;
+    const names = ['Model', ...this.voices];
+    this.voiceRow.replaceChildren(...names.map(n => {
+      const active = (n === 'Model' && !this.voice) || n === this.voice;
+      return h('button.chip' + (active ? '.on' : ''), { role: 'option', 'aria-selected': String(active), on: { click: () => { this.voice = n === 'Model' ? null : n; this.paintHub(); this.input.focus(); } } }, (active ? '> ' : '') + n);
+    }));
+  }
+
   renderAll() {
     this.voices = [...new Set(this.c.nodes.map(n => n.voiceName || n.lensName).filter(Boolean))];
+    this.paintHub();
     const seen = new Set();
     for (const n of this.c.nodes) { seen.add(n.id); this.renderNode(n); }
     for (const [id, el] of this.els) if (!seen.has(id)) { el.remove(); this.els.delete(id); }
@@ -435,14 +346,16 @@ class CanvasScreen {
   renderEdges() {
     const ns = 'http://www.w3.org/2000/svg';
     this.edgesEl.replaceChildren();
-    for (const e of this.c.edges) {
-      const a = this.node(e.from), b = this.node(e.to);
-      if (!a || !b) continue;
-      // From the parent's bottom to the child's top; when the child sits above, from top to bottom instead.
-      const up = b.y + (b.h || 120) < a.y;
-      const x1 = a.x + a.w / 2, y1 = up ? a.y : a.y + (a.h || 120), x2 = b.x + b.w / 2, y2 = up ? b.y + (b.h || 120) : b.y;
-      // A circuit-like trace: down, 45°, down.
-      const d = trace(x1, y1, x2, y2, true).map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x)},${Math.round(y)}`).join(' ');
+    const box = n => ({ x: n.x, y: n.y, w: n.w, h: this.els.get(n.id)?.offsetHeight || n.h || 120 });
+    // Every thought that answers nothing hangs off the chat box; replies hang off what they answer.
+    const links = [...this.c.edges.map(e => ({ ...e, a: this.node(e.from), b: this.node(e.to) })),
+      ...this.c.nodes.filter(n => !this.c.edges.some(e => e.to === n.id)).map(n => ({ kind: 'root', a: null, b: n }))];
+    for (const e of links) {
+      const { a, b } = e;
+      if (!b || (!a && e.kind !== 'root')) continue;
+      // Thin straight lines, border to border.
+      const [p, q] = linkPoints(a ? box(a) : this.hubBox(), box(b));
+      const d = `M${Math.round(p.x)},${Math.round(p.y)} L${Math.round(q.x)},${Math.round(q.y)}`;
       const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); path.setAttribute('class', `e k-${e.kind}`);
       const hit = document.createElementNS(ns, 'path'); hit.setAttribute('d', d); hit.setAttribute('class', 'hit');
       const label = e.label || ({ reply: 'reply', lens: 'lens', voice: 'voice' }[e.kind] || e.kind);
@@ -462,6 +375,7 @@ class CanvasScreen {
   }
 
   renderFrames() {
+    this.framesEl.replaceChildren(); return; // frames are retired: nothing draws them
     this.framesEl.replaceChildren();
     for (const f of this.c.frames) {
       const title = h('span.ftitle', { title: 'Double-click to rename' }, f.title || 'Frame');
@@ -480,13 +394,17 @@ class CanvasScreen {
     }
   }
 
-  drawMinimapSoon() { if (this.timers.mm) return; this.timers.mm = requestAnimationFrame(() => { this.timers.mm = 0; this.minimap.draw(); }); }
+  drawMinimapSoon() { return; if (this.timers.mm) return; this.timers.mm = requestAnimationFrame(() => { this.timers.mm = 0; this.minimap.draw(); }); }
 
   // ---------- view ----------
-  applyView() {
+  applyView() { this.paintView(); }
+
+  paintView() {
+    this.lastPaint = performance.now();
     const v = this.view;
     this.world.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.z})`;
-    this.stage.style.backgroundSize = `${20 * v.z}px ${20 * v.z}px`;
+    this.stage.style.backgroundSize = `${24 * v.z}px ${24 * v.z}px`;
+    this.stage.style.backgroundImage = v.z < 0.5 ? 'none' : '';
     this.stage.style.backgroundPosition = `${v.x}px ${v.y}px`;
     const graph = v.z < GRAPH_Z;
     this.el.classList.toggle('graph', graph);
@@ -523,7 +441,8 @@ class CanvasScreen {
   fit(save = true) {
     const ns = this.c.nodes;
     if (!ns.length) { this.centerOn(0, 0, 1); return; }
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const hb = this.hubBox();
+    let x0 = hb.x, y0 = hb.y, x1 = hb.x + hb.w, y1 = hb.y + hb.h;
     for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
     const W = this.visW() - 120, H = this.stage.clientHeight - 260;
     const z = Math.min(1, Math.max(ZMIN, Math.min(W / (x1 - x0), H / (y1 - y0))));
@@ -577,25 +496,9 @@ class CanvasScreen {
   }
 
   // ---------- actions ----------
-  placeChild(parent, w) {
-    const kids = this.c.edges.filter(e => e.from === parent.id).length;
-    const side = kids % 2 ? 1 : -1, step = Math.ceil(kids / 2);
-    const ph = this.els.get(parent.id)?.offsetHeight || parent.h || 120;
-    return this.freeSpot({ x: parent.x + (parent.w - w) / 2 + side * step * (w + 40), y: parent.y + ph + 80 }, w, 160, side);
-  }
-
-  // Moves a new box sideways (dir 1 = right, -1 = left) until it overlaps no node. Uses drawn heights.
-  freeSpot(pos, w, hgt, dir = 1) {
-    const gap = 24;
-    const boxes = this.c.nodes.map(n => ({ x: n.x, y: n.y, w: n.w || 320, h: this.els.get(n.id)?.offsetHeight || n.h || 120 }));
-    const hits = p => boxes.find(b => p.x < b.x + b.w + gap && p.x + w + gap > b.x && p.y < b.y + b.h + gap && p.y + hgt + gap > b.y);
-    const p = { ...pos };
-    for (let i = 0; i < 40; i++) {
-      const b = hits(p);
-      if (!b) return p;
-      p.x = dir > 0 ? b.x + b.w + gap : b.x - w - gap;
-    }
-    return pos;
+  // New boxes grow in rings around the chat box and around the node being answered (layout.js).
+  spot(parent, w, h) {
+    return radialSpot({ nodes: this.c.nodes, edges: this.c.edges, parent, w, h, hub: this.hubBox(), heightOf: n => this.els.get(n.id)?.offsetHeight || n.h || 120 });
   }
 
   async send({ dryRun = false, step = false, inspect = false } = {}) {
@@ -603,12 +506,7 @@ class CanvasScreen {
     if (!text || this.readOnly) return;
     const parent = this.node(this.sel);
     const w = parent ? 380 : 460;
-    let pos;
-    if (parent) pos = this.placeChild(parent, w);
-    else {
-      const c = this.toWorld(this.stage.getBoundingClientRect().left + this.visW() / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2 - 80);
-      pos = this.freeSpot({ x: c.x - w / 2, y: c.y - 60 }, w, 120);
-    }
+    const pos = this.spot(parent, w, 90);
     const node = { id: newId('n'), type: 'prompt', text, x: Math.round(pos.x), y: Math.round(pos.y), w, h: 90, status: 'done' };
     const ops = [{ op: 'addNode', node }];
     if (parent) ops.push({ op: 'addEdge', edge: { id: newId('e'), from: parent.id, to: node.id, label: '', kind: 'reply' } });
@@ -624,31 +522,40 @@ class CanvasScreen {
     this.renderAll();
     this.select(node.id);
     if (!(await this.ops(ops))) return;
-    await this.ask(node, text, { dryRun, step, inspect });
-  }
-
-  // Ask the model about a prompt node: once as itself, or once per voice the canvas has (see the home screen).
-  async ask(node, text, { dryRun = false, step = false, inspect = false } = {}) {
     if (!(await this.aiReady())) return;
-    const voices = this.c.voices?.length ? this.c.voices : [null];
     try {
-      for (const v of voices) {
-        const request = { canvasId: this.c.id, parentId: node.id, text };
-        if (v) request.voiceDef = v;
-        const r = await api('/api/run', { method: 'POST', body: { request, dryRun, step } });
-        if (!r.runId) continue;
-        (this.myRuns ||= new Set()).add(r.runId);
-        if (!dryRun && !step && !this.pendingSelect) this.pendingSelect = { runId: r.runId, promptId: node.id };
-        if (voices.length === 1 && inspect) this.inspect(r.runId, 'send');
-        else if (voices.length === 1 && (dryRun || step)) this.inspect(r.runId, step ? 'budget' : null);
-      }
+      const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: node.id, text, ...(this.voice ? { voice: this.voice } : {}) }, dryRun, step } });
+      if (!r.runId) return;
+      (this.myRuns ||= new Set()).add(r.runId);
+      if (!dryRun && !step) this.pendingSelect = { runId: r.runId, promptId: node.id };
+      if (inspect) this.inspect(r.runId, 'send');
+      else if (dryRun || step) this.inspect(r.runId, step ? 'budget' : null);
       if (dryRun) toast('Dry run: stages 1–6 recorded, nothing sent.');
     } catch (e) { toast(`Couldn’t start: ${e.message}`); }
+  }
+
+  // Arrow keys move the selected node 10 px (50 with Shift), like FigJam.
+  nudge(e) {
+    const n = this.node(this.sel), d = e.shiftKey ? 50 : 10;
+    n.x += e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0; n.y += e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
+    this.place(this.els.get(n.id), n); this.renderEdges(); this.drawMinimapSoon();
+    clearTimeout(this.timers.nudge);
+    this.timers.nudge = setTimeout(() => this.ops([{ op: 'patchNode', id: n.id, patch: { x: n.x, y: n.y }, noHistory: true }]), 400);
+  }
+
+  // Ctrl+D: a copy of the selected node, a little down and to the right.
+  async duplicate() {
+    const n = this.node(this.sel); if (!n || this.readOnly) return;
+    const copy = { id: newId('n'), type: n.type === 'prompt' ? 'note' : n.type, text: n.text || '', x: n.x + 30, y: n.y + 30, w: n.w, h: n.h || 120, status: 'done' };
+    this.c.nodes.push({ ...copy, tags: [], history: [] });
+    this.renderAll(); this.select(copy.id);
+    await this.ops([{ op: 'addNode', node: copy }]);
   }
 
   async addNote(at) {
     const p = at || this.toWorld(this.stage.getBoundingClientRect().left + this.visW() / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2);
     const node = { id: newId('n'), type: 'note', text: '', x: Math.round(p.x - 160), y: Math.round(p.y - 40), w: 320, h: 100, status: 'done' };
+    if (!at) Object.assign(node, this.spot(null, 320, 100));
     this.c.nodes.push({ ...node, tags: [], history: [] });
     this.renderAll();
     await this.ops([{ op: 'addNode', node }]);
@@ -780,8 +687,10 @@ class CanvasScreen {
     st.addEventListener('wheel', e => {
       e.preventDefault();
       const r = st.getBoundingClientRect();
-      const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
-      this.zoomAt(k, e.clientX - r.left, e.clientY - r.top);
+      if (e.ctrlKey || e.metaKey) { this.zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top); return; }
+      // Like FigJam: the wheel and two-finger scroll move the canvas; Shift turns vertical into sideways.
+      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX, dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+      this.view.x -= dx; this.view.y -= dy; this.applyView(); this.saveViewSoon();
     }, { passive: false });
 
     st.addEventListener('pointerdown', e => this.pointerDown(e));
@@ -802,15 +711,27 @@ class CanvasScreen {
       if (e.type === 'keyup') { if (e.code === 'Space') { this.space = false; st.classList.remove('space'); } return; }
       if (typing) return;
       if (e.code === 'Space') { this.space = true; st.classList.add('space'); e.preventDefault(); return; }
+      if (e.shiftKey && !e.ctrlKey && !e.metaKey && ['Digit0', 'Digit1', 'Digit2'].includes(e.code)) {
+        e.preventDefault();
+        if (e.code === 'Digit0') this.zoomAt(1 / this.view.z);
+        else if (e.code === 'Digit1') this.fit();
+        else { const n = this.node(this.sel); if (n) { const z = Math.min(1.5, Math.max(ZMIN, Math.min((this.visW() - 160) / n.w, (this.stage.clientHeight - 260) / (n.h || 120)))); this.centerOn(n.x + n.w / 2, n.y + (n.h || 120) / 2, z); this.saveViewSoon(); } }
+        return;
+      }
       if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'd' || e.key === 'D') { e.preventDefault(); this.duplicate(); return; }
         if (e.key === 'z') { e.preventDefault(); this.undoDelete(); }
         if (e.key === '0') { e.preventDefault(); this.zoomAt(1 / this.view.z); }
         if (e.key === '=' || e.key === '+') { e.preventDefault(); this.zoomAt(1.25); }
         if (e.key === '-') { e.preventDefault(); this.zoomAt(0.8); }
         return;
       }
-      if (e.key === 'PageDown') { e.preventDefault(); this.goPage(this.pageList().findIndex(p => p.id === this.c.activePage) + 1); }
-      else if (e.key === 'PageUp') { e.preventDefault(); this.goPage(this.pageList().findIndex(p => p.id === this.c.activePage) - 1); }
+      if (e.key === 'h' || e.key === 'H') { this.hand = true; st.classList.add('space'); }          // hand tool: drag anywhere to pan
+      else if (e.key === 'v' || e.key === 'V') { this.hand = false; st.classList.remove('space'); } // select tool
+      else if (e.key === 'n' || e.key === 'N' || e.key === 's' || e.key === 'S') this.addNote();      // sticky note, like FigJam's S
+      else if (e.key === '+' || e.key === '=') this.zoomAt(1.25);
+      else if (e.key === '-' || e.key === '_') this.zoomAt(0.8);
+      else if (e.key.startsWith('Arrow') && this.sel && !this.readOnly) { e.preventDefault(); this.nudge(e); }
       else if (e.key === 'g' || e.key === 'G') this.toggleGraph();
       else if (e.key === 'i' || e.key === 'I') this.toggleSide();
       else if (e.key === 'f' || e.key === 'F') this.fit();
@@ -825,11 +746,11 @@ class CanvasScreen {
   }
 
   pointerDown(e) {
-    if (e.target.closest('.minimap, .composer, .topbar, .zoomctl, .side, .menu')) return;
+    if (e.target.closest('.minimap, .hub, .topbar, .zoomctl, .side, .menu')) return;
     // Pan calls preventDefault, which keeps focus where it was: leave the composer by hand so G, I, F work.
     if (document.activeElement === this.input && !e.target.closest('textarea, input, [contenteditable="true"]')) this.input.blur();
     const nodeEl = e.target.closest('.node'), frameBar = e.target.closest('.fbar'), resize = e.target.closest('.fresize');
-    const pan = e.button === 1 || (e.button === 0 && (this.space || (!nodeEl && !frameBar && !resize)));
+    const pan = e.button === 1 || (e.button === 0 && (this.space || this.hand || (!nodeEl && !frameBar && !resize)));
     if (pan) {
       e.preventDefault();
       this.gesture = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: this.view.x, vy: this.view.y, moved: false };

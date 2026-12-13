@@ -42,7 +42,8 @@ export function icon(name, size = 18) {
   return svg.replace(/ width="\d+" height="\d+"/, ` width="${size}" height="${size}"`).replace('<svg ', '<svg class="ic" ');
 }
 // Material Symbols (Google Fonts, loaded in index.html). Hidden until the font is ready so the icon's name never shows as text.
-export const ms = (name, size) => h('span.ms', { 'aria-hidden': 'true', style: size ? { fontSize: `${size}px` } : null }, name);
+const GLYPH = { warning: '!', close: 'x', add: '+', delete: 'x', edit: '~', expand_more: 'v', check: '*' };
+export const ms = (name, size) => h('span.ms', { 'aria-hidden': 'true', style: size ? { fontSize: `${size}px` } : null }, GLYPH[name] || name);
 export const iconBtn = (name, title, onClick, extra = {}) => h('button.icon-btn', { title, 'aria-label': title, html: icon(name), on: { click: onClick }, ...extra });
 
 

@@ -10,10 +10,12 @@ export class DriveError extends Error {
   constructor(message, status) { super(message); this.name = 'DriveError'; this.status = status; }
 }
 
-export const TYPES = ['canvas', 'workbench', 'page'];
-/** "Plan.workbench" -> "workbench", anything else -> null. */
-export const kindOf = name => { const m = /\.([a-z]+)$/.exec(name || ''); return m && TYPES.includes(m[1]) ? m[1] : null; };
-export const titleOf = name => String(name || '').replace(/\.(canvas|workbench|page)$/, '');
+// Documents are Markdown ("Essay.md"); older ones are "Essay.page" JSON and are converted when opened (page.js).
+export const TYPES = ['canvas', 'workbench', 'page', 'md'];
+/** "Plan.workbench" -> "workbench", "Essay.md" and "Essay.page" -> "page", anything else -> null. */
+export const kindOf = name => { const m = /\.([a-z]+)$/.exec(name || ''); return m && TYPES.includes(m[1]) ? (m[1] === 'md' ? 'page' : m[1]) : null; };
+export const titleOf = name => String(name || '').replace(/\.(canvas|workbench|page|md)$/, '');
+export const isMarkdown = name => /\.md$/i.test(name || '');
 
 async function call(url, init = {}, retry = true) {
   let token = auth.getToken();
@@ -80,6 +82,28 @@ export async function createFile(name, json) {
   const boundary = `ob${crypto.randomUUID()}`;
   const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: ['appDataFolder'] })}\r\n`
     + `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(json)}\r\n--${boundary}--`;
+  return (await call(`${UPLOAD}/files?uploadType=multipart&fields=${FIELDS}`,
+    { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
+}
+
+/** The text inside a file (Markdown documents). */
+export async function readText(id) {
+  return (await call(`${API}/files/${encodeURIComponent(id)}?alt=media`)).text();
+}
+
+/** Replace a text file's content. Queued per file like writeFile. */
+export function writeText(id, text) {
+  return queued(id, async () => (await call(
+    `${UPLOAD}/files/${encodeURIComponent(id)}?uploadType=media&fields=${FIELDS}`,
+    { method: 'PATCH', headers: { 'Content-Type': 'text/markdown; charset=UTF-8' }, body: text },
+  )).json());
+}
+
+/** Make a new Markdown file in the app's folder. Resolves with { id, name, modifiedTime }. */
+export async function createText(name, text = '') {
+  const boundary = `ob${crypto.randomUUID()}`;
+  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: ['appDataFolder'], mimeType: 'text/markdown' })}\r\n`
+    + `--${boundary}\r\nContent-Type: text/markdown; charset=UTF-8\r\n\r\n${text}\r\n--${boundary}--`;
   return (await call(`${UPLOAD}/files?uploadType=multipart&fields=${FIELDS}`,
     { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
 }
