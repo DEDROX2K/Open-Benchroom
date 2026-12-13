@@ -267,3 +267,30 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
 .drawer__src { padding: 0 20px 10px; font: 12px var(--mono); }
 .drawer__src a { color: var(--paper-ink); }
 @media (max-width: 900px) { .cal-grid { grid-template-rows: repeat(var(--rows, 5), minmax(64px, auto)); } .cal-chip { font-size: 10.5px; } }
+
+/* ---------- phone: each task is a small card (name on top, then priority, status and date) ---------- */
+@media (max-width: 700px) {
+  .wb-root { padding-left: 10px; padding-right: 10px; }
+  .tbl { min-width: 0; --cols: 3px 56px repeat(3, minmax(0, 1fr)) 40px; }
+  .row--item { min-height: 0; grid-template-rows: auto auto; padding-bottom: 6px; }
+  .row--item > .spine { grid-row: 1 / span 2; }
+  .row--item > .cb { grid-row: 1; grid-column: 2; }
+  .row--item > :nth-child(3) { grid-column: 3 / span 3; grid-row: 1; min-height: 40px; }
+  .row--item > .open { grid-column: 6; grid-row: 1; }
+  .row--item > .lblcell:nth-of-type(1), .row--item > :nth-child(5) { grid-column: 3; grid-row: 2; padding: 0 4px 0 8px; }
+  .row--item > :nth-child(6) { grid-column: 4; grid-row: 2; padding: 0 4px; }
+  .row--item > .datecell { grid-column: 5 / span 2; grid-row: 2; padding: 0 4px; }
+  .row--head > :nth-child(n+4) { display: none; }
+  .row--head { grid-template-columns: 3px 56px 1fr; }
+  .row--add { grid-template-columns: 3px 56px 1fr; }
+  .row--sum { grid-template-columns: 3px 56px 1fr; }
+  .row--sum > :nth-child(n+4) { display: none; }
+  .lbl { height: 28px; }
+  .group__head { flex-wrap: wrap; }
+  .wb-tools { gap: 8px; }
+  .cal { padding: 6px; }
+  .cal-grid { grid-template-rows: repeat(var(--rows, 5), minmax(54px, auto)); }
+  .cal-day { padding: 2px; }
+  .cal-chip { font-size: 10px; padding: 1px 3px; }
+  .drawer { width: 100%; }
+}

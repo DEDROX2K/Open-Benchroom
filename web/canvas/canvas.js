@@ -66,7 +66,7 @@ class CanvasScreen {
     this.renderAll();
     if (!canvas.view || (canvas.view.x === 0 && canvas.view.y === 0 && canvas.nodes.length)) this.fit(false);
     else if (!canvas.nodes.length) this.centerOn(0, 0, Math.min(1, (this.visW() - 24) / HUB.w));
-    if (innerWidth < 700) this.centerOn(0, 0, Math.min(1, (this.visW() - 24) / HUB.w)); // phone: open on the chat box
+    if (innerWidth < 700) this.centerOn(0, 0, 1); // phone: open on the chat box, at full size (it is made as wide as the screen in blue.css)
     this.applyView();
     this.selectDefault();
     setTimeout(() => this.input.focus(), 50);
