@@ -8,6 +8,7 @@ import { esc, toast } from './ui.js';
 import { cleanTitle } from './files.js';
 import { noteWorkbench } from './notify.js';
 import { localDay } from './due.js';
+import { isPhone } from './device.js';
 import {
   PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, doneId, isLate, fmtDate, dateRange,
 } from './workbench-model.js';
@@ -175,8 +176,9 @@ export async function renderWorkbench(root, host, fileId) {
   }
 
   function renderBulk() {
-    $('.bulk')?.remove();
-    if (!sel.size) return;
+    const had = $('.bulk');
+    if (!sel.size) { had?.remove(); return; }
+    if (had) { const c = had.querySelector('b'); if (c) c.textContent = `${sel.size} selected`; return; } // already showing: no second entrance
     const b = document.createElement('div');
     b.className = 'bulk';
     b.innerHTML = `<b>${sel.size} selected</b><button data-act="bulkdone">Mark done</button><button class="danger" data-act="bulkdel">Delete</button><button data-act="bulkclear" aria-label="Clear selection"><span class="ms" aria-hidden="true">x</span></button>`;
@@ -187,13 +189,14 @@ export async function renderWorkbench(root, host, fileId) {
   function closePop() { $('.pop')?.remove(); const was = pop; pop = null; if (was) $$('.lbl.is-open').forEach(e => e.classList.remove('is-open')); }
 
   function openPop(col, itemId, anchor, edit = false) {
+    const again = !!$('.pop');
     $('.pop')?.remove();
     pop = { col, itemId, edit, anchor };
     $$('.lbl.is-open').forEach(e => e.classList.remove('is-open'));
     anchor.classList.add('is-open');
     const { i } = findItem(itemId);
     const el = document.createElement('div');
-    el.className = 'pop';
+    el.className = again ? 'pop instant' : 'pop';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', `${COLS[col]} labels`);
     const ls = S.labels[col];
@@ -226,26 +229,26 @@ export async function renderWorkbench(root, host, fileId) {
   }
 
   // ---------- drawer ----------
-  function openDrawer(id) {
+  function openDrawer(id, instant = false) {
     closeDrawer();
     const { i } = findItem(id);
     if (!i) return;
     drawerId = id;
     const wrap = document.createElement('div');
-    wrap.className = 'drawer-wrap';
+    wrap.className = instant ? 'drawer-wrap instant' : 'drawer-wrap';
     wrap.innerHTML = `<div class="scrim" data-act="dclose"></div>
     <aside class="drawer" role="dialog" aria-label="Task">
       <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close"><span class="ms" aria-hidden="true">x</span></button></div>
       <div class="drawer__meta">${lblBtn('status', i)}${lblBtn('priority', i)}</div>
-      ${i.source ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
+      ${i.source && !isPhone() ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
       <div class="drawer__body"><textarea data-field="notes" data-id="${i.id}" placeholder="Notes, links, next steps">${esc(i.notes)}</textarea></div>
       <div class="drawer__foot">Created ${new Date(i.createdAt).toLocaleString()}<br>Last edited ${new Date(i.updatedAt).toLocaleString()}</div>
     </aside>`;
     wb.appendChild(wrap);
-    wrap.querySelector('textarea').focus();
+    if (!instant) wrap.querySelector('textarea').focus();
   }
   function closeDrawer() { $('.drawer-wrap')?.remove(); drawerId = null; }
-  function refreshDrawer() { if (drawerId) openDrawer(drawerId); }
+  function refreshDrawer() { if (drawerId) openDrawer(drawerId, true); }
 
   // ---------- actions ----------
   function addGroup() {

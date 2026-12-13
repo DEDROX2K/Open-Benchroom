@@ -3,6 +3,7 @@
 import { h, ago, toast, markdown } from './ui.js';
 import { makeBriefing, cachedBriefing, briefingAuto } from './briefing.js';
 import { art } from './pixelart.js';
+import { isPhone } from './device.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
@@ -59,8 +60,9 @@ export async function renderHome(root, host) {
 
   // The rows currently shown: new entries first, then files (filtered by what was typed).
   const rows = () => {
-    const news = Object.entries(KINDS).map(([kind, k]) => ({ news: true, tag: 'New', label: `New ${k.label.toLowerCase()}`, run: make(kind) }));
-    const fs = (files || []).filter(f => drive.kindOf(f.name))
+    const phone = isPhone(); // no canvases on a phone
+    const news = Object.entries(KINDS).filter(([kind]) => !(phone && kind === 'canvas')).map(([kind, k]) => ({ news: true, tag: 'New', label: `New ${k.label.toLowerCase()}`, run: make(kind) }));
+    const fs = (files || []).filter(f => drive.kindOf(f.name) && !(phone && drive.kindOf(f.name) === 'canvas'))
       .sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))
       .filter(f => !q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q)))
       .map(f => ({ file: f, kind: drive.kindOf(f.name), tag: KINDS[drive.kindOf(f.name)].tag, label: drive.titleOf(f.name), meta: [...drive.tagsOf(f).map(t => `#${t}`), ago(f.modifiedTime)].join('  '), run: () => open(f, drive.kindOf(f.name)) }));

@@ -294,3 +294,6 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
   .cal-chip { font-size: 10px; padding: 1px 3px; }
   .drawer { width: 100%; }
 }
+
+/* a panel that is only redrawn (a label changed) must not slide in again */
+.instant, .instant .scrim, .instant .drawer, .pop.instant { animation: none !important; }

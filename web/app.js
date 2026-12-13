@@ -21,6 +21,7 @@ import { showBoot } from './boot.js';
 import { installSound } from './sound.js';
 import { installNotifications } from './notify.js';
 import { maybeOpenDaily } from './daily.js';
+import { isPhone } from './device.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
   'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry',
@@ -138,6 +139,7 @@ async function route() {
     if (!parts.length) cleanup = await renderHome(root, host);
     else if (parts[0] === 'page' && parts[1]) cleanup = await renderPage(root, host, parts[1]);
     else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(root, host, parts[1]);
+    else if (parts[0] === 'canvas' && parts[1] && isPhone()) { root.append(h('div.screen', h('div.settings', h('h1', 'Canvases are for the web and desktop app'), h('p', 'Open this canvas on a computer. Documents and workbenches work here.'), h('a', { href: '#/' }, 'Go home')))); }
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(root, host, parts[1]);
     else if (parts[0] === 'styleguide') cleanup = renderStyleguide(root);
     else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(root, host);

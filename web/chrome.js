@@ -10,6 +10,7 @@ import { dueCount, dueNow, recentNotices, onNotify, scanAll } from './notify.js'
 import { icon } from './ui.js';
 import { look, setLook } from './look.js';
 import { todaysNote } from './daily.js';
+import { isPhone } from './device.js';
 
 const SUFFIX = /\s*—\s*Open Benchroom$/;
 
@@ -53,6 +54,7 @@ export function mountChrome(host) {
     setTimeout(() => addEventListener('pointerdown', function away(e) { if (!panel || panel.contains(e.target) || bell.contains(e.target)) { if (panel) addEventListener('pointerdown', away, { once: true }); return; } closePanel(); }, { once: true }), 0);
   }
   bell.addEventListener('click', openPanel);
+  host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
   const bar = h('header.chrome', wordmark, h('div.bar-mid', titleEl), h('div.ch-drag'), bell, mountMascot(host), stamp, winBox);
   document.body.classList.add('has-chrome');
@@ -92,7 +94,7 @@ export function mountChrome(host) {
     const go = hash => () => host.navigate(hash);
     return [
       { tag: 'Go', label: 'Home', run: go('#/') },
-      { tag: 'New', label: 'New canvas', run: () => make('canvas') },
+      isPhone() ? null : { tag: 'New', label: 'New canvas', run: () => make('canvas') },
       { tag: 'New', label: 'New document', run: () => make('page') },
       { tag: 'New', label: 'New workbench', run: () => make('workbench') },
       { tag: 'Go', label: 'Today’s note', run: async () => { try { const f = await todaysNote(); host.navigate(`#/page/${encodeURIComponent(f.id)}`); } catch (e) { toast(`Couldn’t open it: ${e.message}`); } } },
@@ -131,7 +133,7 @@ export function mountChrome(host) {
     setTimeout(() => cmd?.querySelector('.cmd-win')?.classList.remove('in'), 700); // the intro plays once, not on every repaint of the list
     drive.listFiles().then(fs => {
       if (!cmd) return;
-      recent = fs.filter(f => drive.kindOf(f.name)).sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || '')).slice(0, 8).map(f => {
+      recent = fs.filter(f => drive.kindOf(f.name) && !(isPhone() && drive.kindOf(f.name) === 'canvas')).sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || '')).slice(0, 8).map(f => {
         const kind = drive.kindOf(f.name);
         return { tag: KINDS[kind]?.tag || kind, label: drive.titleOf(f.name), run: () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`) };
       });
