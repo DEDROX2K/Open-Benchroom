@@ -2,9 +2,10 @@
 // Ported from the AirPaste prototype. It draws inside a shadow root with workbench.css so its class names can't
 // clash with the rest of the app. Saves to Drive 400 ms after the last change, and flushes when you leave.
 import * as drive from './drive.js';
+import { confirmDialog } from './dialog.js';
 import { art } from './pixelart.js';
 import * as auth from './auth.js';
-import { esc, toast } from './ui.js';
+import { esc, toast, icon } from './ui.js';
 import { cleanTitle } from './files.js';
 import { noteWorkbench } from './notify.js';
 import { localDay } from './due.js';
@@ -13,8 +14,6 @@ import {
   PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, doneId, isLate, fmtDate, dateRange,
 } from './workbench-model.js';
 
-const ICON_CHEV = '<span class="ms" aria-hidden="true">v</span>';
-const ICON_NOTE = '<span class="ms" aria-hidden="true">=</span>';
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
 let cssPromise = null;
@@ -109,13 +108,13 @@ export async function renderWorkbench(root, host, fileId) {
     <span class="spine"></span>
     <label class="cb"><span class="grip" draggable="true" data-id="${i.id}" title="Drag to another place or group">::</span><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
     <span><input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"></span>
-    <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="Open task">${ICON_NOTE}</button></span>
+    <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="Open task">${icon('file', 14)}</button></span>
     <span class="lblcell">${lblBtn('priority', i)}</span>
     <span class="lblcell">${lblBtn('status', i)}</span>
     <span class="datecell">
       <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Date">${i.date ? fmtDate(i.date) : 'Set date'}</button>
       <input class="date-native" type="date" tabindex="-1" data-field="date" data-id="${i.id}" value="${i.date || ''}">
-      ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date"><span class="ms" aria-hidden="true">x</span></button>` : ''}
+      ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date">${icon('x', 14)}</button>` : ''}
     </span>
   </div>`;
   }
@@ -139,12 +138,12 @@ export async function renderWorkbench(root, host, fileId) {
     const sum = `<div class="row row--sum"><span class="spine"></span><span></span><span class="sumname">${g.collapsed ? `${n} ${n === 1 ? 'task' : 'tasks'}` : ''}</span><span></span><span>${barHtml(g, 'priority')}</span><span>${barHtml(g, 'status')}</span><span class="sumdate">${dateRange(g)}</span></div>`;
     return `<section class="group${g.collapsed ? ' is-collapsed' : ''}" style="--g:${g.color}" data-g="${g.id}">
     <div class="group__head">
-      <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!g.collapsed}" aria-label="Collapse group">${ICON_CHEV}</button>
+      <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!g.collapsed}" aria-label="Collapse group">${g.collapsed ? icon('right', 16) : icon('expand', 16)}</button>
       <button class="group__dot" data-act="gcolor" data-g="${g.id}" aria-label="Change group colour"></button>
       <input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" aria-label="Group name">
       <span class="group__count">${countText} ${n === 1 ? 'task' : 'tasks'}</span>
       <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete group">
-        <span class="ms" aria-hidden="true">x</span>
+        ${icon('x', 14)}
       </button>
     </div>
     <div class="scroll"><div class="tbl">
@@ -168,7 +167,7 @@ export async function renderWorkbench(root, host, fileId) {
     <input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled workbench" aria-label="Workbench name"></div><span class="wb-saved" id="saved">${dirty ? 'Saving…' : 'Saved'}</span></header>
     ${toolsHtml()}
     ${view === 'cal' ? calHtml() : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No groups yet</b>Add a group to start listing work.</div>`}
-    <button class="add-group" data-act="addgroup"><span class="ms" aria-hidden="true">+</span>Add new group</button>
+    <button class="add-group" data-act="addgroup">${icon('plus', 14)}Add new group</button>
   `;
     screen.scrollTop = scrollTop;
     renderBulk();
@@ -181,7 +180,7 @@ export async function renderWorkbench(root, host, fileId) {
     if (had) { const c = had.querySelector('b'); if (c) c.textContent = `${sel.size} selected`; return; } // already showing: no second entrance
     const b = document.createElement('div');
     b.className = 'bulk';
-    b.innerHTML = `<b>${sel.size} selected</b><button data-act="bulkdone">Mark done</button><button class="danger" data-act="bulkdel">Delete</button><button data-act="bulkclear" aria-label="Clear selection"><span class="ms" aria-hidden="true">x</span></button>`;
+    b.innerHTML = `<b>${sel.size} selected</b><button data-act="bulkdone">Mark done</button><button class="danger" data-act="bulkdel">Delete</button><button data-act="bulkclear" aria-label="Clear selection">${icon('x', 14)}</button>`;
     wb.appendChild(b);
   }
 
@@ -202,7 +201,7 @@ export async function renderWorkbench(root, host, fileId) {
     const ls = S.labels[col];
     el.innerHTML = edit ? `
     <div class="pop__list">
-      ${ls.map(l => `<div class="edit-row"><button class="sw" style="--c:${l.color}" data-act="lcolor" data-lid="${l.id}" aria-label="Change colour"></button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="x" data-act="ldel" data-lid="${l.id}" aria-label="Delete label"><span class="ms" aria-hidden="true">x</span></button></div>`).join('')}
+      ${ls.map(l => `<div class="edit-row"><button class="sw" style="--c:${l.color}" data-act="lcolor" data-lid="${l.id}" aria-label="Change colour"></button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="x" data-act="ldel" data-lid="${l.id}" aria-label="Delete label">${icon('x', 14)}</button></div>`).join('')}
       <button class="pop__new" data-act="lnew">+ New label</button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ldone">Apply</button></div>` : `
@@ -210,7 +209,7 @@ export async function renderWorkbench(root, host, fileId) {
       ${ls.map(l => `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color}" data-act="set" data-lid="${l.id}">${esc(l.name)}</button>`).join('')}
       <button class="chip chip--blank${i && !i[col] ? ' is-on' : ''}" style="--c:var(--blank)" data-act="set" data-lid="" aria-label="No label"></button>
     </div>
-    <div class="pop__foot"><button class="pop__btn" data-act="ledit"><span class="ms" aria-hidden="true">~</span>Edit labels</button></div>`;
+    <div class="pop__foot"><button class="pop__btn" data-act="ledit">${icon('edit', 14)}Edit labels</button></div>`;
     wb.appendChild(el);
     place(el, anchor);
     (el.querySelector(edit ? 'input' : '.chip.is-on') || el.querySelector('button'))?.focus({ preventScroll: true });
@@ -238,7 +237,7 @@ export async function renderWorkbench(root, host, fileId) {
     wrap.className = instant ? 'drawer-wrap instant' : 'drawer-wrap';
     wrap.innerHTML = `<div class="scrim" data-act="dclose"></div>
     <aside class="drawer" role="dialog" aria-label="Task">
-      <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close"><span class="ms" aria-hidden="true">x</span></button></div>
+      <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close">${icon('x', 14)}</button></div>
       <div class="drawer__meta">${lblBtn('status', i)}${lblBtn('priority', i)}</div>
       ${i.source && !isPhone() ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
       <div class="drawer__body"><textarea data-field="notes" data-id="${i.id}" placeholder="Notes, links, next steps">${esc(i.notes)}</textarea></div>
@@ -390,9 +389,10 @@ export async function renderWorkbench(root, host, fileId) {
       case 'caltoday': cal = { y: now0.getFullYear(), m: now0.getMonth() }; render(); break;
       case 'gcolor': g.color = GROUP_COLORS[(GROUP_COLORS.indexOf(g.color) + 1) % GROUP_COLORS.length]; save(); render(); break;
       case 'gdel': {
-        if (g.items.length && !confirm(`Delete “${g.name}” and its ${g.items.length} tasks?`)) break;
-        g.items.forEach(i => sel.delete(i.id));
-        S.groups = S.groups.filter(x => x !== g); save(); render(); break;
+        const run = () => { g.items.forEach(i => sel.delete(i.id)); S.groups = S.groups.filter(x => x !== g); save(); render(); };
+        if (g.items.length) confirmDialog({ title: `Delete “${g.name}”?`, message: `Its ${g.items.length} ${g.items.length === 1 ? 'task goes' : 'tasks go'} with it.`, confirm: 'Delete', danger: true }).then(ok => { if (ok) run(); });
+        else run();
+        break;
       }
       case 'addgroup': addGroup(); break;
       case 'open': openDrawer(id); break;
@@ -464,10 +464,12 @@ export async function renderWorkbench(root, host, fileId) {
 
   render();
 
-  return () => {
+  const cleanup = () => {
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('visibilitychange', onHide);
     removeEventListener('resize', reposition);
     flush(); // best effort: the write continues after this screen is gone
   };
+  cleanup.onHide = () => { closePop(); flush(); };
+  return cleanup;
 }

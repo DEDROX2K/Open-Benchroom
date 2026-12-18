@@ -2,6 +2,7 @@
 // right-side panel (Inspector). Every change goes to a store (stores.js) as ops: a Drive file for canvases made in
 // the web app, or the local server for vault canvases. Changes made elsewhere (the pipeline) are merged in.
 import { api, h, icon, markdown, menu, toast, autosize, closeMenu } from '../ui.js';
+import { promptDialog } from '../dialog.js';
 import { topbar } from '../settings.js';
 import { GraphView, GRAPH_Z } from './graph.js';
 import { Minimap } from './minimap.js';
@@ -9,6 +10,8 @@ import { look, shapeSvg, hl, trace } from '../shapes.js';
 import { ServerStore, DriveStore } from './stores.js';
 import { radialSpot, linkPoints, HUB } from './layout.js';
 import { play } from '../sound.js';
+import { selectionEvents } from '../textfx.js';
+import { VOICES, voiceByName, LENGTHS, tweaksFor } from './voices.js';
 import { addTask, targetId, setTarget, workbenches, createInbox } from '../tasks.js';
 import { art } from '../pixelart.js';
 import { usageText, prompts, savePrompt, memoryText } from '../prefs.js';
@@ -20,12 +23,18 @@ const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'arg
 const WHO = { prompt: 'You', note: 'Note', reply: 'Model', summary: 'Summary', voiceReply: 'Voice', lensReply: 'Lens', scene: 'Scene', argument: 'Argument',
   rebuttal: 'Rebuttal', choice: 'Choice', outcome: 'Outcome', claim: 'Claim', evidence: 'Evidence', counter: 'Counter', judgeSummary: 'Judge', matrixCell: 'Cell' };
 const STATUS_TEXT = { queued: 'queued', streaming: 'writing…', error: 'error', cancelled: 'cancelled', idle: '' };
+// Black or white text for a coloured header.
+const onColor = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#fff'; const n = parseInt(m[1], 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? '#111' : '#fff'; };
+const REPLY_W = 420; // the chat box is narrower when replying, closer to the width of the answers
 const newId = p => `${p}_${crypto.randomUUID()}`;
 
 export async function renderCanvas(root, host, id) {
   const screen = new CanvasScreen(host, id, /^c_/.test(id) ? new ServerStore(id) : new DriveStore(id));
   await screen.mount(root);
-  return () => screen.destroy();
+  const cleanup = () => screen.destroy();
+  cleanup.onShow = () => screen.onShow();
+  cleanup.onHide = () => screen.onHide();
+  return cleanup;
 }
 
 class CanvasScreen {
@@ -63,14 +72,23 @@ class CanvasScreen {
     this.buildSide();
     this.bindInput();
     this.bindEvents();
+    // Select text in an answer and a small "Reply to this" appears next to it; the reply then quotes what you selected.
+    const onSel = e => this.showSelActions(e.detail), onDesel = () => this.hideSelActions();
+    selectionEvents.addEventListener('textselect', onSel); selectionEvents.addEventListener('textdeselect', onDesel);
+    this.offs.push(() => { selectionEvents.removeEventListener('textselect', onSel); selectionEvents.removeEventListener('textdeselect', onDesel); this.hideSelActions(); });
     this.renderAll();
     if (!canvas.view || (canvas.view.x === 0 && canvas.view.y === 0 && canvas.nodes.length)) this.fit(false);
     else if (!canvas.nodes.length) this.centerOn(0, 0, Math.min(1, (this.visW() - 24) / HUB.w));
     if (innerWidth < 700) this.centerOn(0, 0, 1); // phone: open on the chat box, at full size (it is made as wide as the screen in blue.css)
     this.applyView();
     this.selectDefault();
-    setTimeout(() => this.input.focus(), 50);
+    this.placeHub(HUB.x, HUB.y);
+    if (canvas.nodes.length) this.hideHub(); else { this.hubShown = true; requestAnimationFrame(() => this.enterHub()); setTimeout(() => this.input.focus(), 50); }
   }
+
+  // Switching tabs keeps the canvas alive in the background: it is measured again when it comes back, and saved when it leaves.
+  onShow() { this.applyView(); this.graph?.resize(); this.measureSoon(); }
+  onHide() { this.flushView(); this.store.flush(); closeMenu(); }
 
   destroy() {
     for (const off of this.offs) off();
@@ -134,26 +152,132 @@ class CanvasScreen {
   }
 
   buildComposer() {
-    this.ctxLine = h('div.ctx');
-    this.input = h('textarea', { rows: 1, placeholder: this.readOnly ? 'This canvas is read-only.' : 'Write a thought, or reply to the selected node…', disabled: this.readOnly, spellcheck: true });
+    this.active = [];                 // the voices that will answer (none = the plain model)
+    this.len = 0; this.lenTouched = false;
+    this.input = h('textarea', { rows: 2, placeholder: this.readOnly ? 'This canvas is read-only.' : 'What’s on your mind?', disabled: this.readOnly, spellcheck: true });
     this.input.addEventListener('input', () => { autosize(this.input); this.slashMenu(); });
     this.input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send({ inspect: e.ctrlKey || e.metaKey }); }
-      if (e.key === 'Escape') { this.input.blur(); }
+      if (e.key === 'Escape') { this.input.blur(); if (this.c.nodes.length && !this.input.value.trim()) this.hideHub(); }
     });
-    const btn = (label, title, opts) => h('button.btn.sm', { title, disabled: this.readOnly, on: { click: () => this.send(opts) } }, label);
-    this.voiceRow = h('div.hub-voices', { role: 'listbox', 'aria-label': 'Voice' });
-    this.modelStamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } }, '…');
-    this.hub = h('div.win.hub', h('span.win-tab', 'Say'), this.voiceRow, this.ctxLine, this.input,
-      h('div.foot', this.modelStamp, h('span.grow'),
-        this.host.has('inspector') ? btn('Dry run', 'Run stages 1–6 without calling the model', { dryRun: true }) : null,
-        this.host.has('inspector') ? btn('Step', 'Pause before sending so you can see and edit the request', { step: true }) : null,
-        h('button.btn.primary.sm.send', { title: 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, 'Send')));
+    const small = (label, title, opts) => h('button.hub-ghost', { type: 'button', title, disabled: this.readOnly, on: { click: () => this.send(opts) } }, label);
+    this.topRow = h('div.hub-top');
+    this.pill = h('button.hub-pill', { type: 'button', title: 'Model', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } });
+    // text lines: the fewer the lines the thicker they are, and the last line of each is short
+    const lines = n => { const t = n === 2 ? 5 : n === 4 ? 4 : 3.5, step = n === 2 ? 9 : n === 4 ? 8.3 : 7.4;
+      return `<svg viewBox="0 0 26 42" width="26" height="42" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<rect x="0" y="${+(i * step).toFixed(1)}" width="${i === n - 1 ? 16 : 26}" height="${t}" fill="currentColor"/>`).join('')}</svg>`; };
+    this.lenBox = h('div.hub-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-label': l.label, html: lines(l.lines),
+      on: { click: () => { this.len = i; this.lenTouched = true; this.paintLen(); this.input.focus(); } } })));
+    this.hub = h('div.hub', this.topRow,
+      h('div.hub-panel', this.input,
+        h('div.hub-send-row', h('span.grow'),
+          this.host.has('inspector') ? small('Dry run', 'Run stages 1–6 without calling the model', { dryRun: true }) : null,
+          this.host.has('inspector') ? small('Step', 'Pause before sending so you can see and edit the request', { step: true }) : null,
+          h('button.hub-send', { type: 'button', title: 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, 'Send'))),
+      h('div.hub-bottom', this.pill), this.lenBox);
+    this.renderTop(); this.paintLen();
     return this.hub;
   }
 
+  paintLen() { [...this.lenBox.children].forEach((b, i) => { b.classList.toggle('on', i === this.len); b.setAttribute('aria-pressed', String(i === this.len)); }); }
+
+  // The row above the text box: who you are replying to, the voices that will answer (each can be removed), and a + to add one.
+  renderTop() {
+    if (!this.topRow) return;
+    const dark = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return true; const n = parseInt(m[1], 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 150; }; // dark chip: white x
+    const chip = (name, color, font, shape, onRemove) => h('span.vchip' + (dark(color) ? '.dark' : ''), { style: { background: color } },
+      h('span.vi', { html: shapeSvg(shape || 'ring', '#fff', 18) }), h('span.vn', name),
+      onRemove ? h('button.vx', { type: 'button', title: `Remove ${name}`, 'aria-label': `Remove ${name}`, html: icon('x', 14), on: { click: onRemove } }) : null);
+    const kids = [];
+    if (this.excerpt) kids.push(h('div.hub-quote', h('span', `“${this.excerpt.length > 160 ? this.excerpt.slice(0, 160) + '…' : this.excerpt}”`),
+      h('button', { type: 'button', title: 'Reply without the quote', 'aria-label': 'Remove the quote', html: icon('x', 14), on: { click: () => { this.excerpt = ''; this.renderTop(); this.input.focus(); } } })));
+    const n = this.replying ? this.node(this.sel) : null;
+    if (n) {
+      const who = n.voiceName || n.lensName || WHO[n.type] || 'You', v = voiceByName(who), lk = this.look(n);
+      kids.push(h('span.hub-reply', { html: '<svg viewBox="0 0 24 24" width="30" height="22" aria-hidden="true"><path d="M3 5h4v8h10v-3l5 5-5 5v-3H5V5z" fill="currentColor"/></svg><span>Replying to</span>' }),
+        chip(who, v?.color || lk.color, v?.font, v?.shape || lk.shape, () => this.newThought()));
+    }
+    const replyingName = n ? (n.voiceName || n.lensName || WHO[n.type] || 'You') : null;
+    for (const v of this.active.filter(x => x.name !== replyingName)) kids.push(chip(v.name, v.color, v.font, v.shape, () => { this.active = this.active.filter(x => x !== v); this.renderTop(); this.input.focus(); }));
+    const plus = h('button.vplus', { type: 'button', title: 'Add a voice', 'aria-label': 'Add a voice', html: icon('plus', 20), on: { click: () => menu(plus, [{ head: 'Answer in the voice of' },
+      ...VOICES.filter(v => !this.active.includes(v)).map(v => ({ label: v.name, run: () => { this.active.push(v); this.renderTop(); this.input.focus(); } }))]) } });
+    kids.push(plus);
+    this.topRow.replaceChildren(...kids);
+  }
+
   /** The hub's box in canvas coordinates (its height is what is drawn). */
-  hubBox() { return { ...HUB, h: (this.hub?.offsetHeight || HUB.h) + 26 }; }
+  hubBox() { const p = this.hubPos || HUB; return { x: p.x, y: p.y, w: this.hub?.offsetWidth || HUB.w, h: (this.hub?.offsetHeight || HUB.h) + 26 }; }
+
+  // The chat box shows on an empty canvas. After the first question it goes away; Reply (or Enter on a node) brings it
+  // back right under that node, and New thought (or Enter with nothing selected) at the middle of the screen.
+  placeHub(x, y) { this.hubPos = { x: Math.round(x), y: Math.round(y) }; this.hub.style.left = this.hubPos.x + 'px'; this.hub.style.top = this.hubPos.y + 'px'; }
+  showHub() {
+    this.hubShown = true; this.hub.hidden = false; this.hub.classList.toggle('reply', !!this.replying);
+    if (!this.lenTouched) this.len = this.replying ? 1 : 0; // a first question gets a short answer, a reply a medium one (change it with the buttons on the right)
+    this.input.placeholder = this.replying ? 'Reply…' : 'What’s on your mind?';
+    this.paintHub(); this.updateCtx(); this.paintLen();
+    requestAnimationFrame(() => { this.enterHub(); this.input.focus(); this.revealHub(); });
+  }
+  // The box arrives piece by piece: the card, then each part from the top down, each one easing in (see .ent in blue.css).
+  enterHub() {
+    const els = [this.hub, ...this.topRow.children, this.hub.querySelector('.hub-panel'), this.hub.querySelector('.hub-bottom'), ...this.lenBox.children].filter(Boolean);
+    els.forEach((el, i) => { el.style.setProperty('--i', i); el.classList.remove('ent'); void el.offsetWidth; el.classList.add('ent'); });
+    clearTimeout(this.timers.ent);
+    this.timers.ent = setTimeout(() => els.forEach(el => { el.classList.remove('ent'); el.style.removeProperty('--i'); }), els.length * 70 + 700);
+  }
+  hideHub() { this.excerpt = ''; this.hubShown = false; this.hub.hidden = true; this.input.blur(); this.lenTouched = false; }
+  showSelActions({ text, rect, host }) {
+    this.hideSelActions();
+    const nodeEl = host.closest('.node');
+    if (this.readOnly || !text || !nodeEl || !this.el.contains(nodeEl) || !this.el.getClientRects().length) return;
+    const n = this.node(nodeEl.dataset.id);
+    if (!n) return;
+    const bar = h('div.sel-actions', h('button', { type: 'button', title: 'Reply, quoting the selected text',
+      on: { pointerdown: e => e.preventDefault(), click: () => { getSelection().removeAllRanges(); this.hideSelActions(); this.replyTo(n, text); } } }, 'Reply to this'));
+    document.body.append(bar);
+    // above the first selected line, so it never covers the text
+    bar.style.left = Math.max(8, Math.min(innerWidth - bar.offsetWidth - 8, rect.left)) + 'px';
+    bar.style.top = Math.max(56, rect.top - bar.offsetHeight - 12) + 'px';
+    this.selBar = bar;
+  }
+  hideSelActions() { this.selBar?.remove(); this.selBar = null; }
+
+  replyTo(n, excerpt = '') {
+    if (!n || this.readOnly) return;
+    this.excerpt = excerpt.trim().slice(0, 600);
+    this.select(n.id); this.replying = true;
+    const nh = this.els.get(n.id)?.offsetHeight || n.h || 120;
+    this.placeHub(n.x + n.w / 2 - REPLY_W / 2, n.y + nh + 36);
+    this.showHub();
+  }
+  newThought() {
+    if (this.readOnly) return;
+    this.select(null); this.replying = false; this.excerpt = '';
+    const c = this.toWorld(this.stage.getBoundingClientRect().left + this.visW() / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2);
+    this.placeHub(c.x - HUB.w / 2, c.y - 100);
+    this.showHub();
+  }
+  // Pan the canvas just enough that node `n` is fully on screen (used for the question you just sent and its answer).
+  ensureVisible(n) {
+    if (!n) return;
+    const el = this.els.get(n.id), h = el?.offsetHeight || n.h || 120, z = this.view.z, s = this.stage;
+    const top = this.view.y + n.y * z, bot = top + h * z, left = this.view.x + n.x * z, right = left + n.w * z;
+    let dy = 0, dx = 0;
+    if (bot > s.clientHeight - 60) dy = s.clientHeight - 60 - bot;
+    if (top + dy < 90) dy = 90 - top;
+    if (right > this.visW() - 20) dx = this.visW() - 20 - right;
+    if (left + dx < 20) dx = 20 - left;
+    if (dx || dy) { this.view.x += dx; this.view.y += dy; this.applyView(); this.saveViewSoon(); }
+  }
+
+  // Scroll the canvas just enough that the whole chat box is on screen.
+  revealHub() {
+    const r = this.hub.getBoundingClientRect(), s = this.stage.getBoundingClientRect();
+    let dy = 0, dx = 0;
+    if (r.bottom > s.bottom - 16) dy = s.bottom - 16 - r.bottom; else if (r.top < s.top + 60) dy = s.top + 60 - r.top;
+    if (r.right > s.left + this.visW() - 8) dx = s.left + this.visW() - 8 - r.right; else if (r.left < s.left + 8) dx = s.left + 8 - r.left;
+    if (dx || dy) { this.view.x += dx; this.view.y += dy; this.applyView(); this.saveViewSoon(); }
+  }
 
   // "/" in the composer lists commands.
   slashMenu() {
@@ -178,7 +302,7 @@ class CanvasScreen {
     if (!p) return;
     this.sideEl = h('aside.side', { hidden: true });
     this.el.append(this.sideEl);
-    this.panel = p.render(this.sideEl, { host: this.host, canvasId: this.id, screen: this, close: () => this.toggleSide(false) });
+    this.panel = p.render(this.sideEl, { host: this.host, canvasId: this.c.id, screen: this, close: () => this.toggleSide(false) });
   }
 
   // Width the Inspector covers on the right; the visible canvas is the stage minus this.
@@ -243,7 +367,7 @@ class CanvasScreen {
       const pending = this.pendingSelect;
       if (pending && pending.runId === p.runId) {
         this.pendingSelect = null;
-        if (p.nodeId && this.sel === pending.promptId) setTimeout(() => this.select(p.nodeId), 120);
+        if (p.nodeId && this.sel === pending.promptId) setTimeout(() => { this.select(p.nodeId); this.ensureVisible(this.node(p.nodeId)); }, 120);
       }
       if (p.status === 'error' && p.error && this.myRuns?.has(p.runId)) {
         toast(p.error.code === 'offline' ? 'LM Studio isn’t running, so nothing was sent.' : p.error.code === 'over-budget' ? p.error.message : `Didn’t finish: ${p.error.message}`,
@@ -260,19 +384,46 @@ class CanvasScreen {
     this.el.classList.toggle('blank', !this.c.nodes.length);
     const m = this.host.state.status?.model;
     const on = this.host.state.serverless ? !!this.host.state.relay : m?.state === 'loaded';
-    this.modelStamp.className = `stamp ${on ? 'solid' : 'hot'}`;
-    this.modelStamp.textContent = on ? (m?.model || 'AI on') : this.host.state.serverless ? 'AI off' : ({ offline: 'Offline', loading: 'Loading', unloaded: 'No model' }[m?.state] || 'No model');
-    if (this.voice && !this.voices.includes(this.voice)) this.voice = null;
-    const names = ['Model', ...this.voices];
-    this.voiceRow.replaceChildren(...names.map(n => {
-      const active = (n === 'Model' && !this.voice) || n === this.voice;
-      return h('button.chip' + (active ? '.on' : ''), { role: 'option', 'aria-selected': String(active), on: { click: () => { this.voice = n === 'Model' ? null : n; this.paintHub(); this.input.focus(); } } }, (active ? '> ' : '') + n);
-    }));
+    const name = m?.model || this.host.state.settings?.lmStudio?.model || (this.host.state.serverless ? 'AI not connected' : 'No model');
+    this.pill.replaceChildren(...(on ? [h('span.dot.ok')] : [h('span.hub-warn', { html: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2L23 21H1z" fill="#d93025"/><rect x="11" y="9" width="2" height="6" fill="#fff"/><rect x="11" y="17" width="2" height="2" fill="#fff"/></svg>' })]), h('span', name));
+  }
+
+  // A reply written under a chosen voice gets that voice's name and colour (the server only knows the instruction).
+  nameVoiceReplies() {
+    if (!this.runVoice?.size || this.readOnly) return;
+    for (const n of this.c.nodes) {
+      const v = n.generation?.runId && this.runVoice.get(n.generation.runId);
+      if (v && n.voiceName !== v.name) { Object.assign(n, { voiceName: v.name, color: v.color, type: 'voiceReply' }); this.ops([{ op: 'patchNode', id: n.id, patch: { voiceName: v.name, color: v.color, type: 'voiceReply' }, noHistory: true }]); }
+    }
+  }
+
+  // Several voices answer the same question at once and the server places each before the others exist, so they can land on the
+  // same spot: slide later ones to the right of the earlier ones.
+  separateSiblings() {
+    if (this.readOnly) return;
+    const by = new Map(), ops = [];
+    for (const e of this.c.edges) (by.get(e.from) || by.set(e.from, []).get(e.from)).push(this.node(e.to));
+    for (const kids of by.values()) {
+      const list = kids.filter(Boolean).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      for (let i = 1; i < list.length; i++) {
+        const a = list[i], before = list.slice(0, i);
+        if (before.some(p => a.x < p.x + p.w + 20 && a.x + a.w + 20 > p.x && Math.abs(a.y - p.y) < 40)) {
+          a.x = Math.max(...before.map(p => p.x + p.w)) + 40; ops.push({ op: 'patchNode', id: a.id, patch: { x: a.x }, noHistory: true });
+        }
+      }
+    }
+    if (ops.length) this.ops(ops);
   }
 
   renderAll() {
     this.voices = [...new Set(this.c.nodes.map(n => n.voiceName || n.lensName).filter(Boolean))];
+    // A reply that shows up under the node you are looking at scrolls into view.
+    const fresh = this.seen && this.c.nodes.find(n => !this.seen.has(n.id) && this.parentOf(n.id) && this.parentOf(n.id) === this.sel);
+    this.seen = new Set(this.c.nodes.map(n => n.id));
+    if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => this.ensureVisible(this.node(fresh.id))));
     this.paintHub();
+    this.nameVoiceReplies();
+    this.separateSiblings();
     const seen = new Set();
     for (const n of this.c.nodes) { seen.add(n.id); this.renderNode(n); }
     for (const [id, el] of this.els) if (!seen.has(id)) { el.remove(); this.els.delete(id); }
@@ -304,7 +455,9 @@ class CanvasScreen {
       n.pinned ? h('span', { title: 'Pinned', html: icon('pin', 14) }) : null,
       n.starred ? h('span.star', { title: 'Starred', html: icon('star', 14) }) : null);
     const lk = this.look(n);
-    const head = h('div.nh', h('span.mark', { html: shapeSvg(lk.shape, lk.color, 15) }), hl(who, lk.color, 'span'), badges);
+    const ink = onColor(lk.color);
+    el.style.setProperty('--hc', lk.color); el.style.setProperty('--hi', ink);
+    const head = h('div.nh', h('span.mark', { html: shapeSvg(lk.shape, ink, 20) }), h('span.who', who), badges);
 
     let body;
     if ((status === 'queued' || status === 'streaming') && !n.text) {
@@ -322,7 +475,7 @@ class CanvasScreen {
     if (!this.readOnly) {
       if (status === 'queued' || status === 'streaming') foot.append(fb('Stop', 'stop', 'Stop this request', () => this.cancel(n)));
       else if (status === 'error' || status === 'cancelled') foot.append(fb('Retry', 'retry', 'Run it again', () => this.retry(n)));
-      else foot.append(fb('Reply', 'reply', 'Reply to this (Enter)', () => { this.select(n.id); this.input.focus(); }));
+      else foot.append(fb('Reply', 'reply', 'Reply to this (Enter)', () => this.replyTo(n)));
       if (n.text?.trim() && status === 'done') foot.append(fb('Task', 'task', 'Add this to your workbench as a task', e => this.makeTask(n, e.currentTarget)));
       for (const a of this.host.nodeActions) if (!a.when || a.when(n)) foot.append(fb(a.label, a.icon || 'ask', a.title || a.label, e => a.run(n, this, e)));
       foot.append(fb('', 'pin', n.pinned ? 'Unpin' : 'Pin', () => this.patch(n, { pinned: !n.pinned }), n.pinned));
@@ -359,13 +512,12 @@ class CanvasScreen {
     this.edgesEl.replaceChildren();
     const box = n => ({ x: n.x, y: n.y, w: n.w, h: this.els.get(n.id)?.offsetHeight || n.h || 120 });
     // Every thought that answers nothing hangs off the chat box; replies hang off what they answer.
-    const links = [...this.c.edges.map(e => ({ ...e, a: this.node(e.from), b: this.node(e.to) })),
-      ...this.c.nodes.filter(n => !this.c.edges.some(e => e.to === n.id)).map(n => ({ kind: 'root', a: null, b: n }))];
+    const links = this.c.edges.map(e => ({ ...e, a: this.node(e.from), b: this.node(e.to) }));
     for (const e of links) {
       const { a, b } = e;
-      if (!b || (!a && e.kind !== 'root')) continue;
+      if (!a || !b) continue;
       // Thin straight lines, border to border.
-      const [p, q] = linkPoints(a ? box(a) : this.hubBox(), box(b));
+      const [p, q] = linkPoints(box(a), box(b));
       const d = `M${Math.round(p.x)},${Math.round(p.y)} L${Math.round(q.x)},${Math.round(q.y)}`;
       const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); path.setAttribute('class', `e k-${e.kind}`);
       const hit = document.createElementNS(ns, 'path'); hit.setAttribute('d', d); hit.setAttribute('class', 'hit');
@@ -413,6 +565,7 @@ class CanvasScreen {
   paintView() {
     this.lastPaint = performance.now();
     const v = this.view;
+    if (![v.x, v.y, v.z].every(Number.isFinite) || v.z <= 0) { v.x = 0; v.y = 0; v.z = 1; } // a bad number must never blank the canvas
     this.world.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.z})`;
     this.stage.style.backgroundSize = `${24 * v.z}px ${24 * v.z}px`;
     this.stage.style.backgroundImage = v.z < 0.5 ? 'none' : '';
@@ -465,6 +618,12 @@ class CanvasScreen {
   }
 
   toggleGraph() {
+    if (this.view.z >= GRAPH_Z && this.c.nodes.length) { // zoom out far enough to show every node, centred, so the graph is never an empty patch
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const n of this.c.nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
+      const z = Math.max(ZMIN, Math.min(GRAPH_Z * 0.85, (this.visW() - 160) / Math.max(1, x1 - x0), (this.stage.clientHeight - 200) / Math.max(1, y1 - y0)));
+      this.centerOn((x0 + x1) / 2, (y0 + y1) / 2, z); this.saveViewSoon(); return;
+    }
     if (this.view.z < GRAPH_Z) {
       const n = this.node(this.sel) || this.c.nodes[0];
       if (n) this.centerOn(n.x + n.w / 2, n.y + (n.h || 120) / 2, 1); else this.centerOn(0, 0, 1);
@@ -496,29 +655,25 @@ class CanvasScreen {
     if (leaves[0]) this.select(leaves[0].id);
   }
 
-  updateCtx() {
-    const n = this.node(this.sel);
-    if (!this.ctxLine) return;
-    if (n) {
-      const t = String(n.text || '').replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').slice(0, 90);
-      this.ctxLine.replaceChildren(h('span', 'Replying to'), h('b', `${n.voiceName || n.lensName || WHO[n.type] || ''}: ${t || '…'}`),
-        h('button', { title: 'Start a new thought instead', on: { click: () => { this.select(null); this.input.focus(); } } }, 'New thought'));
-    } else this.ctxLine.replaceChildren(h('span', this.c.nodes.length ? 'New thought on this canvas' : 'Start with one thought'));
-  }
+  updateCtx() { this.renderTop(); }
 
   // ---------- actions ----------
   // New boxes grow in rings around the chat box and around the node being answered (layout.js).
   spot(parent, w, h) {
-    return radialSpot({ nodes: this.c.nodes, edges: this.c.edges, parent, w, h, hub: this.hubBox(), heightOf: n => this.els.get(n.id)?.offsetHeight || n.h || 120 });
+    return radialSpot({ nodes: this.c.nodes, edges: this.c.edges, parent, w, h, hub: this.hubBox(), hubSolid: false, heightOf: n => this.els.get(n.id)?.offsetHeight || n.h || 120 });
   }
 
   async send({ dryRun = false, step = false, inspect = false } = {}) {
-    const text = this.input.value.trim();
-    if (!text || this.readOnly) return;
+    const typed = this.input.value.trim();
+    if (!typed || this.readOnly) return;
+    const quote = this.excerpt ? this.excerpt.split('\n').map(l => `> ${l}`).join('\n') + '\n\n' : ''; // the quote travels in the question, as a blockquote
+    const text = quote + typed;
+    this.excerpt = '';
     play('send');
     const parent = this.node(this.sel);
     const w = parent ? 380 : 460;
-    const pos = this.spot(parent, w, 90);
+    const pos = this.spot(parent, w, 90); // (the chat box doesn't block: it is about to go away)
+    this.hideHub();
     const node = { id: newId('n'), type: 'prompt', text, x: Math.round(pos.x), y: Math.round(pos.y), w, h: 90, status: 'done' };
     const ops = [{ op: 'addNode', node }];
     if (parent) ops.push({ op: 'addEdge', edge: { id: newId('e'), from: parent.id, to: node.id, label: '', kind: 'reply' } });
@@ -534,15 +689,26 @@ class CanvasScreen {
     this.tagSoon();
     this.renderAll();
     this.select(node.id);
+    requestAnimationFrame(() => this.ensureVisible(this.node(node.id)));
     if (!(await this.ops(ops))) return;
     if (!(await this.aiReady())) return;
     try {
-      const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: node.id, text, memory: await memoryText(), ...(this.voice ? { voice: this.voice } : {}) }, dryRun, step } });
-      if (!r.runId) return;
-      (this.myRuns ||= new Set()).add(r.runId);
-      if (!dryRun && !step) this.pendingSelect = { runId: r.runId, promptId: node.id };
-      if (inspect) this.inspect(r.runId, 'send');
-      else if (dryRun || step) this.inspect(r.runId, step ? 'budget' : null);
+      const memory = await memoryText(), len = LENGTHS[this.len] || LENGTHS[1];
+      // no voice picked: answer in the voice of the node you are replying to, so a conversation with one voice carries on
+      const voices = this.active.length ? this.active.slice() : [voiceByName(parent?.voiceName) || null];
+      let first = true;
+      for (const v of voices) {          // each chosen voice answers on its own, side by side under the question
+        const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: node.id, text, memory, tweaks: tweaksFor(v, len), maxTokens: len.maxTokens }, dryRun, step } });
+        if (!r.runId) continue;
+        (this.myRuns ||= new Set()).add(r.runId);
+        if (v) (this.runVoice ||= new Map()).set(r.runId, v);
+        if (first) {
+          if (!dryRun && !step) this.pendingSelect = { runId: r.runId, promptId: node.id };
+          if (inspect) this.inspect(r.runId, 'send');
+          else if (dryRun || step) this.inspect(r.runId, step ? 'budget' : null);
+        }
+        first = false;
+      }
       if (dryRun) toast('Dry run: stages 1–6 recorded, nothing sent.');
     } catch (e) { toast(`Couldn’t start: ${e.message}`); }
   }
@@ -617,8 +783,11 @@ class CanvasScreen {
     await this.ops([{ op: 'patchNode', id: n.id, patch, noHistory: !('text' in patch) }]);
   }
 
+  // Only your own words can be edited: model replies are what the model said.
+  editable(n) { return !!n && !REPLY_TYPES.has(n.type); }
+
   edit(n) {
-    if (this.readOnly || !n) return;
+    if (this.readOnly || !this.editable(n)) return;
     const el = this.els.get(n.id); if (!el) return;
     const ta = h('textarea.edit', { value: n.text });
     el.classList.add('editing');
@@ -627,7 +796,9 @@ class CanvasScreen {
     ta.addEventListener('input', () => { autosize(ta, 2000); this.measureSoon(); });
     const done = async save => {
       el.classList.remove('editing');
+      this.lastEditEnd = Date.now();
       const t = ta.value;
+      if (n.type === 'note' && !t.trim()) { this.remove([n.id], true); return; } // an empty note just goes away
       if (save && t !== n.text) await this.patch(n, { text: t });
       else { this.renderNode(n); this.measureSoon(); }
     };
@@ -635,7 +806,7 @@ class CanvasScreen {
     ta.addEventListener('blur', () => done(true), { once: true });
   }
 
-  async remove(ids) {
+  async remove(ids, quiet = false) {
     const set = new Set(ids);
     const nodes = this.c.nodes.filter(n => set.has(n.id));
     const edges = this.c.edges.filter(e => set.has(e.from) || set.has(e.to));
@@ -645,7 +816,7 @@ class CanvasScreen {
     this.c.edges = this.c.edges.filter(e => !set.has(e.from) && !set.has(e.to));
     this.renderAll();
     await this.ops(ids.map(id => ({ op: 'deleteNode', id })));
-    toast(nodes.length === 1 ? 'Node deleted' : `${nodes.length} nodes deleted`, { label: 'Undo', run: () => this.undoDelete() });
+    if (!quiet) toast(nodes.length === 1 ? 'Node deleted' : `${nodes.length} nodes deleted`, { label: 'Undo', run: () => this.undoDelete() });
   }
 
   async undoDelete() {
@@ -686,13 +857,13 @@ class CanvasScreen {
   moreMenu(n, anchor) {
     const ro = this.readOnly;
     menu(anchor, [
-      { label: 'Edit text', icon: 'edit', disabled: ro, run: () => this.edit(n) },
+      this.editable(n) ? { label: 'Edit text', icon: 'edit', disabled: ro, run: () => this.edit(n) } : null,
       n.text?.trim() ? { label: 'Add as task in another workbench…', icon: 'task', run: () => this.makeTask(n, anchor, true) } : null,
       { label: 'Copy text', icon: 'copy', run: () => navigator.clipboard.writeText(n.text || '').then(() => toast('Copied')) },
       { label: n.collapsed ? 'Expand' : 'Collapse', icon: n.collapsed ? 'expand' : 'collapse', disabled: ro, run: () => this.patch(n, { collapsed: !n.collapsed }) },
       n.generation?.runId && this.panel ? { label: 'Show in Inspector', icon: 'inspector', run: () => this.inspect(n.generation.runId) } : null,
-      n.type === 'prompt' && n.text?.trim() ? { label: 'Save as slash command', icon: 'star', run: () => { const name = prompt('Name for the slash command (letters and dashes):', suggestTitle(n.text, 24).toLowerCase()); const s = name && savePrompt(name, n.text); if (s) toast(`Saved. Type /${s} in the chat box.`); } } : null,
-      n.history?.length ? { label: `Earlier versions (${n.history.length})`, icon: 'retry', run: () => this.historyMenu(n, anchor) } : null,
+      n.type === 'prompt' && n.text?.trim() ? { label: 'Save as slash command', icon: 'star', run: () => { promptDialog({ title: 'Save as a slash command', label: 'Letters and dashes. You will type it after a / in the chat box.', value: suggestTitle(n.text, 24).toLowerCase() }).then(name => { const s = name && savePrompt(name, n.text); if (s) toast(`Saved. Type /${s} in the chat box.`); }); } } : null,
+      n.history?.length && this.editable(n) ? { label: `Earlier versions (${n.history.length})`, icon: 'retry', run: () => this.historyMenu(n, anchor) } : null,
       '-',
       { label: 'Delete', icon: 'trash', danger: true, disabled: ro, run: () => this.remove([n.id]) },
     ].filter(Boolean));
@@ -753,10 +924,13 @@ class CanvasScreen {
       const nodeEl = e.target.closest('.node');
       if (nodeEl) { if (!e.target.closest('.nf, textarea')) this.edit(this.node(nodeEl.dataset.id)); return; }
       if (e.target.closest('.frame .fbar')) return;
+      // One double-click on empty canvas = one note. Clicking away from a note you were typing in only finishes it.
+      if (this.stage.querySelector('.node.editing') || Date.now() - (this.lastEditEnd || 0) < 700) return;
       this.addNote(this.toWorld(e.clientX, e.clientY));
     });
 
     const key = e => {
+      if (!this.el.getClientRects().length) return; // this tab is in the background
       const typing = e.target.closest?.('textarea, input, [contenteditable="true"]');
       if (e.type === 'keyup') { if (e.code === 'Space') { this.space = false; st.classList.remove('space'); } return; }
       if (typing) return;
@@ -783,11 +957,11 @@ class CanvasScreen {
       else if (e.key === '-' || e.key === '_') this.zoomAt(0.8);
       else if (e.key.startsWith('Arrow') && this.sel && !this.readOnly) { e.preventDefault(); this.nudge(e); }
       else if (e.key === 'g' || e.key === 'G') this.toggleGraph();
-      else if (e.key === 'i' || e.key === 'I') this.toggleSide();
+      else if (e.key === 'i' || e.key === 'I') { if (this.sideEl) this.toggleSide(); else toast('The Inspector needs the Open Benchroom app on this computer.'); }
       else if (e.key === 'f' || e.key === 'F') this.fit();
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && !this.readOnly) this.remove([this.sel]);
-      else if (e.key === 'Enter' && this.sel) { e.preventDefault(); this.input.focus(); }
-      else if (e.key === 'Escape') this.select(null);
+      else if (e.key === 'Enter') { e.preventDefault(); this.sel ? this.replyTo(this.node(this.sel)) : this.newThought(); }
+      else if (e.key === 'Escape') { if (this.hubShown && this.c.nodes.length) this.hideHub(); else this.select(null); }
     };
     addEventListener('keydown', key); addEventListener('keyup', key);
     this.offs.push(() => { removeEventListener('keydown', key); removeEventListener('keyup', key); });
@@ -806,6 +980,8 @@ class CanvasScreen {
     if (e.target.closest('.minimap, .hub, .topbar, .zoomctl, .side, .menu')) return;
     // Pan calls preventDefault, which keeps focus where it was: leave the composer by hand so G, I, F work.
     if (document.activeElement === this.input && !e.target.closest('textarea, input, [contenteditable="true"]')) this.input.blur();
+    const ae = document.activeElement; // pan stops the browser moving focus, so a note being typed in must be left by hand
+    if (ae?.matches?.('textarea.edit') && !e.target.closest('textarea.edit')) ae.blur();
     const nodeEl = e.target.closest('.node'), frameBar = e.target.closest('.fbar'), resize = e.target.closest('.fresize');
     const pan = e.button === 1 || (e.button === 0 && (this.space || this.hand || (!nodeEl && !frameBar && !resize)));
     if (pan) {

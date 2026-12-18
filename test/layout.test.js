@@ -4,13 +4,13 @@ import { radialSpot, linkPoints, HUB } from '../web/canvas/layout.js';
 
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-test('the first thought goes above the hub, clear of it', () => {
+test('the first thought goes below the hub, clear of it', () => {
   const p = radialSpot({ nodes: [], edges: [], w: 460, h: 90 });
-  assert.ok(p.y + 90 < HUB.y, 'above the hub');
+  assert.ok(p.y > HUB.y + HUB.h, 'below the hub');
   assert.ok(!overlap({ ...p, w: 460, h: 90 }, HUB));
 });
 
-test('a growing conversation never overlaps and spreads in several directions', () => {
+test('a growing conversation never overlaps, spreads sideways and flows down', () => {
   const nodes = [], edges = [];
   const add = (parent, w, h) => {
     const p = radialSpot({ nodes, edges, parent, w, h });
@@ -25,7 +25,8 @@ test('a growing conversation never overlaps and spreads in several directions', 
   assert.equal(nodes.length, 15);
   const xs = nodes.map(n => n.x + n.w / 2), ys = nodes.map(n => n.y + n.h / 2);
   assert.ok(Math.min(...xs) < -200 && Math.max(...xs) > 200, 'spreads left and right');
-  assert.ok(Math.min(...ys) < -200 && Math.max(...ys) > 200, 'spreads up and down');
+  assert.ok(Math.min(...ys) > HUB.y, 'everything sits below the top of the chat box: it reads top to bottom');
+  for (const e of edges) { const p = nodes.find(n => n.id === e.from), c = nodes.find(n => n.id === e.to); assert.ok(c.y + c.h / 2 > p.y + p.h / 2, 'a reply is below what it answers'); }
 });
 
 test('a reply is placed further out than the thought it answers', () => {

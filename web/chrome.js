@@ -19,7 +19,7 @@ export function mountChrome(host) {
   const dot = h('span.dot'), stampText = h('span', '…');
   const stamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => host.navigate(host.state.serverless ? '#/settings' : '#/model') } }, dot, stampText);
   // The logo is the menu button: it opens the command menu (Home, new files, Settings, recent files).
-  const wordmark = h('button.bar-mark', { title: 'Menu (Ctrl+K)', 'aria-label': 'Menu', 'aria-haspopup': 'dialog', on: { click: () => openCmd() } },
+  const wordmark = h('button.bar-mark', { title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } },
     h('img', { src: '/logo.svg', alt: '', height: 24 }));
 
   const win = window.benchroomWindow;
@@ -56,10 +56,84 @@ export function mountChrome(host) {
   bell.addEventListener('click', openPanel);
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
-  const bar = h('header.chrome', wordmark, h('div.bar-mid', titleEl), h('div.ch-drag'), bell, mountMascot(host), stamp, winBox);
+  const gear = h('button.bell.gear', { type: 'button', title: 'Settings (Ctrl+,)', 'aria-label': 'Settings', html: icon('settings', 20), on: { click: () => host.navigate('#/settings') } });
+  const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
+  const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file (Ctrl+K)', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
+  const bar = h('header.chrome', wordmark, tabsEl, newTabBtn, h('div.ch-drag'), gear, bell, stamp, winBox);
   document.body.classList.add('has-chrome');
   if (win) document.body.classList.add('frameless');
   document.body.prepend(bar);
+
+  // ---------- tabs: every file you open stays in a row under the bar, so you can jump between them ----------
+  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Doc', workbench: 'Bench', canvas: 'Canvas' }, KIND_ICON = { page: 'file', workbench: 'list', canvas: 'canvas' };
+  let tabs = [];
+  try { tabs = (JSON.parse(localStorage.getItem(TABS_KEY)) || []).filter(t => t && TAG[t.k] && t.id); } catch { tabs = []; }
+
+  const hereOf = () => { const m = location.hash.match(/^#\/(page|workbench|canvas)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
+  const saveTabs = () => localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
+  const goTab = t => host.navigate(`#/${t.k}/${encodeURIComponent(t.id)}`);
+  function closeTab(t) {
+    const i = tabs.indexOf(t), here = hereOf(), wasHere = here && here.k === t.k && here.id === t.id;
+    if (i < 0) return;
+    tabs.splice(i, 1); saveTabs(); paintTabs();
+    host.dropView?.(t.k, t.id); // the file's screen, kept alive in the background, goes with its tab
+    if (wasHere) { const next = tabs[i] || tabs[i - 1]; next ? goTab(next) : host.navigate('#/'); }
+  }
+  function paintTabs() {
+    const here = hereOf(), phone = isPhone(), route = location.hash.replace(/^#\/?/, '').split('/')[0];
+    // a screen that isn't a file (Settings, Model...) shows as a tab that goes away when you leave it
+    const temp = !here && route ? [h('div.tab.on.temp', { 'aria-current': 'page' }, h('span.tt', route[0].toUpperCase() + route.slice(1)))] : [];
+    tabsEl.replaceChildren(
+      ...tabs.filter(t => !(phone && t.k === 'canvas')).map(t => {
+        const on = !!here && here.k === t.k && here.id === t.id;
+        return h('div.tab' + (on ? '.on' : ''), { title: t.t || 'Untitled', 'aria-current': on ? 'page' : null,
+          on: { click: e => { if (!e.target.closest('.tx')) goTab(t); }, auxclick: e => { if (e.button === 1) { e.preventDefault(); closeTab(t); } } } },
+          h('span.tk', { title: TAG[t.k], html: icon(KIND_ICON[t.k], 14) }), h('span.tt', t.t || 'Untitled'),
+          h('button.tx', { type: 'button', title: 'Close tab', 'aria-label': `Close ${t.t || 'tab'}`, html: icon('x', 12), on: { click: () => closeTab(t) } }));
+      }), ...temp);
+    tabsEl.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function syncTabs() {
+    const here = hereOf();
+    if (here && !(isPhone() && here.k === 'canvas') && !tabs.some(x => x.k === here.k && x.id === here.id)) {
+      const t = { ...here, t: '' }; tabs.push(t);
+      while (tabs.length > MAX_TABS) tabs.splice(tabs.findIndex(x => x !== t), 1); // the oldest goes first
+      saveTabs();
+    }
+    paintTabs();
+  }
+  function syncTabTitle() {
+    const here = hereOf(), t = here && tabs.find(x => x.k === here.k && x.id === here.id), name = document.title.replace(SUFFIX, '').trim();
+    if (t && name && name !== 'Open Benchroom' && t.t !== name) { t.t = name; saveTabs(); paintTabs(); }
+  }
+  // ---------- keyboard: move between tabs like a browser ----------
+  // Ctrl+Tab / Ctrl+Shift+Tab or Ctrl+PageDown / PageUp: next / previous (Home counts as the first stop).
+  // Ctrl+1..8 or Alt+1..8: that file tab, Ctrl+9 / Alt+9: the last one. Ctrl+W: close this tab. Ctrl+T: new or open.
+  // (A web browser keeps Ctrl+Tab, Ctrl+W and Ctrl+T for itself; Alt+1..9 and Ctrl+Alt+arrows work there. The desktop app takes them all.)
+  function stops() { return [{ home: true }, ...tabs.filter(t => !(isPhone() && t.k === 'canvas'))]; }
+  function stopIndex() { const here = hereOf(); if (!here) return 0; const i = stops().findIndex(s => s.k === here.k && s.id === here.id); return i < 0 ? 0 : i; }
+  function goStop(i) { const list = stops(), s = list[(i + list.length) % list.length]; s.home ? host.navigate('#/') : goTab(s); }
+  function closeCurrent() {
+    const here = hereOf(), t = here && tabs.find(x => x.k === here.k && x.id === here.id);
+    if (t) closeTab(t); else window.benchroomWindow?.close?.(); // nothing to close: Ctrl+W on Home closes the window, as it does everywhere else
+  }
+  addEventListener('keydown', e => {
+    if (document.querySelector('.dlg-scrim')) return;
+    const mod = e.ctrlKey || e.metaKey, k = e.key;
+    if (mod && !e.altKey && k === 'Tab') { e.preventDefault(); goStop(stopIndex() + (e.shiftKey ? -1 : 1)); }
+    else if (mod && !e.altKey && (k === 'PageDown' || k === 'PageUp')) { e.preventDefault(); goStop(stopIndex() + (k === 'PageDown' ? 1 : -1)); }
+    else if (mod && e.altKey && (k === 'ArrowRight' || k === 'ArrowLeft')) { e.preventDefault(); goStop(stopIndex() + (k === 'ArrowRight' ? 1 : -1)); }
+    else if (/^[1-9]$/.test(k) && ((mod && !e.altKey && !e.shiftKey) || (e.altKey && !mod && !e.shiftKey))) {
+      const list = stops().slice(1); if (!list.length) return;
+      e.preventDefault(); goTab(k === '9' ? list[list.length - 1] : list[Number(k) - 1] || list[list.length - 1]);
+    }
+    else if (mod && !e.altKey && !e.shiftKey && k.toLowerCase() === 'w') { e.preventDefault(); closeCurrent(); }
+    else if (mod && !e.altKey && !e.shiftKey && k.toLowerCase() === 't') { e.preventDefault(); openCmd(); }
+  });
+  addEventListener('benchroom-close-tab', closeCurrent); // sent by the desktop app, which would otherwise close the window on Ctrl+W
+  host.on('routed', syncTabs);
+  host.on('file.deleted', p => { const t = tabs.find(x => x.id === p?.id); if (t) closeTab(t); });
+  paintTabs();
 
   // ---------- status stamp ----------
   const paintStamp = st => {
@@ -76,7 +150,7 @@ export function mountChrome(host) {
 
   // ---------- title follows the screen ----------
   const titleNow = () => document.title.replace(SUFFIX, '').trim();
-  const paintTitle = () => { const t = titleNow(); titleEl.textContent = !t || t === 'Open Benchroom' ? 'Home' : t; };
+  const paintTitle = () => { const t = titleNow(); titleEl.textContent = !t || t === 'Open Benchroom' ? 'Home' : t; syncTabTitle(); };
   host.on('routed', parts => { paintTitle(); if (!parts.length) titleEl.textContent = 'Home'; });
   new MutationObserver(paintTitle).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
 

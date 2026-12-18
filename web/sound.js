@@ -62,7 +62,7 @@ export function installSound(host) {
   new MutationObserver(list => {
     if (!state.on) return;
     for (const m of list) {
-      for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches?.('.menu, .cmd, .pop, #toast')) play('open');
+      for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches?.('.menu, .cmd, .pop, #toast, .dlg-scrim')) play('open');
       for (const n of m.removedNodes) if (n.nodeType === 1 && n.matches?.('.cmd')) play('close');
     }
   }).observe(document.body, { childList: true });

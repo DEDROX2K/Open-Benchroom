@@ -6,7 +6,7 @@
 // 2 Hz. Dragging a shape pins it; double-click unpins.
 import { drawShape, drawLabel, trace } from '../shapes.js';
 
-export const GRAPH_Z = 0.42;
+export const GRAPH_Z = 0.2; // the graph only takes over when you are zoomed far out
 const SIZE = { dots: 20, trefoil: 17, star: 16, petal: 16, diamond: 14, sparkle: 13, ring: 10, square: 8 };
 
 export class GraphView {
@@ -42,7 +42,8 @@ export class GraphView {
     const c = this.s.c, seen = new Set();
     for (const n of c.nodes) {
       seen.add(n.id);
-      if (!this.pos.has(n.id)) this.pos.set(n.id, { x: n.x + n.w / 2, y: n.y + (n.h || 120) / 2, vx: 0, vy: 0, pinned: false });
+      const p0 = this.pos.get(n.id);
+      if (!p0 || !Number.isFinite(p0.x) || !Number.isFinite(p0.y)) this.pos.set(n.id, { x: (n.x || 0) + (n.w || 320) / 2, y: (n.y || 0) + (n.h || 120) / 2, vx: 0, vy: 0, pinned: false });
     }
     for (const id of [...this.pos.keys()]) if (!seen.has(id)) this.pos.delete(id);
     this.degree = new Map();
@@ -95,6 +96,10 @@ export class GraphView {
   toScreen(p) { const v = this.s.view; return { x: v.x + p.x * v.z, y: v.y + p.y * v.z }; }
 
   frame() {
+    try { this.frameInner(); } catch (e) { console.error('graph view', e); this.heat = 0; } // one bad frame must not take the screen down
+  }
+
+  frameInner() {
     let moving = false;
     if (this.heat > 0.02) { const m = this.step(); moving = m > 0.3; if (!moving) this.heat = 0; }
     const streaming = this.draw();

@@ -56,6 +56,13 @@ export class ElectronDesktop {
       return { action: 'deny' };
     });
     win.webContents.on('will-navigate', (e, to) => { if (!isLocal(to)) { e.preventDefault(); if (/^https?:/.test(to)) shell.openExternal(to); } });
+    // Ctrl+W would close the whole window (the default menu owns it): hand it to the page, which closes the current tab instead.
+    win.webContents.on('before-input-event', (e, input) => {
+      if (input.type === 'keyDown' && (input.control || input.meta) && !input.shift && !input.alt && String(input.key).toLowerCase() === 'w') {
+        e.preventDefault();
+        win.webContents.executeJavaScript("window.dispatchEvent(new Event('benchroom-close-tab'))").catch(() => {});
+      }
+    });
     win.loadURL(url);
     return win;
   }

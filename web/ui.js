@@ -39,11 +39,13 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 export function icon(name, size = 18) {
   const svg = ICONS[name];
   if (!svg) return `<svg width="${size}" height="${size}" aria-hidden="true"></svg>`;
-  return svg.replace(/ width="\d+" height="\d+"/, ` width="${size}" height="${size}"`).replace('<svg ', '<svg class="ic" ');
+  // some icons carry a width and height and some don't: set our own on the <svg> tag either way
+  const px = Math.max(18, Math.round(size * 1.3 / 2) * 2); // the pixel icons are drawn on a 24px grid: small sizes made them thin, so they are drawn a little larger
+  return svg.replace(/<svg[^>]*>/, tag => tag.replace(/ (width|height)="[^"]*"/g, '').replace('<svg', `<svg class="ic" width="${px}" height="${px}"`));
 }
 // Material Symbols (Google Fonts, loaded in index.html). Hidden until the font is ready so the icon's name never shows as text.
-const GLYPH = { warning: '!', close: 'x', add: '+', delete: 'x', edit: '~', expand_more: 'v', check: '*' };
-export const ms = (name, size) => h('span.ms', { 'aria-hidden': 'true', style: size ? { fontSize: `${size}px` } : null }, GLYPH[name] || name);
+const GLYPH = { warning: 'stop', close: 'x', add: 'plus', delete: 'trash', edit: 'edit', expand_more: 'expand', check: 'task' };
+export const ms = (name, size = 16) => h('span.ms', { 'aria-hidden': 'true', html: icon(GLYPH[name] || name, size) });
 export const iconBtn = (name, title, onClick, extra = {}) => h('button.icon-btn', { title, 'aria-label': title, html: icon(name), on: { click: onClick }, ...extra });
 
 

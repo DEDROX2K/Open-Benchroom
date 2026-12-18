@@ -1,5 +1,6 @@
 // Shell: router, live events from the server, and the host that module web files plug into.
 import * as ui from './ui.js';
+import { confirmDialog } from './dialog.js';
 const { api, h, toast, $ } = ui;
 import { renderHome } from './home.js';
 import { renderSettings } from './settings.js';
@@ -20,6 +21,7 @@ import { applyLook } from './look.js';
 import { showBoot } from './boot.js';
 import { installSound } from './sound.js';
 import { installNotifications } from './notify.js';
+import { installTextCursor, installSelectionPaint } from './textfx.js';
 import { maybeOpenDaily } from './daily.js';
 import { isPhone } from './device.js';
 
@@ -82,7 +84,7 @@ export const host = {
     if (host.state.serverless) return; // nothing to quit on the web
     const st = await host.refreshStatus();
     const busy = (st?.active || 0) + (st?.queueDepth || 0);
-    if (busy && !confirm(`${busy} ${busy === 1 ? 'reply is' : 'replies are'} still being written. Quit anyway? ${busy === 1 ? 'It' : 'They'} will be lost.`)) return;
+    if (busy && !(await confirmDialog({ title: 'Quit Open Benchroom?', message: `${busy} ${busy === 1 ? 'reply is' : 'replies are'} still being written. ${busy === 1 ? 'It' : 'They'} will be lost.`, confirm: 'Quit anyway', danger: true }))) return;
     stopping = true;
     await api('/api/quit', { method: 'POST' }).catch(() => {});
     showStopped();
@@ -127,29 +129,70 @@ host.on('modules.changed', () => location.reload());
 host.on('app.quitting', () => { stopping = true; showStopped(); }); // quit from another window
 
 // ---------- router ----------
-let cleanup = null;
+// Files you open stay alive in the background, so going back to one is instant (no fetching, no rebuilding the editor).
+// Home, Settings and the rest are rebuilt each time. At most MAX_LIVE files are kept; the one unused longest goes first.
+const KEEP = new Set(['page', 'workbench', 'canvas']), MAX_LIVE = 8, views = new Map();
+let active = null, routeSeq = 0;
+host.dropView = (kind, id) => {
+  const k = `${kind}/${id}`, v = views.get(k);
+  if (!v) return;
+  views.delete(k);
+  try { v.cleanup?.(); } catch (e) { console.error(e); }
+  v.box.remove();
+  if (active === v) active = null;
+};
 async function route() {
-  try { cleanup?.(); } catch (e) { console.error(e); }
-  cleanup = null;
+  const token = ++routeSeq;
+  if (active) { // leave the screen we are on: a file stays alive (hidden), anything else is taken down
+    if (active.key && views.get(active.key) === active) { active.box.hidden = true; active.title = document.title; try { active.cleanup?.onHide?.(); } catch (e) { console.error(e); } }
+    else { try { active.cleanup?.(); } catch (e) { console.error(e); } active.box.remove(); }
+    active = null;
+  }
   const root = $('#app');
-  root.replaceChildren();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const key = KEEP.has(parts[0]) && parts[1] && !(parts[0] === 'canvas' && isPhone()) ? `${parts[0]}/${parts[1]}` : null;
+  const live = key && views.get(key);
+  if (live) { // already open: just show it again
+    live.box.hidden = false; live.at = Date.now(); active = live;
+    document.title = live.title || 'Open Benchroom';
+    try { live.cleanup?.onShow?.(); } catch (e) { console.error(e); }
+    host.emit('routed', parts);
+    return;
+  }
+  const box = h('div.view'); root.append(box);
+  const mine = { box, key, cleanup: null, at: Date.now(), title: '' };
+  active = mine;
   document.title = 'Open Benchroom';
+  let cleanup = null, failed = false;
   try {
-    if (!parts.length) cleanup = await renderHome(root, host);
-    else if (parts[0] === 'page' && parts[1]) cleanup = await renderPage(root, host, parts[1]);
-    else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(root, host, parts[1]);
-    else if (parts[0] === 'canvas' && parts[1] && isPhone()) { root.append(h('div.screen', h('div.settings', h('h1', 'Canvases are for the web and desktop app'), h('p', 'Open this canvas on a computer. Documents and workbenches work here.'), h('a', { href: '#/' }, 'Go home')))); }
-    else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(root, host, parts[1]);
-    else if (parts[0] === 'styleguide') cleanup = renderStyleguide(root);
-    else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(root, host);
-    else if (parts[0] === 'settings') cleanup = await renderSettings(root, host);
-    else if (parts[0] === 'model') cleanup = await renderModel(root, host);
-    else if (host.screens.has(parts[0])) cleanup = await host.screens.get(parts[0])(root, parts.slice(1), host);
-    else { root.append(h('div.screen', h('div.empty', 'Nothing here. ', h('a', { href: '#/' }, 'Go home')))); }
+    if (!parts.length) cleanup = await renderHome(box, host);
+    else if (parts[0] === 'page' && parts[1]) cleanup = await renderPage(box, host, parts[1]);
+    else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(box, host, parts[1]);
+    else if (parts[0] === 'canvas' && parts[1] && isPhone()) { box.append(h('div.screen', h('div.settings', h('h1', 'Canvases are for the web and desktop app'), h('p', 'Open this canvas on a computer. Documents and workbenches work here.'), h('a', { href: '#/' }, 'Go home')))); }
+    else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(box, host, parts[1]);
+    else if (parts[0] === 'styleguide') cleanup = renderStyleguide(box);
+    else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(box, host);
+    else if (parts[0] === 'settings') cleanup = await renderSettings(box, host);
+    else if (parts[0] === 'model') cleanup = await renderModel(box, host);
+    else if (host.screens.has(parts[0])) cleanup = await host.screens.get(parts[0])(box, parts.slice(1), host);
+    else { box.append(h('div.screen', h('div.empty', 'Nothing here. ', h('a', { href: '#/' }, 'Go home')))); }
   } catch (e) {
-    console.error(e);
-    root.replaceChildren(h('div.screen', h('div.settings', h('h1', 'Something went wrong'), h('p', e.message), h('a', { href: '#/' }, 'Go home'))));
+    console.error(e); failed = true;
+    box.replaceChildren(h('div.screen', h('div.settings', h('h1', 'Something went wrong'), h('p', e.message), h('a', { href: '#/' }, 'Go home'))));
+  }
+  mine.cleanup = cleanup;
+  if (token !== routeSeq) { // you moved on while this was still loading: put it away
+    try { cleanup?.(); } catch (e) { console.error(e); }
+    box.remove(); if (active === mine) active = null;
+    return;
+  }
+  if (key && !failed) {
+    views.set(key, mine);
+    while (views.size > MAX_LIVE) { // drop the file that has gone unused the longest (never the one on screen)
+      const old = [...views.entries()].filter(([, v]) => v !== active).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!old) break;
+      const [k, v] = old; views.delete(k); try { v.cleanup?.(); } catch (e) { console.error(e); } v.box.remove();
+    }
   }
   host.emit('routed', parts);
 }
@@ -183,6 +226,7 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   }
   mountChrome(host);
   installSound(host);
+  installTextCursor(); installSelectionPaint();
   installNotifications(host);
   await route();
   maybeOpenDaily(host);

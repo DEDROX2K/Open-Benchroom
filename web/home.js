@@ -1,6 +1,7 @@
 // Home: a poster and one OPTIONS window. The window lists "new" entries and every file in the Drive app folder,
 // newest first. Type to filter, ↑/↓ to move the red bar, Enter opens, F2 renames, Delete removes (after a confirm).
-import { h, ago, toast, markdown } from './ui.js';
+import { h, ago, toast, markdown, icon } from './ui.js';
+import { confirmDialog } from './dialog.js';
 import { makeBriefing, cachedBriefing, briefingAuto } from './briefing.js';
 import { art } from './pixelart.js';
 import { isPhone } from './device.js';
@@ -73,16 +74,19 @@ export async function renderHome(root, host) {
     count.textContent = files ? `${files.filter(f => drive.kindOf(f.name)).length} files` : 'Loading…';
     const rs = rows(); sel = Math.min(sel, Math.max(0, rs.length - 1));
     const els = rs.map((r, i) => {
+      // (a line goes between the three "New" entries and the files: see below)
       const nameEl = h('span.grow', r.label);
       const el = h('button' + (i === sel ? '.on' : '') + (r.news ? '.is-new' : ''), { role: 'option', on: {
         click: e => { if (e.target.closest('.row-del, input')) return; sel = i; r.run(); },
         mousemove: () => { if (sel !== i) { list.querySelector('.on')?.classList.remove('on'); sel = i; el.classList.add('on'); } },
         dblclick: e => { if (r.file && e.target === nameEl) { e.preventDefault(); rename(r, nameEl); } },
       } }, h('span.tag', r.tag), nameEl, r.meta ? h('span.meta', r.meta) : null,
-        r.file ? h('span.row-del', { role: 'button', title: 'Delete', 'aria-label': `Delete ${r.label}`, on: { click: e => { e.stopPropagation(); remove(r.file); } } }, '×') : null);
+        r.file ? h('span.row-del', { role: 'button', title: 'Delete', 'aria-label': `Delete ${r.label}`, on: { click: e => { e.stopPropagation(); remove(r.file); } }, html: icon('x', 14) }) : null);
       return el;
     });
     const pix = (n, t) => h('li.pix', { html: `${art(n, 5)}<span>${t}</span>` });
+    const firstFile = rs.findIndex(r => r.file);
+    if (firstFile > 0) els.splice(firstFile, 0, h('div.opts-sep', { role: 'separator' })); // the line between what you can make and what you already have
     if (!els.length) els.push(files ? pix('search', 'Nothing matches') : h('li', 'Loading your files…'));
     else if (files && !q && !rs.some(r => r.file)) els.push(pix('folder', 'Nothing here yet. Pick one above and begin.'));
     list.replaceChildren(...els);
@@ -119,7 +123,7 @@ export async function renderHome(root, host) {
   }
 
   async function remove(f) {
-    if (!confirm(`Delete “${drive.titleOf(f.name)}”? This can’t be undone.`)) return;
+    if (!(await confirmDialog({ title: `Delete “${drive.titleOf(f.name)}”?`, message: 'It is removed from your Drive for good. This can’t be undone.', confirm: 'Delete', danger: true }))) return;
     try { await drive.deleteFile(f.id); files = files.filter(x => x.id !== f.id); host.emit('file.deleted', { kind: drive.kindOf(f.name), id: f.id }); paint(); }
     catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t delete it: ${e.message}`); }
   }

@@ -58,7 +58,7 @@ export function canvasSink(store) {
       // Replies grow outward in rings around the thought they answer (web/canvas/layout.js), like the browser does.
       const pos = ctx.request.position;
       const { x, y } = !p && pos ? freeSpot(ctx.canvas.nodes, { x: pos.x ?? 0, y: pos.y ?? 0 }, w, 160, 1)
-        : radialSpot({ nodes: ctx.canvas.nodes, edges: ctx.canvas.edges, parent: p, w, h: 160 });
+        : radialSpot({ nodes: ctx.canvas.nodes, edges: ctx.canvas.edges, parent: p, w, h: 160, hubSolid: false });
       const type = t.lens ? 'lensReply' : t.voice ? 'voiceReply' : 'reply';
       const node = {
         type, x, y, w, h: 160, text: '', status: 'queued',

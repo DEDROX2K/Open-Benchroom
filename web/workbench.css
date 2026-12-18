@@ -168,9 +168,6 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
 .group { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-ink); margin-top: 24px; position: relative; overflow: visible; }
 .group > .group__head { background: var(--bg-deep); color: var(--ink); border-bottom: 1px solid var(--paper-ink); }
 .group__chev, .group__del, .group__count { color: var(--ink-2); }
-.group__chev .ms, .group__chev svg { display: none; }
-.group__chev::before { content: 'v'; font: 14px var(--mono); }
-.group.is-collapsed .group__chev::before { content: '>'; }
 .group__name { text-transform: uppercase; }
 .group .row--head { background: rgba(0,12,183,.08); }
 .group .row, .group .tbl { border-color: rgba(0,12,183,.28); }
@@ -195,7 +192,6 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
 .group .sumdate { color: var(--paper-2); }
 .group .row--head .h { color: var(--paper-2); }
 .ms { font: inherit !important; width: auto !important; height: auto !important; overflow: visible !important; font-variation-settings: normal !important; }
-.group__chev::before { content: 'v'; }
 @keyframes fly { from { transform: translate(var(--fx, 0), var(--fy, 12px)); visibility: hidden; } 1% { visibility: visible; } to { transform: none; } }
 .intro .wb-head, .intro .group, .intro .add-group { animation: fly .32s steps(4, end) both; }
 .intro .group:nth-of-type(2) { animation-delay: 70ms; } .intro .group:nth-of-type(3) { animation-delay: 140ms; } .intro .group:nth-of-type(4) { animation-delay: 210ms; }
@@ -297,3 +293,5 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
 
 /* a panel that is only redrawn (a label changed) must not slide in again */
 .instant, .instant .scrim, .instant .drawer, .pop.instant { animation: none !important; }
+.group__chev { color: var(--ink); }
+.open button { color: var(--paper-ink); }

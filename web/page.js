@@ -34,6 +34,9 @@ async function migrate(meta) {
 export async function renderPage(root, host, fileId) {
   const screen = h('div.screen.doc.writing', h('div.doc-note', 'Opening…'));
   root.append(screen);
+  // The editor library and the file's text load at the same time as the file's details, not one after another.
+  const libP = Promise.all([import('./vendor/milkdown/milkdown.js'), loadCss()]); libP.catch(() => {});
+  const textP = drive.readText(fileId).catch(e => e); // (a failed read shows up below, with the details)
   const fail = (title, msg) => screen.replaceChildren(h('div.doc-note', h('h2', title), h('p', msg), h('a', { href: '#/' }, 'Back to home')));
 
   let meta, text;
@@ -45,7 +48,8 @@ export async function renderPage(root, host, fileId) {
       location.replace(`#/page/${encodeURIComponent(f.id)}`);
       return;
     }
-    text = await drive.readText(fileId);
+    text = await textP;
+    if (text instanceof Error) throw text;
   } catch (e) {
     if (e instanceof auth.AuthError) return;
     fail('Document not found', e.status === 404 ? 'This document doesn’t exist any more.' : `Couldn’t open this document: ${e.message}`);
@@ -69,7 +73,7 @@ export async function renderPage(root, host, fileId) {
   screen.replaceChildren(h('div.doc-cols', docks.left, h('div.doc-wrap', h('div.doc-bar', stats, status, askBtn, focusBtn), sheet), docks.right), h('div.focus-hint', 'Esc leaves focus mode'));
 
   let Crepe, editorViewCtx, parserCtx;
-  try { [{ Crepe, editorViewCtx, parserCtx }] = await Promise.all([import('./vendor/milkdown/milkdown.js'), loadCss()]); }
+  try { [{ Crepe, editorViewCtx, parserCtx }] = await libP; }
   catch (e) { fail('Editor didn’t load', e.message); return; }
 
   // ---------- pictures ----------
@@ -215,6 +219,7 @@ export async function renderPage(root, host, fileId) {
     if (next) mount.querySelector('.ProseMirror')?.focus();
   };
   const onKey = e => {
+    if (!screen.getClientRects().length) return; // this tab is in the background
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFocus(); }
     else if (e.key === 'Escape' && document.body.classList.contains('doc-focus')) toggleFocus(false);
   };
@@ -223,7 +228,7 @@ export async function renderPage(root, host, fileId) {
   const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
   document.addEventListener('visibilitychange', onHide);
   addEventListener('pagehide', flush);
-  return () => {
+  const cleanup = () => {
     gone = true;
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
     for (const p of Object.values(panels)) p?.destroy();
@@ -233,4 +238,6 @@ export async function renderPage(root, host, fileId) {
     crepe.destroy();
     for (const u of urls.values()) u.then(x => URL.revokeObjectURL(x)).catch(() => {});
   };
+  cleanup.onHide = () => { flush(); toggleFocus(false); }; // moving to another tab: save, and leave focus mode
+  return cleanup;
 }
