@@ -41,3 +41,43 @@ export async function addTask({ wbId, node, canvas }) {
   noteWorkbench(wbId, S);
   return { wbId, wbTitle: S.title, item };
 }
+
+/** The sections (groups) of a workbench: [{ id, name }]. */
+export async function sectionsOf(wbId) {
+  const S = normalizeWorkbench(await drive.readFile(wbId));
+  return S.groups.map(g => ({ id: g.id, name: g.name }));
+}
+
+const words = n => { const w = String(n).trim().replace(/[.:;,]+$/, '').split(/\s+/); return w.length > 8 ? w.slice(0, 8).join(' ') : w.join(' '); };
+
+/** Lines like "- Title :: description" (or plain bullets) -> [{ name, notes }]. */
+export function parseTaskLines(text) {
+  const t = String(text || ''), m = t.match(/^\s*\**tasks:?\**\s*$/im);
+  return (m ? t.slice(m.index + m[0].length) : t).split('\n').map(l => l.trim()).filter(l => /^([-*•]|\d+[.)])\s+/.test(l))
+    .map(l => l.replace(/^([-*•]|\d+[.)])\s+/, '').replace(/^\[[ xX]\]\s*/, '').replace(/\*\*|__|`/g, '').trim())
+    .map(l => { const k = l.indexOf('::'); return k > 0 ? { name: l.slice(0, k).trim(), notes: l.slice(k + 2).trim() } : { name: l, notes: '' }; })
+    .filter(x => x.name).slice(0, 12).map(x => ({ name: words(x.name), notes: x.notes }));
+}
+
+/**
+ * Add several tasks to workbench `wbId`, into the section `sectionId` (or a new section called `sectionName`).
+ * Each is { name, notes }. Resolves with { wbId, wbTitle, sectionName, count }.
+ */
+export async function addTasks({ wbId, sectionId = null, sectionName = GROUP, tasks, node, canvas }) {
+  const S = normalizeWorkbench(await drive.readFile(wbId));
+  let g = sectionId && S.groups.find(x => x.id === sectionId);
+  if (!g) { g = S.groups.find(x => x.name === sectionName) || null; }
+  if (!g) { g = newGroup(S.groups.length); g.name = sectionName; S.groups.push(g); }
+  g.collapsed = false;
+  for (const t of tasks) {
+    const item = newItem(t.name);
+    item.date = guessDate(`${t.name} ${t.notes || ''}`);
+    item.notes = [t.notes, `— From the canvas “${canvas.title}”`].filter(Boolean).join('\n\n');
+    item.source = { canvasId: canvas.id, nodeId: node.id, title: canvas.title };
+    item.updatedAt = iso();
+    g.items.push(item);
+  }
+  await drive.writeFile(wbId, S);
+  noteWorkbench(wbId, S);
+  return { wbId, wbTitle: S.title, sectionName: g.name, count: tasks.length };
+}

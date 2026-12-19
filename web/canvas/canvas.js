@@ -2,7 +2,8 @@
 // right-side panel (Inspector). Every change goes to a store (stores.js) as ops: a Drive file for canvases made in
 // the web app, or the local server for vault canvases. Changes made elsewhere (the pipeline) are merged in.
 import { api, h, icon, markdown, menu, toast, autosize, closeMenu } from '../ui.js';
-import { promptDialog } from '../dialog.js';
+import { promptDialog, confirmDialog } from '../dialog.js';
+import { oneShot } from '../aichat.js';
 import { topbar } from '../settings.js';
 import { GraphView, GRAPH_Z } from './graph.js';
 import { Minimap } from './minimap.js';
@@ -12,12 +13,13 @@ import { radialSpot, linkPoints, HUB } from './layout.js';
 import { play } from '../sound.js';
 import { selectionEvents } from '../textfx.js';
 import { VOICES, voiceByName, LENGTHS, tweaksFor } from './voices.js';
-import { addTask, targetId, setTarget, workbenches, createInbox } from '../tasks.js';
+
 import { art } from '../pixelart.js';
 import { usageText, prompts, savePrompt, memoryText } from '../prefs.js';
 import { suggestTitle, suggestTags } from '../autotag.js';
 import * as drive from '../drive.js';
 import { mountEditor, loadEditorCss } from '../editor.js';
+import { openTaskWindow } from './task-window.js';
 import { ContextMeter } from '../context-meter.js';
 
 const ZMIN = 0.1, ZMAX = 3;
@@ -311,7 +313,7 @@ class CanvasScreen {
 
   // Scroll the canvas just enough that the whole chat box is on screen.
   revealHub() {
-    const r = this.hub.getBoundingClientRect(), s = this.stage.getBoundingClientRect(), tail = this.hub.classList.contains('reply') ? 48 : 0;
+    const r = this.hub.getBoundingClientRect(), s = this.stage.getBoundingClientRect(), tail = 48;
     let dy = 0, dx = 0;
     if (r.bottom + tail > s.bottom - 16) dy = s.bottom - 16 - r.bottom - tail; else if (r.top < s.top + 60) dy = s.top + 60 - r.top;
     if (r.right > s.left + this.visW() - 8) dx = s.left + this.visW() - 8 - r.right; else if (r.left < s.left + 8) dx = s.left + 8 - r.left;
@@ -372,6 +374,8 @@ class CanvasScreen {
   // ---------- data ----------
   node(id) { return this.c.nodes.find(n => n.id === id); }
   parentOf(id) { return this.c.edges.find(e => e.to === id)?.from ?? null; }
+  // The first question on a canvas is the master: a fixed pill at the top that the whole tree hangs from.
+  isMaster(n) { return !!n && this.isRoot(n) && this.c.nodes.find(x => this.isRoot(x)) === n; }
   isRoot(n) { return !this.c.edges.some(e => e.to === n.id) && n.type === 'prompt'; }
   // Shape and colour of a node (see ../shapes.js): the same in the cards, the graph and the minimap.
   look(n) { return look(n, this.isRoot(n), this.voices); }
@@ -485,9 +489,14 @@ class CanvasScreen {
     }
     if (el.classList.contains('editing')) { this.place(el, n); return; }
     const status = n.status || 'idle';
-    el.className = `node s-${status}` + (REPLY_TYPES.has(n.type) ? '' : ' mine') + (this.isRoot(n) ? ' root' : '') + (n.id === this.sel ? ' selected' : '') + (n.collapsed ? ' collapsed' : '');
+    el.className = `node s-${status}` + (REPLY_TYPES.has(n.type) ? ' rc' : ' mine') + (this.isRoot(n) ? ' root' : '') + (this.isMaster(n) ? ' master' : '') + (n.pinned ? ' pinned' : '') + (n.id === this.sel ? ' selected' : '') + (n.collapsed ? ' collapsed' : '');
     el.style.setProperty('--c', this.colorOf(n));
     this.place(el, n);
+    if (this.isMaster(n)) {
+      el.replaceChildren(...[h('div.nb', { html: markdown(n.text || '') }),
+        this.readOnly ? null : h('button.restart', { type: 'button', title: 'Erase everything and start again', 'aria-label': 'Restart', html: icon('retry', 16) + '<span>Restart</span>', on: { click: e => { e.stopPropagation(); this.restart(); } } })].filter(Boolean));
+      return;
+    }
 
     const who = n.voiceName || n.lensName || WHO[n.type] || n.type;
     const badges = h('span.badges',
@@ -497,13 +506,13 @@ class CanvasScreen {
     const lk = this.look(n);
     const ink = onColor(lk.color);
     el.style.setProperty('--hc', lk.color); el.style.setProperty('--hi', ink);
-    const head = h('div.nh', h('span.mark', { html: shapeSvg(lk.shape, ink, 20) }), h('span.who', who), badges);
+    let head = h('div.nh', h('span.mark', { html: shapeSvg(lk.shape, ink, 20) }), h('span.who', who), badges);
 
     let body;
     if ((status === 'queued' || status === 'streaming') && !n.text) {
-      body = h('div.nb', h('span.thinking-dots', h('i'), h('i'), h('i')), h('span.placeholder', status === 'queued' ? '  waiting for a slot' : '  the model is writing'));
+      body = h('div.nt', h('span.thinking-dots', h('i'), h('i'), h('i')), h('span.placeholder', status === 'queued' ? '  waiting for a slot' : '  the model is writing'));
     } else {
-      body = h('div.nb', { html: n.text ? markdown(n.text) : '' });
+      body = h('div.nt', { html: n.text ? markdown(n.text) : '' });
       if (!n.text && status !== 'error' && status !== 'cancelled') body.append(h('span.placeholder', 'Empty'));
       if (REPLY_TYPES.has(n.type) && n.text.length > 900 && !el.dataset.expanded) body.classList.add('clamped');
     }
@@ -516,14 +525,21 @@ class CanvasScreen {
       if (status === 'queued' || status === 'streaming') foot.append(fb('Stop', 'stop', 'Stop this request', () => this.cancel(n)));
       else if (status === 'error' || status === 'cancelled') foot.append(fb('Retry', 'retry', 'Run it again', () => this.retry(n)));
       else foot.append(fb('Reply', 'reply', 'Reply to this (Enter)', () => this.replyTo(n)));
-      if (n.text?.trim() && status === 'done') foot.append(fb('Task', 'task', 'Add this to your workbench as a task', e => this.makeTask(n, e.currentTarget)));
+      if (!REPLY_TYPES.has(n.type) && n.text?.trim() && status === 'done') foot.append(fb('Task', 'task', 'Suggest tasks from this', () => this.makeTask(n)));
       for (const a of this.host.nodeActions) if (!a.when || a.when(n)) foot.append(fb(a.label, a.icon || 'ask', a.title || a.label, e => a.run(n, this, e)));
-      foot.append(fb('', 'pin', n.pinned ? 'Unpin' : 'Pin', () => this.patch(n, { pinned: !n.pinned }), n.pinned));
+      if (!REPLY_TYPES.has(n.type)) foot.append(fb('', 'pin', n.pinned ? 'Unpin: lets you move it again' : 'Pin: it stays where it is', () => this.patch(n, { pinned: !n.pinned }), n.pinned));
       foot.append(fb('', 'star', n.starred ? 'Unstar' : 'Star', () => this.patch(n, { starred: !n.starred }), n.starred));
     }
     foot.append(fb('', 'more', 'More', e => this.moreMenu(n, e.currentTarget)));
+    if (REPLY_TYPES.has(n.type)) {
+      // A reply card: pin and tasks at the top left, the voice label as a tab at the top right.
+      head = h('div.nh', h('span.nh-l', ...(this.readOnly ? [] : [fb('', 'pin', n.pinned ? 'Unpin: lets you move it again' : 'Pin: it stays where it is', () => this.patch(n, { pinned: !n.pinned }), n.pinned),
+          n.text?.trim() && status === 'done' ? fb('', 'task', 'Suggest tasks from this', () => this.makeTask(n)) : null].filter(Boolean)), n.private ? h('span', { title: 'Private', html: icon('lock', 14) }) : null),
+        h('span.who-tab', h('span.mark', { html: shapeSvg(lk.shape, ink, 20) }), h('span.who', who)));
+    }
     const more = body.classList.contains('clamped') ? h('button.fb', { on: { click: e => { e.stopPropagation(); el.dataset.expanded = '1'; this.renderNode(n); this.measureSoon(); } } }, 'Show more') : null;
-    el.replaceChildren(...[head, body, err, more, foot].filter(Boolean));
+    // the footer lives inside the body: one block, text then actions
+    el.replaceChildren(...[head, h('div.nb', ...[body, err, more, foot].filter(Boolean))]);
   }
 
   place(el, n) { el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.w + 'px'; }
@@ -549,23 +565,71 @@ class CanvasScreen {
 
   renderEdges() {
     const ns = 'http://www.w3.org/2000/svg';
+    const mk = (tag, attrs = {}) => { const el = document.createElementNS(ns, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); return el; };
     this.edgesEl.replaceChildren();
+    // A line that is new draws itself out from the node it comes from (and carries on if the lines are redrawn meanwhile).
+    const drawn = (this.edgeDrawn ||= new Map()), first = !this.edgesSeeded, now = performance.now();
+    this.edgesSeeded = true;
     const box = n => ({ x: n.x, y: n.y, w: n.w, h: this.els.get(n.id)?.offsetHeight || n.h || 120 });
-    // Every thought that answers nothing hangs off the chat box; replies hang off what they answer.
-    const links = this.c.edges.map(e => ({ ...e, a: this.node(e.from), b: this.node(e.to) }));
+    const links = this.c.edges.map(e => ({ ...e, a: this.node(e.from), b: this.node(e.to) })).filter(e => e.a && e.b);
+
+    // Answers hang from the middle of the bottom edge of what they answer: one line down to a junction, then it branches
+    // sideways (or straight on) to each answer, with a short diagonal. Anything not below its parent gets a plain straight line.
+    const below = e => box(e.b).y >= box(e.a).y + box(e.a).h + 24;
+    // where the line leaves the vertical: the start of its diagonal into the answer
+    const splitY = e => { const pb = box(e.b), sx = box(e.a).x + box(e.a).w / 2, dx = Math.abs(pb.x + pb.w / 2 - sx), inside = sx > pb.x + 16 && sx < pb.x + pb.w - 16;
+      return inside ? pb.y - dx : pb.y + 40 - Math.max(0, Math.min(60, Math.abs((sx < pb.x ? pb.x : pb.x + pb.w) - sx) - 24)); };
+    const junction = new Map();
+    for (const e of links) if (below(e)) {
+      const pa = box(e.a), sy = pa.y + pa.h, top = Math.min(splitY(e), junction.get(e.from)?.top ?? Infinity);
+      junction.set(e.from, { top, y: Math.max(sy + 24, top) });
+    }
+    const route = e => {
+      const pa = box(e.a), pb = box(e.b), sx = pa.x + pa.w / 2, sy = pa.y + pa.h, jy = junction.get(e.from).y;
+      const cx = pb.x + pb.w / 2, inside = sx > pb.x + 16 && sx < pb.x + pb.w - 16;
+      let ex, ey, dir;
+      if (inside) { ex = cx; ey = pb.y; dir = 'down'; } else if (cx < sx) { ex = pb.x + pb.w; ey = pb.y + 40; dir = 'left'; } else { ex = pb.x; ey = pb.y + 40; dir = 'right'; }
+      const sg = Math.sign(ex - sx) || 1, dx = Math.abs(ex - sx), dy = ey - jy;
+      const d = dir === 'down' ? Math.max(0, Math.min(dx, dy)) : Math.max(0, Math.min(dy, 60, dx - 24));
+      const pts = dir === 'down' ? [[sx, sy], [sx, jy], [sx, ey - d], [ex, ey]] : [[sx, sy], [sx, jy], [sx, ey - d], [sx + sg * d, ey], [ex, ey]];
+      return { d: 'M' + pts.map(p => p.map(Math.round).join(',')).join(' L'), ex, ey, dir, sx, sy, jy };
+    };
+    const tip = (x, y, dir, z = 6, l = 10) => ({ down: [[x - z, y - l], [x + z, y - l], [x, y]], left: [[x + l, y - z], [x + l, y + z], [x, y]], right: [[x - l, y - z], [x - l, y + z], [x, y]] }[dir]);
+    const poly = pts => mk('polygon', { points: pts.map(p => p.map(Math.round).join(',')).join(' '), class: 'earrow' });
+    const marked = new Set();
+
     for (const e of links) {
       const { a, b } = e;
-      if (!a || !b) continue;
-      // Thin straight lines, border to border.
-      const [p, q] = linkPoints(box(a), box(b));
-      const d = `M${Math.round(p.x)},${Math.round(p.y)} L${Math.round(q.x)},${Math.round(q.y)}`;
-      const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); path.setAttribute('class', `e k-${e.kind}`);
-      const hit = document.createElementNS(ns, 'path'); hit.setAttribute('d', d); hit.setAttribute('class', 'hit');
+      let d, extra = [];
+      if (below(e)) {
+        const r = route(e); d = r.d;
+        extra.push(poly(tip(r.ex, r.ey, r.dir)));
+        if (!marked.has(e.from)) { marked.add(e.from); extra.push(poly([[r.sx - 6, r.sy], [r.sx + 6, r.sy], [r.sx, r.sy + 9]]), mk('rect', { x: Math.round(r.sx) - 5, y: Math.round(r.jy) - 5, width: 10, height: 10, class: 'ejoin' })); }
+      } else {
+        const [p, q] = linkPoints(box(a), box(b)); d = `M${Math.round(p.x)},${Math.round(p.y)} L${Math.round(q.x)},${Math.round(q.y)}`;
+      }
+      const path = mk('path', { d, class: `e k-${e.kind}` }), hit = mk('path', { d, class: 'hit' });
       const label = e.label || ({ reply: 'reply', lens: 'lens', voice: 'voice' }[e.kind] || e.kind);
       hit.addEventListener('pointerenter', ev => this.showEdgeLabel(label, ev));
       hit.addEventListener('pointermove', ev => this.showEdgeLabel(label, ev));
       hit.addEventListener('pointerleave', () => this.edgeTip?.remove());
-      this.edgesEl.append(path, hit);
+      if (first) drawn.set(e.id, -1e9); else if (!drawn.has(e.id)) drawn.set(e.id, now);
+      const age = now - drawn.get(e.id);
+      if (age < 1300) { // a mask reveals the dashed line along its length
+        const id = 'em-' + e.id, mask = mk('mask', { id, maskUnits: 'userSpaceOnUse', x: -20000, y: -20000, width: 40000, height: 40000 });
+        const reveal = mk('path', { d, pathLength: 1, class: 'reveal' }); reveal.style.animationDelay = `-${Math.max(0, Math.round(age))}ms`;
+        mask.append(reveal); this.edgesEl.append(mask); path.setAttribute('mask', `url(#${id})`);
+        extra.forEach(x => { x.style.animation = 'edge-fade .5s ease backwards'; x.style.animationDelay = `${Math.max(0, 700 - age)}ms`; });
+      }
+      this.edgesEl.append(path, hit, ...extra);
+      // While the answer is still being written, two or three quiet dots travel from the question to it.
+      if ((b.status === 'queued' || b.status === 'streaming') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        for (let k = 0; k < 3; k++) {
+          const dot = mk('circle', { r: 3, class: 'edot' });
+          dot.append(mk('animateMotion', { dur: '2.8s', repeatCount: 'indefinite', begin: `${k * 0.9}s`, path: d, keyPoints: '0;1', keyTimes: '0;1', calcMode: 'spline', keySplines: '.45 0 .25 1' }));
+          this.edgesEl.append(dot);
+        }
+      }
     }
   }
 
@@ -703,6 +767,30 @@ class CanvasScreen {
     return radialSpot({ nodes: this.c.nodes, edges: this.c.edges, parent, w, h, hub: this.hubBox(), hubSolid: false, heightOf: n => this.els.get(n.id)?.offsetHeight || n.h || 120 });
   }
 
+  // Restart: everything on the canvas goes, the file stays, and the next question becomes the new master.
+  async restart() {
+    if (this.readOnly || !this.c.nodes.length) return;
+    const ok = await confirmDialog({ title: 'Start over?', message: 'Every question and answer on this canvas is erased. The file stays and you begin again from the first question.', confirm: 'Erase and restart', danger: true });
+    if (!ok) return;
+    const ids = this.c.nodes.map(n => n.id);
+    this.c.nodes = []; this.c.edges = []; this.sel = null; this.edgeDrawn?.clear();
+    this.c.title = 'Untitled'; this.titleEl.textContent = 'Untitled'; document.title = 'Untitled — Open Benchroom';
+    this.renderAll();
+    await this.ops([...ids.map(id => ({ op: 'deleteNode', id })), { op: 'patchCanvas', patch: { title: 'Untitled' } }]);
+    this.showHub?.(null); this.input.focus();
+  }
+
+  // The local model gives an untitled canvas its name, once, from the first question. (A title made from the words shows meanwhile.)
+  async nameFromModel(text, guess) {
+    try {
+      if (!(await this.aiReady())) return;
+      const t = (await oneShot(this.host, 'Give the question below a title of two to five words that says what it is about. No quotes, no full stop, no preamble.', text.slice(0, 600))).split('\n')[0].replace(/^["'“]+|["'”.]+$/g, '').trim().slice(0, 60);
+      if (!t || t.split(/\s+/).length > 9 || this.c.title !== guess || this.c.nodes.length === 0) return; // renamed, restarted or nonsense: leave it
+      this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Open Benchroom`;
+      await this.ops([{ op: 'patchCanvas', patch: { title: t } }]);
+    } catch { /* the words-based title stays */ }
+  }
+
   async send({ dryRun = false, step = false, inspect = false } = {}) {
     const typed = this.input.value.trim();
     if (!typed || this.readOnly) return;
@@ -722,6 +810,7 @@ class CanvasScreen {
       const t = suggestTitle(text) || text.replace(/\s+/g, ' ').slice(0, 60).trim();
       ops.push({ op: 'patchCanvas', patch: { title: t } });
       this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Open Benchroom`;
+      this.namingGuess = t; this.namingText = text;
     }
     this.c.nodes.push({ ...node, createdAt: new Date().toISOString(), tags: [], history: [] });
     if (parent) this.c.edges.push(ops[1].edge);
@@ -731,6 +820,7 @@ class CanvasScreen {
     this.select(node.id);
     requestAnimationFrame(() => this.focusNode(this.node(node.id), 'overview'));
     if (!(await this.ops(ops))) return;
+    if (this.namingGuess) { const g = this.namingGuess, tx = this.namingText; this.namingGuess = null; this.nameFromModel(tx, g); }
     if (!(await this.aiReady())) return;
     try {
       const memory = await memoryText(), len = LENGTHS[this.len] || LENGTHS[1];
@@ -756,6 +846,7 @@ class CanvasScreen {
   // Arrow keys move the selected node 10 px (50 with Shift), like FigJam.
   nudge(e) {
     const n = this.node(this.sel), d = e.shiftKey ? 50 : 10;
+    if (!n || n.pinned || this.isMaster(n)) return;
     n.x += e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0; n.y += e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
     this.place(this.els.get(n.id), n); this.renderEdges(); this.drawMinimapSoon();
     clearTimeout(this.timers.nudge);
@@ -784,26 +875,10 @@ class CanvasScreen {
   }
 
   // One click: the node becomes a task in your chosen workbench (asked once; see web/tasks.js).
-  async makeTask(n, anchor, choose = false) {
+  // The Task button opens a window with suggested tasks, a table and the workbench and section to put them in.
+  makeTask(n) {
     if (this.readOnly) return;
-    const target = targetId();
-    if (!target || choose) return this.pickTaskTarget(n, anchor);
-    try {
-      const r = await addTask({ wbId: target, node: n, canvas: this.c });
-      play('success');
-      toast(`Task added to “${r.wbTitle}”${r.item.date ? ` · due ${r.item.date}` : ''}`, { label: 'Open', run: () => this.host.navigate(`#/workbench/${encodeURIComponent(target)}`) });
-    } catch (e) {
-      if (e.status === 404) { setTarget(''); return this.pickTaskTarget(n, anchor); } // that workbench is gone: choose again
-      toast(`Couldn’t add the task: ${e.message}`);
-    }
-  }
-
-  async pickTaskTarget(n, anchor) {
-    let list = [];
-    try { list = await workbenches(); } catch (e) { return toast(`Couldn’t read your workbenches: ${e.message}`); }
-    const use = w => { setTarget(w.id); this.makeTask(n, anchor); };
-    menu(anchor || this.hub, [{ head: 'Add tasks to…' }, ...list.slice(0, 12).map(w => ({ label: w.title, run: () => use(w) })), list.length ? '-' : null,
-      { label: 'New workbench “Tasks”', run: async () => { try { use(await createInbox('Tasks')); } catch (e) { toast(`Couldn’t make it: ${e.message}`); } } }].filter(Boolean));
+    openTaskWindow({ host: this.host, node: n, canvas: this.c, open: id => this.host.navigate(`#/workbench/${encodeURIComponent(id)}`) });
   }
 
   async addNote(at) {
@@ -824,7 +899,7 @@ class CanvasScreen {
   }
 
   // Only your own words can be edited: model replies are what the model said.
-  editable(n) { return !!n && !REPLY_TYPES.has(n.type); }
+  editable(n) { return !!n && !REPLY_TYPES.has(n.type) && !this.isMaster(n); }
 
   edit(n) {
     if (this.readOnly || !this.editable(n)) return;
@@ -902,7 +977,7 @@ class CanvasScreen {
     const ro = this.readOnly;
     menu(anchor, [
       this.editable(n) ? { label: 'Edit text', icon: 'edit', disabled: ro, run: () => this.edit(n) } : null,
-      n.text?.trim() ? { label: 'Add as task in another workbench…', icon: 'task', run: () => this.makeTask(n, anchor, true) } : null,
+      n.text?.trim() ? { label: 'Suggest tasks from this…', icon: 'task', run: () => this.makeTask(n, anchor, true) } : null,
       { label: 'Copy text', icon: 'copy', run: () => navigator.clipboard.writeText(n.text || '').then(() => toast('Copied')) },
       { label: n.collapsed ? 'Expand' : 'Collapse', icon: n.collapsed ? 'expand' : 'collapse', disabled: ro, run: () => this.patch(n, { collapsed: !n.collapsed }) },
       n.generation?.runId && this.panel ? { label: 'Show in Inspector', icon: 'inspector', run: () => this.inspect(n.generation.runId) } : null,
@@ -1011,7 +1086,7 @@ class CanvasScreen {
       else if (e.key === 'g' || e.key === 'G') this.toggleGraph();
       else if (e.key === 'i' || e.key === 'I') { if (this.sideEl) this.toggleSide(); else toast('The Inspector needs the Open Benchroom app on this computer.'); }
       else if (e.key === 'f' || e.key === 'F') this.fit();
-      else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && !this.readOnly) this.remove([this.sel]);
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && !this.readOnly) { if (this.isMaster(this.node(this.sel))) this.restart(); else this.remove([this.sel]); }
       else if (e.key === 'Enter') { e.preventDefault(); this.sel ? this.replyTo(this.node(this.sel)) : this.newThought(); }
       else if (e.key === 'Escape') { if (this.hubShown && this.c.nodes.length) this.hideHub(); else this.select(null); }
     };
@@ -1047,7 +1122,8 @@ class CanvasScreen {
     if (nodeEl) {
       const n = this.node(nodeEl.dataset.id);
       this.select(n.id);
-      if (!e.target.closest('.nh')) return; // drag by the header; the body is for selecting text
+      if (!e.target.closest('.nh') || e.target.closest('button')) return; // drag by the header; the body is for selecting text
+      if (n.pinned || this.isMaster(n)) return; // pinned (and the first question) stay where they are
       this.gesture = { kind: 'node', n, el: nodeEl, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y, moved: false };
     } else if (frameBar && !e.target.closest('.fx, [contenteditable="true"]')) {
       const f = this.c.frames.find(x => x.id === frameBar.parentElement.dataset.frame);

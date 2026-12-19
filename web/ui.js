@@ -83,6 +83,26 @@ export function menu(anchor, items) {
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
+/**
+ * A dropdown in the style of the "More" menu (the browser's own <select> is never used). Behaves like a select:
+ * read or set .value, call .setOptions([{ value, label }], value), and onChange(value) fires when the user picks.
+ */
+export function dropdown({ options = [], value = '', onChange, title = '', placeholder = 'Choose…', className = '' } = {}) {
+  let opts = options, val = value;
+  const label = h('span.dd-l'), chev = h('span.dd-c', { html: icon('chevron-down', 14) });
+  const el = h('button.dd' + className, { type: 'button', title, 'aria-haspopup': 'menu' }, label, chev);
+  const paint = () => { const o = opts.find(x => x.value === val); label.textContent = o ? o.label : placeholder; label.classList.toggle('ph', !o); };
+  Object.defineProperty(el, 'value', { get: () => val, set: v => { val = v; paint(); } });
+  el.setOptions = (next, v) => { opts = next; if (v !== undefined) val = v; paint(); };
+  el.addEventListener('click', () => {
+    if (!opts.length) return;
+    menu(el, opts.map(o => ({ label: o.label + (o.value === val ? '  ✓' : ''), run: () => { val = o.value; paint(); onChange?.(o.value); } })));
+    const m = document.querySelector('.menu'); if (m) m.style.minWidth = Math.max(220, el.offsetWidth) + 'px';
+  });
+  paint();
+  return el;
+}
+
 // ---------- Markdown (safe: everything is escaped first; no raw HTML ever reaches the page) ----------
 function inline(s) {
   return esc(s)

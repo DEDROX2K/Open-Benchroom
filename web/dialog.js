@@ -4,7 +4,7 @@ import { h } from './ui.js';
 
 let current = null;
 
-function mount(win, focusEl, resolve, cancelValue) {
+export function mount(win, focusEl, resolve, cancelValue) {
   current?.(); // a second dialog replaces the first
   const scrim = h('div.dlg-scrim', win);
   const back = document.activeElement;

@@ -26,7 +26,7 @@ export const voiceByName = name => VOICES.find(v => v.name === name) || null;
 
 /** How long the answer should be: the three buttons beside the chat box. */
 export const LENGTHS = [
-  { id: 'short', label: 'Short answer', lines: 2, maxTokens: 350, instruction: 'Keep the answer short: a few sentences at most.' },
+  { id: 'short', label: 'Short answer', lines: 2, maxTokens: 220, instruction: 'Answer in one short paragraph of two to four sentences, in plain prose: no lists, no headings, no line breaks.' },
   { id: 'medium', label: 'Medium answer', lines: 4, maxTokens: 900, instruction: '' },
   { id: 'long', label: 'Long answer', lines: 6, maxTokens: 2000, instruction: 'Give a thorough, detailed answer with the reasoning shown.' },
 ];

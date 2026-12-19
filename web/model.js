@@ -1,6 +1,7 @@
 // Model screen (#/model): what LM Studio is doing while the model starts. Loading takes minutes on this PC,
 // so this shows each step (server, load, check), the progress, every line lms prints, and the elapsed time.
 // The job runs on the server (server/core/modelStarter.js), so leaving this screen doesn't stop it.
+import * as ui from './ui.js';
 import { api, h, toast } from './ui.js';
 import { topbar } from './settings.js';
 
@@ -11,7 +12,7 @@ export async function renderModel(root, host) {
   let { job, status, lms } = await api('/api/model/start').catch(() => ({ job: null, status: host.state.status?.model, lms: '' }));
 
   const dot = h('span.dot'), stateText = h('b'), modelText = h('span.mono.faint');
-  const picker = h('select.field', { title: 'Models downloaded in LM Studio' });
+  const picker = ui.dropdown({ title: 'Models downloaded in LM Studio', placeholder: 'No model', className: '.field' });
   const pickInfo = h('span.faint', { style: { fontSize: '12px' } });
   let models = [];
   const fmt = m => `${m.name}${m.params ? ` · ${m.params}` : ''}${m.quant ? ` · ${m.quant}` : ''}${m.size ? ` · ${(m.size / 1e9).toFixed(1)} GB` : ''}`;
@@ -19,9 +20,9 @@ export async function renderModel(root, host) {
     const r = await api('/api/model/list').catch(() => ({ models: [], error: 'Couldn’t reach the app.' }));
     models = r.models || [];
     const cur = host.state.settings?.lmStudio?.model;
-    const opts = models.map(m => h('option', { value: m.key, selected: m.key === cur }, fmt(m)));
-    if (cur && !models.some(m => m.key === cur)) opts.unshift(h('option', { value: cur, selected: true }, `${cur} (not downloaded)`));
-    picker.replaceChildren(...opts);
+    const opts = models.map(m => ({ value: m.key, label: fmt(m) }));
+    if (cur && !models.some(m => m.key === cur)) opts.unshift({ value: cur, label: `${cur} (not downloaded)` });
+    picker.setOptions(opts, cur || opts[0]?.value || '');
     pickInfo.textContent = r.error || (models.length ? `${models.length} downloaded model${models.length === 1 ? '' : 's'} found in LM Studio.` : 'No downloaded models found.');
   }
   const startBtn = h('button.btn.primary', { on: { click: async () => {
@@ -45,7 +46,7 @@ export async function renderModel(root, host) {
     h('h2', { style: { margin: '16px 0 8px' } }, 'Output from LM Studio'), log);
   const empty = h('section.sset', h('div.empty', 'Nothing started from here yet. Start LM Studio above, or load the model in LM Studio itself: this page shows its state either way.'));
 
-  const page = h('div.settings', h('h1', 'Model'), head, jobBox, empty,
+  const page = h('div.settings', h('div.poster.set-poster', h('div', 'Model')), head, jobBox, empty,
     h('p.faint', { style: { fontSize: '12px' } }, `Uses LM Studio’s own command line tool: ${lms || 'lms'}. Only 127.0.0.1 is contacted.`));
   root.append(h('div.screen', topbar(host), page));
 

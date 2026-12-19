@@ -10,7 +10,7 @@ export default function register(host) {
     id: 'inspector', where: 'right', title: 'Inspector',
     render(root, { canvasId, close }) {
       let runs = [], current = null, focusStage = null, open = new Set();
-      const select = h('select.field', { on: { change: e => load(e.target.value) } });
+      const select = host.ui.dropdown({ className: '.field', placeholder: 'No runs yet', onChange: v => load(v) });
       const body = h('div.insp-body');
       root.append(
         h('div.insp-head', h('h3', 'Inspector'), h('span.grow'),
@@ -21,8 +21,7 @@ export default function register(host) {
       async function refreshList(selectId) {
         runs = (await api('/api/runs?limit=100').catch(() => [])).filter(r => r.canvasId === canvasId);
         if (selectId && !runs.some(r => r.runId === selectId)) selectId = null; // a run from another canvas
-        select.replaceChildren(...runs.map(r => h('option', { value: r.runId, selected: r.runId === (selectId || current?.runId) },
-          `${new Date(r.createdAt).toLocaleTimeString()} · ${r.kind === 'send' ? '' : r.kind + ' · '}${r.status} · ${r.label || ''}`)));
+        select.setOptions(runs.map(r => ({ value: r.runId, label: `${new Date(r.createdAt).toLocaleTimeString()} · ${r.kind === 'send' ? '' : r.kind + ' · '}${r.status} · ${r.label || ''}` })), selectId || current?.runId || runs[0]?.runId);
         if (!runs.length) { body.replaceChildren(h('div.empty', 'Nothing has run on this canvas yet. Send a message and each stage of the request shows up here.')); return; }
         if (!current || selectId) await load(selectId || runs[0].runId);
       }

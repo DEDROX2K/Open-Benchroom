@@ -1,6 +1,6 @@
 // Settings: one OPTIONS-style window per section. Account and AI (the relay) always show; Vault, Model, Defaults,
 // Quick chat, module sections, Modules and Logs need the local server and show an OFFLINE stamp without it.
-import { api, h, toast } from './ui.js';
+import { api, h, toast, dropdown } from './ui.js';
 import * as auth from './auth.js';
 import { relay, relayAddress, setRelayAddress, probeRelay } from './relay.js';
 import { ACCENTS, look, setLook } from './look.js';
@@ -133,8 +133,8 @@ export async function renderSettings(root, host) {
   const m = status?.model || {};
   const models = (m.available?.length ? m.available : [s.lmStudio.model]).filter(Boolean);
   if (s.lmStudio.model && !models.includes(s.lmStudio.model)) models.unshift(s.lmStudio.model);
-  const picker = h('select.field', { on: { change: e => save({ lmStudio: { model: e.target.value } }, 'Model saved') } },
-    models.map(id => h('option', { value: id, selected: id === s.lmStudio.model }, id + (id === s.lmStudio.model && m.missing ? ' (not found in LM Studio)' : ''))));
+  const picker = dropdown({ className: '.field', value: s.lmStudio.model, onChange: v => save({ lmStudio: { model: v } }, 'Model saved'),
+    options: models.map(id => ({ value: id, label: id + (id === s.lmStudio.model && m.missing ? ' (not found in LM Studio)' : '') })) });
   page.append(win('Model',
     row('LM Studio address', text(s.lmStudio.baseUrl, v => save({ lmStudio: { baseUrl: v } })), 'Only 127.0.0.1 addresses are used; nothing else is ever contacted.'),
     row('Model', picker, m.state === 'offline' ? 'LM Studio is offline, so the list of models can’t be read.' : m.missing ? 'The configured model isn’t in LM Studio. Pick one from the list.' : `State: ${m.state || 'unknown'}`),
