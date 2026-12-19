@@ -666,9 +666,6 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 .icon-btn.on { background: var(--hot); color: var(--bg-deep); }
 .tools { gap: 4px; }
 
-/* ---------- pixel icons: a touch heavier so they read at small sizes ---------- */
-svg.ic path { stroke: currentColor; stroke-width: .8; stroke-linejoin: miter; }
-
 /* ---------- top bar spacing: one rhythm, no stray gaps (the bar used to put 14px between every part) ---------- */
 .chrome, .chrome:root { gap: 0; padding-left: 16px; }
 .chrome .bar-mark { margin-right: 16px; }
@@ -715,3 +712,21 @@ svg.ic path { stroke: currentColor; stroke-width: .8; stroke-linejoin: miter; }
 @keyframes hub-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .hub .ent, .hub.ent { animation: hub-in .38s cubic-bezier(.16, .84, .3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
 @media (prefers-reduced-motion: reduce) { .hub .ent, .hub.ent { animation: none; } }
+
+/* ---- chat panel: Context section ---- */
+.ctx { padding: 8px 10px 0; border-bottom: 1px dashed var(--paper-2); }
+.ctx-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; border: 0; background: none; color: var(--paper-ink); font: 11px var(--mono); text-transform: uppercase; text-align: left; }
+.ctx-head::before { content: '▸'; } .ctx-head.open::before { content: '▾'; }
+.ctx-head.warn .mono { color: #B00020; }
+.ctx-bar { display: flex; height: 8px; margin: 2px 0 8px; border: 1px solid var(--paper-ink); background: var(--paper); overflow: hidden; }
+.ctx-bar i { display: block; height: 100%; min-width: 1px; }
+.ctx-bar i.res { background: repeating-linear-gradient(45deg, var(--paper-2) 0 2px, transparent 2px 5px) !important; }
+.ctx-bar.unknown { background: repeating-linear-gradient(45deg, var(--paper-2) 0 2px, transparent 2px 6px); }
+.ctx-body { padding: 0 0 10px; }
+.ctx-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font: 12px var(--sans); }
+.ctx-row .sw { width: 10px; height: 10px; border: 1px solid var(--paper-ink); flex: none; }
+.ctx-row .mono { font: 12px var(--mono); color: var(--paper-2); min-width: 44px; text-align: right; }
+.ctx-row b.mono { color: var(--paper-ink); min-width: 40px; }
+.ctx-row.dim { color: var(--paper-2); }
+.ctx-gap { height: 6px; }
+.ctx-note { margin-top: 8px; font: 11px/1.5 var(--mono); color: var(--paper-2); display: grid; gap: 4px; justify-items: start; }

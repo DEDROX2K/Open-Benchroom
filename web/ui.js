@@ -35,13 +35,12 @@ export function h(sel, props, ...kids) {
 export const $ = (s, root = document) => root.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ---------- icons: Master Icons, 20 px "sharp" (web/icons.js, made by scripts/vendor-icons.js) ----------
+// ---------- icons: Kubai Icons, line style with a solid tint (web/icons.js, made by scripts/vendor-kubai-icons.js) ----------
 export function icon(name, size = 18) {
   const svg = ICONS[name];
   if (!svg) return `<svg width="${size}" height="${size}" aria-hidden="true"></svg>`;
-  // some icons carry a width and height and some don't: set our own on the <svg> tag either way
-  const px = Math.max(18, Math.round(size * 1.3 / 2) * 2); // the pixel icons are drawn on a 24px grid: small sizes made them thin, so they are drawn a little larger
-  return svg.replace(/<svg[^>]*>/, tag => tag.replace(/ (width|height)="[^"]*"/g, '').replace('<svg', `<svg class="ic" width="${px}" height="${px}"`));
+  // the files carry a 24 px width and height: swap in the size asked for (the strokes scale with it)
+  return svg.replace(/<svg[^>]*>/, tag => tag.replace(/ (width|height)="[^"]*"/g, '').replace('<svg', `<svg class="ic" width="${size}" height="${size}"`));
 }
 // Material Symbols (Google Fonts, loaded in index.html). Hidden until the font is ready so the icon's name never shows as text.
 const GLYPH = { warning: 'stop', close: 'x', add: 'plus', delete: 'trash', edit: 'edit', expand_more: 'expand', check: 'task' };

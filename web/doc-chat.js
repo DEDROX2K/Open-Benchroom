@@ -4,28 +4,33 @@
 import { h, icon, markdown, toast, autosize } from './ui.js';
 import { AiThread, DOC_VOICES } from './aichat.js';
 import { play } from './sound.js';
+import { ContextMeter } from './context-meter.js';
 
 export class ChatPanel {
   /** opts: { host, side, getDoc(), onInsert(text), onReplace(text), onClose(panel), onMove(panel) } */
   constructor(opts) {
     Object.assign(this, opts);
-    this.voice = DOC_VOICES[0]; this.excerpt = ''; this.thread = new AiThread(this.host); this.ctl = null; this.sentDoc = false;
+    this.voiceList = opts.voiceList || DOC_VOICES; this.voice = this.voiceList[0]; this.excerpt = ''; this.thread = new AiThread(this.host); this.ctl = null; this.sentDoc = false;
     this.quote = h('div.cp-quote', { hidden: true });
-    this.log = h('div.cp-log', h('div.cp-hint', 'Select some text and press the sparkle in the toolbar, or just ask a question about this page.'));
-    this.input = h('textarea', { rows: 2, placeholder: 'Ask about this page…  (Enter sends)', spellcheck: true, 'aria-label': 'Ask the model' });
+    this.hintText = opts.hint || 'Select some text and press the sparkle in the toolbar, or just ask a question about this page.';
+    this.log = h('div.cp-log', h('div.cp-hint', this.hintText));
+    this.input = h('textarea', { rows: 2, placeholder: opts.placeholder || 'Ask about this page…  (Enter sends)', spellcheck: true, 'aria-label': 'Ask the model' });
     this.input.addEventListener('input', () => autosize(this.input, 160));
     this.input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send(); } e.stopPropagation(); });
-    this.voices = h('div.cp-voices', DOC_VOICES.map(v => h('button.chip' + (v === this.voice ? '.on' : ''), { type: 'button', on: { click: () => { this.voice = v; this.paintVoices(); } } }, v.name)));
+    this.voices = h('div.cp-voices', { hidden: this.voiceList.length < 2 }, this.voiceList.map(v => h('button.chip' + (v === this.voice ? '.on' : ''), { type: 'button', on: { click: () => { this.voice = v; this.paintVoices(); } } }, v.name)));
     this.sendBtn = h('button.btn.primary.sm', { type: 'button', on: { click: () => (this.ctl ? this.ctl.abort() : this.send()) } }, 'Send');
+    this.history = [];
+    this.meter = new ContextMeter({ host: this.host, getDoc: () => this.getDoc?.() || '', getThread: () => this.history, getVoice: () => this.voice.style, getUsage: () => this.thread.usage,
+      openSettings: () => this.host.navigate('#/settings') });
     this.el = h('aside.cp.win', { 'aria-label': 'Chat with the model' },
-      h('span.win-tab', 'Ask'),
-      h('div.cp-head', h('span.grow', 'Talking about this page'),
+      h('span.win-tab', opts.tab || 'Ask'),
+      h('div.cp-head', this.titleEl = h('span.grow', opts.title || 'Talking about this page'),
         h('button.icon-btn', { type: 'button', title: 'Move to the other side', 'aria-label': 'Move to the other side', html: icon('right', 16), on: { click: () => this.onMove?.(this) } }),
         h('button.icon-btn', { type: 'button', title: 'Close', 'aria-label': 'Close', html: icon('x', 16), on: { click: () => this.onClose?.(this) } })),
-      this.voices, this.quote, this.log, h('div.cp-foot', this.input, this.sendBtn));
+      this.meter.el, this.voices, this.quote, this.log, h('div.cp-foot', this.input, this.sendBtn));
   }
 
-  paintVoices() { [...this.voices.children].forEach((b, i) => b.classList.toggle('on', DOC_VOICES[i] === this.voice)); }
+  paintVoices() { [...this.voices.children].forEach((b, i) => b.classList.toggle('on', this.voiceList[i] === this.voice)); }
   focus() { this.input.focus(); }
 
   setExcerpt(text) {
@@ -55,15 +60,17 @@ export class ChatPanel {
     if (!this.sentDoc) { const d = this.getDoc?.() || ''; if (d.trim()) parts.push(`The page I'm writing (for context):\n"""\n${d.slice(0, 6000)}\n"""`); }
     parts.push(question);
     this.input.value = ''; autosize(this.input, 160);
+    this.history.push({ who: 'me', text: (excerpt ? excerpt + '\n' : '') + question }); // voice and page are counted on their own this.meter.update();
     this.add('me', (excerpt ? `“${excerpt.slice(0, 120)}${excerpt.length > 120 ? '…' : ''}”\n\n` : '') + question);
     const { msg, body } = this.add('ai', '…');
     this.ctl = new AbortController(); this.sendBtn.textContent = 'Stop'; msg.classList.add('busy');
     try {
-      const reply = await this.thread.ask(parts.join('\n\n'), { excerpt, signal: this.ctl.signal, onUpdate: t => { body.innerHTML = markdown(t); } });
+      const reply = await this.thread.ask(parts.join('\n\n'), { excerpt, signal: this.ctl.signal, onUpdate: t => { body.innerHTML = this.formatReply ? this.formatReply(t) : markdown(t); } });
       this.sentDoc = true;
-      body.innerHTML = markdown(reply); msg.classList.remove('busy'); play('receive');
+      body.innerHTML = this.formatReply ? this.formatReply(reply) : markdown(reply); msg.classList.remove('busy'); play('receive');
+      this.history.push({ who: 'ai', text: reply }); this.meter.update();
       const row = h('div.cp-actions',
-        this.onInsert ? h('button.btn.sm', { type: 'button', on: { click: () => this.onInsert(reply) } }, 'Insert below') : null,
+        this.onInsert && (this.insertLabel ? this.insertLabel(reply) : 'Insert below') ? h('button.btn.sm' + (this.insertLabel ? '.primary' : ''), { type: 'button', on: { click: () => this.onInsert(reply) } }, this.insertLabel ? this.insertLabel(reply) : 'Insert below') : null,
         this.onReplace && excerpt ? h('button.btn.sm', { type: 'button', on: { click: () => this.onReplace(reply) } }, 'Replace selection') : null,
         h('button.btn.sm', { type: 'button', on: { click: () => navigator.clipboard.writeText(reply).then(() => toast('Copied')) } }, 'Copy'));
       msg.append(row);
@@ -74,5 +81,5 @@ export class ChatPanel {
     }
   }
 
-  destroy() { this.ctl?.abort(); this.el.remove(); }
+  destroy() { this.ctl?.abort(); this.meter.destroy(); this.el.remove(); }
 }

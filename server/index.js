@@ -1,7 +1,8 @@
 // Open Benchroom server: one local HTTP server on 127.0.0.1 for the API and the web UI.
 // The desktop app is electron/main.js (`npm start`), which runs this server in-process.
-// `node server/index.js` runs the server alone (dev); `--app` also opens an Edge app window as a fallback.
+// `npm run dev` (= node server/index.js --open) also opens the local build in your browser; `node server/index.js` runs the server alone (dev); `--app` also opens an Edge app window as a fallback.
 import http from 'node:http';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -205,7 +206,12 @@ async function api(app, req, res, url, p, m) {
   if (p === '/api/model/refresh' && m === 'POST') return send(res, 200, await gateway.refresh());
   // Starting the model runs in the background; the Model screen follows it (GET, and 'model.start' events).
   if (p === '/api/model/start' && m === 'GET') return send(res, 200, { job: app.starter.snapshot(), status: gateway.status, lms: app.starter.lms });
-  if (p === '/api/model/start' && m === 'POST') return send(res, 200, { job: app.starter.start() });
+  if (p === '/api/model/list' && m === 'GET') return send(res, 200, await app.starter.listDownloaded());
+  if (p === '/api/model/start' && m === 'POST') {
+    // Optional { model }: load that one and remember it as the model to use.
+    if (body?.model && !app.starter.running && body.model !== vault.settings.lmStudio?.model) { await app.saveSettings({ lmStudio: { model: String(body.model) } }); await gateway.refresh().catch(() => {}); }
+    return send(res, 200, { job: app.starter.start() });
+  }
   if (p === '/api/model/cancel' && m === 'POST') return send(res, 200, { job: app.starter.cancel() });
   if (p === '/api/model/unload' && m === 'POST') return send(res, 200, await app.starter.unload());
 
@@ -333,9 +339,16 @@ function sse(app, req, res, url) {
 }
 
 // ---------- command line ----------
+/** Open the local build in the default browser (npm run dev). Detached, so it never holds the server up. */
+function openInBrowser(url) {
+  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  try { spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); } catch { /* the link is printed anyway */ }
+}
+
 async function main() {
   const arg = k => { const a = process.argv.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
   const APP_MODE = process.argv.includes('--app');
+  const OPEN = process.argv.includes('--open');
   const RECONNECT = process.argv.includes('reconnect');
   const app = await createApp({ vaultPath: arg('vault') });
   try { await listen(app, Number(arg('port')) || 4317); }
@@ -343,6 +356,7 @@ async function main() {
     if (e.code === 'ALREADY_RUNNING') {
       app.logger.log(`Open Benchroom is already running on port ${e.port}.`);
       if (APP_MODE && !RECONNECT) app.desktop.openWindow(`http://127.0.0.1:${e.port}/`);
+      else if (OPEN) openInBrowser(`http://127.0.0.1:${e.port}/`);
       setTimeout(() => process.exit(0), 300);
       return;
     }
@@ -351,6 +365,7 @@ async function main() {
   await startServices(app);
   const url = `http://127.0.0.1:${app.port}/`;
   app.logger.log(`Open Benchroom ${VERSION} running at ${url} (vault: ${app.vault.root})`);
+  if (OPEN && !APP_MODE) { app.logger.log(`Opening ${url} in your browser. This local build talks to LM Studio directly, so the AI features work here (the hosted site can't reach it).`); openInBrowser(url); }
   process.on('uncaughtException', e => app.logger.log('Unexpected error (kept running):', e));
   process.on('unhandledRejection', e => app.logger.log('Unexpected error (kept running):', e));
   if (APP_MODE) {

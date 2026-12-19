@@ -2,7 +2,7 @@
 // newest first. Type to filter, ↑/↓ to move the red bar, Enter opens, F2 renames, Delete removes (after a confirm).
 import { h, ago, toast, markdown, icon } from './ui.js';
 import { confirmDialog } from './dialog.js';
-import { makeBriefing, cachedBriefing, briefingAuto } from './briefing.js';
+import { makeBriefing, cachedBriefing, briefingAuto, unfence } from './briefing.js';
 import { art } from './pixelart.js';
 import { isPhone } from './device.js';
 import * as drive from './drive.js';
@@ -32,7 +32,7 @@ export async function renderHome(root, host) {
   const brief = h('div.win.brief', h('span.win-tab', 'Briefing'), briefBody);
   let briefCtl = null;
   const showBrief = b => {
-    briefBody.replaceChildren(h('div.brief-text', { html: markdown(b.text) }),
+    briefBody.replaceChildren(h('div.brief-text', { html: markdown(unfence(b.text)) }),
       h('div.brief-foot', h('span.meta', `Updated ${new Date(b.at).toTimeString().slice(0, 5)}`), h('span.grow'),
         h('button.btn.sm', { type: 'button', on: { click: () => navigator.clipboard.writeText(b.text).then(() => toast('Copied')) } }, 'Copy'),
         h('button.btn.sm', { type: 'button', on: { click: () => runBrief() } }, 'Refresh')));

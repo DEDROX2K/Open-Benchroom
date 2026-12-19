@@ -17,6 +17,8 @@ import { art } from '../pixelart.js';
 import { usageText, prompts, savePrompt, memoryText } from '../prefs.js';
 import { suggestTitle, suggestTags } from '../autotag.js';
 import * as drive from '../drive.js';
+import { mountEditor, loadEditorCss } from '../editor.js';
+import { ContextMeter } from '../context-meter.js';
 
 const ZMIN = 0.1, ZMAX = 3;
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
@@ -25,7 +27,7 @@ const WHO = { prompt: 'You', note: 'Note', reply: 'Model', summary: 'Summary', v
 const STATUS_TEXT = { queued: 'queued', streaming: 'writing…', error: 'error', cancelled: 'cancelled', idle: '' };
 // Black or white text for a coloured header.
 const onColor = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#fff'; const n = parseInt(m[1], 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? '#111' : '#fff'; };
-const REPLY_W = 420; // the chat box is narrower when replying, closer to the width of the answers
+const REPLY_W = 380; // the chat box is narrower when replying, closer to the width of the answers
 const newId = p => `${p}_${crypto.randomUUID()}`;
 
 export async function renderCanvas(root, host, id) {
@@ -58,7 +60,7 @@ class CanvasScreen {
     this.edgesEl.setAttribute('class', 'cv-edges');
     this.nodesEl = h('div.cv-nodes');
     // The chat box (hub) lives in the canvas itself, at the origin: replies grow around it and it pans and zooms with them.
-    this.world.append(this.framesEl, this.edgesEl, this.nodesEl, this.buildComposer(), h('div.hub-pet', { html: art('canvas', 6) + '<span>Say something. It grows from here.</span>' }));
+    this.world.append(this.framesEl, this.edgesEl, this.nodesEl, this.buildComposer());
     const graphEl = h('canvas.cv-graph');
     this.stage.append(this.world, graphEl);
 
@@ -94,7 +96,7 @@ class CanvasScreen {
     for (const off of this.offs) off();
     for (const t of Object.values(this.timers)) clearTimeout(t);
     this.graph.destroy();
-    this.panel?.destroy?.();
+    this.panel?.destroy?.(); this.meter?.destroy?.();
     this.flushView();
     this.store.detach();
     this.store.flush();
@@ -129,7 +131,7 @@ class CanvasScreen {
     }))]);
 
     this.graphBtn = h('button.icon-btn', { title: 'Graph view (G)', html: icon('graph'), on: { click: () => this.toggleGraph() } });
-    this.sideBtn = this.host.has('inspector') ? h('button.icon-btn', { title: 'Inspector (I)', html: icon('inspector'), on: { click: () => this.toggleSide() } }) : null;
+    this.sideBtn = h('button.icon-btn', { title: 'Context and inspector', html: icon('inspector'), on: { click: () => this.toggleSide() } });
     return topbar(this.host,
       h('div.tb-left', h1,
         this.readOnly ? h('span.chip.readonly-badge', { title: 'Made by a newer version of Open Benchroom' }, 'read-only') : null,
@@ -154,8 +156,8 @@ class CanvasScreen {
   buildComposer() {
     this.active = [];                 // the voices that will answer (none = the plain model)
     this.len = 0; this.lenTouched = false;
-    this.input = h('textarea', { rows: 2, placeholder: this.readOnly ? 'This canvas is read-only.' : 'What’s on your mind?', disabled: this.readOnly, spellcheck: true });
-    this.input.addEventListener('input', () => { autosize(this.input); this.slashMenu(); });
+    this.input = h('textarea', { rows: 2, placeholder: this.readOnly ? 'This canvas is read-only.' : 'Send…', disabled: this.readOnly, spellcheck: true });
+    this.input.addEventListener('input', () => { this.growInput(); this.slashMenu(); this.meter?.update(); });
     this.input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send({ inspect: e.ctrlKey || e.metaKey }); }
       if (e.key === 'Escape') { this.input.blur(); if (this.c.nodes.length && !this.input.value.trim()) this.hideHub(); }
@@ -168,15 +170,24 @@ class CanvasScreen {
       return `<svg viewBox="0 0 26 42" width="26" height="42" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<rect x="0" y="${+(i * step).toFixed(1)}" width="${i === n - 1 ? 16 : 26}" height="${t}" fill="currentColor"/>`).join('')}</svg>`; };
     this.lenBox = h('div.hub-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-label': l.label, html: lines(l.lines),
       on: { click: () => { this.len = i; this.lenTouched = true; this.paintLen(); this.input.focus(); } } })));
+    // What the reply will carry: the thread above the node you are answering, your draft and the chosen voices.
+    this.meter = new ContextMeter({ host: this.host, getDoc: () => '',
+      getThread: () => { const out = []; for (let id = this.replying ? this.sel : null, k = 0; id && k < 60; id = this.parentOf(id), k++) { const n = this.node(id); if (n?.text) out.unshift({ text: n.text, who: REPLY_TYPES.has(n.type) ? 'ai' : 'me' }); } const d = this.input.value.trim(); if (d) out.push({ text: d, who: 'me' }); return out; },
+      getVoice: () => this.active.map(v => v.name).join(', '),
+      getUsage: () => this.node(this.sel)?.generation?.usage || null, openSettings: () => this.host.navigate('#/settings') });
     this.hub = h('div.hub', this.topRow,
       h('div.hub-panel', this.input,
-        h('div.hub-send-row', h('span.grow'),
-          this.host.has('inspector') ? small('Dry run', 'Run stages 1–6 without calling the model', { dryRun: true }) : null,
-          this.host.has('inspector') ? small('Step', 'Pause before sending so you can see and edit the request', { step: true }) : null,
+        h('div.hub-send-row',
           h('button.hub-send', { type: 'button', title: 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, 'Send'))),
-      h('div.hub-bottom', this.pill), this.lenBox);
+      this.lenBox);
     this.renderTop(); this.paintLen();
     return this.hub;
+  }
+
+  // The box grows with what you type, up to about half the screen, then scrolls inside itself.
+  growInput() {
+    autosize(this.input, Math.max(90, (this.stage.clientHeight * 0.5) / (this.view?.z || 1)));
+    clearTimeout(this.timers.grow); this.timers.grow = setTimeout(() => { if (this.hubShown) this.revealHub(); }, 200); // keep the whole box on screen as it grows
   }
 
   paintLen() { [...this.lenBox.children].forEach((b, i) => { b.classList.toggle('on', i === this.len); b.setAttribute('aria-pressed', String(i === this.len)); }); }
@@ -184,6 +195,7 @@ class CanvasScreen {
   // The row above the text box: who you are replying to, the voices that will answer (each can be removed), and a + to add one.
   renderTop() {
     if (!this.topRow) return;
+    this.meter?.update();
     const dark = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return true; const n = parseInt(m[1], 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 150; }; // dark chip: white x
     const chip = (name, color, font, shape, onRemove) => h('span.vchip' + (dark(color) ? '.dark' : ''), { style: { background: color } },
       h('span.vi', { html: shapeSvg(shape || 'ring', '#fff', 18) }), h('span.vn', name),
@@ -214,7 +226,7 @@ class CanvasScreen {
   showHub() {
     this.hubShown = true; this.hub.hidden = false; this.hub.classList.toggle('reply', !!this.replying);
     if (!this.lenTouched) this.len = this.replying ? 1 : 0; // a first question gets a short answer, a reply a medium one (change it with the buttons on the right)
-    this.input.placeholder = this.replying ? 'Reply…' : 'What’s on your mind?';
+    this.input.placeholder = this.replying ? 'Reply…' : 'Send…';
     this.paintHub(); this.updateCtx(); this.paintLen();
     requestAnimationFrame(() => { this.enterHub(); this.input.focus(); this.revealHub(); });
   }
@@ -267,16 +279,43 @@ class CanvasScreen {
     if (top + dy < 90) dy = 90 - top;
     if (right > this.visW() - 20) dx = this.visW() - 20 - right;
     if (left + dx < 20) dx = 20 - left;
-    if (dx || dy) { this.view.x += dx; this.view.y += dy; this.applyView(); this.saveViewSoon(); }
+    if (dx || dy) this.flyView(this.view.x + dx, this.view.y + dy, this.view.z, 450);
+  }
+
+  // Smooth camera: ease the view to x, y, z. Any touch of the mouse wheel or a drag takes the camera back.
+  flyView(x, y, z, ms = 900) {
+    cancelAnimationFrame(this.fly); const v = this.view, a = { x: v.x, y: v.y, z: v.z }, t0 = performance.now();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 0;
+    const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const step = now => {
+      const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = ease(k);
+      v.x = a.x + (x - a.x) * e; v.y = a.y + (y - a.y) * e; v.z = a.z + (z - a.z) * e; this.applyView();
+      if (k < 1) this.fly = requestAnimationFrame(step); else { this.fly = 0; this.saveViewSoon(); }
+    };
+    this.fly = requestAnimationFrame(step);
+  }
+  stopFly() { if (this.fly) { cancelAnimationFrame(this.fly); this.fly = 0; this.saveViewSoon(); } }
+
+  // 'overview': ease out until the whole node (your long question) is in view. 'read': ease in on a reply, its top near the top of the screen.
+  focusNode(n, how) {
+    if (!n) return;
+    const el = this.els.get(n.id), nh = el?.offsetHeight || n.h || 120, W = this.visW(), H = this.stage.clientHeight;
+    if (how === 'overview') {
+      const z = Math.max(ZMIN, Math.min(this.view.z, (W - 160) / n.w, (H - 260) / nh));
+      this.flyView(W / 2 - (n.x + n.w / 2) * z, H * 0.42 - (n.y + nh / 2) * z, z, 1000);
+    } else {
+      const z = Math.max(ZMIN, Math.min(1, (W - 140) / n.w));
+      this.flyView(W / 2 - (n.x + n.w / 2) * z, 110 - n.y * z, z, 1200);
+    }
   }
 
   // Scroll the canvas just enough that the whole chat box is on screen.
   revealHub() {
-    const r = this.hub.getBoundingClientRect(), s = this.stage.getBoundingClientRect();
+    const r = this.hub.getBoundingClientRect(), s = this.stage.getBoundingClientRect(), tail = this.hub.classList.contains('reply') ? 48 : 0;
     let dy = 0, dx = 0;
-    if (r.bottom > s.bottom - 16) dy = s.bottom - 16 - r.bottom; else if (r.top < s.top + 60) dy = s.top + 60 - r.top;
+    if (r.bottom + tail > s.bottom - 16) dy = s.bottom - 16 - r.bottom - tail; else if (r.top < s.top + 60) dy = s.top + 60 - r.top;
     if (r.right > s.left + this.visW() - 8) dx = s.left + this.visW() - 8 - r.right; else if (r.left < s.left + 8) dx = s.left + 8 - r.left;
-    if (dx || dy) { this.view.x += dx; this.view.y += dy; this.applyView(); this.saveViewSoon(); }
+    if (dx || dy) this.flyView(this.view.x + dx, this.view.y + dy, this.view.z, 500);
   }
 
   // "/" in the composer lists commands.
@@ -299,10 +338,11 @@ class CanvasScreen {
 
   buildSide() {
     const p = this.host.panels.find(x => x.where === 'right');
-    if (!p) return;
     this.sideEl = h('aside.side', { hidden: true });
     this.el.append(this.sideEl);
-    this.panel = p.render(this.sideEl, { host: this.host, canvasId: this.c.id, screen: this, close: () => this.toggleSide(false) });
+    if (p) this.panel = p.render(this.sideEl, { host: this.host, canvasId: this.c.id, screen: this, close: () => this.toggleSide(false) });
+    // What the next reply will carry (the Context meter) sits at the top of the right panel, not in the chat box.
+    if (this.meter) this.sideEl.prepend(h('div.side-ctx', this.meter.el));
   }
 
   // Width the Inspector covers on the right; the visible canvas is the stage minus this.
@@ -420,7 +460,7 @@ class CanvasScreen {
     // A reply that shows up under the node you are looking at scrolls into view.
     const fresh = this.seen && this.c.nodes.find(n => !this.seen.has(n.id) && this.parentOf(n.id) && this.parentOf(n.id) === this.sel);
     this.seen = new Set(this.c.nodes.map(n => n.id));
-    if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => this.ensureVisible(this.node(fresh.id))));
+    if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => this.focusNode(this.node(fresh.id), 'read')));
     this.paintHub();
     this.nameVoiceReplies();
     this.separateSiblings();
@@ -445,7 +485,7 @@ class CanvasScreen {
     }
     if (el.classList.contains('editing')) { this.place(el, n); return; }
     const status = n.status || 'idle';
-    el.className = `node s-${status}` + (this.isRoot(n) ? ' root' : '') + (n.id === this.sel ? ' selected' : '') + (n.collapsed ? ' collapsed' : '');
+    el.className = `node s-${status}` + (REPLY_TYPES.has(n.type) ? '' : ' mine') + (this.isRoot(n) ? ' root' : '') + (n.id === this.sel ? ' selected' : '') + (n.collapsed ? ' collapsed' : '');
     el.style.setProperty('--c', this.colorOf(n));
     this.place(el, n);
 
@@ -655,7 +695,7 @@ class CanvasScreen {
     if (leaves[0]) this.select(leaves[0].id);
   }
 
-  updateCtx() { this.renderTop(); }
+  updateCtx() { this.renderTop(); this.meter?.update(); }
 
   // ---------- actions ----------
   // New boxes grow in rings around the chat box and around the node being answered (layout.js).
@@ -685,11 +725,11 @@ class CanvasScreen {
     }
     this.c.nodes.push({ ...node, createdAt: new Date().toISOString(), tags: [], history: [] });
     if (parent) this.c.edges.push(ops[1].edge);
-    this.input.value = ''; autosize(this.input);
+    this.input.value = ''; this.growInput();
     this.tagSoon();
     this.renderAll();
     this.select(node.id);
-    requestAnimationFrame(() => this.ensureVisible(this.node(node.id)));
+    requestAnimationFrame(() => this.focusNode(this.node(node.id), 'overview'));
     if (!(await this.ops(ops))) return;
     if (!(await this.aiReady())) return;
     try {
@@ -788,22 +828,26 @@ class CanvasScreen {
 
   edit(n) {
     if (this.readOnly || !this.editable(n)) return;
-    const el = this.els.get(n.id); if (!el) return;
-    const ta = h('textarea.edit', { value: n.text });
+    const el = this.els.get(n.id); if (!el || el.classList.contains('editing')) return;
+    const box = h('div.embed-editor.nb-editor');
     el.classList.add('editing');
-    el.querySelector('.nb')?.replaceWith(ta);
-    autosize(ta, 2000); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-    ta.addEventListener('input', () => { autosize(ta, 2000); this.measureSoon(); });
+    el.querySelector('.nb')?.replaceWith(box);
+    let ed = null, closed = false, text = n.text;
     const done = async save => {
+      if (closed) return; closed = true;
       el.classList.remove('editing');
       this.lastEditEnd = Date.now();
-      const t = ta.value;
+      const t = ed ? ed.value : text;
+      ed?.destroy();
       if (n.type === 'note' && !t.trim()) { this.remove([n.id], true); return; } // an empty note just goes away
       if (save && t !== n.text) await this.patch(n, { text: t });
       else { this.renderNode(n); this.measureSoon(); }
     };
-    ta.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); done(false); } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ta.blur(); } e.stopPropagation(); });
-    ta.addEventListener('blur', () => done(true), { once: true });
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); done(false); } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); done(true); } e.stopPropagation(); });
+    box.addEventListener('focusout', () => setTimeout(() => { if (!closed && !el.contains(document.activeElement)) done(true); }, 120));
+    Promise.all([loadEditorCss(), mountEditor(box, { value: n.text, placeholder: 'Write something…', onChange: m => { text = m; this.measureSoon(); } })])
+      .then(([, e]) => { if (closed) { e.destroy(); return; } ed = e; e.focus(); this.measureSoon(); })
+      .catch(err => { toast('The editor didn’t load: ' + err.message); done(false); });
   }
 
   async remove(ids, quiet = false) {
@@ -906,15 +950,23 @@ class CanvasScreen {
   bindInput() {
     const st = this.stage;
     st.addEventListener('wheel', e => {
-      e.preventDefault();
+      // Over a box that scrolls (the chat box, a note you are editing): the wheel scrolls that box, not the canvas.
+      const sc = e.target.closest?.('textarea, .embed-editor, .ctx-body, .side');
+      if (sc && !(e.ctrlKey || e.metaKey) && sc.scrollHeight > sc.clientHeight + 1 && ((e.deltaY < 0 && sc.scrollTop > 0) || (e.deltaY > 0 && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1))) return;
+      e.preventDefault(); this.stopFly();
       const r = st.getBoundingClientRect();
-      if (e.ctrlKey || e.metaKey) { this.zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top); return; }
+      if (e.ctrlKey || e.metaKey) {
+        // Mouse wheel notches (big, whole numbers) zoom in small steps; a trackpad pinch sends many tiny ones.
+        const d = e.deltaMode ? e.deltaY * 33 : e.deltaY, notch = Math.abs(d) >= 40;
+        const f = notch ? Math.pow(1.08, -Math.sign(d) * Math.min(3, Math.abs(d) / 100)) : Math.exp(-Math.max(-12, Math.min(12, d)) * 0.006);
+        this.zoomAt(f, e.clientX - r.left, e.clientY - r.top); return;
+      }
       // Like FigJam: the wheel and two-finger scroll move the canvas; Shift turns vertical into sideways.
       const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX, dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
       this.view.x -= dx; this.view.y -= dy; this.applyView(); this.saveViewSoon();
     }, { passive: false });
 
-    st.addEventListener('pointerdown', e => this.pointerDown(e));
+    st.addEventListener('pointerdown', e => { this.stopFly(); this.pointerDown(e); });
     st.addEventListener('pointermove', e => this.pointerMove(e));
     st.addEventListener('pointerup', e => this.pointerUp(e));
     st.addEventListener('pointercancel', e => this.pointerUp(e));

@@ -60,18 +60,40 @@ export class ModelStarter {
   }
 
   // Runs one lms command; resolves with its exit code. Output goes into the job's lines.
-  run(args, timeoutMs) {
+  run(args, timeoutMs, { progress = true } = {}) {
     return new Promise((resolve, reject) => {
       this.line(`> lms ${args.join(' ')}`, { kind: 'cmd' });
       let child;
       try { child = this.spawn(this.lms, args, { windowsHide: true }); } catch (e) { reject(e); return; }
       this.child = child;
       const timer = setTimeout(() => { this.line(`Gave up after ${Math.round(timeoutMs / 1000)} s.`, { kind: 'err' }); child.kill(); }, timeoutMs);
-      const take = kind => d => { for (const l of parseOutput(d)) this.line(l.text, { pct: l.pct, kind }); };
+      const take = kind => d => { for (const l of parseOutput(d)) this.line(l.text, { pct: progress ? l.pct : null, kind }); };
       child.stdout?.on('data', take('out'));
       child.stderr?.on('data', take('err'));
       child.on('error', e => { clearTimeout(timer); this.child = null; reject(e); });
       child.on('close', code => { clearTimeout(timer); this.child = null; resolve(code); });
+    });
+  }
+
+  // Every chat model downloaded in LM Studio, read from disk with `lms ls --json`, so it works with the server off.
+  async listDownloaded() {
+    if (!fs.existsSync(this.lms)) return { models: [], error: `LM Studio’s command line tool wasn’t found at ${this.lms}.` };
+    return new Promise(resolve => {
+      let out = '', child;
+      try { child = this.spawn(this.lms, ['ls', '--json'], { windowsHide: true }); } catch (e) { resolve({ models: [], error: e.message }); return; }
+      const timer = setTimeout(() => child.kill(), 20000);
+      child.stdout?.on('data', d => { out += d; });
+      child.on('error', e => { clearTimeout(timer); resolve({ models: [], error: e.message }); });
+      child.on('close', () => {
+        clearTimeout(timer);
+        try {
+          const models = JSON.parse(out).filter(m => m.type === 'llm').map(m => ({
+            key: m.modelKey, name: m.displayName || m.modelKey, size: m.sizeBytes || 0, params: m.paramsString || '',
+            quant: m.quantization?.name || '', maxContext: m.maxContextLength || null,
+          }));
+          resolve({ models });
+        } catch { resolve({ models: [], error: 'Couldn’t read the model list from LM Studio.' }); }
+      });
     });
   }
 
@@ -113,6 +135,9 @@ export class ModelStarter {
     else if (!cfg.model) return this.fail('No model is set. Pick one in Settings → Model.', 'load');
     else {
       gw.setStatus({ state: 'loading' });
+      // Show what the model needs before the long wait (memory estimate). Informational only.
+      await this.run(['load', cfg.model, '--estimate-only', '-y'], 30000, { progress: false }).catch(() => {});
+      if (this.job !== j || j.state !== 'running') return;
       const code = await this.run(['load', cfg.model, '-y'], 15 * 60000);
       if (this.job !== j || j.state !== 'running') return;
       if (code !== 0) return this.fail(`Loading ${cfg.model} failed. The lines above say why.`, 'load');

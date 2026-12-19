@@ -1,0 +1,21 @@
+/* The document editor, scaled down for notes inside other screens (task drawer, canvas nodes). */
+.embed-editor { --crepe-color-background: transparent; --crepe-color-on-background: var(--ink, #16171F); --crepe-color-surface: #fff; --crepe-color-surface-low: #F2F2F4;
+  --crepe-color-on-surface: var(--ink, #16171F); --crepe-color-on-surface-variant: var(--ink-2, #6C6D78); --crepe-color-outline: rgba(22, 23, 31, .14); --crepe-color-primary: var(--blue, #000DC0);
+  --crepe-color-secondary: #E6E6EA; --crepe-color-on-secondary: var(--ink, #16171F); --crepe-color-inverse: #16171F; --crepe-color-on-inverse: #fff;
+  --crepe-color-hover: #F2F2F4; --crepe-color-selected: #E6E6EA; --crepe-color-inline-area: #F2F2F4; --crepe-color-inline-code: var(--blue, #000DC0);
+  --crepe-font-title: var(--sans, system-ui); --crepe-font-default: var(--sans, system-ui); --crepe-font-code: var(--mono, monospace);
+  --crepe-shadow-1: none; --crepe-shadow-2: 0 6px 24px rgba(22, 23, 31, .12);
+  flex: 1; min-height: 0; overflow: auto; color: var(--ink, #16171F); }
+.embed-editor .milkdown { background: transparent; }
+.embed-editor .milkdown .ProseMirror { padding: 4px 2px 48px; min-height: 160px; font: 14.5px/1.65 var(--sans, system-ui); color: inherit; outline: none; }
+.embed-editor .milkdown .ProseMirror h1, .embed-editor .milkdown .ProseMirror h2, .embed-editor .milkdown .ProseMirror h3 { font-weight: 600; letter-spacing: -0.01em; margin: 1.1em 0 .4em; }
+.embed-editor .milkdown .ProseMirror h1 { font-size: 1.5em; } .embed-editor .milkdown .ProseMirror h2 { font-size: 1.25em; } .embed-editor .milkdown .ProseMirror h3 { font-size: 1.1em; }
+.embed-editor .milkdown .ProseMirror p { margin: .5em 0; }
+.embed-editor .milkdown .ProseMirror a { color: var(--blue, #000DC0); text-decoration-color: rgba(0, 13, 192, .4); }
+.embed-editor .milkdown .ProseMirror blockquote { border-left: 3px solid var(--blue, #000DC0); }
+.embed-editor .milkdown .ProseMirror code, .embed-editor .milkdown pre { font-family: var(--mono, monospace); font-size: .92em; }
+.embed-editor .milkdown .ProseMirror p.crepe-placeholder::before, .embed-editor .milkdown .ProseMirror .crepe-placeholder::before { color: #9A9BA5; }
+.embed-editor .milkdown-toolbar, .embed-editor .milkdown-slash-menu, .embed-editor .milkdown-link-edit, .embed-editor .milkdown-link-preview, .embed-editor .milkdown-block-handle { border-radius: 10px; }
+.embed-editor .milkdown .ProseMirror h1, .embed-editor .milkdown .ProseMirror h2, .embed-editor .milkdown .ProseMirror h3 { font-family: var(--sans, system-ui); }
+.nb-editor { flex: none; margin: 4px 10px; min-height: 60px; max-height: 420px; }
+.nb-editor .milkdown .ProseMirror { min-height: 56px; padding-bottom: 8px; }

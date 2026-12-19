@@ -1,0 +1,333 @@
+/* Light shell: the second visual language. Loaded after blue.css, so it overrides them.
+   Base #EDEDEF, white cards with hairline edges and soft corners, dark ink, green action (the old --hot), and cobalt
+   kept for one thing: the logo tab and the left panel it opens. Reference: the Figma-style frame with a blue top rail
+   and notched logo tab, white nodes with a coloured label tab, thick white connectors, green Send. */
+
+:root:root:root {
+  --bg: #EDEDEF; --bg-deep: #14151F; --bg-up: #FFFFFF;
+  --ink: #16171F; --ink-2: #6C6D78; --ink-3: #9A9BA5;
+  --line: rgba(22, 23, 31, .1); --line-2: rgba(22, 23, 31, .18);
+  --blue: #000DC0;
+  --paper: #FFFFFF; --paper-ink: #16171F; --paper-2: #6C6D78; --paper-line: rgba(22, 23, 31, .12);
+
+  --brand: var(--blue); --brand-2: var(--ink-2); --brand-3: var(--bg-up); --brand-deep: var(--ink);
+  --card: #FFFFFF; --panel: #FFFFFF; --side: #FFFFFF; --chrome: var(--bg);
+  --tab: #FFFFFF; --tab-on: #FFFFFF; --rail: #FFFFFF; --glass: rgba(237, 237, 239, .94);
+  --hover: rgba(22, 23, 31, .06); --press: rgba(22, 23, 31, .1); --fill: rgba(22, 23, 31, .06); --edge: var(--line-2);
+  --primary: var(--hot); --primary-ink: var(--bg-deep); --primary-hover: #19D600;
+  --code-bg: rgba(22, 23, 31, .07); --code: var(--ink);
+  --tile: #FFFFFF; --tile-2: var(--bg);
+  --scroll: rgba(22, 23, 31, .2); --scroll-hover: rgba(22, 23, 31, .38);
+  --r-sm: 2px; --r-md: 2px; --r-lg: 2px;
+  --ls: -0.02em;
+  --bar-h: 44px;
+  color-scheme: light;
+}
+html, body { background: var(--bg); color: var(--ink); }
+body::before { display: none; }                       /* no grain on light */
+::selection { background: rgba(0, 13, 192, .18); color: inherit; }
+a { text-decoration-color: var(--blue); }
+button:focus-visible, a:focus-visible, select:focus, input.field:focus, textarea.field:focus, .cmd-input:focus, input.rename:focus
+  { outline: 2px solid var(--blue); outline-offset: 2px; animation: none; }
+.win button:focus-visible, .win a:focus-visible, .win select:focus, .win input:focus, .win textarea.field:focus { outline-color: var(--blue); }
+
+/* ---------- cards (was: paper windows with a dark title tab) ---------- */
+.win, .sset, .menu, #toast, .doc-sheet, .notif { border: 1px solid var(--paper-line); border-radius: var(--r-md); background: #fff; color: var(--ink); }
+.win { margin-top: 30px; }
+.win-tab { left: 14px; bottom: calc(100% - 1px); height: 24px; padding: 0 12px; border: 0; border-radius: 2px 2px 0 0; background: var(--blue); color: #fff; font-size: 12px; line-height: 24px; letter-spacing: .02em; }
+.win-title { border-bottom: 1px solid var(--paper-line); font-size: 17px; }
+.win.bare { background: transparent; border-color: var(--line-2); }
+
+/* ---------- menus and the command palette ---------- */
+.opts > .on, .opts > button:hover, .opts > button:focus-visible { background: rgba(0, 13, 192, .08); color: var(--blue); border-radius: 2px; }
+.opts > button::before, .menu button::before { display: none; }
+.opts, .menu { text-transform: none; }
+.cmd-win .opts { padding-left: 12px; }
+.cmd { background: rgba(237, 237, 239, .7); backdrop-filter: blur(3px); }
+.cmd-input { border: 1px solid var(--line-2); border-radius: 2px; text-transform: none; background: #fff; }
+.menu button:hover:not(:disabled) { background: rgba(0, 13, 192, .08); color: var(--blue); border-radius: 2px; }
+.menu .menu-sep { background: var(--line); }
+.menu button.danger, .menu button.danger svg { color: #C4262E; } .menu button.danger:hover { color: #C4262E; background: rgba(196, 38, 46, .08); }
+.opts > .sep { background: var(--line-2); }
+
+/* ---------- controls ---------- */
+.btn { border: 1px solid var(--line-2); border-radius: 2px; background: #fff; color: var(--ink); text-transform: none; font-family: var(--sans); font-size: 13.5px; }
+.btn:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn.primary { background: var(--hot); border-color: var(--hot); color: var(--bg-deep); font-weight: 600; }
+.btn.primary:hover { background: #19D600; border-color: #19D600; color: var(--bg-deep); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn.danger:hover { background: #C4262E; border-color: #C4262E; color: #fff; }
+.win .btn, .sset .btn, .set-win .btn, .cp .btn { border-color: var(--line-2); color: var(--ink); background: #fff; }
+.win .btn:hover, .sset .btn:hover, .set-win .btn:hover, .cp .btn:hover { background: var(--ink); color: #fff; }
+.win .btn.primary, .sset .btn.primary, .cp .btn.primary { background: var(--hot); border-color: var(--hot); color: var(--bg-deep); }
+.icon-btn.on { background: var(--ink); color: #fff; }
+.chip { border-radius: 2px; border-color: var(--line-2); color: var(--ink-2); }
+.chip.blue { background: var(--ink); border-color: var(--ink); color: #fff; }
+.stamp { text-transform: none; font-family: var(--sans); font-size: 12px; border-width: 1px; color: var(--ink-2); }
+.stamp.solid { background: var(--bg-deep); border-color: var(--bg-deep); color: #fff; }
+.stamp.hot { color: #C4262E; }
+input.field, textarea.field, select.field, .win input.field, .win textarea.field, .win select.field { background: #fff; color: var(--ink); border: 1px solid var(--line-2); border-radius: 2px; }
+.badge { border-width: 1px; }
+.kbd, kbd { border-width: 1px; border-radius: 2px; }
+.tg { border: 1px solid var(--line-2); border-radius: 2px; color: var(--ink); text-transform: none; font-family: var(--sans); }
+.tg[aria-checked="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.set-row, .mod { border-top: 1px solid var(--line); }
+.mdl-bar { background: var(--line); } .mdl-bar i { background: var(--blue); }
+.mdl-steps li { border-color: var(--line); }
+#toast button { background: var(--blue); color: #fff; }
+
+/* headings that were upper-case mono on blue read better as plain text on light */
+.poster, .win-title, .win-tab, .home .section h2, .section h2, .settings h1, .sset h2 { text-transform: none; }
+
+/* ---------- top bar: a blue rail with a notched logo tab, light below it ---------- */
+.chrome, .chrome:root { height: var(--bar-h); gap: 8px; padding: 0 0 0 0; border-top: 6px solid var(--blue); border-bottom: 0; background: var(--bg); }
+.chrome .bar-mark { align-self: flex-start; height: calc(var(--bar-h) - 0px); margin-top: -6px; padding: 0 20px 0 14px; background: var(--blue); border-radius: 0 0 4px 0; display: flex; align-items: center; color: #fff; }
+.chrome .bar-mark img { height: 22px; width: auto; transform: none; }
+.chrome .bar-mark:hover { background: #0010E8; }
+.chrome .bar-mark[aria-expanded="true"] { background: #00096F; }
+.chrome .bell, .chrome .gear { color: var(--ink-2); } .chrome .bell:hover, .chrome .bell.has { color: var(--ink); }
+.bell-n { background: var(--blue); color: #fff; border-radius: 2px; }
+.ch-win, .ch-win.min, .ch-win.max, .ch-win.close { color: var(--ink-2); } .ch-win:hover { background: var(--hover); color: var(--ink); }
+.ch-win.close:hover { background: #C4262E; color: #fff; }
+.ch-winbox:hover .ch-win, .ch-winbox:hover .ch-win.min { color: var(--ink-2); }
+.ch-winbox .ch-win:hover { color: var(--ink); } .ch-winbox .ch-win.close:hover { color: #fff; }
+.bar-title { color: var(--ink-2); text-transform: none; font-family: var(--sans); }
+
+/* file tabs: white pills with a grey dot, sitting on the light bar after the logo tab */
+.chrome .tab { margin: 7px 3px 0; padding: 0 16px 0 8px; height: 33px; align-self: flex-start; gap: 10px; border: 0; border-radius: 4px; background: rgba(255, 255, 255, .62); color: var(--ink-2); font: 15px var(--mono); text-transform: none; letter-spacing: -.02em; }
+.chrome .tab:hover { background: #fff; color: var(--ink); }
+.chrome .tab.on { background: #fff; color: var(--ink); box-shadow: none; }
+.tab .tk { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #A9A9AE; }
+.tab .tk svg { display: none; }
+.tab.on .tk { background: var(--blue); }
+.chrome .tab .tx { margin-right: -8px; opacity: 0; } .chrome .tab:hover .tx, .chrome .tab.on .tx { opacity: .7; }
+.tab .tx:hover { background: var(--ink); color: #fff; border-radius: 2px; opacity: 1; }
+.tab-new { border: 0; margin: 7px 0 0; width: 33px; height: 33px; align-self: flex-start; border-radius: 4px; color: var(--ink-2); }
+.tab-new:hover { background: #fff; color: var(--ink); }
+/* three blocks at the right end of the rail (desktop app: the window buttons take that place) */
+body:not(.frameless) .chrome { padding-right: 132px; }
+body:not(.frameless) .chrome::after { content: ''; position: absolute; top: -6px; right: 0; width: 132px; height: var(--bar-h);
+  background: linear-gradient(90deg, #BDC0EA 0 33.33%, #7F83DC 33.33% 66.66%, var(--blue) 66.66%); }
+
+/* ---------- screens that painted themselves blue ---------- */
+.home, .login { background: var(--bg); }
+.poster, .poster .strike { color: var(--ink); }
+.strike::after { background: var(--blue); }
+.set-help, .set-body .help, .set-body .faint, .mod .md { color: var(--ink-2); }
+.cv-stage { background-color: var(--bg); background-image: radial-gradient(circle, rgba(22, 23, 31, .16) 1px, transparent 1.5px); }
+.cv-edges path.e { stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 1; }
+.cv-edges path.e.k-root { stroke-dasharray: none; opacity: 1; }
+.node.selected { outline: 2px solid var(--blue); outline-offset: 2px; }
+.node:hover { box-shadow: 0 0 0 1px var(--line-2); }
+
+/* canvas nodes: white card, coloured label tab on top (label colour stays whatever the voice picks) */
+.node, .cv-world .hub { border: 0; border-radius: 2px; background: #fff; color: var(--ink); }
+.cv-world .hub { box-shadow: 0 1px 0 var(--line); }
+.node .nh { background: transparent; color: var(--ink); border-bottom: 0; }
+.node .nh .hl { color: var(--ink) !important; background: none !important; text-transform: uppercase; font: 600 12px var(--sans); }
+.node .nb, .node .nb p, .hub textarea { color: var(--ink); }
+.node .nf .fb { color: var(--ink-2); font-family: var(--sans); } .node .nf .fb:hover { background: var(--ink); color: #fff; }
+.node.s-streaming .nh { background: transparent; }
+.hub .chip.on { background: var(--hot); color: var(--bg-deep); }
+.hub .chip:hover { background: var(--hover); color: var(--ink); }
+.hub .foot { border-top: 1px solid var(--line); }
+.hub .foot .stamp { border-color: var(--line-2); color: var(--ink-2); }
+
+/* document sheet and the chat panel beside it */
+.doc-sheet { border-radius: var(--r-md); }
+.doc-editor .milkdown { --crepe-color-background: #fff; --crepe-color-on-background: var(--ink); --crepe-color-surface: #fff; --crepe-color-surface-low: #F2F2F4;
+  --crepe-color-on-surface: var(--ink); --crepe-color-on-surface-variant: var(--ink-2); --crepe-color-outline: var(--line-2); --crepe-color-primary: var(--blue);
+  --crepe-color-secondary: #E6E6EA; --crepe-color-on-secondary: var(--ink); --crepe-color-inverse: var(--ink); --crepe-color-on-inverse: #fff;
+  --crepe-color-hover: #F2F2F4; --crepe-color-selected: #E6E6EA; --crepe-color-inline-area: #F2F2F4; }
+.doc-editor .milkdown .ProseMirror a { color: var(--blue); text-decoration-color: var(--blue); }
+.doc-editor .milkdown .ProseMirror blockquote { border-left-color: var(--blue); }
+.milkdown-slash-menu, .milkdown-toolbar, .milkdown-link-edit, .milkdown-link-preview { border: 1px solid var(--line-2) !important; }
+.milkdown-slash-menu, .milkdown-slash-menu *, .milkdown-toolbar, .milkdown-toolbar *, .milkdown-link-edit, .milkdown-link-edit *, .milkdown-link-preview, .milkdown-link-preview * { border-radius: 2px !important; }
+.milkdown-slash-menu li.selected, .milkdown-slash-menu .menu-item.selected, .milkdown-slash-menu li:hover { background: rgba(0, 13, 192, .08); color: var(--blue); }
+.cp-msg { border: 0; border-radius: 2px; background: #F4F4F6; }
+.cp-msg.me { background: var(--ink); color: #fff; }
+.cp-msg.err { box-shadow: 0 0 0 1px #C4262E; }
+.cp-voices .chip.on { background: var(--hot); color: var(--bg-deep); }
+.cp-quote { border-left-color: var(--blue); background: rgba(0, 13, 192, .05); }
+.cp-foot textarea { border: 1px solid var(--line-2); border-radius: 2px; }
+.cp-head, .cp-foot, .ctx { border-color: var(--line); }
+.ctx-bar { border-color: var(--line-2); border-radius: 2px; }
+.ctx-row .sw { border-color: var(--line-2); border-radius: 2px; }
+.ctx-head, .ctx-row b.mono { color: var(--ink); }
+
+/* ---------- the left panel (opened by the logo) ---------- */
+.nv-scrim { position: fixed; inset: 0; z-index: 78; background: rgba(22, 23, 31, .22); opacity: 0; transition: opacity .18s steps(3, end); }
+.nv-scrim.open { opacity: 1; }
+.nv { --kl-bg: var(--blue); position: fixed; z-index: 80; top: 0; left: 0; bottom: 0; width: min(300px, 86vw); display: flex; flex-direction: column; background: var(--blue); color: #E9EBFF;
+  transform: translateX(-100%); transition: transform .2s steps(4, end); border-radius: 0; overflow: hidden; }
+.nv.open { transform: none; }
+.nv-head { display: flex; align-items: center; gap: 10px; height: 54px; flex: none; padding: 0 12px 0 18px; }
+.nv-head img { height: 22px; width: auto; display: block; }
+.nv-head .grow { flex: 1; }
+.nv-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 2px; background: none; color: #C9CEFF; }
+.nv-x:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.nv-body { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px 16px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .3) transparent; }
+.nv-sec { margin: 16px 8px 6px; font: 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: #9AA3FF; }
+.nv-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 4px 10px; border: 0; border-radius: 2px; background: none; color: #fff; font: 14px var(--sans); letter-spacing: -.01em; text-align: left; }
+.nv-item:hover, .nv-item:focus-visible { background: rgba(255, 255, 255, .14); outline: 0; }
+.nv-item.on { background: #fff; color: var(--blue); }
+.nv-item .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-item .nv-ic { flex: none; display: grid; place-items: center; width: 18px; opacity: .85; }
+.nv-item .nv-meta { flex: none; font: 11px var(--mono); opacity: .6; }
+.nv-item.new .nv-ic { color: var(--hot); opacity: 1; }
+.nv-empty { margin: 4px 10px; font-size: 13px; color: #9AA3FF; }
+.nv-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid rgba(255, 255, 255, .16); font: 12px var(--mono); color: #C9CEFF; }
+.nv-foot .dot { width: 8px; height: 8px; border-radius: 50%; background: #9AA3FF; } .nv-foot .dot.ok { background: var(--hot); } .nv-foot .dot.bad { background: #FF6B6B; }
+.nv-foot .grow { flex: 1; }
+body.nv-open { overflow: hidden; }
+
+
+/* corners: 2px everywhere (dots and avatars stay round); these had their own radii in blue.css / style.css */
+.cv-world .hub, .hub-panel, .hub-pill, .hub-len button, .cv.empty .composer, .cv.empty .composer .foot, .hero-pill .pill, .ch-tab, .node, .composer, .minimap, .zoomctl, .tools, .qpanel, .cp-msg, .chip, .stamp, .badge, .btn, .icon-btn, input.field, textarea.field, select.field { border-radius: 2px; }
+.nv, .nv-item, .nv-x { border-radius: 2px; }
+
+/* ---- Unslop pass: sentence case, 4px rhythm ---- */
+.chip, .stamp, .win-tab, .win-title, .opts, .opts *, .menu, .menu *, #toast, .nhead, .nempty, .cp-head, .cp-voices .chip, .cp-hint,
+.doc-note, .doc-empty, li.pix, .hub-pet, .hub .win-tab, .hub .chip, .set-row > label, .set-body .frow > label, .mod .mn, .login-msg,
+.brief-start, .brief-wait, .brief-start *, .vchip, .hub-ghost, .sel-actions button, .ctx-head, .focus-hint, .node .nh .who, .node .nh .hl,
+.cmd-input, .home-win input.rename, .sg h1, .sg .poster, .btn, .tg, .bar-title, .hchip { text-transform: none; letter-spacing: 0; }
+.vchip { font-weight: 500; font-size: 15px; }
+.node .nh .who { font-weight: 500; }
+.nv-sec { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.set-row > label, .set-body .frow > label { font-size: 13px; color: var(--ink); }
+
+.home-wrap { max-width: 720px; padding: 64px 24px 80px; }
+.home-wrap .poster { margin: 0 0 24px; padding: 0; line-height: 1.6; }
+.home-wrap .win { margin-top: 40px; }
+.win-title { padding: 12px 16px; }
+.opts { padding: 8px; }
+.home-foot { padding-top: 0; }
+.set-row { gap: 4px 24px; padding: 12px 0; grid-template-columns: 200px 1fr; }
+.set-poster { margin-bottom: 24px; }
+.poster-stamps { margin-top: 12px; gap: 8px; }
+
+/* ---- Unslop pass 2: tab icons, top-bar right cluster ---- */
+.tab .tk { width: 16px; height: 16px; border-radius: 0; background: none; display: grid; place-items: center; color: var(--ink-3); }
+.tab .tk svg { display: block; width: 16px; height: 16px; }
+.tab.on .tk { background: none; color: var(--blue); }
+.chrome .tab { gap: 8px; padding: 0 12px 0 10px; }
+.chrome .bell, .chrome .gear { width: 36px; height: 36px; padding: 0; margin: 0; align-self: center; justify-content: center; border-radius: 6px; }
+.chrome .bell:hover, .chrome .gear:hover { background: rgba(22,23,31,.06); }
+.chrome .bell svg, .chrome .gear svg { width: 20px; height: 20px; }
+.chrome .gear { margin-left: 8px; }
+.chrome .bell { margin-left: 4px; }
+.bell-n { top: 2px; right: 0; }
+.chrome .stamp { margin: 0 0 0 12px; align-self: center; }
+.chrome .tab .tk { color: var(--ink-3); font-size: 0; }
+.chrome .tab.on .tk { color: var(--blue); }
+
+/* ---- Workbench AI planner dock ---- */
+.wb-ai { position: fixed; z-index: 40; top: calc(var(--chrome-h, 46px) + 8px); right: 8px; width: 360px; height: calc(100vh - var(--chrome-h, 46px) - 16px); padding-top: 28px; }
+.wb-ai .cp { height: 100%; margin-top: 0; box-shadow: 0 8px 24px rgba(22, 23, 31, .10); }
+.screen.ai-open { padding-right: 376px; }
+@media (max-width: 1100px) { .screen.ai-open { padding-right: 0; } }
+
+/* ---- Soft pill buttons: the primary button language (no borders, grey fill, fully round) ---- */
+.btn, .win .btn, .sset .btn, .set-win .btn, .cp .btn, .tg, .stamp, .hub-ghost { border: 0; border-radius: 999px; background: #E3E3E7; color: var(--ink); font: 14px var(--mono); }
+.btn:hover, .win .btn:hover, .sset .btn:hover, .set-win .btn:hover, .cp .btn:hover, .tg:hover, .stamp:hover, .hub-ghost:hover { background: #D8D8DD; border: 0; color: var(--ink); }
+.btn { height: 33px; padding: 0 16px; }
+.btn.sm { height: 28px; padding: 0 12px; font-size: 13px; }
+.btn.primary, .win .btn.primary, .sset .btn.primary, .cp .btn.primary { background: var(--hot); border: 0; color: var(--bg-deep); font-weight: 500; }
+.btn.primary:hover, .win .btn.primary:hover, .cp .btn.primary:hover { background: #19D600; color: var(--bg-deep); }
+.btn.ghost { background: transparent; color: var(--ink-2); }
+.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn.danger:hover, .win .btn.danger:hover { background: #C4262E; color: #fff; }
+.tg { height: 28px; padding: 0 14px; }
+.tg[aria-checked="true"] { background: var(--ink); color: #fff; border: 0; }
+.stamp { padding: 0 12px; height: 26px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.stamp.dim { color: var(--ink-2); }
+.chip { border: 0; border-radius: 999px; background: #E3E3E7; color: var(--ink-2); }
+.chip:hover { background: #D8D8DD; color: var(--ink); }
+.cp-voices .chip, .hub .chip, .hub-len button { border: 0; border-radius: 999px; }
+.cp-voices .chip.on, .hub .chip.on { background: var(--ink); color: #fff; }
+.chip.blue { background: var(--ink); color: #fff; }
+
+.cp-tasks { margin-top: 10px; background: #fff; border-radius: 12px; padding: 10px 12px; }
+.cp-tasks__h { font: 12px var(--mono); color: var(--ink-3); margin-bottom: 6px; }
+.cp-tasks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cp-tasks li { display: grid; gap: 2px; }
+.cp-tasks li b { font-weight: 600; font-size: 13.5px; }
+.cp-tasks li span { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+
+/* (the canvas Context meter styles moved to .side-ctx below) */
+.hub .ctx { display: block; border: 0; border-radius: 12px; background: #F2F2F4; padding: 8px 12px 10px; margin: 0 0 10px; }
+.hub .ctx-head { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; background: transparent; padding: 0; width: 100%; font: 12px var(--mono); color: var(--ink-2); }
+.hub .ctx-bar { border: 0; border-radius: 999px; background: #E3E3E7; height: 6px; overflow: hidden; margin-top: 6px; }
+.hub .ctx-body { padding-top: 8px; font-size: 12px; }
+
+.nv-snd { border: 0; background: rgba(255, 255, 255, .14); color: #fff; font: 12px var(--mono); padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.nv-snd:hover { background: rgba(255, 255, 255, .24); }
+.nv-snd[aria-pressed="false"] { background: transparent; color: #C9CEFF; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+
+.brief-text pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.brief-text, .cp-body { overflow-wrap: anywhere; }
+
+/* Text selection: the browser's own, in a soft blue. (The old outlined overlay is gone; the Ask/Task chips still appear.) */
+.sel-layer { display: none !important; }
+::selection, .nb ::selection, .cp-body ::selection, .brief-text ::selection, .dlg-msg ::selection { background: rgba(0, 13, 192, .2); color: inherit; }
+
+/* ---------- Canvas chat box: the new design ---------- */
+.cv-world .hub { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; width: 580px; overflow: visible; color: var(--ink); }
+.cv-world .hub.reply { width: 420px; padding: 0; background: none; border-radius: 0; }
+.hub-top { gap: 10px; min-height: 42px; padding: 0 0 12px; align-items: center; }
+.hub .vchip { height: 42px; padding: 0 16px 0 14px; border-radius: 999px; font: 700 15px var(--sans); letter-spacing: 0; text-transform: uppercase; gap: 8px; }
+.hub .vchip .vn { font-weight: 700; }
+.hub .vplus { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); }
+.hub-reply { font: 16px var(--sans); color: #9C9CA6; gap: 10px; margin-right: 4px; }
+.hub.reply .hub-top { min-height: 34px; gap: 8px; padding-bottom: 10px; }
+.hub.reply .vchip { height: 34px; padding: 0 12px; border-radius: 8px; font-size: 14px; }
+.hub.reply .vplus { width: 34px; height: 34px; border-radius: 50%; }
+.cv-world .hub .hub-panel, .cv-world .hub.reply .hub-panel { position: relative; margin: 0; padding: 20px 24px 64px; background: #fff; border-radius: 8px; box-shadow: 0 1px 0 rgba(22, 23, 31, .04); }
+.cv-world .hub.reply .hub-panel { padding: 16px 20px 56px; }
+.cv-world .hub textarea { min-height: 64px; max-height: none; overflow-y: auto; padding: 0; font: 24px/1.35 var(--sans); color: var(--ink); }
+.cv-world .hub.reply textarea { min-height: 52px; font-size: 18px; }
+.cv-world .hub textarea::placeholder { color: #BFC0C7; }
+.hub-send-row { position: absolute; right: 0; bottom: 0; padding: 0; border: 0; margin: 0; }
+.hub .hub-send, .hub.reply .hub-send { height: 38px; padding: 0 24px; border: 0; border-radius: 0; background: var(--hot); color: #000; font: 20px var(--sans); }
+.hub.reply .hub-send { height: 34px; padding: 0 18px; font-size: 17px; }
+.hub-len { left: calc(100% + 12px); top: 0; gap: 6px; }
+.hub-len button { width: 44px; height: 62px; padding-top: 12px; border-radius: 6px; background: #F1F1F3; color: #C3C3C9; }
+.hub-len button:hover { background: #E8E8EB; }
+.hub-len button.on { background: #fff; color: #6A6A72; }
+.hub.reply .hub-len button { width: 38px; height: 54px; }
+/* the connection point: a notch on the box with a stem that carries on to the next node */
+.hub.reply .hub-panel::after { content: ''; position: absolute; left: 50%; bottom: -20px; width: 46px; height: 20px; margin-left: -23px; background: #fff; clip-path: polygon(0 0, 100% 0, 59% 100%, 41% 100%); }
+.hub.reply .hub-panel::before { content: ''; position: absolute; left: 50%; bottom: -44px; width: 8px; height: 26px; margin-left: -4px; background: #fff; }
+
+/* the Context meter, now at the top of the right panel */
+.side-ctx { flex: none; padding: 12px 14px 4px; }
+.side-ctx .ctx { border: 0; border-radius: 12px; background: #F2F2F4; padding: 8px 12px 10px; }
+.side-ctx .ctx-head { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; background: transparent; padding: 0; width: 100%; font: 12px var(--mono); color: var(--ink-2); }
+.side-ctx .ctx-bar { border: 0; border-radius: 999px; background: #E3E3E7; height: 6px; overflow: hidden; margin-top: 6px; }
+.side-ctx .ctx-body { padding-top: 8px; font-size: 12px; }
+
+/* ---------- Canvas type: what you write is in the system sans, what the model writes stays mono ---------- */
+:root { --sf: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, sans-serif; }
+.cv .node.mine .nb, .cv .node.mine.root .nb, .cv .node.mine .nb p, .cv .node.mine .nb li { font: 400 15px/1.55 var(--sf); letter-spacing: 0; }
+.cv .node.mine .nb strong { font-weight: 600; }
+.cv .node.mine .nb code, .cv .node.mine .nb pre { font-family: var(--mono); }
+.cv .node.mine .embed-editor, .cv .node.mine .embed-editor .ProseMirror { font-family: var(--sf); font-size: 15px; }
+.cv-world .hub textarea, .cv-world .hub.reply textarea { font-family: var(--sf); font-weight: 400; letter-spacing: 0; }
+
+/* The reply box is the same size as the nodes around it: 380 wide, the same text size and padding */
+.cv-world .hub.reply { width: 380px; }
+.hub.reply .hub-top { min-height: 28px; gap: 6px; padding-bottom: 8px; }
+.hub.reply .hub-reply { font-size: 13px; gap: 6px; }
+.hub.reply .hub-reply svg { width: 22px; height: 16px; }
+.hub.reply .vchip { height: 28px; padding: 0 10px; font-size: 12px; gap: 6px; }
+.hub.reply .vchip .vi svg { width: 14px; height: 14px; }
+.hub.reply .vplus { width: 28px; height: 28px; }
+.cv-world .hub.reply .hub-panel { padding: 14px 16px 48px; border-radius: 8px; }
+.cv-world .hub.reply textarea { min-height: 44px; font-size: 15px; line-height: 1.55; }
+.hub.reply .hub-send { height: 30px; padding: 0 16px; font-size: 15px; }
+.hub.reply .hub-len { left: calc(100% + 8px); gap: 4px; }
+.hub.reply .hub-len button { width: 32px; height: 44px; padding-top: 8px; }
+.hub.reply .hub-len svg { transform: scale(.8); transform-origin: top center; }
+.hub.reply .hub-panel::after { width: 36px; height: 16px; margin-left: -18px; bottom: -16px; }
+.hub.reply .hub-panel::before { height: 20px; bottom: -34px; }

@@ -16,7 +16,7 @@ export const DOC_VOICES = [
 
 export class AiThread {
   constructor(host, title = 'Document chat') {
-    this.host = host; this.canvas = newCanvas({ title }); this.last = null; this.runId = null;
+    this.host = host; this.canvas = newCanvas({ title }); this.last = null; this.runId = null; this.usage = null;
   }
 
   /** Send `text` (with an optional quoted `excerpt`). Resolves with the reply text; onUpdate(text) fires while it is written. */
@@ -40,7 +40,7 @@ export class AiThread {
       if (reply.text) onUpdate?.(reply.text);
       if (reply.status === 'error') throw new Error(reply.error || 'The model didn’t answer.');
       if (reply.status === 'cancelled') throw new Error('Stopped.');
-      if (reply.status === 'done') { this.canvas = canvas; this.last = reply.id; return reply.text; }
+      if (reply.status === 'done') { this.canvas = canvas; this.last = reply.id; this.usage = reply.generation?.usage || null; return reply.text; }
     }
     throw new Error('The model took too long.');
   }

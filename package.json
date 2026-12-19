@@ -7,7 +7,8 @@
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "node server/index.js",
+    "dev": "electron .",
+    "dev:web": "node server/index.js --open",
     "app:edge": "node server/index.js --app",
     "test": "node --test \"test/*.test.js\""
   },

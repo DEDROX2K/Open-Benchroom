@@ -1,48 +1,46 @@
-// Sound effects: the "Mechanical" feel from UI SFX (uisfx.com, audio CC0; files in web/sfx). Off by default.
-// Key clicks while typing, button presses, toggles, menus opening and closing, and a soft loop while the model works.
-const KEY = 'benchroom.sound';
+// Sound effects, made by ruido (ruido.ana.sh, MIT; vendored in web/vendor/ruido): short sounds synthesized live with Web Audio, no
+// audio files. On by default; the switch is at the bottom of the left panel and in Settings. Key clicks while typing, button presses,
+// toggles, menus opening and closing, and a soft loop while the model works.
+import * as ruido from './vendor/ruido/index.js';
+
+const KEY = 'benchroom.sound2';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-let state = { on: false, volume: 0.5, ...read() };
+let state = { on: true, volume: 0.5, ...read() };
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+ruido.setEnabled(state.on); ruido.setVolume(state.volume);
+const listeners = new Set();
+export const onSoundChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 export const soundOn = () => state.on;
 export const soundVolume = () => state.volume;
-export const setSound = on => { state.on = !!on; save(); if (on) play('toggle-on', true); };
-export const setVolume = v => { state.volume = Math.min(1, Math.max(0, Number(v) || 0)); save(); };
+export const setSound = on => { state.on = !!on; ruido.setEnabled(state.on); save(); listeners.forEach(fn => fn(state.on)); if (state.on) play('toggle-on', true); };
+export const setVolume = v => { state.volume = Math.min(1, Math.max(0, Number(v) || 0)); ruido.setVolume(state.volume); save(); };
 
-let ctx = null;
-const buffers = new Map(), last = new Map();
+// Our cue names -> ruido's eleven cues (and how hard to play them).
+const CUE = {
+  typing: ['type'], press: ['tap'], select: ['select'], send: ['tap', { emphasis: 'strong' }], 'toggle-on': ['toggle'], 'toggle-off': ['toggle', { pitch: -4 }],
+  open: ['open'], close: ['close'], receive: ['notify'], success: ['success'], complete: ['success'], error: ['error'], processing: ['loading'],
+};
+const last = new Map();
 const MIN_GAP = { typing: 45, press: 60 };            // ms between two plays of the same cue
-const GAIN = { typing: 0.55, press: 0.8, processing: 0.35 };
+const noop = () => {};
 
-function context() {
-  if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-  return ctx;
-}
-async function buffer(name) {
-  if (!buffers.has(name)) {
-    buffers.set(name, fetch(new URL(`sfx/${name}.mp3`, document.baseURI)).then(r => r.arrayBuffer()).then(b => context().decodeAudioData(b)).catch(() => null));
-  }
-  return buffers.get(name);
-}
 /** Play a cue once. Returns a stop() function (used for loops). `force` plays even when sound is off (the switch itself). */
 export function play(name, force = false, loop = false) {
-  if ((!state.on && !force) || !context()) return () => {};
+  if (!state.on && !force) return noop;
+  const [cue, opts] = CUE[name] || [name];
   const now = performance.now();
-  if (!loop && now - (last.get(name) || 0) < (MIN_GAP[name] || 25)) return () => {};
+  if (!loop && now - (last.get(name) || 0) < (MIN_GAP[name] || 25)) return noop;
   last.set(name, now);
-  let src = null, stopped = false;
-  buffer(name).then(buf => {
-    if (!buf || stopped) return;
-    src = ctx.createBufferSource(); src.buffer = buf; src.loop = loop;
-    const g = ctx.createGain(); g.gain.value = state.volume * (GAIN[name] ?? 1);
-    src.connect(g).connect(ctx.destination); src.start();
-  });
-  return () => { stopped = true; try { src?.stop(); } catch { /* already stopped */ } };
+  try {
+    if (force && !ruido.isEnabled()) { ruido.setEnabled(true); const h = ruido.play(cue, opts); setTimeout(() => ruido.setEnabled(state.on), 600); return () => h?.stop?.(); }
+    const h = loop ? ruido.start(cue, opts) : ruido.play(cue, opts);
+    return () => { try { h?.stop?.(); } catch { /* already stopped */ } };
+  } catch { return noop; }
 }
 
 /** Wire the sounds to the whole app once: clicks, typing, toggles, menus and the model's work. */
 export function installSound(host) {
+  addEventListener('pointerdown', () => { ruido.unlock?.(); }, { capture: true, once: true });
   const clickable = 'button, a[href], [role="option"], [role="button"], .opts > *, summary, select';
   addEventListener('pointerdown', e => {
     if (!state.on || e.button !== 0) return;

@@ -23,7 +23,7 @@ export default function register(host) {
         if (selectId && !runs.some(r => r.runId === selectId)) selectId = null; // a run from another canvas
         select.replaceChildren(...runs.map(r => h('option', { value: r.runId, selected: r.runId === (selectId || current?.runId) },
           `${new Date(r.createdAt).toLocaleTimeString()} · ${r.kind === 'send' ? '' : r.kind + ' · '}${r.status} · ${r.label || ''}`)));
-        if (!runs.length) { body.replaceChildren(h('div.empty', 'Nothing has run on this canvas yet. Send a message, or use Dry run to see the first six stages without calling the model.')); return; }
+        if (!runs.length) { body.replaceChildren(h('div.empty', 'Nothing has run on this canvas yet. Send a message and each stage of the request shows up here.')); return; }
         if (!current || selectId) await load(selectId || runs[0].runId);
       }
 

@@ -22,7 +22,6 @@ import { showBoot } from './boot.js';
 import { installSound } from './sound.js';
 import { installNotifications } from './notify.js';
 import { installTextCursor, installSelectionPaint } from './textfx.js';
-import { maybeOpenDaily } from './daily.js';
 import { isPhone } from './device.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
@@ -199,7 +198,6 @@ async function route() {
 addEventListener('hashchange', route);
 
 addEventListener('keydown', e => {
-  if (e.key === ',' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); host.navigate('#/settings'); }
   if (e.key.toLowerCase() === 'q' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); host.quit(); }
 });
 
@@ -229,5 +227,4 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   installTextCursor(); installSelectionPaint();
   installNotifications(host);
   await route();
-  maybeOpenDaily(host);
 })();

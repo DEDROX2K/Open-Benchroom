@@ -11,13 +11,30 @@ export async function renderModel(root, host) {
   let { job, status, lms } = await api('/api/model/start').catch(() => ({ job: null, status: host.state.status?.model, lms: '' }));
 
   const dot = h('span.dot'), stateText = h('b'), modelText = h('span.mono.faint');
-  const startBtn = h('button.btn.primary', { on: { click: () => act('/api/model/start') } }, 'Start LM Studio and load the model');
+  const picker = h('select.field', { title: 'Models downloaded in LM Studio' });
+  const pickInfo = h('span.faint', { style: { fontSize: '12px' } });
+  let models = [];
+  const fmt = m => `${m.name}${m.params ? ` · ${m.params}` : ''}${m.quant ? ` · ${m.quant}` : ''}${m.size ? ` · ${(m.size / 1e9).toFixed(1)} GB` : ''}`;
+  async function loadList() {
+    const r = await api('/api/model/list').catch(() => ({ models: [], error: 'Couldn’t reach the app.' }));
+    models = r.models || [];
+    const cur = host.state.settings?.lmStudio?.model;
+    const opts = models.map(m => h('option', { value: m.key, selected: m.key === cur }, fmt(m)));
+    if (cur && !models.some(m => m.key === cur)) opts.unshift(h('option', { value: cur, selected: true }, `${cur} (not downloaded)`));
+    picker.replaceChildren(...opts);
+    pickInfo.textContent = r.error || (models.length ? `${models.length} downloaded model${models.length === 1 ? '' : 's'} found in LM Studio.` : 'No downloaded models found.');
+  }
+  const startBtn = h('button.btn.primary', { on: { click: async () => {
+    const key = picker.value;
+    if (key && host.state.settings?.lmStudio) host.state.settings.lmStudio.model = key;
+    try { const r = await api('/api/model/start', { method: 'POST', body: { model: key } }); if (r.job) job = r.job; paint(); } catch (e) { toast(e.message); }
+  } } }, 'Load selected model');
   const cancelBtn = h('button.btn', { on: { click: () => act('/api/model/cancel') } }, 'Cancel');
   const unloadBtn = h('button.btn', { title: 'Free the memory the model uses (lms unload --all)', on: { click: () => act('/api/model/unload') } }, 'Unload model');
   const checkBtn = h('button.btn.ghost', { on: { click: async () => { await api('/api/model/refresh', { method: 'POST' }).catch(() => {}); host.refreshStatus(); } } }, 'Check again');
   const head = h('section.sset.mdl-head',
     h('div.mdl-state', dot, stateText, modelText),
-    h('div.row.mdl-actions', startBtn, cancelBtn, unloadBtn, h('span.grow'), checkBtn));
+    h('div.row.mdl-actions', picker, startBtn, cancelBtn, unloadBtn, h('span.grow'), checkBtn), pickInfo);
 
   const bar = h('div.mdl-bar', h('i'));
   const elapsed = h('span.mono.faint');
@@ -31,6 +48,8 @@ export async function renderModel(root, host) {
   const page = h('div.settings', h('h1', 'Model'), head, jobBox, empty,
     h('p.faint', { style: { fontSize: '12px' } }, `Uses LM Studio’s own command line tool: ${lms || 'lms'}. Only 127.0.0.1 is contacted.`));
   root.append(h('div.screen', topbar(host), page));
+
+  loadList();
 
   async function act(path) {
     try {
@@ -51,7 +70,8 @@ export async function renderModel(root, host) {
     dot.className = 'dot ' + ({ loaded: 'ok', offline: 'bad', loading: 'warn', unloaded: 'warn' }[st] || '');
     stateText.textContent = STATE_WORD[st] || st;
     modelText.textContent = m.model || host.state.settings?.lmStudio?.model || '';
-    startBtn.hidden = running || st === 'loaded';
+    startBtn.hidden = running; picker.disabled = running;
+    startBtn.textContent = st === 'loaded' ? 'Switch to selected model' : 'Load selected model';
     cancelBtn.hidden = !running;
     unloadBtn.hidden = running || !(st === 'loaded' || st === 'loading');
 

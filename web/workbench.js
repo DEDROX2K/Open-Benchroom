@@ -5,13 +5,15 @@ import * as drive from './drive.js';
 import { confirmDialog } from './dialog.js';
 import { art } from './pixelart.js';
 import * as auth from './auth.js';
-import { esc, toast, icon } from './ui.js';
+import { esc, toast, icon, markdown } from './ui.js';
 import { cleanTitle } from './files.js';
 import { noteWorkbench } from './notify.js';
 import { localDay } from './due.js';
 import { isPhone } from './device.js';
+import { ChatPanel } from './doc-chat.js';
+import { mountEditor, editorSheets } from './editor.js';
 import {
-  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, doneId, isLate, fmtDate, dateRange,
+  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, doneId, isLate, fmtDate, dateRange, COL_NAMES, daysBetween, fmtSpan,
 } from './workbench-model.js';
 
 
@@ -44,16 +46,18 @@ export async function renderWorkbench(root, host, fileId) {
 
   let sel = new Set();
   let view = 'list';                 // 'list' or 'cal'
+  let fltOpen = false;               // the Filter dropdown
   const flt = new Set();             // active label filters, like 'status:st_work' or 'priority:none'
   const now0 = new Date(); let cal = { y: now0.getFullYear(), m: now0.getMonth() };
-  let dragId = null;
+  let dragId = null, dragCol = null;
+  let ai = null, aiDock = null, aiGid = null;   // the AI planner panel and the section it adds to
   let pop = null;          // { col, itemId, edit, anchor }
-  let drawerId = null;
+  let drawerId = null, notesEd = null, editorStyled = false;
   let saveT = 0, dirty = false, writing = Promise.resolve();
   let fileTitle = meta.name.replace(/\.workbench$/, '');
   const $ = s => shadow.querySelector(s);
   const $$ = s => shadow.querySelectorAll(s);
-  const setSaved = text => { const el = shadow.getElementById('saved'); if (el) el.textContent = text; };
+  const setSaved = text => { const el = shadow.getElementById('saved'); if (el) { el.textContent = text; el.dataset.s = text; } };
 
   // ---------- saving ----------
   function save() {
@@ -96,65 +100,61 @@ export async function renderWorkbench(root, host, fileId) {
   };
 
   // ---------- render ----------
+  const lum = hex => { const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 1; const n = parseInt(m[1], 16); const [r, g, b] = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
+  const PRIORITY_ICON = ['chevrons-up', 'chevron-up', 'minus', 'chevron-down']; // by place in the priority list: the first is the most urgent
   function lblBtn(col, i) {
     const l = label(col, i[col]);
     const open = pop && pop.itemId === i.id && pop.col === col;
-    return `<button class="lbl${l ? '' : ' is-empty'}${open ? ' is-open' : ''}" style="${l ? `--c:${l.color}` : ''}" data-act="pick" data-col="${col}" data-id="${i.id}" aria-label="${COLS[col]}: ${esc(l ? l.name : 'none')}">${esc(l ? l.name : '')}</button>`;
+    const rank = col === 'priority' && l ? S.labels.priority.indexOf(l) : -1;
+    const text = !l ? '' : col === 'priority' ? icon(PRIORITY_ICON[rank] || 'minus', 22) : esc(l.name);
+    const style = l ? `--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}` : '';
+    return `<button class="lbl lbl--${col}${l ? '' : ' is-empty'}${l && lum(l.color) < .25 ? ' is-solid' : ''}${open ? ' is-open' : ''}" style="${style}" title="${esc(l ? l.name : '')}" data-act="pick" data-col="${col}" data-id="${i.id}" aria-label="${COLS[col]}: ${esc(l ? l.name : 'none')}">${text}</button>`;
   }
 
   function rowHtml(g, i) {
     const late = isLate(S, i);
     return `<div class="row row--item${sel.has(i.id) ? ' is-sel' : ''}" data-id="${i.id}">
-    <span class="spine"></span>
-    <label class="cb"><span class="grip" draggable="true" data-id="${i.id}" title="Drag to another place or group">::</span><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
-    <span><input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"></span>
+    <span class="gripcell"><span class="grip" draggable="true" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
+    <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
+    <span class="namecell"><input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"></span>
     <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="Open task">${icon('file', 14)}</button></span>
-    <span class="lblcell">${lblBtn('priority', i)}</span>
-    <span class="lblcell">${lblBtn('status', i)}</span>
-    <span class="datecell">
-      <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Date">${i.date ? fmtDate(i.date) : 'Set date'}</button>
-      <input class="date-native" type="date" tabindex="-1" data-field="date" data-id="${i.id}" value="${i.date || ''}">
+    <span class="lblcell col-priority">${lblBtn('priority', i)}</span>
+    <span class="lblcell col-status">${lblBtn('status', i)}</span>
+    <span class="datecell col-date">
+      <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}${i.start ? ' is-span' : ''}" data-act="date" data-id="${i.id}" aria-label="Date"${i.start ? ` title="${daysBetween(i.start, i.date)} days"` : ''}>${i.date ? fmtSpan(i.start, i.date) : 'Set date'}</button>
       ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date">${icon('x', 14)}</button>` : ''}
     </span>
   </div>`;
   }
 
-  function barHtml(g, col) {
-    if (!g.items.length) return '<div class="bar"></div>';
-    const counts = new Map();
-    g.items.forEach(i => counts.set(i[col] || '', (counts.get(i[col] || '') || 0) + 1));
-    const order = [...S.labels[col].map(l => l.id), ''];
-    return `<div class="bar" title="${COLS[col]} breakdown">${order.filter(id => counts.get(id)).map(id => {
-      const l = label(col, id);
-      return `<span style="flex-grow:${counts.get(id)};background:${l ? l.color : 'var(--blank)'}" title="${esc(l ? l.name : 'No label')}: ${counts.get(id)}"></span>`;
-    }).join('')}</div>`;
-  }
+  const tblStyle = () => { const o = S.colOrder, pos = c => 5 + o.indexOf(c); return `--w1:var(--w-${o[0]});--w2:var(--w-${o[1]});--w3:var(--w-${o[2]});--c-status:${pos('status')};--c-priority:${pos('priority')};--c-date:${pos('date')}`; };
 
   function groupHtml(g) {
     const shown = g.items.filter(matches);
     const allSel = shown.length && shown.every(i => sel.has(i.id));
     const n = g.items.length;
     const countText = flt.size ? `${shown.length}/${n}` : `${n}`;
-    const sum = `<div class="row row--sum"><span class="spine"></span><span></span><span class="sumname">${g.collapsed ? `${n} ${n === 1 ? 'task' : 'tasks'}` : ''}</span><span></span><span>${barHtml(g, 'priority')}</span><span>${barHtml(g, 'status')}</span><span class="sumdate">${dateRange(g)}</span></div>`;
-    return `<section class="group${g.collapsed ? ' is-collapsed' : ''}" style="--g:${g.color}" data-g="${g.id}">
-    <div class="group__head">
-      <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!g.collapsed}" aria-label="Collapse group">${g.collapsed ? icon('right', 16) : icon('expand', 16)}</button>
-      <button class="group__dot" data-act="gcolor" data-g="${g.id}" aria-label="Change group colour"></button>
-      <input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" aria-label="Group name">
-      <span class="group__count">${countText} ${n === 1 ? 'task' : 'tasks'}</span>
-      <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete group">
-        ${icon('x', 14)}
-      </button>
-    </div>
+    const sum = `<div class="row row--sum">${S.colOrder.map(c => `<span class="sumpill col-${c}">–</span>`).join('')}</div>`;
+    return `<section class="group${g.collapsed ? ' is-collapsed' : ''}" style="--g:${g.color};${tblStyle()}" data-g="${g.id}">
     <div class="scroll"><div class="tbl">
-      ${g.collapsed ? sum : `
+      <div class="row row--ghead">
+        <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!g.collapsed}" aria-label="Collapse group">${g.collapsed ? icon('chevron-right', 18) : icon('chevron-down', 18)}</button>
+        <div class="group__bar">
+          <input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" placeholder="Section name" aria-label="Section name">
+          <span class="group__count">${countText} ${n === 1 ? 'task' : 'tasks'}</span>
+          <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('x', 14)}</button>
+        </div>
+        <div class="group__mid"></div>
+        <button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button>
+      </div>
+      ${g.collapsed ? '' : `
       <div class="row row--head">
         <span class="spine"></span>
         <label class="cb"><input type="checkbox" data-act="selall" data-g="${g.id}" ${allSel ? 'checked' : ''} aria-label="Select all in group"></label>
-        <span class="h">Task</span><span class="h"></span><span class="h">Priority</span><span class="h">Status</span><span class="h">Date</span>
       </div>
+      <div class="row row--colhead">${S.colOrder.map(c => `<span class="ch col-${c}" draggable="true" data-col="${c}" title="Drag to move the ${COL_NAMES[c]} column" aria-label="Move the ${COL_NAMES[c]} column">${icon('grip', 16)}</span>`).join('')}</div>
       ${shown.map(i => rowHtml(g, i)).join('')}
-      <div class="row row--add"><span class="spine"></span><span></span><input class="add-input" data-field="add" data-g="${g.id}" placeholder="+ Add task" aria-label="Add task to ${esc(g.name)}"></div>
+      <div class="row row--add"><span class="addplus">${icon('plus', 16)}</span><input class="add-input" data-field="add" data-g="${g.id}" placeholder="Add here" aria-label="Add task to ${esc(g.name)}"></div>
       ${sum}`}
     </div></div>
   </section>`;
@@ -163,11 +163,9 @@ export async function renderWorkbench(root, host, fileId) {
   function render(focus) {
     const scrollTop = screen.scrollTop;
     sheet.innerHTML = `
-    <header class="wb-head"><div><div class="wb-crumb">Workbenches / <b>${esc(S.title || 'Untitled')}.workbench</b></div>
-    <input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled workbench" aria-label="Workbench name"></div><span class="wb-saved" id="saved">${dirty ? 'Saving…' : 'Saved'}</span></header>
-    ${toolsHtml()}
-    ${view === 'cal' ? calHtml() : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No groups yet</b>Add a group to start listing work.</div>`}
-    <button class="add-group" data-act="addgroup">${icon('plus', 14)}Add new group</button>
+    <header class="wb-head"><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled workbench" aria-label="Workbench name"><span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? 'Saving…' : 'Saved'}</span>${toolsHtml()}</header>
+    ${view === 'cal' ? calHtml() : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
+    <button class="add-group" data-act="addgroup"><span class="add-group__plus">${icon('plus', 20)}</span><span class="add-group__txt">Create Section</span></button>
   `;
     screen.scrollTop = scrollTop;
     renderBulk();
@@ -215,6 +213,100 @@ export async function renderWorkbench(root, host, fileId) {
     (el.querySelector(edit ? 'input' : '.chip.is-on') || el.querySelector('button'))?.focus({ preventScroll: true });
   }
 
+  // ---------- date picker: pick a start and an end, with a trail that follows the pointer ----------
+  const plural = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+  function dateSpan() {
+    const { i } = findItem(pop.itemId);
+    if (pop.a) { const e = pop.hover || pop.a; return pop.a <= e ? [pop.a, e] : [e, pop.a]; }
+    return i?.date ? [i.start || i.date, i.date] : null;
+  }
+  function paintDate() {
+    const el = $('.pop--date'); if (!el) return;
+    const sp = dateSpan();
+    el.querySelectorAll('.dp-day').forEach(btn => {
+      const d = btn.dataset.d, inside = !!sp && d >= sp[0] && d <= sp[1];
+      btn.classList.toggle('in-range', inside && sp[0] !== sp[1]);
+      btn.classList.toggle('is-start', inside && d === sp[0]);
+      btn.classList.toggle('is-end', inside && d === sp[1]);
+    });
+    const note = el.querySelector('.dp-note');
+    if (pop.a && sp && sp[0] !== sp[1]) note.innerHTML = `<span>${fmtDate(sp[0])} → ${fmtDate(sp[1])}</span><b>${plural(daysBetween(sp[0], sp[1]))}</b>`;
+    else if (pop.a) note.innerHTML = '<span>Click the end day, or this day again for one day</span>';
+    else if (sp) note.innerHTML = `<span>${fmtSpan(sp[0] === sp[1] ? null : sp[0], sp[1])}</span><b>${plural(daysBetween(sp[0], sp[1]))}</b>`;
+    else note.innerHTML = '<span>Pick a start day, then an end day</span>';
+  }
+  function openDatePop(itemId, anchor, ym, keep = false, a = null) {
+    $('.pop')?.remove();
+    const { i } = findItem(itemId); if (!i) return;
+    const base = ym || (i.date ? { y: +i.date.slice(0, 4), m: +i.date.slice(5, 7) - 1 } : { y: now0.getFullYear(), m: now0.getMonth() });
+    pop = { kind: 'date', itemId, anchor, a, hover: null, ...base };
+    const { y, m } = base, off = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = localDay();
+    const title = new Date(y, m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const wd = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<span>${d}</span>`).join('');
+    let cells = '';
+    for (let n = 0; n < off; n++) cells += '<span></span>';
+    for (let d = 1; d <= days; d++) {
+      const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      cells += `<button class="dp-day${date === today ? ' is-today' : ''}" data-act="dpick" data-d="${date}">${d}</button>`;
+    }
+    const el = document.createElement('div');
+    el.className = 'pop pop--date' + (keep ? ' instant' : '');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Pick a date');
+    el.innerHTML = `<div class="dp-head"><button class="dp-nav" data-act="dprev" aria-label="Previous month">${icon('chevron-down', 16)}</button><b>${title}</b><button class="dp-nav dp-next" data-act="dnext" aria-label="Next month">${icon('chevron-down', 16)}</button></div>
+      <div class="dp-grid dp-wd">${wd}</div><div class="dp-grid dp-days">${cells}</div>
+      <div class="dp-note" aria-live="polite"></div>
+      <div class="dp-foot"><button class="pop__btn" data-act="dtoday">Today</button>${i.date ? '<button class="pop__btn" data-act="dclear">Clear</button>' : ''}</div>`;
+    wb.appendChild(el);
+    paintDate();
+    place(el, anchor);
+    (el.querySelector('.is-end') || el.querySelector('.is-today') || el.querySelector('.dp-day'))?.focus({ preventScroll: true });
+  }
+
+  // ---------- AI planner: ask for a list, press Insert, the lines become tasks ----------
+  // The model answers in up to two parts, both optional: a short reply to the question, then a "TASKS:" block with
+  // one line per task, "- Title :: description". The title becomes the task name, the description its notes.
+  const AI_STYLE = 'You help plan work on a task board. Reply in up to two parts, and use only the parts that are needed. Part 1: if I asked a question, answer it in one or two plain sentences. Part 2: if a list of tasks would help, or I asked for one, write a line that says only TASKS: and then one bullet per task in the form "- Title :: description". The title is a short one-liner of 2 to 7 words (even shorter if I ask for a few words, longer only if I ask for it). The description is one plain sentence of context for that task: what it covers and why. No numbering, no headings, no bold, nothing after the list. If I only ask for a list, send only part 2.';
+  const parseTasks = text => {
+    const t = String(text || ''), m = t.match(/^\s*\**tasks:?\**\s*$/im);
+    const lines = (m ? t.slice(m.index + m[0].length) : t).split('\n').map(l => l.trim());
+    return lines.filter(l => /^([-*•]|\d+[.)])\s+/.test(l)).map(l => l.replace(/^([-*•]|\d+[.)])\s+/, '').replace(/^\[[ xX]\]\s*/, '').replace(/\*\*|__|`/g, '').trim())
+      .map(l => { const k = l.indexOf('::'); return k > 0 ? { name: l.slice(0, k).trim(), notes: l.slice(k + 2).trim() } : { name: l, notes: '' }; })
+      .filter(x => x.name).slice(0, 40).map(x => ({ name: x.name.length > 90 ? x.name.slice(0, 87) + '…' : x.name, notes: x.notes }));
+  };
+  const answerOf = text => { const t = String(text || ''), m = t.match(/^\s*\**tasks:?\**\s*$/im); return (m ? t.slice(0, m.index) : (parseTasks(t).length ? '' : t)).trim(); };
+  const formatReply = text => {
+    const ans = answerOf(text), tasks = parseTasks(text);
+    return (ans ? markdown(ans) : '') + (tasks.length ? `<div class="cp-tasks"><div class="cp-tasks__h">Tasks to insert</div><ul>${tasks.map(x => `<li><b>${esc(x.name)}</b>${x.notes ? `<span>${esc(x.notes)}</span>` : ''}</li>`).join('')}</ul></div>` : '');
+  };
+  const boardText = () => `The task board "${S.title || 'Untitled'}". ${S.groups.length ? S.groups.map(g => `Section "${g.name}"${g.items.length ? ': ' + g.items.map(i => i.name || 'Untitled').join('; ') : ' (empty)'}`).join('. ') : 'It has no sections yet.'}`;
+  function insertTasks(text) {
+    const tasks = parseTasks(text); if (!tasks.length) return;
+    let g = S.groups.find(x => x.id === aiGid) || S.groups[0];
+    if (!g) { g = newGroup(0); S.groups.push(g); }
+    g.collapsed = false; aiGid = g.id;
+    tasks.forEach(x => { const it = newItem(x.name); it.notes = x.notes; g.items.push(it); });
+    save(); render(); if (ai) ai.titleEl.textContent = `Adding to “${g.name}”`;
+    toast(`Added ${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} to “${g.name}”`);
+  }
+  function closeAi() { ai?.destroy(); aiDock?.remove(); ai = aiDock = null; screen.classList.remove('ai-open'); }
+  function openAi(gid) {
+    const g = S.groups.find(x => x.id === gid) || S.groups[0]; aiGid = g?.id || null;
+    if (!ai) {
+      aiDock = document.createElement('div'); aiDock.className = 'wb-ai'; root.append(aiDock);
+      ai = new ChatPanel({
+        host, side: 'right', tab: 'Plan', title: 'Plan with AI', voiceList: [{ id: 'planner', name: 'Planner', style: AI_STYLE }],
+        hint: 'Ask a question or for a list, like ten tasks to launch a podcast. Press Insert to add the tasks, with their descriptions as notes.', placeholder: 'Ask for a list of tasks…  (Enter sends)',
+        getDoc: boardText, insertLabel: t => { const n = parseTasks(t).length; return n ? `Insert ${n} ${n === 1 ? 'task' : 'tasks'}` : null; },
+        onInsert: insertTasks, onClose: closeAi,
+      });
+      ai.formatReply = formatReply;
+      ai.el.querySelector('[aria-label="Move to the other side"]')?.remove();
+      aiDock.append(ai.el);
+    }
+    ai.titleEl.textContent = g ? `Adding to “${g.name}”` : 'Plan with AI';
+    screen.classList.add('ai-open'); ai.focus();
+  }
+
   function place(el, anchor) {
     const r = anchor.getBoundingClientRect();
     const w = el.offsetWidth, h = el.offsetHeight;
@@ -240,13 +332,25 @@ export async function renderWorkbench(root, host, fileId) {
       <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close">${icon('x', 14)}</button></div>
       <div class="drawer__meta">${lblBtn('status', i)}${lblBtn('priority', i)}</div>
       ${i.source && !isPhone() ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
-      <div class="drawer__body"><textarea data-field="notes" data-id="${i.id}" placeholder="Notes, links, next steps">${esc(i.notes)}</textarea></div>
+      <div class="drawer__body"><div class="embed-editor" data-notes></div></div>
       <div class="drawer__foot">Created ${new Date(i.createdAt).toLocaleString()}<br>Last edited ${new Date(i.updatedAt).toLocaleString()}</div>
     </aside>`;
     wb.appendChild(wrap);
-    if (!instant) wrap.querySelector('textarea').focus();
+    mountNotes(wrap.querySelector('[data-notes]'), i, instant);
   }
-  function closeDrawer() { $('.drawer-wrap')?.remove(); drawerId = null; }
+  async function mountNotes(el, i, instant) {
+    try {
+      if (!editorStyled) { shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, ...(await editorSheets())]; editorStyled = true; }
+      if (drawerId !== i.id || !el.isConnected) return;
+      const ed = await mountEditor(el, { value: i.notes, placeholder: 'Notes, links, next steps. Type / for headings, lists and checkboxes.', onChange: md => {
+        i.notes = md; touch(i); save();
+        sheet.querySelector(`[data-act="open"][data-id="${i.id}"]`)?.classList.toggle('has', !!md.trim());
+      } });
+      if (drawerId !== i.id || !el.isConnected) { ed.destroy(); return; }
+      notesEd = ed; if (!instant) ed.focus();
+    } catch (e) { el.textContent = 'The editor didn’t load: ' + e.message; }
+  }
+  function closeDrawer() { notesEd?.destroy(); notesEd = null; $('.drawer-wrap')?.remove(); drawerId = null; }
   function refreshDrawer() { if (drawerId) openDrawer(drawerId, true); }
 
   // ---------- actions ----------
@@ -258,15 +362,19 @@ export async function renderWorkbench(root, host, fileId) {
 
   // ---------- toolbar, filter, calendar ----------
   function toolsHtml() {
-    const chips = col => [...S.labels[col], { id: 'none', name: 'No label', color: 'var(--blank)' }].map(l => {
+    const chips = col => `<div class="flt-sec"><span class="flt-h">${COLS[col]}</span><span class="flt-g">${chipList(col)}</span></div>`;
+    const chipList = col => [...S.labels[col], { id: 'none', name: 'No label', color: 'var(--blank)' }].map(l => {
       const k = `${col}:${l.id}`;
       return `<button class="fchip${flt.has(k) ? ' is-on' : ''}" style="--c:${l.color}" data-act="flt" data-k="${k}" aria-pressed="${flt.has(k)}" title="${COLS[col]}: ${esc(l.name)}">${esc(l.name)}</button>`;
     }).join('');
     const open = S.groups.some(g => !g.collapsed);
     return `<div class="wb-tools">
-      <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" class="${view === 'list' ? 'on' : ''}">List</button><button data-act="view" data-v="cal" class="${view === 'cal' ? 'on' : ''}">Calendar</button></div>
+      <div class="flt">
+        <button class="tbtn flt-btn${flt.size ? ' has-on' : ''}" data-act="fltmenu" aria-haspopup="true" aria-expanded="${fltOpen}">${icon('filter', 14)}<span>Filter${flt.size ? ' · ' + flt.size : ''}</span>${icon('chevron-down', 14)}</button>
+        ${fltOpen ? `<div class="flt-pop" role="dialog" aria-label="Filter tasks">${chips('status')}${chips('priority')}${flt.size ? '<button class="flt-clear" data-act="fltclear">Clear filters</button>' : ''}</div>` : ''}
+      </div>
       ${view === 'list' && S.groups.length ? `<button class="tbtn" data-act="collapseall">${open ? 'Collapse all' : 'Expand all'}</button>` : ''}
-      <div class="flt"><span class="flt-h">Filter</span><span class="flt-g">${chips('status')}</span><span class="flt-g">${chips('priority')}</span>${flt.size ? '<button class="tbtn" data-act="fltclear">Clear</button>' : ''}</div>
+      <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" class="${view === 'list' ? 'on' : ''}">List</button><button data-act="view" data-v="cal" class="${view === 'cal' ? 'on' : ''}">Calendar</button></div>
     </div>`;
   }
 
@@ -294,8 +402,11 @@ export async function renderWorkbench(root, host, fileId) {
   }
 
   // ---------- drag: reorder within a group, move between groups, or drop on a day ----------
-  function clearDrag() { dragId = null; $$('.is-dragging,.drop-before,.drop-after,.drop-into,.is-over').forEach(e => e.classList.remove('is-dragging', 'drop-before', 'drop-after', 'drop-into', 'is-over')); }
+  function clearDrag() { dragId = null; dragCol = null; $$('.is-dragging,.drop-before,.drop-after,.drop-into,.is-over').forEach(e => e.classList.remove('is-dragging', 'drop-before', 'drop-after', 'drop-into', 'is-over')); }
+  const colOf = e => { const n = e.composedPath().find(x => x.classList && ['status', 'priority', 'date'].some(c => x.classList.contains('col-' + c))); return n ? { el: n, col: ['status', 'priority', 'date'].find(c => n.classList.contains('col-' + c)) } : null; };
   function onDragStart(e) {
+    const ch = e.composedPath()[0]?.closest?.('.ch[data-col]');
+    if (ch) { dragCol = ch.dataset.col; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'col:' + dragCol); $$(`.ch[data-col="${dragCol}"]`).forEach(x => x.classList.add('is-dragging')); return; }
     const el = e.composedPath()[0]?.closest?.('[data-drag], .grip');
     if (!el) return;
     dragId = el.dataset.drag || el.dataset.id;
@@ -311,6 +422,14 @@ export async function renderWorkbench(root, host, fileId) {
     return null;
   }
   function onDragOver(e) {
+    if (dragCol) {
+      const c = colOf(e); if (!c || c.col === dragCol) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+      const r = c.el.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+      $$('.ch.drop-before,.ch.drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+      $$(`.ch[data-col="${c.col}"]`).forEach(x => x.classList.add(after ? 'drop-after' : 'drop-before'));
+      return;
+    }
     if (!dragId) return;
     const t = dropTarget(e); if (!t) return;
     e.preventDefault(); e.dataTransfer.dropEffect = 'move';
@@ -318,12 +437,20 @@ export async function renderWorkbench(root, host, fileId) {
     t.el.classList.add(t.kind === 'row' ? (t.after ? 'drop-after' : 'drop-before') : t.kind === 'group' ? 'drop-into' : 'is-over');
   }
   function onDrop(e) {
+    if (dragCol) {
+      const c = colOf(e), moving = dragCol, r = c?.el.getBoundingClientRect(), after = !!(c && r && e.clientX > r.left + r.width / 2);
+      clearDrag();
+      if (!c || c.col === moving) return;
+      e.preventDefault();
+      const o = S.colOrder.filter(x => x !== moving), at = o.indexOf(c.col) + (after ? 1 : 0);
+      o.splice(at, 0, moving); S.colOrder = o; save(); render(); return;
+    }
     if (!dragId) return;
     const t = dropTarget(e); const id = dragId; clearDrag();
     if (!t) return;
     e.preventDefault();
     const { g: from, i } = findItem(id); if (!i) return;
-    if (t.kind === 'day') { i.date = t.date; touch(i); save(); render(); return; }
+    if (t.kind === 'day') { i.date = t.date; if (i.start && i.start >= i.date) i.start = null; touch(i); save(); render(); return; }
     from.items = from.items.filter(x => x !== i);
     let to, idx;
     if (t.kind === 'row') { to = findItem(t.id).g; idx = to.items.findIndex(x => x.id === t.id) + (t.after ? 1 : 0); }
@@ -334,6 +461,7 @@ export async function renderWorkbench(root, host, fileId) {
   function onClick(e) {
     const t = e.target.closest?.('[data-act]');
     if (pop && !e.target.closest?.('.pop') && !(t && t.dataset.act === 'pick')) closePop();
+    if (fltOpen && !e.target.closest?.('.flt')) { fltOpen = false; render(); }
     if (!t) return;
     const a = t.dataset.act, id = t.dataset.id, gid = t.dataset.g;
     const g = gid && S.groups.find(x => x.id === gid);
@@ -380,10 +508,12 @@ export async function renderWorkbench(root, host, fileId) {
         sel.clear(); save(); render(); break;
       }
       case 'collapse': g.collapsed = !g.collapsed; save(); render(); break;
+      case 'addtask': { if (g.collapsed) { g.collapsed = false; save(); } render(`.add-input[data-g="${g.id}"]`); break; }
       case 'collapseall': { const open = S.groups.some(x => !x.collapsed); S.groups.forEach(x => { x.collapsed = open; }); save(); render(); break; }
       case 'view': view = t.dataset.v; render(); break;
       case 'flt': { const k = t.dataset.k; flt.has(k) ? flt.delete(k) : flt.add(k); render(); break; }
       case 'fltclear': flt.clear(); render(); break;
+      case 'fltmenu': fltOpen = !fltOpen; render(); break;
       case 'calprev': cal = cal.m ? { y: cal.y, m: cal.m - 1 } : { y: cal.y - 1, m: 11 }; render(); break;
       case 'calnext': cal = cal.m < 11 ? { y: cal.y, m: cal.m + 1 } : { y: cal.y + 1, m: 0 }; render(); break;
       case 'caltoday': cal = { y: now0.getFullYear(), m: now0.getMonth() }; render(); break;
@@ -398,11 +528,27 @@ export async function renderWorkbench(root, host, fileId) {
       case 'open': openDrawer(id); break;
       case 'dclose': closeDrawer(); render(); break;
       case 'date': {
-        const n = t.parentElement.querySelector('.date-native');
-        try { n.showPicker(); } catch { n.style.pointerEvents = 'auto'; n.focus(); n.click(); }
-        break;
+        openDatePop(id, t); break;
       }
-      case 'cleardate': { const { i } = findItem(id); i.date = null; touch(i); save(); render(); break; }
+      case 'dprev': case 'dnext': {
+        const d = new Date(pop.y, pop.m + (a === 'dnext' ? 1 : -1), 1);
+        openDatePop(pop.itemId, pop.anchor, { y: d.getFullYear(), m: d.getMonth() }, true, pop.a); break;
+      }
+      case 'dpick': {
+        const { i } = findItem(pop.itemId); if (!i) break;
+        const d = t.dataset.d;
+        if (!pop.a) { pop.a = d; pop.hover = d; paintDate(); break; }
+        const [from, to] = pop.a <= d ? [pop.a, d] : [d, pop.a];
+        i.date = to; i.start = from === to ? null : from;
+        touch(i); save(); closePop(); render(); break;
+      }
+      case 'dtoday': case 'dclear': {
+        const { i } = findItem(pop.itemId); if (!i) break;
+        i.date = a === 'dclear' ? null : localDay(); i.start = null;
+        touch(i); save(); closePop(); render(); break;
+      }
+      case 'ai': openAi(gid); break;
+      case 'cleardate': { const { i } = findItem(id); i.date = null; i.start = null; touch(i); save(); render(); break; }
     }
   }
 
@@ -430,7 +576,7 @@ export async function renderWorkbench(root, host, fileId) {
   function onKey(e) {
     const t = e.composedPath()[0];
     if (e.key === 'Escape') {
-      if (pop) { const a = pop.anchor; closePop(); a?.focus(); } else if (drawerId) { closeDrawer(); render(); }
+      if (fltOpen) { fltOpen = false; render(); } else if (pop) { const a = pop.anchor; closePop(); a?.focus(); } else if (drawerId) { closeDrawer(); render(); }
       return;
     }
     if (e.key !== 'Enter' || e.isComposing || !t?.dataset) return;
@@ -453,6 +599,11 @@ export async function renderWorkbench(root, host, fileId) {
   shadow.addEventListener('dragover', onDragOver);
   shadow.addEventListener('drop', onDrop);
   shadow.addEventListener('dragend', clearDrag);
+  shadow.addEventListener('mouseover', e => {
+    if (pop?.kind !== 'date') return;
+    const day = e.target.closest?.('.dp-day'), d = day ? day.dataset.d : null;
+    if (d !== pop.hover) { pop.hover = d; paintDate(); }
+  });
   shadow.addEventListener('click', onClick);
   shadow.addEventListener('input', onInput);
   shadow.addEventListener('change', onChange);
@@ -468,6 +619,7 @@ export async function renderWorkbench(root, host, fileId) {
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('visibilitychange', onHide);
     removeEventListener('resize', reposition);
+    closeAi();
     flush(); // best effort: the write continues after this screen is gone
   };
   cleanup.onHide = () => { closePop(); flush(); };

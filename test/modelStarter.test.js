@@ -8,7 +8,7 @@ function fakeSpawn(script) {
   const calls = [];
   const spawnImpl = (_bin, args) => {
     calls.push(args.join(' '));
-    const { out = [], code = 0, hang = false } = script[args[0]] || {};
+    const { out = [], code = 0, hang = false } = script[args.includes('--estimate-only') ? 'estimate' : args[0]] || {};
     const child = new EventEmitter();
     child.stdout = new EventEmitter(); child.stderr = new EventEmitter();
     child.kill = () => setImmediate(() => child.emit('close', null));
@@ -47,7 +47,7 @@ test('start runs server then load, records progress as one line, and ends ready'
   await until(() => s.job.state !== 'running');
   const j = s.snapshot();
   assert.equal(j.state, 'done', j.error);
-  assert.deepEqual(calls, ['server start --port 1234', 'load qwen -y']);
+  assert.deepEqual(calls, ['server start --port 1234', 'load qwen --estimate-only -y', 'load qwen -y']);
   assert.deepEqual(j.steps.map(x => x.state), ['done', 'done', 'done']);
   assert.equal(j.lines.filter(l => l.pct != null).length, 1, 'progress redraws replace one line');
   assert.equal(j.progress, 100);

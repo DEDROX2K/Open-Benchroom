@@ -36,7 +36,7 @@ export async function gather(files) {
   return lines.join('\n');
 }
 
-export const PROMPT = `You are my chief of staff. From the notes below, write a short briefing for me in Markdown, under 220 words, using the real names from the notes.
+export const PROMPT = `You are my chief of staff. From the notes below, write a short briefing for me in Markdown, under 220 words, using the real names from the notes. Do not wrap the answer in a code block.
 Sections, in this order, skipping any with nothing to say:
 **Needs attention** (overdue and due-today tasks, most urgent first)
 **Coming up** (the next few days)
@@ -45,9 +45,12 @@ Sections, in this order, skipping any with nothing to say:
 No greeting and no filler.`;
 
 /** Make the briefing. Resolves with { day, at, text } and remembers it for today. */
+/** Small models often wrap the whole answer in a ```markdown fence, which would show as raw code. Take the fence off. */
+export const unfence = t => String(t || '').replace(/^\s*```[a-z]*\r?\n([\s\S]*?)\r?\n?```\s*$/i, '$1').replace(/^\s*```[a-z]*\r?\n/i, '').trim();
+
 export async function makeBriefing(host, files, { signal, onUpdate } = {}) {
   const notes = await gather(files);
-  const text = await new AiThread(host, 'Briefing').ask(`${PROMPT}\n\n--- NOTES ---\n${notes}`, { signal, onUpdate });
+  const text = unfence(await new AiThread(host, 'Briefing').ask(`${PROMPT}\n\n--- NOTES ---\n${notes}`, { signal, onUpdate: onUpdate && (t => onUpdate(unfence(t))) }));
   const b = { day: localDay(), at: Date.now(), text };
   sessionStorage.setItem(KEY, JSON.stringify(b));
   return b;

@@ -68,7 +68,7 @@ export async function renderPage(root, host, fileId) {
   const hint = h('div.doc-empty', { html: `${art('doc', 5)}<span>Start typing, or press / for blocks.</span>` });
   const sheet = h('article.doc-sheet', titleEl, text ? null : hint, mount);
   const askBtn = h('button.btn.sm', { type: 'button', title: 'Talk to the model about this page', on: { click: () => openAsk('') } }, 'Ask');
-  const focusBtn = h('button.btn.sm', { type: 'button', title: 'Focus mode: hide everything but the page (Ctrl+Shift+F)', on: { click: () => toggleFocus() } }, 'Focus');
+  const focusBtn = h('button.btn.sm', { type: 'button', title: 'Focus mode: hide everything but the page', on: { click: () => toggleFocus() } }, 'Focus');
   const docks = { left: h('div.dock.left', { hidden: true }), right: h('div.dock.right', { hidden: true }) };
   screen.replaceChildren(h('div.doc-cols', docks.left, h('div.doc-wrap', h('div.doc-bar', stats, status, askBtn, focusBtn), sheet), docks.right), h('div.focus-hint', 'Esc leaves focus mode'));
 
@@ -220,8 +220,7 @@ export async function renderPage(root, host, fileId) {
   };
   const onKey = e => {
     if (!screen.getClientRects().length) return; // this tab is in the background
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFocus(); }
-    else if (e.key === 'Escape' && document.body.classList.contains('doc-focus')) toggleFocus(false);
+    if (e.key === 'Escape' && document.body.classList.contains('doc-focus')) toggleFocus(false);
   };
   addEventListener('keydown', onKey);
 

@@ -5,7 +5,6 @@ import * as auth from './auth.js';
 import { relay, relayAddress, setRelayAddress, probeRelay } from './relay.js';
 import { ACCENTS, look, setLook } from './look.js';
 import { remindersOn, setReminders } from './notify.js';
-import { dailyOn, setDaily } from './daily.js';
 import { briefingAuto, setBriefingAuto } from './briefing.js';
 import { soundOn, setSound, soundVolume, setVolume, play } from './sound.js';
 import { prices, setPrices, prompts, savePrompt, forgetPrompt, memoryOn, setMemoryOn, memoryFile, forgetMemoryCache } from './prefs.js';
@@ -20,7 +19,7 @@ export async function renderSettings(root, host) {
   const row = (label, control, help) => h('div.set-row', h('label', label), h('div.set-ctl', control), help ? h('div.set-help', help) : null);
   const toggle = (val, on) => {
     const b = h('button.tg', { type: 'button', role: 'switch' });
-    const paint = v => { b.setAttribute('aria-checked', String(!!v)); b.textContent = v ? '[X] On' : '[ ] Off'; };
+    const paint = v => { b.setAttribute('aria-checked', String(!!v)); b.textContent = v ? 'On' : 'Off'; };
     paint(val);
     b.addEventListener('click', () => { const v = b.getAttribute('aria-checked') !== 'true'; paint(v); on(v); });
     return b;
@@ -71,8 +70,7 @@ export async function renderSettings(root, host) {
     row('Accent colour', swatches, 'The bright colour used for selections, stamps and the strike line.'),
     row('Startup screen', toggle(look().boot, v => setLook({ boot: v })), 'A short typed boot sequence, once each time you open the app. Any key skips it.'),
     row('Summary on Home', toggle(briefingAuto(), v => setBriefingAuto(v)), 'Writes the AI summary by itself when Home opens (it needs the model). Off: press Summarise my day when you want it.'),
-    row('Daily note', toggle(dailyOn(), v => setDaily(v)), 'Opens today’s note (a document named with the date) the first time you open the app each day.'),
-    row('Sound effects', toggle(soundOn(), v => setSound(v)), 'Key clicks, button presses and menu blips in the Mechanical set from UI SFX. Off by default.'),
+    row('Sound effects', toggle(soundOn(), v => setSound(v)), 'Key clicks, button presses and menu blips, made live by ruido. On by default; you can also switch it at the bottom of the left panel.'),
     row('Volume', vol)));
   page.append(win('Reminders',
     row('Desktop reminders', toggle(remindersOn(), async v => { const ok = await setReminders(v); if (v && !ok) { toast('Notifications are blocked for this site. Allow them in the browser, then try again.'); setTimeout(() => location.reload(), 1800); } }), 'Once a day, a notification lists tasks that are overdue or due today. The bell in the top bar always shows them.')));

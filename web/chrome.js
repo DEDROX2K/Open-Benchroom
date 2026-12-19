@@ -1,6 +1,5 @@
 // The shell: one thin bar (wordmark = home, current screen's title, a status stamp, MENU) and the command menu
-// (Ctrl+K) that is the app's navigation: Home, new files, Settings and recent files, in the OPTIONS-list style.
-// No tabs and no side rail. Window buttons only appear in the desktop app, which has no native title bar.
+// The logo opens the blue left panel: Home, new files, open files, recent files, Settings. Window buttons only appear in the desktop app, which has no native title bar.
 import { h, toast } from './ui.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
@@ -9,8 +8,8 @@ import { mountMascot } from './mascot.js';
 import { dueCount, dueNow, recentNotices, onNotify, scanAll } from './notify.js';
 import { icon } from './ui.js';
 import { look, setLook } from './look.js';
-import { todaysNote } from './daily.js';
 import { isPhone } from './device.js';
+import { soundOn, setSound, onSoundChange } from './sound.js';
 
 const SUFFIX = /\s*—\s*Open Benchroom$/;
 
@@ -18,8 +17,8 @@ export function mountChrome(host) {
   const titleEl = h('span.bar-title', 'Home');
   const dot = h('span.dot'), stampText = h('span', '…');
   const stamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => host.navigate(host.state.serverless ? '#/settings' : '#/model') } }, dot, stampText);
-  // The logo is the menu button: it opens the command menu (Home, new files, Settings, recent files).
-  const wordmark = h('button.bar-mark', { title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } },
+  // The logo is the menu button: it opens the blue left panel (Home, new files, open and recent files, Settings).
+  const wordmark = h('button.bar-mark', { type: 'button', title: 'Menu', 'aria-label': 'Menu', 'aria-expanded': 'false', on: { click: () => openNav() } },
     h('img', { src: '/logo.svg', alt: '', height: 24 }));
 
   const win = window.benchroomWindow;
@@ -56,9 +55,9 @@ export function mountChrome(host) {
   bell.addEventListener('click', openPanel);
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
-  const gear = h('button.bell.gear', { type: 'button', title: 'Settings (Ctrl+,)', 'aria-label': 'Settings', html: icon('settings', 20), on: { click: () => host.navigate('#/settings') } });
+  const gear = h('button.bell.gear', { type: 'button', title: 'Settings', 'aria-label': 'Settings', html: icon('settings', 20), on: { click: () => host.navigate('#/settings') } });
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
-  const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file (Ctrl+K)', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
+  const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
   const bar = h('header.chrome', wordmark, tabsEl, newTabBtn, h('div.ch-drag'), gear, bell, stamp, winBox);
   document.body.classList.add('has-chrome');
   if (win) document.body.classList.add('frameless');
@@ -72,9 +71,11 @@ export function mountChrome(host) {
   const hereOf = () => { const m = location.hash.match(/^#\/(page|workbench|canvas)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
   const saveTabs = () => localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
   const goTab = t => host.navigate(`#/${t.k}/${encodeURIComponent(t.id)}`);
+  const closed = [];                       // tabs you closed, newest last: Ctrl+Shift+T brings the last one back
   function closeTab(t) {
     const i = tabs.indexOf(t), here = hereOf(), wasHere = here && here.k === t.k && here.id === t.id;
     if (i < 0) return;
+    closed.push({ k: t.k, id: t.id, t: t.t }); if (closed.length > 12) closed.shift();
     tabs.splice(i, 1); saveTabs(); paintTabs();
     host.dropView?.(t.k, t.id); // the file's screen, kept alive in the background, goes with its tab
     if (wasHere) { const next = tabs[i] || tabs[i - 1]; next ? goTab(next) : host.navigate('#/'); }
@@ -108,14 +109,19 @@ export function mountChrome(host) {
   }
   // ---------- keyboard: move between tabs like a browser ----------
   // Ctrl+Tab / Ctrl+Shift+Tab or Ctrl+PageDown / PageUp: next / previous (Home counts as the first stop).
-  // Ctrl+1..8 or Alt+1..8: that file tab, Ctrl+9 / Alt+9: the last one. Ctrl+W: close this tab. Ctrl+T: new or open.
-  // (A web browser keeps Ctrl+Tab, Ctrl+W and Ctrl+T for itself; Alt+1..9 and Ctrl+Alt+arrows work there. The desktop app takes them all.)
+  // Ctrl+1..8 or Alt+1..8: that file tab, Ctrl+9 / Alt+9: the last one. Ctrl+W: close this tab. Ctrl+Shift+T: bring back the last closed tab.
+  // (A web browser keeps Ctrl+Tab, Ctrl+W and Ctrl+Shift+T for itself; Alt+1..9 and Ctrl+Alt+arrows work there. The desktop app takes them all.)
   function stops() { return [{ home: true }, ...tabs.filter(t => !(isPhone() && t.k === 'canvas'))]; }
   function stopIndex() { const here = hereOf(); if (!here) return 0; const i = stops().findIndex(s => s.k === here.k && s.id === here.id); return i < 0 ? 0 : i; }
   function goStop(i) { const list = stops(), s = list[(i + list.length) % list.length]; s.home ? host.navigate('#/') : goTab(s); }
+  function reopenTab() {
+    const t = closed.pop(); if (!t) return;
+    if (!tabs.some(x => x.k === t.k && x.id === t.id)) { tabs.push({ ...t }); saveTabs(); }
+    goTab(t);
+  }
   function closeCurrent() {
     const here = hereOf(), t = here && tabs.find(x => x.k === here.k && x.id === here.id);
-    if (t) closeTab(t); else window.benchroomWindow?.close?.(); // nothing to close: Ctrl+W on Home closes the window, as it does everywhere else
+    if (t) closeTab(t); // on Home or Settings there is no tab to close, and Ctrl+W never closes the app
   }
   addEventListener('keydown', e => {
     if (document.querySelector('.dlg-scrim')) return;
@@ -128,7 +134,7 @@ export function mountChrome(host) {
       e.preventDefault(); goTab(k === '9' ? list[list.length - 1] : list[Number(k) - 1] || list[list.length - 1]);
     }
     else if (mod && !e.altKey && !e.shiftKey && k.toLowerCase() === 'w') { e.preventDefault(); closeCurrent(); }
-    else if (mod && !e.altKey && !e.shiftKey && k.toLowerCase() === 't') { e.preventDefault(); openCmd(); }
+    else if (mod && !e.altKey && e.shiftKey && k.toLowerCase() === 't') { e.preventDefault(); reopenTab(); }
   });
   addEventListener('benchroom-close-tab', closeCurrent); // sent by the desktop app, which would otherwise close the window on Ctrl+W
   host.on('routed', syncTabs);
@@ -154,6 +160,49 @@ export function mountChrome(host) {
   host.on('routed', parts => { paintTitle(); if (!parts.length) titleEl.textContent = 'Home'; });
   new MutationObserver(paintTitle).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
 
+  // ---------- left panel: opened by the logo ----------
+  let nav = null, navScrim = null;
+  function closeNav() {
+    if (!nav) return;
+    const n = nav, sc = navScrim; nav = navScrim = null;
+    wordmark.setAttribute('aria-expanded', 'false'); document.body.classList.remove('nv-open');
+    n.classList.remove('open'); sc.classList.remove('open');
+    setTimeout(() => { n.remove(); sc.remove(); }, 220);
+  }
+  function openNav() {
+    if (nav) return closeNav();
+    closeCmd();
+    const here = hereOf(), route = location.hash.replace(/^#\/?/, '').split('/')[0];
+    const go = (fn) => () => { closeNav(); fn(); };
+    const item = (iconName, label, run, { on = false, meta = '', cls = '' } = {}) => h('button.nv-item' + (on ? '.on' : '') + cls, { type: 'button', on: { click: go(run) } },
+      h('span.nv-ic', { html: iconName ? icon(iconName, 16) : '' }), h('span.grow', label), meta ? h('span.nv-meta', meta) : null);
+    const base = baseItems(), pick = l => base.find(i => i.label === l);
+    const nav1 = [['home', 'Home', '', !here && !route], ['journal', 'Journal'], ['chat', 'Quick chat'], ['model', 'Model'], ['settings', 'Settings']]
+      .map(([ic, label, , isOn]) => { const it = pick(label); return it ? item(KNOWN_ICON[ic] || null, label, it.run, { on: !!isOn || (label === 'Settings' && route === 'settings') || (label === 'Model' && route === 'model') }) : null; }).filter(Boolean);
+    const news = base.filter(i => i.tag === 'New').map(i => item('plus', i.label, i.run, { cls: '.new' }));
+    const open = h('div.nv-list');
+    const recentBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
+    const dot = h('span.dot'), stateText = h('span.grow');
+    const st = host.state.serverless ? { text: host.state.relay ? 'AI on' : 'AI off', ok: !!host.state.relay } : (() => { const m = host.state.status?.model?.state; return { text: { loaded: 'Model ready', loading: 'Model loading', unloaded: 'No model loaded', offline: 'LM Studio offline' }[m] || 'Checking…', ok: m === 'loaded', bad: m === 'offline' }; })();
+    dot.className = 'dot' + (st.ok ? ' ok' : st.bad ? ' bad' : ''); stateText.textContent = st.text;
+    open.replaceChildren(...(tabs.length ? tabs.filter(t => !(isPhone() && t.k === 'canvas')).map(t => item(KIND_ICON[t.k], t.t || 'Untitled', () => goTab(t), { on: !!here && here.k === t.k && here.id === t.id, meta: TAG[t.k] })) : [h('div.nv-empty', 'No files open.')]));
+    nav = h('aside.nv', { 'aria-label': 'Menu' },
+      h('div.nv-head', h('img', { src: '/logo.svg', alt: '', height: 22 }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: closeNav } })),
+      h('div.nv-body', h('div.nv-sec', 'Go to'), ...nav1, h('div.nv-sec', 'New'), ...news, h('div.nv-sec', 'Open'), open, h('div.nv-sec', 'Recent'), recentBox),
+      h('div.nv-foot', dot, stateText, soundBtn()));
+    navScrim = h('div.nv-scrim', { on: { pointerdown: closeNav } });
+    document.body.append(navScrim, nav); document.body.classList.add('nv-open'); wordmark.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => { nav?.classList.add('open'); navScrim?.classList.add('open'); });
+    nav.querySelector('.nv-item')?.focus();
+    drive.listFiles().then(fs => {
+      if (!nav) return;
+      const recent = fs.filter(f => drive.kindOf(f.name) && !(isPhone() && drive.kindOf(f.name) === 'canvas')).sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || '')).slice(0, 8);
+      recentBox.replaceChildren(...(recent.length ? recent.map(f => { const kind = drive.kindOf(f.name); return item(KIND_ICON[kind], drive.titleOf(f.name), () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`), { meta: KINDS[kind]?.tag || kind }); }) : [h('div.nv-empty', 'Nothing yet.')]));
+    }).catch(() => { if (nav) recentBox.replaceChildren(h('div.nv-empty', 'Couldn’t load your files.')); });
+  }
+  const KNOWN_ICON = { home: 'home', file: 'file', journal: 'journal', chat: 'chat', model: 'sparkles', settings: 'settings' };
+  host.on('routed', closeNav);
+
   // ---------- command menu ----------
   let cmd = null;
   const closeCmd = () => { cmd?.remove(); cmd = null; };
@@ -171,13 +220,19 @@ export function mountChrome(host) {
       isPhone() ? null : { tag: 'New', label: 'New canvas', run: () => make('canvas') },
       { tag: 'New', label: 'New document', run: () => make('page') },
       { tag: 'New', label: 'New workbench', run: () => make('workbench') },
-      { tag: 'Go', label: 'Today’s note', run: async () => { try { const f = await todaysNote(); host.navigate(`#/page/${encodeURIComponent(f.id)}`); } catch (e) { toast(`Couldn’t open it: ${e.message}`); } } },
       host.has('journal') ? { tag: 'Go', label: 'Journal', run: go('#/journal') } : null,
       host.openQuick ? { tag: 'Go', label: 'Quick chat', run: () => host.toggleQuick() } : null,
       host.state.serverless ? null : { tag: 'Go', label: 'Model', run: go('#/model') },
       { tag: 'Go', label: 'Settings', run: go('#/settings') },
       { tag: 'Go', label: 'Styleguide', run: go('#/styleguide') },
     ].filter(Boolean);
+  }
+  // The switch for sound effects, at the bottom of the left panel.
+  function soundBtn() {
+    const b = h('button.nv-snd', { type: 'button', on: { click: () => setSound(!soundOn()) } });
+    const paint = () => { b.textContent = soundOn() ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', String(soundOn())); b.title = soundOn() ? 'Turn sound effects off' : 'Turn sound effects on'; };
+    paint(); const off = onSoundChange(() => { if (b.isConnected) paint(); else off(); });
+    return b;
   }
   function openCmd() {
     if (cmd) return closeCmd();
@@ -215,8 +270,8 @@ export function mountChrome(host) {
     }).catch(() => {});
   }
   addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
-    else if (e.key === 'Escape' && cmd) closeCmd();
+    if (e.key === 'Escape' && cmd) closeCmd();
+    else if (e.key === 'Escape' && nav) closeNav();
   });
   host.on('routed', closeCmd);
 }
