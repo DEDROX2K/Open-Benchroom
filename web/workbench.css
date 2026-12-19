@@ -532,3 +532,23 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 .drawer__body { overflow: hidden; }
 .drawer__body .embed-editor { padding-right: 4px; }
 
+
+/* ---------- phone, final: the same table as on desktop (task name, then status, priority, date) that you swipe sideways ---------- */
+@media (max-width: 700px) {
+  .group { --w-status: 140px; --w-priority: 76px; --w-date: 108px; }
+  .group .scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 -12px; padding: 2px 12px; }
+  .group .scroll::-webkit-scrollbar { display: none; }
+  .group .tbl { --cols: 0px 36px calc(100vw - 140px) 0px var(--w1) var(--w2) var(--w3); min-width: max-content; row-gap: 6px; }
+  .group .row { column-gap: 8px; }
+  .group .row--item { grid-template-rows: none; row-gap: 0; margin-bottom: 0; min-height: 39px; }
+  .group .row--item > .cb { grid-column: 2; grid-row: 1; }
+  .group .row--item > .namecell { grid-column: 3; grid-row: 1; }
+  .group .row--item > .open { display: none; }
+  .group .tbl .row--item > .col-status { grid-column: var(--c-status); grid-row: 1; }
+  .group .tbl .row--item > .col-priority { grid-column: var(--c-priority); grid-row: 1; }
+  .group .tbl .row--item > .col-date { grid-column: var(--c-date); grid-row: 1; }
+  .group .row--item > .col-status { scroll-snap-align: start; }
+  /* the section bar and the add row stay put while the columns slide */
+  .group .row--ghead, .group .row--add { position: sticky; left: 0; width: calc(100vw - 24px); box-sizing: border-box; }
+  .group .row--add { display: flex; }
+}

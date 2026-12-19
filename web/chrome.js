@@ -9,6 +9,7 @@ import { dueCount, dueNow, recentNotices, onNotify, scanAll } from './notify.js'
 import { icon } from './ui.js';
 import { look, setLook } from './look.js';
 import { isPhone } from './device.js';
+import { logoSvg } from './logo-anim.js';
 import { soundOn, setSound, onSoundChange } from './sound.js';
 
 const SUFFIX = /\s*—\s*Open Benchroom$/;
@@ -19,7 +20,7 @@ export function mountChrome(host) {
   const stamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => host.navigate(host.state.serverless ? '#/settings' : '#/model') } }, dot, stampText);
   // The logo is the menu button: it opens the blue left panel (Home, new files, open and recent files, Settings).
   const wordmark = h('button.bar-mark', { type: 'button', title: 'Menu', 'aria-label': 'Menu', 'aria-expanded': 'false', on: { click: () => openNav() } },
-    h('img', { src: '/logo.svg', alt: '', height: 24 }));
+    h('span.bar-logo', { html: logoSvg({ height: 24 }) }));
 
   const win = window.benchroomWindow;
   const G = d => `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="square"/></svg>`;
@@ -187,9 +188,9 @@ export function mountChrome(host) {
     dot.className = 'dot' + (st.ok ? ' ok' : st.bad ? ' bad' : ''); stateText.textContent = st.text;
     open.replaceChildren(...(tabs.length ? tabs.filter(t => !(isPhone() && t.k === 'canvas')).map(t => item(KIND_ICON[t.k], t.t || 'Untitled', () => goTab(t), { on: !!here && here.k === t.k && here.id === t.id, meta: TAG[t.k] })) : [h('div.nv-empty', 'No files open.')]));
     nav = h('aside.nv', { 'aria-label': 'Menu' },
-      h('div.nv-head', h('img', { src: '/logo.svg', alt: '', height: 22 }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: closeNav } })),
+      h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22 }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: closeNav } })),
       h('div.nv-body', h('div.nv-sec', 'Go to'), ...nav1, h('div.nv-sec', 'New'), ...news, h('div.nv-sec', 'Open'), open, h('div.nv-sec', 'Recent'), recentBox),
-      h('div.nv-foot', dot, stateText, soundBtn()));
+      h('div.nv-foot', isPhone() ? null : dot, isPhone() ? null : stateText, soundBtn()));
     navScrim = h('div.nv-scrim', { on: { pointerdown: closeNav } });
     document.body.append(navScrim, nav); document.body.classList.add('nv-open'); wordmark.setAttribute('aria-expanded', 'true');
     requestAnimationFrame(() => { nav?.classList.add('open'); navScrim?.classList.add('open'); });

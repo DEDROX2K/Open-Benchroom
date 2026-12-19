@@ -22,7 +22,7 @@ export async function renderHome(root, host) {
     h('div', h('span.strike', 'A non identity notebook')),
     h('div', `“${first ? `${first}, ` : ''}you are signed in”`),
     h('div', 'Synced: ', when()), h('div', count),
-    h('div.poster-stamps', h('span.stamp', 'Drive'), h('span.stamp.dim', host.state.serverless ? (host.state.relay ? 'AI on' : 'AI off') : 'Local AI')));
+    h('div.poster-stamps', h('span.stamp', 'Drive'), isPhone() ? null : h('span.stamp.dim', host.state.serverless ? (host.state.relay ? 'AI on' : 'AI off') : 'Local AI')));
 
   const find = h('input.cmd-input', { placeholder: 'Type to find a file…', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
   const list = h('div.opts', { role: 'listbox' });
@@ -50,7 +50,7 @@ export async function renderHome(root, host) {
     finally { briefCtl = null; }
   }
   const out = h('div.home-foot', h('button.btn.ghost.sm', { on: { click: () => auth.signOut() } }, `Sign out${me?.email ? ' · ' + me.email : ''}`));
-  const screen = h('div.screen.home', h('div.home-wrap', poster, brief, win, out));
+  const screen = h('div.screen.home', h('div.home-wrap', poster, isPhone() ? null : brief, win, out));
   root.append(screen);
 
   const make = kind => async () => {
@@ -144,6 +144,6 @@ export async function renderHome(root, host) {
   const cached = cachedBriefing();
   cached ? showBrief(cached) : showBriefStart();
   await load();
-  if (!cached && briefingAuto() && files) runBrief();
+  if (!cached && briefingAuto() && files && !isPhone()) runBrief();
   return () => { removeEventListener('keydown', onKey); briefCtl?.abort(); };
 }

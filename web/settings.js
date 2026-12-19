@@ -2,6 +2,7 @@
 // Quick chat, module sections, Modules and Logs need the local server and show an OFFLINE stamp without it.
 import { api, h, toast, dropdown } from './ui.js';
 import * as auth from './auth.js';
+import { isPhone } from './device.js';
 import { relay, relayAddress, setRelayAddress, probeRelay } from './relay.js';
 import { ACCENTS, look, setLook } from './look.js';
 import { remindersOn, setReminders } from './notify.js';
@@ -58,7 +59,7 @@ export async function renderSettings(root, host) {
         toast(st ? 'Found the app. AI is on.' : 'Couldn’t reach the app at that address.');
       }))));
   }
-  page.append(win('AI', ...aiRows));
+  if (!isPhone()) page.append(win('AI', ...aiRows));
   paintAi();
 
   // ---------- Look and sound ----------
@@ -77,7 +78,7 @@ export async function renderSettings(root, host) {
 
   // ---------- Memory, prompts and cost (kept in this browser / your Drive; work with or without the local app) ----------
   const price = prices();
-  page.append(win('Memory',
+  if (!isPhone()) page.append(win('Memory',
     row('Use memory', toggle(memoryOn(), v => setMemoryOn(v)), 'Sends your memory file to the model with every message, so it always knows what you tell it to.'),
     row('Memory file', btn('Open it', async () => {
       try { const f = await memoryFile(true); forgetMemoryCache(); host.navigate(`#/page/${encodeURIComponent(f.id)}`); }
@@ -93,7 +94,7 @@ export async function renderSettings(root, host) {
   };
   const pName = h('input.field', { type: 'text', placeholder: 'name, e.g. summary', spellcheck: false, 'aria-label': 'Command name' });
   const pText = h('textarea.field', { rows: 3, placeholder: 'The text it types into the chat box…', 'aria-label': 'Prompt text' });
-  page.append(win('Saved prompts', promptList,
+  if (!isPhone()) page.append(win('Saved prompts', promptList,
     row('New', h('div.stack', pName, pText, btn('Save prompt', () => {
       const n = savePrompt(pName.value, pText.value);
       if (!n) return toast('Give it a name and some text.');
@@ -101,7 +102,7 @@ export async function renderSettings(root, host) {
     })), 'Type / in the chat box to use them. You can also save any of your thoughts from its … menu.')));
   paintPrompts();
 
-  page.append(win('Cost',
+  if (!isPhone()) page.append(win('Cost',
     row('Input price', num(price.in, v => setPrices({ ...prices(), in: v }), { min: 0, step: 'any' }), 'US dollars per million tokens sent. Leave at 0 for a local model: replies then show only a token count.'),
     row('Output price', num(price.out, v => setPrices({ ...prices(), out: v }), { min: 0, step: 'any' }), 'US dollars per million tokens the model writes. Each reply shows its tokens and, once prices are set, a cost estimate.')));
 

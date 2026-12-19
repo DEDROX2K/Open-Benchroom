@@ -9,6 +9,7 @@ import { suggestTitle, suggestTags } from './autotag.js';
 import * as auth from './auth.js';
 import { h, toast, icon } from './ui.js';
 import { ChatPanel } from './doc-chat.js';
+import { isPhone } from './device.js';
 import { oneShot, INSTRUCTIONS } from './aichat.js';
 import { play } from './sound.js';
 import { cleanTitle, fileName } from './files.js';
@@ -70,7 +71,7 @@ export async function renderPage(root, host, fileId) {
   const askBtn = h('button.btn.sm', { type: 'button', title: 'Talk to the model about this page', on: { click: () => openAsk('') } }, 'Ask');
   const focusBtn = h('button.btn.sm', { type: 'button', title: 'Focus mode: hide everything but the page', on: { click: () => toggleFocus() } }, 'Focus');
   const docks = { left: h('div.dock.left', { hidden: true }), right: h('div.dock.right', { hidden: true }) };
-  screen.replaceChildren(h('div.doc-cols', docks.left, h('div.doc-wrap', h('div.doc-bar', stats, status, askBtn, focusBtn), sheet), docks.right), h('div.focus-hint', 'Esc leaves focus mode'));
+  screen.replaceChildren(h('div.doc-cols', docks.left, h('div.doc-wrap', h('div.doc-bar', stats, status, isPhone() ? null : askBtn, focusBtn), sheet), docks.right), h('div.focus-hint', 'Esc leaves focus mode'));
 
   let Crepe, editorViewCtx, parserCtx;
   try { [{ Crepe, editorViewCtx, parserCtx }] = await libP; }
@@ -129,8 +130,8 @@ export async function renderPage(root, host, fileId) {
     features: Object.fromEntries([F.Latex, F.TopBar, F.AI].filter(Boolean).map(f => [f, false])),
     featureConfigs: {
       ...(F.Placeholder ? { [F.Placeholder]: { text: 'Start writing…', mode: 'doc' } } : {}),
-      ...(F.Toolbar ? { [F.Toolbar]: { buildToolbar: b => { try { const g = b.addGroup('ai', 'AI'); g.addItem('ask', { icon: icon('sparkles', 20), active: () => false, onRun: () => openAsk(selectedText()) }); g.addItem('rewrite', { icon: icon('edit', 20), active: () => false, onRun: () => runSlash('rewrite') }); g.addItem('shorten', { icon: icon('minus', 20), active: () => false, onRun: () => runSlash('shorten') }); } catch { /* an older Crepe: no AI button */ } } } } : {}),
-      ...(F.BlockEdit ? { [F.BlockEdit]: { buildMenu: b => { try { const g = b.addGroup('ai', 'AI'); for (const [k, label] of [['rewrite', 'Rewrite the paragraph above'], ['shorten', 'Shorten the paragraph above'], ['continue', 'Continue writing']]) g.addItem(k, { label, icon: icon('sparkles', 20), onRun: () => runSlash(k) }); } catch { /* an older Crepe */ } } } } : {}),
+      ...(F.Toolbar ? { [F.Toolbar]: { buildToolbar: b => { if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); g.addItem('ask', { icon: icon('sparkles', 20), active: () => false, onRun: () => openAsk(selectedText()) }); g.addItem('rewrite', { icon: icon('edit', 20), active: () => false, onRun: () => runSlash('rewrite') }); g.addItem('shorten', { icon: icon('minus', 20), active: () => false, onRun: () => runSlash('shorten') }); } catch { /* an older Crepe: no AI button */ } } } } : {}),
+      ...(F.BlockEdit ? { [F.BlockEdit]: { buildMenu: b => { if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); for (const [k, label] of [['rewrite', 'Rewrite the paragraph above'], ['shorten', 'Shorten the paragraph above'], ['continue', 'Continue writing']]) g.addItem(k, { label, icon: icon('sparkles', 20), onRun: () => runSlash(k) }); } catch { /* an older Crepe */ } } } } : {}),
       ...(F.ImageBlock ? { [F.ImageBlock]: { onUpload: upload, proxyDomURL: showUrl, inlineOnUpload: upload, blockOnUpload: upload } } : {}),
     },
   });

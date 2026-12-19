@@ -145,7 +145,7 @@ export async function renderWorkbench(root, host, fileId) {
           <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('x', 14)}</button>
         </div>
         <div class="group__mid"></div>
-        <button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button>
+        ${isPhone() ? '' : `<button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button>`}
       </div>
       ${g.collapsed ? '' : `
       <div class="row row--head">
