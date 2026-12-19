@@ -14,9 +14,27 @@ import { soundOn, setSound, onSoundChange } from './sound.js';
 
 const SUFFIX = /\s*—\s*Open Benchroom$/;
 
+// The model's name and a small still icon for its state: a check = loaded and running, a hollow circle = not loaded,
+// a half circle = loading, a cross = LM Studio is off. (No motion in the icon.)
+const GLYPH = {
+  loaded: '<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.6 8.2l2.3 2.3 4.5-4.9" fill="none" stroke="var(--bg, #fff)" stroke-width="1.8" stroke-linecap="square"/>',
+  loading: '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/>',
+  unloaded: '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+  offline: '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6" stroke="currentColor" stroke-width="1.6"/>',
+};
+export const modelGlyph = state => `<svg class="mglyph" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">${GLYPH[state] || GLYPH.unloaded}</svg>`;
+/** { name, state, text, title } for the model the app is talking to (LM Studio). */
+export function modelInfo(status) {
+  const m = status?.model || {}, state = m.state || 'unknown';
+  const name = m.model ? String(m.model).split('/').pop() : '';
+  const text = state === 'offline' ? 'LM Studio offline' : state === 'loaded' ? (name || 'Model ready') : name ? `${name} · ${state === 'loading' ? 'loading' : 'not loaded'}` : state === 'loading' ? 'Loading model' : state === 'unknown' ? 'Checking…' : 'No model loaded';
+  const title = { loaded: 'The model is loaded and running', loading: 'The model is loading', unloaded: 'The model is not loaded', offline: 'LM Studio is not running' }[state] || 'Checking the model';
+  return { name, state, text, title: (m.model ? m.model + ': ' : '') + title };
+}
+
 export function mountChrome(host) {
   const titleEl = h('span.bar-title', 'Home');
-  const dot = h('span.dot'), stampText = h('span', '…');
+  const dot = h('span.dot'), stampText = h('span.stamp-name', '…');
   const stamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => host.navigate(host.state.serverless ? '#/settings' : '#/model') } }, dot, stampText);
   // The logo is the menu button: it opens the blue left panel (Home, new files, open and recent files, Settings).
   const wordmark = h('button.bar-mark', { type: 'button', title: 'Menu', 'aria-label': 'Menu', 'aria-expanded': 'false', on: { click: () => openNav() } },
@@ -56,7 +74,12 @@ export function mountChrome(host) {
   bell.addEventListener('click', openPanel);
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
-  const gear = h('button.bell.gear', { type: 'button', title: 'Settings', 'aria-label': 'Settings', html: icon('settings', 20), on: { click: () => host.navigate('#/settings') } });
+  // Blu and Yolk (the banter module) live where the settings button was; Settings is still in the logo menu and the command palette.
+  // Without the module the button falls back to Settings.
+  const BN_ICON = '<svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true"><path d="M7 2c2-1.4 4-.2 4.6 2 .7 3 1.4 6.4 1 9-.1 1-.3 1.7-.4 2H2c-.2-1.5.2-4 .5-6.2C3 6.2 4.6 3.4 7 2Z" fill="currentColor"/><path d="M13.5 10.2c.7-2.6 3.5-3.8 5.5-2.5 1.9 1.3 2.5 4.2 3 6.6l.2 2.2h-9c-.4-1.8-.1-4.2.3-6.3Z" fill="currentColor" opacity=".55"/></svg>';
+  const gear = h('button.bell.gear.bn-btn', { type: 'button', title: 'Blu and Yolk', 'aria-label': 'Blu and Yolk', 'aria-pressed': 'false', html: BN_ICON,
+    on: { click: () => (host.has('banter') ? host.emit('banter.toggle') : host.navigate('#/settings')) } });
+  host.on('banter.state', open => { gear.setAttribute('aria-pressed', String(!!open)); gear.classList.toggle('on', !!open); });
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
   const bar = h('header.chrome', wordmark, tabsEl, newTabBtn, h('div.ch-drag'), gear, bell, stamp, winBox);
@@ -145,11 +168,11 @@ export function mountChrome(host) {
   // ---------- status stamp ----------
   const paintStamp = st => {
     let text, cls;
-    if (host.state.serverless) { const on = !!host.state.relay; text = on ? 'AI on' : 'AI off'; cls = on ? 'solid' : 'dim'; }
+    if (host.state.serverless) { const on = !!host.state.relay; text = on ? 'AI on' : 'AI off'; cls = on ? 'solid' : 'dim'; dot.className = 'dot'; dot.innerHTML = ''; stamp.title = on ? 'The AI relay is connected' : 'The AI relay is not connected'; }
     else {
-      const s = st?.model?.state || 'unknown';
-      text = { loaded: 'Model ready', loading: 'Loading', unloaded: 'No model', offline: 'Offline' }[s] || '…';
-      cls = { loaded: 'solid', offline: 'hot' }[s] || 'dim';
+      const mi = modelInfo(st);
+      text = mi.text; cls = { loaded: 'solid', offline: 'hot' }[mi.state] || 'dim';
+      dot.className = 'mg'; dot.innerHTML = modelGlyph(mi.state); stamp.title = mi.title;
     }
     stamp.className = `stamp ${cls}`; stampText.textContent = text;
   };
@@ -183,9 +206,9 @@ export function mountChrome(host) {
     const news = base.filter(i => i.tag === 'New').map(i => item('plus', i.label, i.run, { cls: '.new' }));
     const open = h('div.nv-list');
     const recentBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
-    const dot = h('span.dot'), stateText = h('span.grow');
-    const st = host.state.serverless ? { text: host.state.relay ? 'AI on' : 'AI off', ok: !!host.state.relay } : (() => { const m = host.state.status?.model?.state; return { text: { loaded: 'Model ready', loading: 'Model loading', unloaded: 'No model loaded', offline: 'LM Studio offline' }[m] || 'Checking…', ok: m === 'loaded', bad: m === 'offline' }; })();
-    dot.className = 'dot' + (st.ok ? ' ok' : st.bad ? ' bad' : ''); stateText.textContent = st.text;
+    const dot = h('span.mg'), stateText = h('span.grow.nv-model');
+    if (host.state.serverless) { const on = !!host.state.relay; dot.className = 'dot' + (on ? ' ok' : ''); stateText.textContent = on ? 'AI on' : 'AI off'; }
+    else { const mi = modelInfo(host.state.status); dot.innerHTML = modelGlyph(mi.state); dot.title = mi.title; stateText.textContent = mi.text; stateText.title = mi.title; }
     open.replaceChildren(...(tabs.length ? tabs.filter(t => !(isPhone() && t.k === 'canvas')).map(t => item(KIND_ICON[t.k], t.t || 'Untitled', () => goTab(t), { on: !!here && here.k === t.k && here.id === t.id, meta: TAG[t.k] })) : [h('div.nv-empty', 'No files open.')]));
     nav = h('aside.nv', { 'aria-label': 'Menu' },
       h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22 }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: closeNav } })),

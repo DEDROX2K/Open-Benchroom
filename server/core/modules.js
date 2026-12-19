@@ -263,6 +263,12 @@ export class ModuleHost {
       gateway: {
         run: (request, opts) => host.pipeline.run(request, opts),
         status: () => host.gateway.status,
+        // One quick completion outside the pipeline (no canvas, no run record): for small helpers like banter.
+        chat: async (messages, { maxTokens = 200, temperature = 0.9, timeoutMs = 25000 } = {}) => {
+          const body = host.gateway.buildBody({ messages, temperature, maxTokens, thinking: false });
+          const out = await host.gateway.post(body, { signal: AbortSignal.timeout(timeoutMs) });
+          return String(out.json?.choices?.[0]?.message?.content ?? '');
+        },
       },
       pipeline: {
         registerSink: (name, sink) => track(host.pipeline.registerSink(name, sink)),

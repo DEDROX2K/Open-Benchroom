@@ -1,7 +1,7 @@
 {
   "id": "inspector",
   "name": "Inspector",
-  "description": "Shows every step of every request: the 12 pipeline stages, with what went in and what came out.",
+  "description": "Shows every step of every request: the 12 pipeline stages, the exact API request and response, what went into the context, and the model that answered.",
   "version": "0.3.0",
   "requires": ["canvas", "pipeline"],
   "settings": [],

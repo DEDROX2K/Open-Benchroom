@@ -1,0 +1,15 @@
+{
+  "id": "banter",
+  "name": "Banter",
+  "description": "A small window at the top right where two characters, Blu and Yolk, argue about whatever you are typing. Your text goes only to the local model.",
+  "version": "0.1.0",
+  "requires": [],
+  "settings": [],
+  "commands": [],
+  "panels": [],
+  "nodeTypes": [],
+  "hooks": {},
+  "events": { "emits": [], "listens": [] },
+  "entry": "index.js",
+  "web": "web/banter.js"
+}

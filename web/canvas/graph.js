@@ -18,7 +18,7 @@ export class GraphView {
     canvasEl.addEventListener('pointermove', e => this.move(e));
     canvasEl.addEventListener('pointerup', e => this.up(e));
     canvasEl.addEventListener('pointerleave', () => { if (!this.drag) { this.hover = null; this.request(); } });
-    canvasEl.addEventListener('dblclick', e => { const n = this.hit(e); if (n) { const p = this.pos.get(n.id); p.pinned = false; this.kick(); } });
+    canvasEl.addEventListener('dblclick', e => { const n = this.hit(e); if (n) { this.sync(); this.request(); } });
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvasEl);
   }
 
@@ -33,23 +33,27 @@ export class GraphView {
   setActive(on) {
     if (on === this.active) return;
     this.active = on;
-    if (on) { this.sync(); this.resize(); this.kick(); }
+    if (on) { this.sync(); this.resize(); this.request(); }
     else cancelAnimationFrame(this.raf);
   }
 
   // Seed new nodes at their canvas position (centre); keep existing physics positions.
   sync() {
+    // The graph is the same layout as the canvas, seen from far away: every shape sits at the centre of its card, so moving a shape
+    // moves the card, and a card moved in the canvas moves its shape. (No force layout rewrites positions behind your back.)
     const c = this.s.c, seen = new Set();
     for (const n of c.nodes) {
       seen.add(n.id);
-      const p0 = this.pos.get(n.id);
-      if (!p0 || !Number.isFinite(p0.x) || !Number.isFinite(p0.y)) this.pos.set(n.id, { x: (n.x || 0) + (n.w || 320) / 2, y: (n.y || 0) + (n.h || 120) / 2, vx: 0, vy: 0, pinned: false });
+      if (this.drag?.n?.id === n.id) continue; // the shape being dragged follows the pointer
+      const el = this.s.els?.get(n.id), w = n.w || 320, h = el?.offsetHeight || n.h || 120;
+      const x = (n.x || 0) + w / 2, y = (n.y || 0) + h / 2, p0 = this.pos.get(n.id);
+      if (p0) { p0.x = x; p0.y = y; p0.vx = p0.vy = 0; } else this.pos.set(n.id, { x, y, vx: 0, vy: 0, pinned: false });
     }
     for (const id of [...this.pos.keys()]) if (!seen.has(id)) this.pos.delete(id);
     this.degree = new Map();
     for (const e of c.edges) { this.degree.set(e.from, (this.degree.get(e.from) || 0) + 1); this.degree.set(e.to, (this.degree.get(e.to) || 0) + 1); }
     this.roots = new Set(c.nodes.filter(n => !c.edges.some(e => e.to === n.id)).map(n => n.id));
-    if (this.active) this.kick();
+    if (this.active) this.request();
   }
 
   kick() { this.heat = 1; this.request(); }
@@ -137,7 +141,7 @@ export class GraphView {
       const s = this.toScreen(p), r = this.radius(n.id), lk = this.look(n);
       g.globalAlpha = dim(n.id);
       drawShape(g, lk.shape, s.x, s.y, r, lk.color);
-      if (p.pinned) { g.fillStyle = tok('--ink', '#111'); g.fillRect(s.x + r * 0.75, s.y - r - 2, 4, 4); }
+      
       if (n.status === 'streaming' || n.status === 'queued') {
         streaming = true;
         const k = (t % 500) / 500; // 2 Hz
@@ -186,10 +190,10 @@ export class GraphView {
 
   move(e) {
     const d = this.drag;
-    if (!d) { const n = this.hit(e); if (n?.id !== this.hover?.id) { this.hover = n; this.el.style.cursor = n ? 'pointer' : 'grab'; this.request(); } return; }
+    if (!d) { const n = this.hit(e); if (n?.id !== this.hover?.id) { this.hover = n; this.el.style.cursor = n ? 'var(--cur-pointer)' : 'var(--cur-grab)'; this.request(); } return; }
     const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
     if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
-    if (d.kind === 'node') { d.p.x = d.ox + dx / this.s.view.z; d.p.y = d.oy + dy / this.s.view.z; d.p.pinned = true; this.kick(); }
+    if (d.kind === 'node') { d.p.x = d.ox + dx / this.s.view.z; d.p.y = d.oy + dy / this.s.view.z; this.request(); }
     else { this.s.view.x = d.vx + dx; this.s.view.y = d.vy + dy; this.s.applyView(); }
   }
 
@@ -197,6 +201,7 @@ export class GraphView {
     const d = this.drag; this.drag = null;
     if (!d) return;
     if (d.kind === 'node' && !d.moved) this.s.diveTo(d.n);
+    if (d.kind === 'node' && d.moved) this.s.moveNodeCentre(d.n, d.p.x, d.p.y); // keep the move: the card is where you left its shape
     if (d.kind === 'pan' && d.moved) this.s.saveViewSoon();
     this.request();
   }

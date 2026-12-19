@@ -20,9 +20,12 @@ import { suggestTitle, suggestTags } from '../autotag.js';
 import * as drive from '../drive.js';
 import { mountEditor, loadEditorCss } from '../editor.js';
 import { openTaskWindow } from './task-window.js';
+import { renderText, refresh as refreshText, editText, lastStyle } from './textnode.js';
 import { ContextMeter } from '../context-meter.js';
 
 const ZMIN = 0.1, ZMAX = 3;
+const CARD_W = 380, WIDE_W = 800, WIDE_AT = 700; // a long answer gets a double-width card with two columns
+function isWide(n) { return REPLY_TYPES.has(n.type) && (n.text || '').length > WIDE_AT; }
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
 const WHO = { prompt: 'You', note: 'Note', reply: 'Model', summary: 'Summary', voiceReply: 'Voice', lensReply: 'Lens', scene: 'Scene', argument: 'Argument',
   rebuttal: 'Rebuttal', choice: 'Choice', outcome: 'Outcome', claim: 'Claim', evidence: 'Evidence', counter: 'Counter', judgeSummary: 'Judge', matrixCell: 'Cell' };
@@ -44,7 +47,7 @@ export async function renderCanvas(root, host, id) {
 class CanvasScreen {
   constructor(host, id, store) {
     this.host = host; this.id = id; this.store = store;
-    this.els = new Map(); this.sel = null; this.space = false; this.undo = [];
+    this.els = new Map(); this.sel = null; this.multi = new Set(); this.space = false; this.undo = [];
     this.offs = []; this.timers = {};
   }
 
@@ -168,8 +171,7 @@ class CanvasScreen {
     this.topRow = h('div.hub-top');
     this.pill = h('button.hub-pill', { type: 'button', title: 'Model', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } });
     // text lines: the fewer the lines the thicker they are, and the last line of each is short
-    const lines = n => { const t = n === 2 ? 5 : n === 4 ? 4 : 3.5, step = n === 2 ? 9 : n === 4 ? 8.3 : 7.4;
-      return `<svg viewBox="0 0 26 42" width="26" height="42" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<rect x="0" y="${+(i * step).toFixed(1)}" width="${i === n - 1 ? 16 : 26}" height="${t}" fill="currentColor"/>`).join('')}</svg>`; };
+    const lines = n => { const H = n * 9 - 4; return `<svg viewBox="0 0 28 ${H}" width="28" height="${H}" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<rect x="0" y="${k * 9}" width="${k === n - 1 ? 18 : 28}" height="5" rx="2.5" fill="currentColor"/>`).join('')}</svg>`; };
     this.lenBox = h('div.hub-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-label': l.label, html: lines(l.lines),
       on: { click: () => { this.len = i; this.lenTouched = true; this.paintLen(); this.input.focus(); } } })));
     // What the reply will carry: the thread above the node you are answering, your draft and the chosen voices.
@@ -180,8 +182,8 @@ class CanvasScreen {
     this.hub = h('div.hub', this.topRow,
       h('div.hub-panel', this.input,
         h('div.hub-send-row',
-          h('button.hub-send', { type: 'button', title: 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, 'Send'))),
-      this.lenBox);
+          h('button.hub-send', { type: 'button', title: 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, 'Send')),
+        this.lenBox));
     this.renderTop(); this.paintLen();
     return this.hub;
   }
@@ -203,12 +205,10 @@ class CanvasScreen {
       h('span.vi', { html: shapeSvg(shape || 'ring', '#fff', 18) }), h('span.vn', name),
       onRemove ? h('button.vx', { type: 'button', title: `Remove ${name}`, 'aria-label': `Remove ${name}`, html: icon('x', 14), on: { click: onRemove } }) : null);
     const kids = [];
-    if (this.excerpt) kids.push(h('div.hub-quote', h('span', `“${this.excerpt.length > 160 ? this.excerpt.slice(0, 160) + '…' : this.excerpt}”`),
-      h('button', { type: 'button', title: 'Reply without the quote', 'aria-label': 'Remove the quote', html: icon('x', 14), on: { click: () => { this.excerpt = ''; this.renderTop(); this.input.focus(); } } })));
     const n = this.replying ? this.node(this.sel) : null;
     if (n) {
       const who = n.voiceName || n.lensName || WHO[n.type] || 'You', v = voiceByName(who), lk = this.look(n);
-      kids.push(h('span.hub-reply', { html: '<svg viewBox="0 0 24 24" width="30" height="22" aria-hidden="true"><path d="M3 5h4v8h10v-3l5 5-5 5v-3H5V5z" fill="currentColor"/></svg><span>Replying to</span>' }),
+      kids.push(h('span.hub-reply', { html: '<svg viewBox="0 0 17 9" width="17" height="9" aria-hidden="true"><path d="M15.5368 4.49792C16.1935 4.88467 16.1935 5.83454 15.5368 6.22129L12.4684 8.0282C11.7386 8.45795 10.8182 7.9318 10.8182 7.08488C10.8182 6.48028 10.3281 5.99015 9.72345 5.99015H2.47273C1.10708 5.99015 0 4.86094 0 3.46798V0.618182C0 0.27677 0.276769 0 0.618182 0C0.959594 0 1.23636 0.276769 1.23636 0.618182V3.46798C1.23636 4.16446 1.7899 4.72906 2.47273 4.72906H9.72345C10.3281 4.72906 10.8182 4.23894 10.8182 3.63433C10.8182 2.78742 11.7386 2.26126 12.4684 2.69102L15.5368 4.49792Z" fill="#B9B9B9"/></svg><span>Replying to</span>' }),
         chip(who, v?.color || lk.color, v?.font, v?.shape || lk.shape, () => this.newThought()));
     }
     const replyingName = n ? (n.voiceName || n.lensName || WHO[n.type] || 'You') : null;
@@ -216,6 +216,8 @@ class CanvasScreen {
     const plus = h('button.vplus', { type: 'button', title: 'Add a voice', 'aria-label': 'Add a voice', html: icon('plus', 20), on: { click: () => menu(plus, [{ head: 'Answer in the voice of' },
       ...VOICES.filter(v => !this.active.includes(v)).map(v => ({ label: v.name, run: () => { this.active.push(v); this.renderTop(); this.input.focus(); } }))]) } });
     kids.push(plus);
+    if (this.excerpt) kids.push(h('div.hub-quote', h('span', `“${this.excerpt.length > 160 ? this.excerpt.slice(0, 160) + '…' : this.excerpt}”`),
+      h('button', { type: 'button', title: 'Reply without the quote', 'aria-label': 'Remove the quote', html: icon('x', 14), on: { click: () => { this.excerpt = ''; this.renderTop(); this.input.focus(); } } })));
     this.topRow.replaceChildren(...kids);
   }
 
@@ -254,6 +256,7 @@ class CanvasScreen {
     bar.style.top = Math.max(56, rect.top - bar.offsetHeight - 12) + 'px';
     this.selBar = bar;
   }
+  clearTextSelection() { const sel = getSelection(); if (sel && !sel.isCollapsed) sel.removeAllRanges(); this.hideSelActions(); }
   hideSelActions() { this.selBar?.remove(); this.selBar = null; }
 
   replyTo(n, excerpt = '') {
@@ -261,8 +264,19 @@ class CanvasScreen {
     this.excerpt = excerpt.trim().slice(0, 600);
     this.select(n.id); this.replying = true;
     const nh = this.els.get(n.id)?.offsetHeight || n.h || 120;
-    this.placeHub(n.x + n.w / 2 - REPLY_W / 2, n.y + nh + 36);
+    const spot = this.replySpot(n, nh); this.placeHub(spot.x, spot.y);
     this.showHub();
+  }
+  // Where the reply box goes: right under the card you answer; if another card is in the way, beside it (right, then left);
+  // and only if both are taken, further down past what is in the way.
+  replySpot(n, nh) {
+    const w = REPLY_W, hgt = 280, hit = (x, y) => this.c.nodes.some(o => o.id !== n.id && o.x < x + w + 24 && o.x + o.w > x - 24 && o.y < y + hgt && o.y + (this.els.get(o.id)?.offsetHeight || o.h || 120) + 24 > y);
+    const x0 = n.x + n.w / 2 - w / 2, y0 = n.y + nh + 36;
+    if (!hit(x0, y0)) return { x: x0, y: y0 };
+    for (const x of [n.x + n.w + 72, n.x - w - 72]) if (!hit(x, n.y)) return { x, y: n.y };
+    let y = y0;
+    for (let k = 0; k < 20; k++) { const o = this.c.nodes.find(o => o.id !== n.id && o.x < x0 + w + 24 && o.x + o.w > x0 - 24 && o.y < y + hgt && o.y + (this.els.get(o.id)?.offsetHeight || o.h || 120) + 24 > y); if (!o) break; y = o.y + (this.els.get(o.id)?.offsetHeight || o.h || 120) + 36; }
+    return { x: x0, y };
   }
   newThought() {
     if (this.readOnly) return;
@@ -328,7 +342,7 @@ class CanvasScreen {
     const cmds = [
       { id: 'graph', title: 'Graph view', run: () => this.toggleGraph() },
       { id: 'fit', title: 'Fit everything', run: () => this.fit() },
-      { id: 'note', title: 'Add a note here', run: () => this.addNote() },
+      { id: 'note', title: 'Add text here', run: () => this.addNote() },
       ...this.host.modes.filter(m => m.id !== this.c.mode).map(m => ({ id: `mode-${m.id}`, title: `Switch mode: ${m.name}`, run: () => this.ops([{ op: 'patchCanvas', patch: { mode: m.id }, from: this.c.mode }]).then(() => { this.c.mode = m.id; this.modeChip.textContent = m.name; }) })),
       ...this.host.commands.filter(c => c.canvas && c.run),
       ...prompts().map(p => ({ id: p.name, title: p.text.replace(/\s+/g, ' ').slice(0, 48), run: () => { this.input.value = p.text; autosize(this.input); this.input.focus(); } })),
@@ -487,9 +501,9 @@ class CanvasScreen {
       this.nodesEl.append(el);
       this.els.set(n.id, el);
     }
-    if (el.classList.contains('editing')) { this.place(el, n); return; }
+    if (el.classList.contains('editing')) { this.place(el, n); if (n.type === 'text') refreshText(this, n, el); return; }
     const status = n.status || 'idle';
-    el.className = `node s-${status}` + (REPLY_TYPES.has(n.type) ? ' rc' : ' mine') + (this.isRoot(n) ? ' root' : '') + (this.isMaster(n) ? ' master' : '') + (n.pinned ? ' pinned' : '') + (n.id === this.sel ? ' selected' : '') + (n.collapsed ? ' collapsed' : '');
+    el.className = `node s-${status}` + (REPLY_TYPES.has(n.type) ? ' rc' : ' mine') + (this.isRoot(n) ? ' root' : '') + (this.isMaster(n) ? ' master' : '') + (n.pinned ? ' pinned' : '') + ((n.id === this.sel || this.multi?.has(n.id)) ? ' selected' : '') + (n.collapsed ? ' collapsed' : '') + (n.type === 'text' ? ' txt' : this.isMaster(n) ? '' : ' card' + (isWide(n) ? ' wide' : ''));
     el.style.setProperty('--c', this.colorOf(n));
     this.place(el, n);
     if (this.isMaster(n)) {
@@ -497,6 +511,8 @@ class CanvasScreen {
         this.readOnly ? null : h('button.restart', { type: 'button', title: 'Erase everything and start again', 'aria-label': 'Restart', html: icon('retry', 16) + '<span>Restart</span>', on: { click: e => { e.stopPropagation(); this.restart(); } } })].filter(Boolean));
       return;
     }
+
+    if (n.type === 'text') { renderText(this, n, el); return; } // plain text written straight on the canvas (textnode.js)
 
     const who = n.voiceName || n.lensName || WHO[n.type] || n.type;
     const badges = h('span.badges',
@@ -514,7 +530,7 @@ class CanvasScreen {
     } else {
       body = h('div.nt', { html: n.text ? markdown(n.text) : '' });
       if (!n.text && status !== 'error' && status !== 'cancelled') body.append(h('span.placeholder', 'Empty'));
-      if (REPLY_TYPES.has(n.type) && n.text.length > 900 && !el.dataset.expanded) body.classList.add('clamped');
+      if (REPLY_TYPES.has(n.type) && n.text.length > 2600 && !el.dataset.expanded) body.classList.add('clamped');
     }
 
     const err = n.status === 'error' && n.error ? h('div.err', n.error) : null;
@@ -525,14 +541,12 @@ class CanvasScreen {
       if (status === 'queued' || status === 'streaming') foot.append(fb('Stop', 'stop', 'Stop this request', () => this.cancel(n)));
       else if (status === 'error' || status === 'cancelled') foot.append(fb('Retry', 'retry', 'Run it again', () => this.retry(n)));
       else foot.append(fb('Reply', 'reply', 'Reply to this (Enter)', () => this.replyTo(n)));
-      if (!REPLY_TYPES.has(n.type) && n.text?.trim() && status === 'done') foot.append(fb('Task', 'task', 'Suggest tasks from this', () => this.makeTask(n)));
       for (const a of this.host.nodeActions) if (!a.when || a.when(n)) foot.append(fb(a.label, a.icon || 'ask', a.title || a.label, e => a.run(n, this, e)));
-      if (!REPLY_TYPES.has(n.type)) foot.append(fb('', 'pin', n.pinned ? 'Unpin: lets you move it again' : 'Pin: it stays where it is', () => this.patch(n, { pinned: !n.pinned }), n.pinned));
       foot.append(fb('', 'star', n.starred ? 'Unstar' : 'Star', () => this.patch(n, { starred: !n.starred }), n.starred));
     }
     foot.append(fb('', 'more', 'More', e => this.moreMenu(n, e.currentTarget)));
-    if (REPLY_TYPES.has(n.type)) {
-      // A reply card: pin and tasks at the top left, the voice label as a tab at the top right.
+    {
+      // Every card looks the same, yours and the model's: pin and tasks at the top left, the label as a tab at the top right.
       head = h('div.nh', h('span.nh-l', ...(this.readOnly ? [] : [fb('', 'pin', n.pinned ? 'Unpin: lets you move it again' : 'Pin: it stays where it is', () => this.patch(n, { pinned: !n.pinned }), n.pinned),
           n.text?.trim() && status === 'done' ? fb('', 'task', 'Suggest tasks from this', () => this.makeTask(n)) : null].filter(Boolean)), n.private ? h('span', { title: 'Private', html: icon('lock', 14) }) : null),
         h('span.who-tab', h('span.mark', { html: shapeSvg(lk.shape, ink, 20) }), h('span.who', who)));
@@ -542,7 +556,8 @@ class CanvasScreen {
     el.replaceChildren(...[head, h('div.nb', ...[body, err, more, foot].filter(Boolean))]);
   }
 
-  place(el, n) { el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.w + 'px'; }
+  // Every card is the same width, so a conversation reads as one even column; only plain text and the first question differ.
+  place(el, n) { if (n.type !== 'text' && !this.isMaster(n)) n.w = isWide(n) ? WIDE_W : CARD_W; el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.type === 'text' && n.autoWidth !== false ? 'max-content' : n.w + 'px'; }
 
   // Node heights come from the page; the canvas file keeps them so edges and layouts are right.
   measureSoon() { cancelAnimationFrame(this.timers.measure); this.timers.measure = requestAnimationFrame(() => this.measure()); }
@@ -551,14 +566,17 @@ class CanvasScreen {
     for (const n of this.c.nodes) {
       const el = this.els.get(n.id); if (!el) continue;
       const hgt = Math.round(el.offsetHeight);
-      if (hgt && Math.abs(hgt - (n.h || 0)) > 3) { n.h = hgt; changed.push(n); }
+      let dirty = false;
+      if (hgt && Math.abs(hgt - (n.h || 0)) > 3) { n.h = hgt; dirty = true; }
+      if (n.type === 'text' && n.autoWidth !== false) { const wd = Math.round(el.offsetWidth); if (wd && Math.abs(wd - (n.w || 0)) > 3) { n.w = wd; dirty = true; } }
+      if (dirty) changed.push(n);
     }
     if (changed.length) {
       this.renderEdges(); this.drawMinimapSoon();
       clearTimeout(this.timers.heights);
       this.timers.heights = setTimeout(() => {
         const live = changed.filter(n => this.node(n.id));
-        if (live.length && !this.readOnly) this.ops(live.map(n => ({ op: 'patchNode', id: n.id, patch: { h: n.h }, noHistory: true })));
+        if (live.length && !this.readOnly) this.ops(live.map(n => ({ op: 'patchNode', id: n.id, patch: n.type === 'text' ? { h: n.h, w: n.w } : { h: n.h }, noHistory: true })));
       }, 600);
     }
   }
@@ -570,15 +588,16 @@ class CanvasScreen {
     // A line that is new draws itself out from the node it comes from (and carries on if the lines are redrawn meanwhile).
     const drawn = (this.edgeDrawn ||= new Map()), first = !this.edgesSeeded, now = performance.now();
     this.edgesSeeded = true;
-    const box = n => ({ x: n.x, y: n.y, w: n.w, h: this.els.get(n.id)?.offsetHeight || n.h || 120 });
+    const box = n => ({ x: n.x, y: n.y, w: this.els.get(n.id)?.offsetWidth || n.w, h: this.els.get(n.id)?.offsetHeight || n.h || 120 });
     const links = this.c.edges.map(e => ({ ...e, a: this.node(e.from), b: this.node(e.to) })).filter(e => e.a && e.b);
 
     // Answers hang from the middle of the bottom edge of what they answer: one line down to a junction, then it branches
     // sideways (or straight on) to each answer, with a short diagonal. Anything not below its parent gets a plain straight line.
+    const PL = 12, PZ = 9, TAIL = 22; // pointer length and half-width (a small triangle attached to the card edge), and the straight run into a card from above
     const below = e => box(e.b).y >= box(e.a).y + box(e.a).h + 24;
     // where the line leaves the vertical: the start of its diagonal into the answer
     const splitY = e => { const pb = box(e.b), sx = box(e.a).x + box(e.a).w / 2, dx = Math.abs(pb.x + pb.w / 2 - sx), inside = sx > pb.x + 16 && sx < pb.x + pb.w - 16;
-      return inside ? pb.y - dx : pb.y + 40 - Math.max(0, Math.min(60, Math.abs((sx < pb.x ? pb.x : pb.x + pb.w) - sx) - 24)); };
+      return inside ? pb.y - dx - PL - TAIL : pb.y + 40 - Math.max(0, Math.min(60, Math.abs((sx < pb.x ? pb.x : pb.x + pb.w) - sx) - 24)); };
     const junction = new Map();
     for (const e of links) if (below(e)) {
       const pa = box(e.a), sy = pa.y + pa.h, top = Math.min(splitY(e), junction.get(e.from)?.top ?? Infinity);
@@ -589,14 +608,28 @@ class CanvasScreen {
       const cx = pb.x + pb.w / 2, inside = sx > pb.x + 16 && sx < pb.x + pb.w - 16;
       let ex, ey, dir;
       if (inside) { ex = cx; ey = pb.y; dir = 'down'; } else if (cx < sx) { ex = pb.x + pb.w; ey = pb.y + 40; dir = 'left'; } else { ex = pb.x; ey = pb.y + 40; dir = 'right'; }
-      const sg = Math.sign(ex - sx) || 1, dx = Math.abs(ex - sx), dy = ey - jy;
-      const d = dir === 'down' ? Math.max(0, Math.min(dx, dy)) : Math.max(0, Math.min(dy, 60, dx - 24));
-      const pts = dir === 'down' ? [[sx, sy], [sx, jy], [sx, ey - d], [ex, ey]] : [[sx, sy], [sx, jy], [sx, ey - d], [sx + sg * d, ey], [ex, ey]];
+      // the line runs from the tip of the pointer under the parent to the tip of the pointer on the answer
+      const tx = dir === 'down' ? ex : dir === 'left' ? ex + PL : ex - PL, ty = dir === 'down' ? ey - PL : ey, sy2 = sy + PL;
+      const sg = Math.sign(tx - sx) || 1, dx = Math.abs(tx - sx);
+      let pts;
+      if (dir === 'down') { const yEnd = ty - TAIL, d = Math.max(0, Math.min(dx, yEnd - jy)); pts = [[sx, sy2], [sx, jy], [sx, yEnd - d], [ex, yEnd], [ex, ty]]; }
+      else { const d = Math.max(0, Math.min(ty - jy, 60, dx - 24)); pts = [[sx, sy2], [sx, jy], [sx, ty - d], [sx + sg * d, ty], [tx, ty]]; }
       return { d: 'M' + pts.map(p => p.map(Math.round).join(',')).join(' L'), ex, ey, dir, sx, sy, jy };
     };
-    const tip = (x, y, dir, z = 6, l = 10) => ({ down: [[x - z, y - l], [x + z, y - l], [x, y]], left: [[x + l, y - z], [x + l, y + z], [x, y]], right: [[x - l, y - z], [x - l, y + z], [x, y]] }[dir]);
+    const tip = (x, y, dir) => ({ down: [[x - PZ, y], [x + PZ, y], [x, y - PL]], left: [[x, y - PZ], [x, y + PZ], [x + PL, y]], right: [[x, y - PZ], [x, y + PZ], [x - PL, y]] }[dir]);
     const poly = pts => mk('polygon', { points: pts.map(p => p.map(Math.round).join(',')).join(' '), class: 'earrow' });
     const marked = new Set();
+    // A link that doesn't hang below its parent leaves from the side of the parent that faces the answer and arrives on the side of
+    // the answer that faces the parent (top, bottom, left or right), with a pointer attached to each of those edges.
+    const SIDE = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
+    const anchor = (pb, side) => ({ top: { x: pb.x + pb.w / 2, y: pb.y }, bottom: { x: pb.x + pb.w / 2, y: pb.y + pb.h }, left: { x: pb.x, y: pb.y + pb.h / 2 }, right: { x: pb.x + pb.w, y: pb.y + pb.h / 2 } })[side];
+    const pointer = (pt, side) => { const [dx, dy] = SIDE[side]; return dx ? [[pt.x, pt.y - PZ], [pt.x, pt.y + PZ], [pt.x + dx * PL, pt.y]] : [[pt.x - PZ, pt.y], [pt.x + PZ, pt.y], [pt.x, pt.y + dy * PL]]; };
+    const sidesFor = (pa, pb) => {
+      const ax = pa.x + pa.w / 2, ay = pa.y + pa.h / 2, bx = pb.x + pb.w / 2, by = pb.y + pb.h / 2;
+      const nx = Math.abs(bx - ax) / ((pa.w + pb.w) / 2), ny = Math.abs(by - ay) / ((pa.h + pb.h) / 2);
+      if (ny >= nx) return by < ay ? ['top', 'bottom'] : ['bottom', 'top'];
+      return bx < ax ? ['left', 'right'] : ['right', 'left'];
+    };
 
     for (const e of links) {
       const { a, b } = e;
@@ -604,9 +637,14 @@ class CanvasScreen {
       if (below(e)) {
         const r = route(e); d = r.d;
         extra.push(poly(tip(r.ex, r.ey, r.dir)));
-        if (!marked.has(e.from)) { marked.add(e.from); extra.push(poly([[r.sx - 6, r.sy], [r.sx + 6, r.sy], [r.sx, r.sy + 9]]), mk('rect', { x: Math.round(r.sx) - 5, y: Math.round(r.jy) - 5, width: 10, height: 10, class: 'ejoin' })); }
+        if (!marked.has(e.from)) { marked.add(e.from); extra.push(poly([[r.sx - PZ, r.sy], [r.sx + PZ, r.sy], [r.sx, r.sy + PL]])); }
       } else {
-        const [p, q] = linkPoints(box(a), box(b)); d = `M${Math.round(p.x)},${Math.round(p.y)} L${Math.round(q.x)},${Math.round(q.y)}`;
+        const pa = box(a), pb = box(b), [sa, sb] = sidesFor(pa, pb), A = anchor(pa, sa), B = anchor(pb, sb), STUB = 14;
+        const tipA = { x: A.x + SIDE[sa][0] * PL, y: A.y + SIDE[sa][1] * PL }, tipB = { x: B.x + SIDE[sb][0] * PL, y: B.y + SIDE[sb][1] * PL };
+        const a1 = { x: tipA.x + SIDE[sa][0] * STUB, y: tipA.y + SIDE[sa][1] * STUB }, b1 = { x: tipB.x + SIDE[sb][0] * STUB, y: tipB.y + SIDE[sb][1] * STUB };
+        d = 'M' + [tipA, a1, b1, tipB].map(q => Math.round(q.x) + ',' + Math.round(q.y)).join(' L');
+        extra.push(poly(pointer(B, sb)));
+        const key = e.from + sa; if (!marked.has(key)) { marked.add(key); extra.push(poly(pointer(A, sa))); }
       }
       const path = mk('path', { d, class: `e k-${e.kind}` }), hit = mk('path', { d, class: 'hit' });
       const label = e.label || ({ reply: 'reply', lens: 'lens', voice: 'voice' }[e.kind] || e.kind);
@@ -671,6 +709,7 @@ class CanvasScreen {
     const v = this.view;
     if (![v.x, v.y, v.z].every(Number.isFinite) || v.z <= 0) { v.x = 0; v.y = 0; v.z = 1; } // a bad number must never blank the canvas
     this.world.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.z})`;
+    this.world.style.setProperty('--ui', String(1 / v.z)); // selection frames, handles and the text toolbar keep their screen size at any zoom
     this.stage.style.backgroundSize = `${24 * v.z}px ${24 * v.z}px`;
     this.stage.style.backgroundImage = v.z < 0.5 ? 'none' : '';
     this.stage.style.backgroundPosition = `${v.x}px ${v.y}px`;
@@ -738,18 +777,52 @@ class CanvasScreen {
     this.saveViewSoon();
   }
 
+  /** A shape dragged in the graph view: put the card there, redraw its lines and save it like any other move. */
+  async moveNodeCentre(n, cx, cy) {
+    if (this.readOnly) { this.graph.sync(); return; }
+    const h = this.els.get(n.id)?.offsetHeight || n.h || 120;
+    n.x = Math.round(cx - (n.w || 320) / 2); n.y = Math.round(cy - h / 2);
+    const el = this.els.get(n.id); if (el) this.place(el, n);
+    this.renderEdges(); this.drawMinimapSoon();
+    await this.ops([{ op: 'patchNode', id: n.id, patch: { x: n.x, y: n.y }, noHistory: true }]);
+  }
+
   diveTo(n) { this.select(n.id); this.centerOn(n.x + n.w / 2, n.y + (n.h || 120) / 2, 1); this.saveViewSoon(); }
 
   toWorld(cx, cy) { const r = this.stage.getBoundingClientRect(); return { x: (cx - r.left - this.view.x) / this.view.z, y: (cy - r.top - this.view.y) / this.view.z }; }
 
   // ---------- selection & composer context ----------
   select(id) {
+    this.setMulti([]);
     const prev = this.sel;
     this.sel = id;
     if (prev) this.els.get(prev)?.classList.remove('selected');
     if (id) this.els.get(id)?.classList.add('selected');
+    for (const k of new Set([prev, id])) { const t = k && this.node(k); if (t?.type === 'text') this.renderNode(t); } // text shows its handles and toolbar only while selected
     this.updateCtx();
     this.drawMinimapSoon();
+  }
+
+  // ---- several cards at once: hold Ctrl and drag a rectangle (Ctrl+click adds or removes one); Delete removes them all ----
+  setMulti(ids) {
+    for (const id of this.multi) if (!ids.includes(id)) this.els.get(id)?.classList.remove('selected');
+    this.multi = new Set(ids);
+    for (const id of ids) this.els.get(id)?.classList.add('selected');
+    this.el.classList.toggle('multi', ids.length > 0);
+  }
+  pickMulti(ids) {
+    if (ids.length) { const prev = this.sel; this.sel = null; if (prev) this.els.get(prev)?.classList.remove('selected'); }
+    this.setMulti(ids); this.updateCtx(); this.drawMinimapSoon();
+    if (ids.length > 1) this.hideHub?.();
+  }
+  nodesIn(x0, y0, x1, y1) { // cards touching a rectangle given in canvas coordinates
+    return this.c.nodes.filter(n => { const h = this.els.get(n.id)?.offsetHeight || n.h || 120, w = this.els.get(n.id)?.offsetWidth || n.w || 320; return n.x < x1 && n.x + w > x0 && n.y < y1 && n.y + h > y0; }).map(n => n.id);
+  }
+  async deleteMulti() {
+    const ids = [...this.multi].filter(id => !this.isMaster(this.node(id)));
+    if (!ids.length) { toast('The first question can’t be deleted here. Use Restart.'); return; }
+    this.setMulti([]);
+    await this.remove(ids);
   }
 
   selectDefault() {
@@ -883,8 +956,9 @@ class CanvasScreen {
 
   async addNote(at) {
     const p = at || this.toWorld(this.stage.getBoundingClientRect().left + this.visW() / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2);
-    const node = { id: newId('n'), type: 'note', text: '', x: Math.round(p.x - 160), y: Math.round(p.y - 40), w: 320, h: 100, status: 'done' };
-    if (!at) Object.assign(node, this.spot(null, 320, 100));
+    const st = lastStyle(); // new text starts with the style you used last
+    const node = { id: newId('n'), type: 'text', text: '', x: Math.round(p.x - 6), y: Math.round(p.y - st.size * 0.6), w: 24, h: Math.round(st.size * 1.25 + 8), autoWidth: true, style: st, status: 'done' };
+    if (!at) Object.assign(node, this.spot(null, 120, node.h));
     this.c.nodes.push({ ...node, tags: [], history: [] });
     this.renderAll();
     await this.ops([{ op: 'addNode', node }]);
@@ -901,8 +975,9 @@ class CanvasScreen {
   // Only your own words can be edited: model replies are what the model said.
   editable(n) { return !!n && !REPLY_TYPES.has(n.type) && !this.isMaster(n); }
 
-  edit(n) {
+  edit(n, opts) {
     if (this.readOnly || !this.editable(n)) return;
+    if (n.type === 'text') { editText(this, n, opts); return; }
     const el = this.els.get(n.id); if (!el || el.classList.contains('editing')) return;
     const box = h('div.embed-editor.nb-editor');
     el.classList.add('editing');
@@ -914,7 +989,7 @@ class CanvasScreen {
       this.lastEditEnd = Date.now();
       const t = ed ? ed.value : text;
       ed?.destroy();
-      if (n.type === 'note' && !t.trim()) { this.remove([n.id], true); return; } // an empty note just goes away
+      if ((n.type === 'note' || n.type === 'text') && !t.trim()) { this.remove([n.id], true); return; } // an empty note just goes away
       if (save && t !== n.text) await this.patch(n, { text: t });
       else { this.renderNode(n); this.measureSoon(); }
     };
@@ -1049,7 +1124,7 @@ class CanvasScreen {
     st.addEventListener('dblclick', e => {
       if (this.readOnly) return;
       const nodeEl = e.target.closest('.node');
-      if (nodeEl) { if (!e.target.closest('.nf, textarea')) this.edit(this.node(nodeEl.dataset.id)); return; }
+      if (nodeEl) { if (!e.target.closest('.nf, textarea, .qt-h, .qt-barwrap')) this.edit(this.node(nodeEl.dataset.id), { selectAll: false }); return; }
       if (e.target.closest('.frame .fbar')) return;
       // One double-click on empty canvas = one note. Clicking away from a note you were typing in only finishes it.
       if (this.stage.querySelector('.node.editing') || Date.now() - (this.lastEditEnd || 0) < 700) return;
@@ -1058,9 +1133,14 @@ class CanvasScreen {
 
     const key = e => {
       if (!this.el.getClientRects().length) return; // this tab is in the background
-      const typing = e.target.closest?.('textarea, input, [contenteditable="true"]');
+      const typing = e.target.closest?.('textarea, input, [contenteditable]:not([contenteditable="false"])');
       if (e.type === 'keyup') { if (e.code === 'Space') { this.space = false; st.classList.remove('space'); } return; }
       if (typing) return;
+      const sn = this.node(this.sel);
+      if (sn?.type === 'text' && !this.readOnly && !e.ctrlKey && !e.metaKey && !e.altKey) { // selected text: Enter edits it, typing a letter replaces it
+        if (e.key === 'Enter') { e.preventDefault(); this.edit(sn, { selectAll: true }); return; }
+        if (e.key.length === 1 && e.code !== 'Space') { e.preventDefault(); this.edit(sn, { replace: e.key }); return; }
+      }
       if (e.code === 'Space') { this.space = true; st.classList.add('space'); e.preventDefault(); return; }
       if (e.shiftKey && !e.ctrlKey && !e.metaKey && ['Digit0', 'Digit1', 'Digit2'].includes(e.code)) {
         e.preventDefault();
@@ -1086,9 +1166,10 @@ class CanvasScreen {
       else if (e.key === 'g' || e.key === 'G') this.toggleGraph();
       else if (e.key === 'i' || e.key === 'I') { if (this.sideEl) this.toggleSide(); else toast('The Inspector needs the Open Benchroom app on this computer.'); }
       else if (e.key === 'f' || e.key === 'F') this.fit();
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && this.multi.size && !this.readOnly) { e.preventDefault(); this.deleteMulti(); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && !this.readOnly) { if (this.isMaster(this.node(this.sel))) this.restart(); else this.remove([this.sel]); }
       else if (e.key === 'Enter') { e.preventDefault(); this.sel ? this.replyTo(this.node(this.sel)) : this.newThought(); }
-      else if (e.key === 'Escape') { if (this.hubShown && this.c.nodes.length) this.hideHub(); else this.select(null); }
+      else if (e.key === 'Escape') { if (this.multi.size) this.pickMulti([]); else if (this.hubShown && this.c.nodes.length) this.hideHub(); else { this.clearTextSelection(); this.select(null); } }
     };
     addEventListener('keydown', key); addEventListener('keyup', key);
     this.offs.push(() => { removeEventListener('keydown', key); removeEventListener('keyup', key); });
@@ -1098,6 +1179,9 @@ class CanvasScreen {
 
   pointerDown(e) {
     (this.ptrs ||= new Map()).set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // pressing anywhere outside the text you are typing in finishes it (the gestures below cancel the browser's own blur)
+    const typing = this.stage.querySelector('.node.editing');
+    if (typing && !typing.contains(e.target)) document.activeElement?.blur?.();
     if (this.ptrs.size === 2) { // two fingers: pinch to zoom, drag to pan
       this.gesture = null; this.stage.classList.remove('panning');
       const [a, b] = [...this.ptrs.values()];
@@ -1110,9 +1194,18 @@ class CanvasScreen {
     const ae = document.activeElement; // pan stops the browser moving focus, so a note being typed in must be left by hand
     if (ae?.matches?.('textarea.edit') && !e.target.closest('textarea.edit')) ae.blur();
     const nodeEl = e.target.closest('.node'), frameBar = e.target.closest('.fbar'), resize = e.target.closest('.fresize');
+    if (e.button === 0 && (e.ctrlKey || e.metaKey) && !this.space && !this.hand && !e.target.closest('.node.editing')) { // Ctrl: rectangle select
+      e.preventDefault();
+      const r = this.stage.getBoundingClientRect(), add = e.shiftKey;
+      this.gesture = { kind: 'marquee', sx: e.clientX, sy: e.clientY, moved: false, add, base: add ? [...this.multi, ...(this.sel ? [this.sel] : [])] : [], clickId: nodeEl?.dataset.id || null, box: h('div.cv-marquee'), r };
+      this.stage.append(this.gesture.box); this.stage.setPointerCapture(e.pointerId);
+      return;
+    }
     const pan = e.button === 1 || (e.button === 0 && (this.space || this.hand || (!nodeEl && !frameBar && !resize)));
     if (pan) {
       e.preventDefault();
+      // the pan gesture stops the browser's own click-to-deselect, so clearing a text selection (and its Ask/Reply bar) is done here
+      if (e.button === 0 && !nodeEl) this.clearTextSelection();
       this.gesture = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: this.view.x, vy: this.view.y, moved: false };
       this.stage.classList.add('panning');
       this.stage.setPointerCapture(e.pointerId);
@@ -1121,10 +1214,12 @@ class CanvasScreen {
     if (e.button !== 0 || this.readOnly) { if (nodeEl) this.select(nodeEl.dataset.id); return; }
     if (nodeEl) {
       const n = this.node(nodeEl.dataset.id);
+      const wasSel = this.sel === n.id;
       this.select(n.id);
-      if (!e.target.closest('.nh') || e.target.closest('button')) return; // drag by the header; the body is for selecting text
+      // drag by the header (plain text: by the text itself); the body of a card is for selecting text
+      if (n.type === 'text' ? (e.detail > 1 || nodeEl.classList.contains('editing')) : (!e.target.closest('.nh') || e.target.closest('button'))) return;
       if (n.pinned || this.isMaster(n)) return; // pinned (and the first question) stay where they are
-      this.gesture = { kind: 'node', n, el: nodeEl, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y, moved: false };
+      this.gesture = { kind: 'node', n, el: nodeEl, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y, moved: false, wasSel };
     } else if (frameBar && !e.target.closest('.fx, [contenteditable="true"]')) {
       const f = this.c.frames.find(x => x.id === frameBar.parentElement.dataset.frame);
       const members = this.c.nodes.filter(n => n.frameId === f.id).map(n => ({ n, ox: n.x, oy: n.y }));
@@ -1148,6 +1243,15 @@ class CanvasScreen {
     }
     const g = this.gesture; if (!g) return;
     const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+    if (g.kind === 'marquee') {
+      if (!g.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+      g.moved = true;
+      const x0 = Math.min(g.sx, e.clientX) - g.r.left, y0 = Math.min(g.sy, e.clientY) - g.r.top, x1 = Math.max(g.sx, e.clientX) - g.r.left, y1 = Math.max(g.sy, e.clientY) - g.r.top;
+      Object.assign(g.box.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' });
+      const a = this.toWorld(g.sx, g.sy), b = this.toWorld(e.clientX, e.clientY);
+      this.pickMulti([...new Set([...g.base, ...this.nodesIn(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y))])]);
+      return;
+    }
     if (!g.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
     g.moved = true;
     const z = this.view.z;
@@ -1170,8 +1274,18 @@ class CanvasScreen {
     const g = this.gesture; this.gesture = null;
     this.stage.classList.remove('panning');
     if (!g) return;
+    if (g.kind === 'marquee') {
+      g.box.remove();
+      if (!g.moved && g.clickId) { // Ctrl+click: add or remove one card
+        const cur = new Set([...this.multi, ...(this.sel ? [this.sel] : [])]);
+        cur.has(g.clickId) ? cur.delete(g.clickId) : cur.add(g.clickId);
+        this.pickMulti([...cur]);
+      } else if (!g.moved && !g.add) this.pickMulti([]);
+      if (this.multi.size === 1) { const only = [...this.multi][0]; this.select(only); } // one card is the ordinary selection
+      return;
+    }
     if (g.kind === 'pan') { if (g.moved) this.saveViewSoon(); else if (!e.target.closest('.node, .frame')) this.select(null); return; }
-    if (!g.moved) return;
+    if (!g.moved) { if (g.kind === 'node' && g.n.type === 'text' && g.wasSel && !e.target.closest('.qt-h, .qt-barwrap')) this.edit(g.n); return; } // a click on text that was already selected types into it
     if (g.kind === 'node') {
       g.el.classList.remove('dragging');
       const fr = this.frameAt(g.n);

@@ -144,7 +144,7 @@ export function init(a) {
       let y = 0;
       c.messages.forEach((m, i) => {
         const id = `n_${crypto.randomUUID()}`;
-        nodes.push({ id, type: m.role === 'assistant' ? 'reply' : 'prompt', x: 0, y, w: 360, h: 160, text: m.text, status: 'done', voiceName: m.role === 'assistant' && m.who !== 'Model' ? m.who : undefined });
+        nodes.push({ id, type: m.role === 'assistant' ? 'reply' : 'prompt', x: 0, y, w: 380, h: 160, text: m.text, status: 'done', voiceName: m.role === 'assistant' && m.who !== 'Model' ? m.who : undefined });
         if (i) edges.push({ id: `e_${crypto.randomUUID()}`, from: nodes[i - 1].id, to: id, label: '', kind: 'reply' });
         y += 220;
       });

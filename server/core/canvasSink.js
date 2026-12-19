@@ -54,7 +54,7 @@ export function canvasSink(store) {
     // The reply node appears (queued) as soon as the request is waiting for a slot.
     async begin(ctx) {
       const t = ctx.target, p = t.parentNode;
-      const w = 360;
+      const w = 380;
       // Replies grow outward in rings around the thought they answer (web/canvas/layout.js), like the browser does.
       const pos = ctx.request.position;
       const { x, y } = !p && pos ? freeSpot(ctx.canvas.nodes, { x: pos.x ?? 0, y: pos.y ?? 0 }, w, 160, 1)

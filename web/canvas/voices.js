@@ -26,9 +26,12 @@ export const voiceByName = name => VOICES.find(v => v.name === name) || null;
 
 /** How long the answer should be: the three buttons beside the chat box. */
 export const LENGTHS = [
-  { id: 'short', label: 'Short answer', lines: 2, maxTokens: 220, instruction: 'Answer in one short paragraph of two to four sentences, in plain prose: no lists, no headings, no line breaks.' },
-  { id: 'medium', label: 'Medium answer', lines: 4, maxTokens: 900, instruction: '' },
-  { id: 'long', label: 'Long answer', lines: 6, maxTokens: 2000, instruction: 'Give a thorough, detailed answer with the reasoning shown.' },
+  { id: 'short', label: 'Short answer', lines: 2, maxTokens: 200,
+    instruction: 'Keep the answer short: one plain paragraph of about 40 to 70 words, no lists, no headings, no line breaks. Give the main idea and one supporting point, then stop. If the question is a yes or no question, or asks for a simple fact, answer in as few words as possible, like "Yes." or "No, because it needs a licence." Never pad.' },
+  { id: 'medium', label: 'Medium answer', lines: 4, maxTokens: 800,
+    instruction: 'Answer in about 150 to 250 words. Start with one sentence that answers the question, then give 4 to 6 points, each starting with a short bold label followed by a colon and one or two sentences (for example "**Ease of use:** it should ..."). Stop after the last point, with no closing summary.' },
+  { id: 'long', label: 'Large answer', lines: 6, maxTokens: 4000,
+    instruction: 'Give a long, thorough answer of 800 to 1,200 words. Use short headings for each section, explain the reasoning behind every point, give concrete examples, cover trade-offs and edge cases, and finish with a summary of the key takeaways. Do not stop early or abbreviate.' },
 ];
 
 /** The "tweaks" the pipeline understands, for a voice (or none) and a length. */

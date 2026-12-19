@@ -2,7 +2,7 @@
 // validation, and applyOp, which turns one edit (an "op") into a change on a canvas. No Node or browser APIs here.
 export const CANVAS_FORMAT = 'benchroom-canvas';
 export const CANVAS_VERSION = 1;
-export const NODE_TYPES = ['prompt', 'reply', 'note', 'voiceReply', 'lensReply', 'summary', 'scene', 'argument', 'rebuttal',
+export const NODE_TYPES = ['prompt', 'reply', 'note', 'text', 'voiceReply', 'lensReply', 'summary', 'scene', 'argument', 'rebuttal',
   'choice', 'outcome', 'claim', 'evidence', 'counter', 'judgeSummary', 'matrixCell'];
 export const STATUSES = ['idle', 'queued', 'streaming', 'done', 'error', 'cancelled'];
 export const HISTORY_MAX = 50;

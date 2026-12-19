@@ -7,7 +7,7 @@
 .wb-root { min-height: 100%; padding: 28px 32px 140px; color: var(--ink); font-family: var(--sans); font-size: 14px; }
 .sheet { max-width: 1240px; margin: 0 auto; }
 button, input, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button { cursor: var(--cur-pointer); }
 :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
 .ms { display: inline-block; width: 1em; height: 1em; overflow: hidden; flex: none; font: normal 20px/1 'Material Symbols Outlined'; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20; user-select: none; }
 
@@ -53,7 +53,7 @@ button { cursor: pointer; }
 .row--add { border-bottom: 0; }
 .row--add > :nth-child(3) { grid-column: 3 / -1; }
 .cb { justify-content: center; }
-.cb input { width: 15px; height: 15px; accent-color: var(--accent); margin: 0; cursor: pointer; }
+.cb input { width: 15px; height: 15px; accent-color: var(--accent); margin: 0; cursor: var(--cur-pointer); }
 .name { border: 0; background: transparent; width: 100%; height: 100%; padding: 0 8px; font-size: 14px; text-overflow: ellipsis; }
 .name:focus { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--accent); outline: none; }
 .add-input { border: 0; background: transparent; width: 100%; height: 100%; padding: 0 8px; }
@@ -233,8 +233,8 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
 .fchip { height: 24px; border: 1px solid var(--c, var(--ink-2)); background: none; color: var(--ink); padding: 0 8px; font: 11.5px var(--mono); }
 .fchip.is-on { background: var(--c, var(--ink-2)); color: #fff; }
 .fchip:hover:not(.is-on) { background: var(--hover); }
-.grip { cursor: grab; color: var(--paper-2); font: 12px var(--mono); padding: 0 6px 0 0; user-select: none; letter-spacing: -2px; }
-.grip:active { cursor: grabbing; }
+.grip { cursor: var(--cur-grab); color: var(--paper-2); font: 12px var(--mono); padding: 0 6px 0 0; user-select: none; letter-spacing: -2px; }
+.grip:active { cursor: var(--cur-grabbing); }
 .row--item.is-dragging { opacity: .4; }
 .row--item.drop-before { box-shadow: inset 0 2px 0 var(--hot) !important; }
 .row--item.drop-after { box-shadow: inset 0 -2px 0 var(--hot) !important; }
@@ -252,7 +252,7 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
 .cal-day.is-over { outline: 2px dashed var(--hot); outline-offset: -3px; }
 .cal-n { font: 11px var(--mono); color: var(--paper-2); }
 .is-today .cal-n { color: var(--paper-ink); font-weight: 700; }
-.cal-chip { border: 0; border-left: 4px solid var(--c); background: rgba(22,23,31,.08); color: var(--paper-ink); text-align: left; padding: 2px 6px; font: 11.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; }
+.cal-chip { border: 0; border-left: 4px solid var(--c); background: rgba(22,23,31,.08); color: var(--paper-ink); text-align: left; padding: 2px 6px; font: 11.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: var(--cur-grab); }
 .cal-chip:hover { background: rgba(22,23,31,.18); }
 .cal-chip.is-late { text-decoration: line-through; text-decoration-color: var(--hot); }
 .cal-more { color: var(--paper-2); font: 11px var(--mono); }
@@ -334,9 +334,9 @@ button { border-radius: 6px; }
 }
 .row--colhead { min-height: 20px !important; margin-bottom: -2px; }
 .group .row--colhead { display: grid; }
-.ch { display: grid; place-items: center; height: 20px; color: var(--ink-3); opacity: 0; cursor: grab; border-radius: 6px; transition: opacity var(--fast, .12s); }
+.ch { display: grid; place-items: center; height: 20px; color: var(--ink-3); opacity: 0; cursor: var(--cur-grab); border-radius: 6px; transition: opacity var(--fast, .12s); }
 .ch:hover { opacity: 1; background: rgba(22, 23, 31, .06); }
-.ch:active { cursor: grabbing; }
+.ch:active { cursor: var(--cur-grabbing); }
 .ch svg { width: 16px; height: 16px; pointer-events: none; }
 .ch.is-dragging { opacity: .35; }
 .ch.drop-before { opacity: 1; box-shadow: inset 3px 0 0 var(--blue, #000DC0); }
@@ -426,7 +426,7 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 .group .row--item:hover, .group .row--item.is-sel { background: none; }
 .group .row--item.is-sel .name { box-shadow: 0 0 0 2px var(--blue, #000DC0); }
 .group .row--item > .gripcell { grid-column: 1; display: flex; align-items: center; justify-content: center; padding-left: 10px; }
-.grip { display: grid; place-items: center; width: 20px; height: 24px; color: #A8A8B0; opacity: 0; cursor: grab; border-radius: 4px; padding: 0; background: none; }
+.grip { display: grid; place-items: center; width: 20px; height: 24px; color: #A8A8B0; opacity: 0; cursor: var(--cur-grab); border-radius: 4px; padding: 0; background: none; }
 .grip svg { width: 16px; height: 16px; pointer-events: none; }
 .row--item:hover .grip { opacity: 1; }
 .group .row--item > .cb { grid-column: 2; position: relative; display: grid; place-items: center; width: 39px; height: 39px; padding: 0; border-radius: 8px; background: #E7E7EA; }

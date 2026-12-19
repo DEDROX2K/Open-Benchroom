@@ -353,6 +353,7 @@ async function stQueue(ctx, st) {
 async function stSend(ctx, st) {
   ctx.requestBody = this.requestBody(ctx); // from ctx.messages, which step mode may have edited
   ctx.sentAt = nowIso();
+  if (ctx.rec) { ctx.rec.endpoint = `POST ${this.gateway.url('/v1/chat/completions')}`; ctx.rec.requestBody = ctx.requestBody; } // the API tab shows exactly what was sent
   st.input = { endpoint: `POST ${this.gateway.url('/v1/chat/completions')}`, body: { ...ctx.requestBody, messages: `${ctx.requestBody.messages.length} messages` } };
   await ctx.sink.sending?.(ctx);
   const t0 = performance.now();
@@ -380,6 +381,7 @@ async function stReceive(ctx, st) {
   ctx.usage = j.usage || null;
   ctx.timing = { queuedMs: ctx.queuedMs ?? 0, firstTokenMs: ctx.sendMs, totalMs: ctx.sendMs };
   ctx.release?.(); ctx.release = null;
+  if (ctx.rec) ctx.rec.response = { status: ctx.http.status, finishReason: ctx.finishReason, usage: ctx.usage, timing: ctx.timing, text: ctx.rawText, thinking: ctx.thinkingText };
   const est = ctx.tokenEstimate, real = ctx.usage?.prompt_tokens;
   st.input = { status: ctx.http.status };
   st.output = { chars: ctx.rawText.length, finishReason: ctx.finishReason, usage: ctx.usage, timing: ctx.timing,

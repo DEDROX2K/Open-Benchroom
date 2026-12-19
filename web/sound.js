@@ -68,6 +68,6 @@ export function installSound(host) {
   let loopStop = null, busy = 0;
   const stopLoop = () => { loopStop?.(); loopStop = null; };
   host.on('request.queued', () => { busy++; });
-  host.on('request.started', () => { if (state.on && !loopStop) loopStop = play('processing', false, true); });
+  // (no background loop while it works: only the sound for how it went)
   host.on('run.finished', p => { busy = Math.max(0, busy - 1); if (!busy) stopLoop(); play(p?.status === 'error' ? 'error' : 'receive'); });
 }

@@ -136,13 +136,16 @@ export function markdown(src) {
     if (/^\s*[-*+]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
       const ordered = /^\s*\d+[.)]\s+/.test(line);
       const re = ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*+]\s+/;
-      const items = [];
-      while (i < lines.length && re.test(lines[i])) {
+      const items = [], first = ordered ? parseInt(line.match(/\d+/)[0], 10) : 1;
+      // blank lines between items don't end the list (models often write "1. a", blank, "2. b"), so the numbers keep counting
+      const nextIsItem = at => { while (at < lines.length && !lines[at].trim()) at++; return at < lines.length && re.test(lines[at]); };
+      while (i < lines.length && (re.test(lines[i]) || (!lines[i].trim() && nextIsItem(i)))) {
+        if (!lines[i].trim()) { i++; continue; }
         let item = lines[i++].replace(re, '');
         while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !re.test(lines[i])) item += ' ' + lines[i++].trim();
         items.push(`<li>${inline(item)}</li>`);
       }
-      out.push(ordered ? `<ol>${items.join('')}</ol>` : `<ul>${items.join('')}</ul>`); continue;
+      out.push(ordered ? `<ol${first !== 1 ? ` start="${first}"` : ''}>${items.join('')}</ol>` : `<ul>${items.join('')}</ul>`); continue;
     }
     if (/^\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
       const row = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
