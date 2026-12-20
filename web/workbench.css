@@ -623,8 +623,8 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 
 .group .row--sum { min-height: 39px; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(22, 23, 31, .1); align-items: center; }
 .group .sumpill { background: none; color: #16171F; }
-.group .sumpill--bar { display: flex; align-items: center; gap: 3px; height: 39px; padding: 0 2px; place-items: unset; border-radius: 0; }
-.group .sumpill--bar .seg-b { height: 12px; min-width: 6px; border-radius: 6px; transition: flex-grow .45s cubic-bezier(.2, 0, 0, 1); }
+.group .sumpill--bar { display: flex; align-items: center; gap: 3px; height: 39px; padding: 0 2px; border-radius: 0; }
+.group .sumpill--bar .seg-b { height: 12px; min-width: 12px; border-radius: 6px; transition: flex-grow .45s cubic-bezier(.2, 0, 0, 1); }
 .group .sumpill--none { visibility: hidden; }
 .group .sumpill--tot { display: inline-flex; align-items: center; justify-content: center; gap: 4px; justify-self: start; height: 39px; padding: 0 14px; border-radius: 20px; background: #FAFAFA; color: #16171F; font: 400 16px var(--mono); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .group .sumpill--tot.is-empty { background: #E7E7EA; color: #A0A0A8; }
