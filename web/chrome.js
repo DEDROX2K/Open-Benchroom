@@ -88,7 +88,7 @@ export function mountChrome(host) {
   document.body.prepend(bar);
 
   // ---------- tabs: every file you open stays in a row under the bar, so you can jump between them ----------
-  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Doc', workbench: 'Bench', canvas: 'Canvas' }, KIND_ICON = { page: 'file', workbench: 'list', canvas: 'canvas' };
+  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Page', workbench: 'Tasks', canvas: 'Board' }, KIND_ICON = { page: 'file', workbench: 'list', canvas: 'canvas' };
   let tabs = [];
   try { tabs = (JSON.parse(localStorage.getItem(TABS_KEY)) || []).filter(t => t && TAG[t.k] && t.id); } catch { tabs = []; }
 
@@ -201,7 +201,7 @@ export function mountChrome(host) {
     const item = (iconName, label, run, { on = false, meta = '', cls = '' } = {}) => h('button.nv-item' + (on ? '.on' : '') + cls, { type: 'button', on: { click: go(run) } },
       h('span.nv-ic', { html: iconName ? icon(iconName, 16) : '' }), h('span.grow', label), meta ? h('span.nv-meta', meta) : null);
     const base = baseItems(), pick = l => base.find(i => i.label === l);
-    const nav1 = [['home', 'Home', '', !here && !route], ['journal', 'Journal'], ['chat', 'Quick chat'], ['model', 'Model'], ['settings', 'Settings']]
+    const nav1 = [['home', 'Home', '', !here && !route], ['journal', 'Daily notes'], ['chat', 'Quick chat'], ['model', 'Model'], ['settings', 'Settings']]
       .map(([ic, label, , isOn]) => { const it = pick(label); return it ? item(KNOWN_ICON[ic] || null, label, it.run, { on: !!isOn || (label === 'Settings' && route === 'settings') || (label === 'Model' && route === 'model') }) : null; }).filter(Boolean);
     const news = base.filter(i => i.tag === 'New').map(i => item('plus', i.label, i.run, { cls: '.new' }));
     const open = h('div.nv-list');
@@ -241,10 +241,10 @@ export function mountChrome(host) {
     const go = hash => () => host.navigate(hash);
     return [
       { tag: 'Go', label: 'Home', run: go('#/') },
-      isPhone() ? null : { tag: 'New', label: 'New canvas', run: () => make('canvas') },
-      { tag: 'New', label: 'New document', run: () => make('page') },
-      { tag: 'New', label: 'New workbench', run: () => make('workbench') },
-      host.has('journal') ? { tag: 'Go', label: 'Journal', run: go('#/journal') } : null,
+      isPhone() ? null : { tag: 'New', label: 'New board', run: () => make('canvas') },
+      { tag: 'New', label: 'New page', run: () => make('page') },
+      { tag: 'New', label: 'New tasks', run: () => make('workbench') },
+      host.has('journal') ? { tag: 'Go', label: 'Daily notes', run: go('#/journal') } : null,
       host.openQuick ? { tag: 'Go', label: 'Quick chat', run: () => host.toggleQuick() } : null,
       host.state.serverless ? null : { tag: 'Go', label: 'Model', run: go('#/model') },
       { tag: 'Go', label: 'Settings', run: go('#/settings') },

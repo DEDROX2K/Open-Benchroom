@@ -24,16 +24,16 @@ export function canvasSink(store) {
   return {
     async resolve(ctx) {
       const q = ctx.request;
-      if (!q.canvasId) throw new PipelineError('no-canvas', 'No canvas given for this message.');
+      if (!q.canvasId) throw new PipelineError('no-canvas', 'No board given for this message.');
       const { canvas, readOnly } = await store.load(q.canvasId);
-      if (readOnly) throw new PipelineError('read-only', 'This canvas is read-only.');
+      if (readOnly) throw new PipelineError('read-only', 'This board is read-only.');
       const parentNode = q.parentId ? canvas.nodes.find(n => n.id === q.parentId) : null;
       if (q.parentId && !parentNode) throw new PipelineError('no-parent', 'The node you replied to no longer exists.');
       ctx.canvas = canvas;
       return { canvasId: canvas.id, parentNode, mode: canvas.mode, isPrivate: !!(canvas.private || parentNode?.private) };
     },
 
-    scopeRules: () => 'ancestors of the node, root first; private nodes only on private canvases or when the reply itself is private',
+    scopeRules: () => 'ancestors of the node, root first; private nodes only on private boards or when the reply itself is private',
 
     async scope(ctx) {
       const c = ctx.canvas, p = ctx.target.parentNode, isPrivate = ctx.target.isPrivate;

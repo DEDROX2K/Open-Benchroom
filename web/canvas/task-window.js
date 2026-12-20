@@ -60,9 +60,9 @@ export function openTaskWindow({ host, node, canvas, open }) {
   async function loadSections() {
     secDd.disabled = true;
     try { sections = wbId === NEW_WB ? [] : await sectionsOf(wbId); } catch { sections = []; }
-    const known = sections.find(s => s.name === 'From canvases');
+    const known = sections.find(s => s.name === 'From boards');
     sectionId = known ? known.id : NEW_SECTION;
-    secDd.setOptions([...sections.map(s => ({ value: s.id, label: s.name })), { value: NEW_SECTION, label: 'From canvases (new)' }], sectionId);
+    secDd.setOptions([...sections.map(s => ({ value: s.id, label: s.name })), { value: NEW_SECTION, label: 'From boards (new)' }], sectionId);
     secDd.disabled = false; paintCount();
   }
 
@@ -78,7 +78,7 @@ export function openTaskWindow({ host, node, canvas, open }) {
       change.value = '';
     } catch (e) {
       if (ctl.signal.aborted) return;
-      if (!rows.length) rows = [{ on: true, name: suggestTitle(text, 70) || 'Task from a canvas', notes: text.slice(0, 280) }];
+      if (!rows.length) rows = [{ on: true, name: suggestTitle(text, 70) || 'Task from a board', notes: text.slice(0, 280) }];
       toast(`The model couldn’t suggest tasks (${e.message}).`);
     }
     busy = false; paintList(); play('receive');
@@ -99,7 +99,7 @@ export function openTaskWindow({ host, node, canvas, open }) {
   }
 
   (async () => {
-    try { wbs = await workbenches(); } catch (e) { toast(`Couldn’t read your workbenches: ${e.message}`); }
+    try { wbs = await workbenches(); } catch (e) { toast(`Couldn’t read your tasks: ${e.message}`); }
     const pref = targetId();
     wbId = wbs.some(w => w.id === pref) ? pref : (wbs[0]?.id || NEW_WB);
     wbDd.setOptions([...wbs.map(w => ({ value: w.id, label: w.title })), { value: NEW_WB, label: 'Tasks (new file)' }], wbId);

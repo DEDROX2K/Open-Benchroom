@@ -34,7 +34,7 @@ export function renderLogin(root, { appName = 'Open Benchroom', notice = '' } = 
       msg.textContent = e.code === 'popup_closed' || e.code === 'cancelled' || /cancel/i.test(e.message) ? '' : e.message;
     }
   });
-  root.replaceChildren(h('main.login', art(), poster(appName, desktop ? 'Sign in with Google. This opens your browser.' : isPhone() ? 'Documents and workbenches.' : 'Canvases, documents, workbenches.'), btn, cancel, msg));
+  root.replaceChildren(h('main.login', art(), poster(appName, desktop ? 'Sign in with Google. This opens your browser.' : isPhone() ? 'Pages and tasks.' : 'Boards, pages, tasks.'), btn, cancel, msg));
   btn.focus();
 }
 

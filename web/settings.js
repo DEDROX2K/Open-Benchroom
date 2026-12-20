@@ -83,7 +83,7 @@ export async function renderSettings(root, host) {
     row('Memory file', btn('Open it', async () => {
       try { const f = await memoryFile(true); forgetMemoryCache(); host.navigate(`#/page/${encodeURIComponent(f.id)}`); }
       catch (e) { toast(`Couldn’t open the memory file: ${e.message}`); }
-    }), 'A normal document called Memory in your files. Write things like who you are, your projects and how you like answers. Keep it short: only the first 6000 characters are sent.')));
+    }), 'A normal page called Memory in your files. Write things like who you are, your projects and how you like answers. Keep it short: only the first 6000 characters are sent.')));
 
   const promptList = h('div.set-list');
   const paintPrompts = () => {
@@ -98,7 +98,7 @@ export async function renderSettings(root, host) {
     row('New', h('div.stack', pName, pText, btn('Save prompt', () => {
       const n = savePrompt(pName.value, pText.value);
       if (!n) return toast('Give it a name and some text.');
-      pName.value = ''; pText.value = ''; paintPrompts(); toast(`Saved. Type /${n} in a canvas chat box.`);
+      pName.value = ''; pText.value = ''; paintPrompts(); toast(`Saved. Type /${n} in a board chat box.`);
     })), 'Type / in the chat box to use them. You can also save any of your thoughts from its … menu.')));
   paintPrompts();
 
@@ -179,7 +179,7 @@ export async function renderSettings(root, host) {
       mod.description ? h('div.md', mod.description) : null, mod.reason ? h('div.mod-meta', mod.reason) : null,
       mod.error ? h('div.me', mod.error) : null, mod.webError ? h('div.me', `Screen: ${mod.webError}`) : null)));
   }
-  modBody.append(h('div.set-help', 'Core (always on): canvas, storage, gateway, pipeline, telemetry.'));
+  modBody.append(h('div.set-help', 'Core (always on): board, storage, gateway, pipeline, telemetry.'));
   page.append(h('section.win.set-win', h('span.win-tab', 'Modules'), modBody));
 
   page.append(win('Logs',

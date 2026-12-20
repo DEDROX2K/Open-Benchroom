@@ -13,7 +13,7 @@ import { isPhone } from './device.js';
 import { ChatPanel } from './doc-chat.js';
 import { mountEditor, editorSheets } from './editor.js';
 import {
-  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, doneId, isLate, fmtDate, dateRange, COL_NAMES, daysBetween, fmtSpan,
+  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, parseNum, fmtNum, daysBetween, fmtSpan,
 } from './workbench-model.js';
 
 
@@ -31,8 +31,8 @@ export async function renderWorkbench(root, host, fileId) {
     [meta, S] = await Promise.all([drive.getFile(fileId), drive.readFile(fileId).then(normalizeWorkbench), sheetCss()]);
   } catch (e) {
     if (e instanceof auth.AuthError) return;
-    const msg = e.status === 404 ? 'This workbench doesn’t exist any more.' : `Couldn’t open this workbench: ${e.message}`;
-    screen.innerHTML = `<div class="placeholder"><h2>Workbench not found</h2><p>${esc(msg)}</p><a href="#/">Back to home</a></div>`;
+    const msg = e.status === 404 ? 'These tasks don’t exist any more.' : `Couldn’t open these tasks: ${e.message}`;
+    screen.innerHTML = `<div class="placeholder"><h2>Tasks not found</h2><p>${esc(msg)}</p><a href="#/">Back to home</a></div>`;
     return;
   }
   document.title = `${S.title || 'Untitled'} — Open Benchroom`;
@@ -81,7 +81,7 @@ export async function renderWorkbench(root, host, fileId) {
       } catch (e) {
         dirty = true;
         setSaved('Not saved');
-        if (!(e instanceof auth.AuthError)) toast(`Couldn’t save the workbench: ${e.message}`);
+        if (!(e instanceof auth.AuthError)) toast(`Couldn’t save the tasks: ${e.message}`);
       }
     });
     return writing;
@@ -106,7 +106,7 @@ export async function renderWorkbench(root, host, fileId) {
     const l = label(col, i[col]);
     const open = pop && pop.itemId === i.id && pop.col === col;
     const rank = col === 'priority' && l ? S.labels.priority.indexOf(l) : -1;
-    const text = !l ? '' : col === 'priority' ? icon(PRIORITY_ICON[rank] || 'minus', 22) : esc(l.name);
+    const text = !l ? '' : col === 'priority' ? icon(PRIORITY_ICON[rank] || 'minus', 22) : `<span class="lbl__t">${esc(l.name)}</span>`;
     const style = l ? `--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}` : '';
     return `<button class="lbl lbl--${col}${l ? '' : ' is-empty'}${l && lum(l.color) < .25 ? ' is-solid' : ''}${open ? ' is-open' : ''}" style="${style}" title="${esc(l ? l.name : '')}" data-act="pick" data-col="${col}" data-id="${i.id}" aria-label="${COLS[col]}: ${esc(l ? l.name : 'none')}">${text}</button>`;
   }
@@ -124,18 +124,93 @@ export async function renderWorkbench(root, host, fileId) {
       <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}${i.start ? ' is-span' : ''}" data-act="date" data-id="${i.id}" aria-label="Date"${i.start ? ` title="${daysBetween(i.start, i.date)} days"` : ''}>${i.date ? fmtSpan(i.start, i.date) : 'Set date'}</button>
       ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date">${icon('x', 14)}</button>` : ''}
     </span>
+    ${S.colOrder.includes('cost') ? numCell('cost', i) : ''}${S.colOrder.includes('number') ? numCell('number', i) : ''}
   </div>`;
   }
+  const numCell = (c, i) => `<span class="numcell col-${c}"><label class="numwrap${i[c] == null ? ' is-empty' : ''}">${c === 'cost' ? '<i class="cur">$</i>' : ''}<input class="numin" data-field="${c}" data-id="${i.id}" inputmode="decimal" autocomplete="off" value="${esc(fmtNum(i[c]))}" placeholder="–" aria-label="${COL_NAMES[c]}" size="1"></label></span>`;
+  // Summary row: the totals for figures, and for Status and Priority a bar that shows how the tasks are spread over the labels.
+  const sumTotal = (g, c) => { const t = total(g, c); return t === '–' ? '–' : (c === 'cost' ? '<i class="cur">$</i>' : '') + t; };
+  const spread = (g, col) => {
+    const counts = new Map(); let n = 0;
+    for (const i of g.items) if (i[col]) { counts.set(i[col], (counts.get(i[col]) || 0) + 1); n++; }
+    if (!n) return '';
+    return S.labels[col].filter(l => counts.has(l.id)).map(l => `<span class="seg-b" style="flex:${counts.get(l.id)};background:${l.color}" title="${esc(l.name)}: ${counts.get(l.id)}"></span>`).join('');
+  };
+  const sumCell = (g, c) => EXTRA_COLS.includes(c) ? `<span class="sumpill sumpill--tot col-${c}${total(g, c) === '–' ? ' is-empty' : ''}">${sumTotal(g, c)}</span>`
+    : c === 'date' ? `<span class="sumpill sumpill--none col-date"></span>` : `<span class="sumpill sumpill--bar col-${c}">${spread(g, c)}</span>`;
+  const total = (g, c) => { const v = g.items.map(i => i[c]).filter(x => x != null); return v.length ? fmtNum(v.reduce((a, b) => a + b, 0)) : '–'; };
 
-  const tblStyle = () => { const o = S.colOrder, pos = c => 5 + o.indexOf(c); return `--w1:var(--w-${o[0]});--w2:var(--w-${o[1]});--w3:var(--w-${o[2]});--c-status:${pos('status')};--c-priority:${pos('priority')};--c-date:${pos('date')}`; };
+  const tblStyle = g => { const o = S.colOrder; return `--wcols:${o.map(c => `var(--w-${c})`).join(' ')};${o.map((c, n) => `--c-${c}:${5 + n}`).join(';')};${dimStyle(g)}`; };
+
+  // ---------- table width follows the text ----------
+  // Each section's name and Status columns are as wide as their longest text; Cost and Number follow their figures. The widths are
+  // CSS variables on the section, so a longer entry makes the columns ease wider (transition on grid-template-columns), not jump.
+  const wide = matchMedia('(min-width: 701px)');
+  const dims = new Map();                       // section id -> last widths, so a redraw can ease from them
+  const probe = document.createElement('span'); probe.className = 'probe'; probe.setAttribute('aria-hidden', 'true'); wb.append(probe);
+  const px = n => `${Math.round(n)}px`;
+  const dimStyle = g => { const d = wide.matches && dims.get(g.id); return d ? Object.entries(d).map(([k, v]) => `${k}:${px(v)}`).join(';') + ';' : ''; };
+  function textWidth(text, ref, upper) {
+    if (ref) { const cs = getComputedStyle(ref); probe.style.font = cs.font; probe.style.letterSpacing = cs.letterSpacing; } else { probe.style.font = '400 16px var(--mono)'; probe.style.letterSpacing = '0'; }
+    probe.style.textTransform = upper ? 'uppercase' : 'none';
+    probe.textContent = text || '';
+    return probe.getBoundingClientRect().width;
+  }
+  function calcDims(gEl, g) {
+    const nameRef = gEl.querySelector('.name'), lblRef = gEl.querySelector('.lbl--status'), numRef = gEl.querySelector('.numin');
+    const d = {};
+    d['--dw-name'] = Math.min(460, Math.max(120, Math.ceil(Math.max(0, ...g.items.map(i => textWidth(i.name, nameRef)))) + 66));
+    const used = g.items.map(i => label('status', i.status)?.name).filter(Boolean);
+    d['--w-status'] = Math.min(240, Math.max(112, Math.ceil(Math.max(0, ...used.map(n => textWidth(n, lblRef, true)))) + 28));
+    for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = Math.min(220, Math.max(c === 'cost' ? 96 : 88, Math.ceil(Math.max(textWidth('Total', numRef), ...g.items.map(i => textWidth(fmtNum(i[c]) || '', numRef)), textWidth(total(g, c), numRef))) + (c === 'cost' ? 52 : 36)));
+    return d;
+  }
+  function applyDims(gEl, g) {
+    if (!wide.matches || !g) return;
+    const d = calcDims(gEl, g); dims.set(g.id, d);
+    for (const k in d) gEl.style.setProperty(k, px(d[k]));
+  }
+  const fitGroupOf = el => { const gEl = el.closest?.('.group'); const g = gEl && S.groups.find(x => x.id === gEl.dataset.g); if (g) applyDims(gEl, g); return gEl; };
+  function updateSums(gEl) {
+    const g = S.groups.find(x => x.id === gEl.dataset.g); if (!g) return;
+    for (const c of EXTRA_COLS) { const el = gEl.querySelector(`.sumpill.col-${c}`); if (el) { el.innerHTML = sumTotal(g, c); el.classList.toggle('is-empty', total(g, c) === '–'); } }
+  }
+  // Long text that is cut off slides sideways while the pointer is over it, and slides back when it leaves.
+  const slide = (el, to) => {
+    cancelAnimationFrame(el._slide);
+    const t0 = performance.now(), from = el.dataset.slide ? Number(el.dataset.slide) : 0, dist = Math.abs(to - from);
+    const dur = Math.max(350, Math.min(4200, dist * 16));
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const v = from + (to - from) * e; el.dataset.slide = v;
+      if (el.matches('input')) el.scrollLeft = v; else el.style.transform = `translateX(${-v}px)`;
+      if (k < 1) el._slide = requestAnimationFrame(step);
+    };
+    el._slide = requestAnimationFrame(step);
+  };
+  const SLIDE = 'input.name, input.group__name, input.add-input, input.numin, input.wb-title, .lbl__t';
+  const slideFor = e => { const el = e.target.closest?.(SLIDE); if (!el) return null; const host = el.matches('.lbl__t') ? el.parentElement : el; return { el, host, over: el.matches('input') ? el.scrollWidth - el.clientWidth : el.scrollWidth - host.clientWidth }; };
+  shadow.addEventListener('mouseover', e => {
+    const s = slideFor(e); if (!s || s.host.contains(e.relatedTarget) || (s.el.matches('input') && shadow.activeElement === s.el)) return;
+    if (s.over > 2) slide(s.el, s.over + 6);
+  });
+  shadow.addEventListener('mouseout', e => {
+    const s = slideFor(e); if (!s || s.host.contains(e.relatedTarget)) return;
+    if (s.el.dataset.slide) slide(s.el, 0);
+  });
+  shadow.addEventListener('focusin', e => {
+    const t = e.target;
+    if (t.matches?.('input.numin')) { const { i } = findItem(t.dataset.id); t.value = i?.[t.dataset.field] == null ? '' : String(i[t.dataset.field]); }
+    if (t.matches?.(SLIDE)) { cancelAnimationFrame(t._slide); t.dataset.slide = ''; }
+  });
 
   function groupHtml(g) {
     const shown = g.items.filter(matches);
     const allSel = shown.length && shown.every(i => sel.has(i.id));
     const n = g.items.length;
     const countText = flt.size ? `${shown.length}/${n}` : `${n}`;
-    const sum = `<div class="row row--sum">${S.colOrder.map(c => `<span class="sumpill col-${c}">–</span>`).join('')}</div>`;
-    return `<section class="group${g.collapsed ? ' is-collapsed' : ''}" style="--g:${g.color};${tblStyle()}" data-g="${g.id}">
+    const sum = `<div class="row row--sum">${S.colOrder.map(c => sumCell(g, c)).join('')}</div>`;
+    return `<section class="group${g.collapsed ? ' is-collapsed' : ''}" style="--g:${g.color};${tblStyle(g)}" data-g="${g.id}">
     <div class="scroll"><div class="tbl">
       <div class="row row--ghead">
         <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!g.collapsed}" aria-label="Collapse group">${g.collapsed ? icon('chevron-right', 18) : icon('chevron-down', 18)}</button>
@@ -145,7 +220,7 @@ export async function renderWorkbench(root, host, fileId) {
           <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('x', 14)}</button>
         </div>
         <div class="group__mid"></div>
-        ${isPhone() ? '' : `<button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button>`}
+        ${isPhone() ? '' : `<div class="group__tools"><button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Add a column" title="Add a column">${icon('plus', 22)}</button><button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button></div>`}
       </div>
       ${g.collapsed ? '' : `
       <div class="row row--head">
@@ -160,14 +235,25 @@ export async function renderWorkbench(root, host, fileId) {
   </section>`;
   }
 
+  // New sections get their widths at once; sections that were already there ease from their old widths to the new ones.
+  function fitSections() {
+    if (!wide.matches || view !== 'list') return;
+    const els = [...sheet.querySelectorAll('.group')], fresh = els.filter(el => !dims.has(el.dataset.g));
+    sheet.classList.add('nofit');
+    for (const el of fresh) applyDims(el, S.groups.find(x => x.id === el.dataset.g));
+    void sheet.offsetWidth; sheet.classList.remove('nofit'); void sheet.offsetWidth;
+    for (const el of els) if (!fresh.includes(el)) applyDims(el, S.groups.find(x => x.id === el.dataset.g));
+  }
+
   function render(focus) {
     const scrollTop = screen.scrollTop;
     sheet.innerHTML = `
-    <header class="wb-head"><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled workbench" aria-label="Workbench name"><span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? 'Saving…' : 'Saved'}</span>${toolsHtml()}</header>
+    <header class="wb-head"><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name"><span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? 'Saving…' : 'Saved'}</span>${toolsHtml()}</header>
     ${view === 'cal' ? calHtml() : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
     <button class="add-group" data-act="addgroup"><span class="add-group__plus">${icon('plus', 20)}</span><span class="add-group__txt">Create Section</span></button>
   `;
     screen.scrollTop = scrollTop;
+    fitSections();
     renderBulk();
     if (focus) { const el = sheet.querySelector(focus); if (el) el.focus(); }
   }
@@ -211,6 +297,19 @@ export async function renderWorkbench(root, host, fileId) {
     wb.appendChild(el);
     place(el, anchor);
     (el.querySelector(edit ? 'input' : '.chip.is-on') || el.querySelector('button'))?.focus({ preventScroll: true });
+  }
+
+  // ---------- the + button: add or take away the optional Cost and Number columns ----------
+  function openColMenu(anchor, gid, keep = false) {
+    closePop();
+    pop = { kind: 'cols', anchor, gid };
+    const el = document.createElement('div');
+    el.className = 'pop pop--cols' + (keep ? ' instant' : '');
+    el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Columns');
+    el.innerHTML = `<div class="pop__list">${EXTRA_COLS.map(c => { const on = S.colOrder.includes(c); return `<button class="colopt${on ? ' is-on' : ''}" role="menuitemcheckbox" aria-checked="${on}" data-act="coltoggle" data-col="${c}"><span class="colopt__box">${on ? '✓' : ''}</span>${COL_NAMES[c]}</button>`; }).join('')}</div>`;
+    wb.appendChild(el);
+    place(el, anchor);
+    el.querySelector('button')?.focus({ preventScroll: true });
   }
 
   // ---------- date picker: pick a start and an end, with a trail that follows the pointer ----------
@@ -342,7 +441,7 @@ export async function renderWorkbench(root, host, fileId) {
     try {
       if (!editorStyled) { shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, ...(await editorSheets())]; editorStyled = true; }
       if (drawerId !== i.id || !el.isConnected) return;
-      const ed = await mountEditor(el, { value: i.notes, placeholder: 'Notes, links, next steps. Type / for headings, lists and checkboxes.', onChange: md => {
+      const ed = await mountEditor(el, { value: i.notes, placeholder: 'Notes, links, next steps. Type / for headings, lists and checkboxes.', previews: true, onChange: md => {
         i.notes = md; touch(i); save();
         sheet.querySelector(`[data-act="open"][data-id="${i.id}"]`)?.classList.toggle('has', !!md.trim());
       } });
@@ -403,7 +502,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   // ---------- drag: reorder within a group, move between groups, or drop on a day ----------
   function clearDrag() { dragId = null; dragCol = null; $$('.is-dragging,.drop-before,.drop-after,.drop-into,.is-over').forEach(e => e.classList.remove('is-dragging', 'drop-before', 'drop-after', 'drop-into', 'is-over')); }
-  const colOf = e => { const n = e.composedPath().find(x => x.classList && ['status', 'priority', 'date'].some(c => x.classList.contains('col-' + c))); return n ? { el: n, col: ['status', 'priority', 'date'].find(c => n.classList.contains('col-' + c)) } : null; };
+  const colOf = e => { const n = e.composedPath().find(x => x.classList && ALL_COLS.some(c => x.classList.contains('col-' + c))); return n ? { el: n, col: ALL_COLS.find(c => n.classList.contains('col-' + c)) } : null; };
   function onDragStart(e) {
     const ch = e.composedPath()[0]?.closest?.('.ch[data-col]');
     if (ch) { dragCol = ch.dataset.col; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'col:' + dragCol); $$(`.ch[data-col="${dragCol}"]`).forEach(x => x.classList.add('is-dragging')); return; }
@@ -460,7 +559,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   function onClick(e) {
     const t = e.target.closest?.('[data-act]');
-    if (pop && !e.target.closest?.('.pop') && !(t && t.dataset.act === 'pick')) closePop();
+    if (pop && !e.target.closest?.('.pop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu'))) closePop();
     if (fltOpen && !e.target.closest?.('.flt')) { fltOpen = false; render(); }
     if (!t) return;
     const a = t.dataset.act, id = t.dataset.id, gid = t.dataset.g;
@@ -547,6 +646,14 @@ export async function renderWorkbench(root, host, fileId) {
         i.date = a === 'dclear' ? null : localDay(); i.start = null;
         touch(i); save(); closePop(); render(); break;
       }
+      case 'colmenu': { if (pop?.kind === 'cols') closePop(); else openColMenu(t, gid); break; }
+      case 'coltoggle': {
+        const c = t.dataset.col, at = pop.gid;
+        S.colOrder = S.colOrder.includes(c) ? S.colOrder.filter(x => x !== c) : [...S.colOrder, c];
+        save(); closePop(); render();
+        const btn = sheet.querySelector(`.group[data-g="${at}"] [data-act="colmenu"]`); if (btn) openColMenu(btn, at, true);
+        break;
+      }
       case 'ai': openAi(gid); break;
       case 'cleardate': { const { i } = findItem(id); i.date = null; i.start = null; touch(i); save(); render(); break; }
     }
@@ -563,13 +670,19 @@ export async function renderWorkbench(root, host, fileId) {
     else if (f === 'name' || f === 'notes') {
       const { i } = findItem(t.dataset.id); if (!i) return;
       i[f] = t.value; touch(i); save();
-      if (f === 'name') $$(`.name[data-id="${i.id}"]`).forEach(x => { if (x !== t) x.value = t.value; });
+      if (f === 'name') { $$(`.name[data-id="${i.id}"]`).forEach(x => { if (x !== t) x.value = t.value; }); fitGroupOf(t); }
       if (f === 'notes') sheet.querySelector(`[data-act="open"][data-id="${i.id}"]`)?.classList.toggle('has', !!t.value);
+    } else if (f === 'cost' || f === 'number') {
+      const { i } = findItem(t.dataset.id); if (!i) return;
+      i[f] = parseNum(t.value); touch(i); save();
+      t.closest('.numwrap')?.classList.toggle('is-empty', i[f] == null);
+      const gEl = fitGroupOf(t); if (gEl) updateSums(gEl);
     } else if (f === 'lname') { const l = S.labels[pop.col].find(x => x.id === t.dataset.lid); l.name = t.value; save(); }
   }
 
   function onChange(e) {
     const t = e.target;
+    if (t.dataset?.field === 'cost' || t.dataset?.field === 'number') { const { i } = findItem(t.dataset.id); t.value = fmtNum(i?.[t.dataset.field]); fitGroupOf(t); return; }
     if (t.dataset?.field === 'date') { const { i } = findItem(t.dataset.id); i.date = t.value || null; touch(i); save(); render(); }
   }
 

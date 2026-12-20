@@ -37,7 +37,7 @@ export const host = {
   state: { status: null, settings: null, modules: [], serverless: false },
   auth,
   homeSections: [], screens: new Map(), panels: [], nodeActions: [], commands: [], settingsSections: [],
-  modes: [{ id: 'free', name: 'Blank canvas', chip: 'Free', text: 'One thought in the middle. Reply to anything, branch anywhere.', builtIn: true }],
+  modes: [{ id: 'free', name: 'Blank board', chip: 'Free', text: 'One thought in the middle. Reply to anything, branch anywhere.', builtIn: true }],
 
   on(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); return () => listeners.get(name)?.delete(fn); },
   emit(name, payload) { for (const fn of [...(listeners.get(name) || [])]) { try { fn(payload); } catch (e) { console.error(`Listener for ${name} failed`, e); } } },
@@ -167,7 +167,7 @@ async function route() {
     if (!parts.length) cleanup = await renderHome(box, host);
     else if (parts[0] === 'page' && parts[1]) cleanup = await renderPage(box, host, parts[1]);
     else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(box, host, parts[1]);
-    else if (parts[0] === 'canvas' && parts[1] && isPhone()) { box.append(h('div.screen', h('div.settings', h('h1', 'Canvases are for the web and desktop app'), h('p', 'Open this canvas on a computer. Documents and workbenches work here.'), h('a', { href: '#/' }, 'Go home')))); }
+    else if (parts[0] === 'canvas' && parts[1] && isPhone()) { box.append(h('div.screen', h('div.settings', h('h1', 'Boards are for the web and desktop app'), h('p', 'Open this board on a computer. Pages and tasks work here.'), h('a', { href: '#/' }, 'Go home')))); }
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(box, host, parts[1]);
     else if (parts[0] === 'styleguide') cleanup = renderStyleguide(box);
     else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(box, host);

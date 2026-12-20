@@ -1,0 +1,202 @@
+/* Material 3 Expressive for the app's own screens (Home, Pages, menus, dialogs, settings, buttons).
+   Loaded after light.css. The Tasks table lives in its own shadow root and keeps its own look; the Board canvas keeps its cards.
+   Roles follow the M3 colour roles on the product's cobalt: primary, primary container, tonal surfaces, outline variant.
+   Shapes: 4 / 8 / 12 / 16 / 28 and full. Motion: short, one emphasized curve, and a shape morph on press. */
+:root {
+  --m3-primary: var(--blue, #000DC0); --m3-on-primary: #fff;
+  --m3-primary-container: #E0E3FF; --m3-on-primary-container: #00105C;
+  --m3-secondary-container: #E4E5EE; --m3-on-secondary-container: #1B1C24;
+  --m3-surface: #FFFFFF; --m3-surface-low: #F6F6FA; --m3-surface-high: #ECECF1;
+  --m3-on-surface: #17171C; --m3-on-surface-variant: #5F606B; --m3-outline: #C6C7D1;
+  --m3-xs: 4px; --m3-sm: 8px; --m3-md: 12px; --m3-lg: 16px; --m3-xl: 28px; --m3-full: 999px;
+  --m3-ease: cubic-bezier(.2, 0, 0, 1);
+  --m3-shadow-2: 0 1px 2px rgba(23, 23, 28, .14), 0 2px 6px 2px rgba(23, 23, 28, .08);
+}
+
+/* ---- buttons: full pills, 40px, sentence case. Default is filled tonal, primary is filled, ghost is a text button ---- */
+body .btn,
+body .win .btn,
+body .sset .btn,
+body .set-win .btn,
+body .cp .btn,
+body .brief .btn {
+  height: 40px; padding: 0 24px; border: 0; border-radius: var(--m3-full);
+  background: var(--m3-secondary-container); color: var(--m3-on-secondary-container);
+  font: 500 14px/20px var(--sans); letter-spacing: .01em; text-transform: none;
+  transition: background-color .2s var(--m3-ease), color .2s var(--m3-ease), border-radius .2s var(--m3-ease), box-shadow .2s var(--m3-ease);
+}
+body .btn.sm,
+body .win .btn.sm,
+body .sset .btn.sm,
+body .set-win .btn.sm,
+body .cp .btn.sm,
+body .brief .btn.sm { height: 32px; padding: 0 16px; font-size: 13px; }
+body .btn:hover,
+body .win .btn:hover,
+body .sset .btn:hover,
+body .set-win .btn:hover,
+body .cp .btn:hover,
+body .brief .btn:hover { background: color-mix(in srgb, var(--m3-secondary-container) 88%, #000); color: var(--m3-on-secondary-container); box-shadow: var(--m3-shadow-2); border: 0; }
+body .btn:active,
+body .win .btn:active,
+body .sset .btn:active,
+body .set-win .btn:active,
+body .cp .btn:active,
+body .brief .btn:active { border-radius: var(--m3-md); box-shadow: none; }
+body .btn.primary,
+body .win .btn.primary,
+body .sset .btn.primary,
+body .set-win .btn.primary,
+body .cp .btn.primary,
+body .brief .btn.primary { background: var(--m3-primary); color: var(--m3-on-primary); border: 0; }
+body .btn.primary:hover,
+body .win .btn.primary:hover,
+body .sset .btn.primary:hover,
+body .set-win .btn.primary:hover,
+body .cp .btn.primary:hover,
+body .brief .btn.primary:hover { background: color-mix(in srgb, var(--m3-primary) 92%, #fff); color: var(--m3-on-primary); border: 0; }
+body .btn.ghost,
+body .win .btn.ghost,
+body .sset .btn.ghost,
+body .set-win .btn.ghost,
+body .cp .btn.ghost,
+body .brief .btn.ghost { background: transparent; color: var(--m3-primary); box-shadow: none; padding: 0 12px; }
+body .btn.ghost:hover,
+body .win .btn.ghost:hover,
+body .sset .btn.ghost:hover,
+body .set-win .btn.ghost:hover,
+body .cp .btn.ghost:hover,
+body .brief .btn.ghost:hover { background: color-mix(in srgb, var(--m3-primary) 8%, transparent); color: var(--m3-primary); box-shadow: none; }
+body .btn.danger:hover,
+body .win .btn.danger:hover,
+body .sset .btn.danger:hover,
+body .set-win .btn.danger:hover,
+body .cp .btn.danger:hover,
+body .brief .btn.danger:hover { background: #BA1A1A; color: #fff; }
+body .btn:focus-visible, body .opts > button:focus-visible { outline: 2px solid var(--m3-primary); outline-offset: 2px; }
+body .brief-start, body .brief-start *, body .brief-wait, body .brief-foot { font-family: var(--sans); text-transform: none; font-size: 14px; line-height: 20px; }
+body .brief-start { color: var(--m3-on-surface-variant); padding: 4px 8px; }
+body .brief-foot { border-top: 1px solid var(--m3-outline); }
+body .win .btn.sm.ghost { padding: 0 12px; }
+
+/* ---- surfaces: windows become 28px containers; their little tab becomes a tonal label ---- */
+body .win { border: 0; border-radius: var(--m3-xl); background: var(--m3-surface); color: var(--m3-on-surface); box-shadow: none; margin-top: 56px; }
+body .win.bare { background: var(--m3-surface-low); }
+body .win-tab {
+  left: 8px; bottom: calc(100% + 8px); height: 28px; padding: 0 14px; border: 0; border-radius: var(--m3-full);
+  background: var(--m3-primary-container); color: var(--m3-on-primary-container);
+  font: 500 13px/28px var(--sans); letter-spacing: .02em; text-transform: none;
+}
+body .win-title { padding: 20px 24px 8px; border: 0; font: 500 22px/28px var(--sans); text-transform: none; letter-spacing: 0; }
+body .win-body { padding: 8px 24px 20px; }
+
+/* ---- lists: 56px rows, full-shape hover, selected row in the primary container; no pointer arrows ---- */
+body .opts { padding: 8px 12px 12px; font: 400 16px/24px var(--sans); text-transform: none; letter-spacing: 0; }
+body .opts > li, body .opts > button { min-height: 48px; padding: 0 16px; border-radius: var(--m3-full); color: var(--m3-on-surface); opacity: 1; transition: background-color .15s var(--m3-ease); }
+body .opts > li { opacity: .7; }
+body .opts > button::before, body .menu button::before { display: none; }
+body .opts > .on, body .opts > button:hover, body .opts > button:focus-visible { background: var(--m3-primary-container); color: var(--m3-on-primary-container); }
+body .opts .tag { min-width: 72px; font: 500 12px/16px var(--sans); letter-spacing: .04em; text-transform: none; opacity: .7; }
+body .opts .meta { font: 400 12px/16px var(--sans); }
+body .home-win .opts { padding-left: 12px; }
+body .cmd-win .opts { padding-left: 12px; }
+body .opts > .sep { background: var(--m3-outline); height: 1px; margin: 8px 16px; opacity: 1; border-radius: 0; }
+
+/* ---- search field: filled, 56px, full shape ---- */
+body .cmd-find { padding: 12px 16px 0; }
+body .cmd-input { height: 56px; padding: 0 24px; border: 0; border-radius: var(--m3-full); background: var(--m3-surface-high); color: var(--m3-on-surface); font: 400 16px/24px var(--sans); text-transform: none; }
+body .cmd-input:focus { outline: 2px solid var(--m3-primary); outline-offset: 0; background: var(--m3-surface-low); }
+body .cmd-input::placeholder { color: var(--m3-on-surface-variant); opacity: 1; }
+
+/* ---- chips: tonal pills, 32px, sentence case ---- */
+body .stamp { height: 32px; padding: 0 16px; border: 0; border-radius: var(--m3-md); background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); font: 500 13px/16px var(--sans); text-transform: none; letter-spacing: .01em; }
+body .stamp.hot, body .stamp.solid { background: var(--m3-primary-container); color: var(--m3-on-primary-container); border: 0; }
+body .stamp.dim { background: var(--m3-surface-high); color: var(--m3-on-surface-variant); }
+body .stamp .dot { width: 8px; height: 8px; }
+body .chip { border: 0; border-radius: var(--m3-md); background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
+body .chip.blue { background: var(--m3-primary); color: var(--m3-on-primary); }
+
+/* ---- menus and dialogs: elevated surfaces, 16px / 28px ---- */
+body .menu { min-width: 224px; padding: 8px; border: 0; border-radius: var(--m3-lg); background: var(--m3-surface); color: var(--m3-on-surface); box-shadow: var(--m3-shadow-2); font: 400 14px/20px var(--sans); text-transform: none; }
+body .menu button { height: 40px; padding: 0 12px; border-radius: var(--m3-sm); color: var(--m3-on-surface); transition: background-color .15s var(--m3-ease); }
+body .menu button:hover:not(:disabled) { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
+body .menu button.danger, body .menu button.danger svg { color: #BA1A1A; }
+body .menu button.danger:hover { background: #FFDAD6; color: #93000A; }
+body .menu .menu-sep { height: 1px; background: var(--m3-outline); opacity: .6; }
+body .menu .menu-head { color: var(--m3-on-surface-variant); font: 500 12px/16px var(--sans); letter-spacing: .04em; }
+body .dlg, body .dlg-card { border: 0; border-radius: var(--m3-xl); background: var(--m3-surface); color: var(--m3-on-surface); box-shadow: var(--m3-shadow-2); }
+
+/* ---- Home: a plain title in the display size, the tagline kept (it is the product's joke), chips below ---- */
+body .poster { font: 400 16px/24px var(--sans); text-transform: none; letter-spacing: 0; color: var(--m3-on-surface-variant); }
+body .poster > :first-child { color: var(--m3-on-surface); font: 500 32px/40px var(--sans); letter-spacing: -.01em; }
+body .poster-stamps { gap: 8px; margin-top: 20px; }
+body .home-wrap { max-width: 720px; }
+
+/* ---- Pages: a 28px sheet on the tonal ground, pill actions, a title in the headline size ---- */
+body .doc-sheet { border: 0; border-radius: var(--m3-xl); background: var(--m3-surface); box-shadow: none; }
+body .doc-bar { gap: 8px; align-items: center; padding-bottom: 16px; }
+body .doc-bar .stamp { height: 32px; }
+body .doc-title { font-family: var(--sans); letter-spacing: -.01em; }
+body .doc-note { font: 400 16px/24px var(--sans); text-transform: none; }
+
+/* ---- Settings: containers and the label column in sentence case ---- */
+body .sset, body .set-win { border: 0; border-radius: var(--m3-xl); background: var(--m3-surface); color: var(--m3-on-surface); }
+body .sset { padding: 20px 24px; }
+body .sset h2 { font: 500 16px/24px var(--sans); text-transform: none; letter-spacing: 0; }
+body .set-row > label, body .set-body .frow > label { font: 500 13px/20px var(--sans); text-transform: none; letter-spacing: .01em; }
+body .set-row { border-top: 1px solid var(--m3-outline); border-top-color: color-mix(in srgb, var(--m3-outline) 60%, transparent); }
+body .set-row:first-child { border-top: 0; }
+body .set-win .btn, body .sset .btn { border: 0; color: var(--m3-on-secondary-container); }
+body .set-win .btn:hover, body .sset .btn:hover { background: color-mix(in srgb, var(--m3-secondary-container) 88%, #000); color: var(--m3-on-secondary-container); }
+body .sset .btn.primary, body .set-win .btn.primary { background: var(--m3-primary); color: var(--m3-on-primary); }
+
+/* ---- fields ---- */
+body input.field, body textarea.field, body select.field { border: 0; border-radius: var(--m3-md); background: var(--m3-surface-high); color: var(--m3-on-surface); }
+body input.field:focus, body textarea.field:focus, body select.field:focus { outline: 2px solid var(--m3-primary); background: var(--m3-surface-low); }
+
+/* ---- rhythm and type details found on review ---- */
+body .home-wrap .win { margin-top: 56px; }
+body .bar-tabs, body .bar-tabs * { font-family: var(--sans); letter-spacing: 0; text-transform: none; }
+body .bar-tabs .tab, body .bar-tabs [role="tab"] { font-weight: 500; font-size: 13px; }
+body .banter, body .banter * { font-family: var(--sans); text-transform: none; letter-spacing: 0; }
+body .banter { border-radius: var(--m3-xl); }
+body .bar-tabs .tab, body .bar-tabs .tab * { font-family: var(--sans) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body .bar-tabs .tab { font-size: 13px; font-weight: 500; }
+body .look-swatch { border: 0; border-radius: var(--m3-md); width: 40px; height: 40px; transition: border-radius .2s var(--m3-ease), transform .2s var(--m3-ease); }
+body .look-swatch:active { border-radius: var(--m3-full); }
+body .look-swatch[aria-pressed="true"], body .look-swatch.on, body .look-swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--m3-surface), 0 0 0 5px var(--m3-on-surface); }
+body .tg { height: 32px; padding: 0 16px; border: 0; border-radius: var(--m3-full); background: var(--m3-surface-high); color: var(--m3-on-surface-variant); font: 500 13px/16px var(--sans); text-transform: none; }
+body .tg[aria-checked="true"] { background: var(--m3-primary); color: var(--m3-on-primary); }
+
+/* ---- text selection toolbar: one look in Pages, in task notes and on the Board. A tonal pill, round 40px buttons,
+   the active one in the primary container, Bold / Italic / Strikethrough as real letters, and the AI actions set apart. ---- */
+milkdown-toolbar, .milkdown-toolbar {
+  display: flex; align-items: center; gap: 2px; height: 48px; padding: 4px 6px; overflow: visible;
+  border: 0; border-radius: 999px; background: #F1F1F6; box-shadow: 0 1px 2px rgba(23, 23, 28, .14), 0 4px 12px 2px rgba(23, 23, 28, .10);
+}
+milkdown-toolbar[data-show="false"], .milkdown-toolbar[data-show="false"] { display: none; }
+milkdown-toolbar .divider, .milkdown-toolbar .divider { width: 1px; height: 24px; margin: 0 6px; background: #C6C7D1; }
+milkdown-toolbar .toolbar-item, .milkdown-toolbar .toolbar-item {
+  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0; padding: 0;
+  border-radius: 999px; color: #17171C; background: transparent; transition: background-color .15s cubic-bezier(.2, 0, 0, 1), border-radius .15s cubic-bezier(.2, 0, 0, 1);
+}
+milkdown-toolbar .toolbar-item svg, .milkdown-toolbar .toolbar-item svg { width: 20px; height: 20px; fill: currentColor; }
+milkdown-toolbar .toolbar-item:hover, .milkdown-toolbar .toolbar-item:hover { background: rgba(23, 23, 28, .08); }
+milkdown-toolbar .toolbar-item:active, .milkdown-toolbar .toolbar-item:active { border-radius: 12px; }
+milkdown-toolbar .toolbar-item.active, .milkdown-toolbar .toolbar-item.active { background: #E0E3FF; color: #00105C; }
+milkdown-toolbar .tb-g { font: 800 18px/1 var(--sans, system-ui, sans-serif); letter-spacing: 0; }
+milkdown-toolbar .tb-italic { font: italic 400 20px/1 Georgia, "Times New Roman", serif; }
+milkdown-toolbar .tb-strike { font-weight: 600; text-decoration: line-through; text-decoration-thickness: 2px; }
+milkdown-toolbar [data-toolbar-item="ask"], milkdown-toolbar [data-toolbar-item="rewrite"], milkdown-toolbar [data-toolbar-item="shorten"] { color: #00105C; }
+milkdown-toolbar [data-toolbar-item="ask"] { background: #E0E3FF; }
+
+/* ---- Board text toolbar: same tonal pills, same buttons, same active colour as the Pages toolbar ---- */
+.qt-grp { background: #F1F1F6; box-shadow: 0 1px 2px rgba(23, 23, 28, .14), 0 4px 12px 2px rgba(23, 23, 28, .10); }
+.qt-b { color: #17171C; }
+.qt-b:hover, .qt-b[aria-expanded="true"] { background: rgba(23, 23, 28, .08); }
+.qt-b[aria-pressed="true"] { background: #E0E3FF; color: #00105C; }
+.qt-color { background: #F1F1F6; box-shadow: 0 1px 2px rgba(23, 23, 28, .14), 0 4px 12px 2px rgba(23, 23, 28, .10); }
+.qt-color:hover { background: #F1F1F6; }
+.qt-pop { border-radius: 16px; box-shadow: 0 1px 2px rgba(23, 23, 28, .14), 0 4px 12px 2px rgba(23, 23, 28, .10); }
+.qt-mi { color: #17171C; }
+.qt-sw:hover, .qt-mi:hover { background: rgba(23, 23, 28, .08); }

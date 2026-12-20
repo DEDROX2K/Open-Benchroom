@@ -5,7 +5,11 @@ export const PALETTE = ['#fdab3d', '#e2445c', '#00c875', '#579bfc', '#a25ddc', '
 export const GROUP_COLORS = ['#ff642e', '#579bfc', '#a25ddc', '#00c875', '#fdab3d', '#e2445c', '#66ccff', '#7f5347'];
 export const COLS = { status: 'Status', priority: 'Priority' };
 export const COL_ORDER = ['status', 'priority', 'date'];
-export const COL_NAMES = { status: 'Status', priority: 'Priority', date: 'Date' };
+export const EXTRA_COLS = ['cost', 'number'];           // optional columns, added with the + button
+export const ALL_COLS = [...COL_ORDER, ...EXTRA_COLS];
+export const COL_NAMES = { status: 'Status', priority: 'Priority', date: 'Date', cost: 'Cost', number: 'Number' };
+export const parseNum = v => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Number(String(v).replace(/[^0-9.+-]/g, '')); return Number.isFinite(n) ? n : null; };
+export const fmtNum = v => (v == null ? '' : v.toLocaleString(undefined, { maximumFractionDigits: 2 }));
 
 const OLD_PRIORITY = { 'pr_crit:#333333': '#0F0F0A', 'pr_high:#784bd1': '#5B4BFF', 'pr_med:#579bfc': '#FFA3EA', 'pr_low:#66ccff': '#9EF84D' };
 export const uid = () => Math.random().toString(36).slice(2, 10);
@@ -27,7 +31,7 @@ export const defaultLabels = () => ({
 });
 
 export const newGroup = (n = 0) => ({ id: uid(), name: n ? 'New group' : 'Group 1', color: GROUP_COLORS[n % GROUP_COLORS.length], collapsed: false, items: [] });
-export const newItem = name => ({ id: uid(), name, status: null, priority: null, date: null, start: null, notes: '', createdAt: iso(), updatedAt: iso() });
+export const newItem = name => ({ id: uid(), name, status: null, priority: null, date: null, start: null, cost: null, number: null, notes: '', createdAt: iso(), updatedAt: iso() });
 
 const str = (v, d = '') => (typeof v === 'string' ? v : d);
 const hex = (v, d) => (/^#[0-9a-f]{3,8}$/i.test(v) ? v : d);
@@ -57,12 +61,13 @@ export function normalizeWorkbench(raw) {
     items: (Array.isArray(g.items) ? g.items : []).filter(i => i && typeof i === 'object').map(i => ({
       id: str(i.id) || uid(), name: str(i.name),
       status: has('status', i.status) ? i.status : null, priority: has('priority', i.priority) ? i.priority : null,
-      date: day(i.date), start: day(i.date) && day(i.start) && day(i.start) < day(i.date) ? day(i.start) : null, notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
+      date: day(i.date), start: day(i.date) && day(i.start) && day(i.start) < day(i.date) ? day(i.start) : null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
       ...(i.source && typeof i.source === 'object' && str(i.source.canvasId) ? { source: { canvasId: str(i.source.canvasId), nodeId: str(i.source.nodeId), title: str(i.source.title) } } : {}),
     })),
   }));
-  const order = Array.isArray(r.colOrder) && r.colOrder.length === 3 && COL_ORDER.every(c => r.colOrder.includes(c)) ? r.colOrder.slice() : COL_ORDER.slice();
-  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled workbench'), colOrder: order, labels, groups };
+  const known = Array.isArray(r.colOrder) ? [...new Set(r.colOrder.filter(c => ALL_COLS.includes(c)))] : [];
+  const order = COL_ORDER.every(c => known.includes(c)) ? known : COL_ORDER.slice();
+  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups };
 }
 
 export const doneId = S => S.labels.status.find(l => /done/i.test(l.name))?.id;

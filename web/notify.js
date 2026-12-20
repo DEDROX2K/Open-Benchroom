@@ -17,7 +17,7 @@ export const allDigests = digests;
 export const dueNow = () => dueItems(digests());
 export const dueCount = () => { const d = dueNow(); return d.overdue.length + d.today.length; };
 export function noteWorkbench(id, S) {
-  const all = digests(); all[id] = { title: S.title || 'Untitled workbench', items: digestOf(S, doneId(S)) };
+  const all = digests(); all[id] = { title: S.title || 'Untitled tasks', items: digestOf(S, doneId(S)) };
   localStorage.setItem(DUE_KEY, JSON.stringify(all)); changed();
 }
 export function forgetWorkbench(id) { const all = digests(); delete all[id]; localStorage.setItem(DUE_KEY, JSON.stringify(all)); changed(); }

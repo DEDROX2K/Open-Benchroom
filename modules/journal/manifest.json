@@ -1,11 +1,11 @@
 {
   "id": "journal",
-  "name": "Journal",
+  "name": "Daily notes",
   "description": "Daily notes in daily/YYYY-MM-DD.md, with a day view and a calendar strip.",
   "version": "0.3.0",
   "requires": [],
   "settings": [],
-  "commands": [{ "id": "journal.today", "title": "Open today’s journal", "shortcut": null, "run": "today" }],
+  "commands": [{ "id": "journal.today", "title": "Open today’s daily notes", "shortcut": null, "run": "today" }],
   "panels": [{ "id": "journal.today", "where": "home" }],
   "nodeTypes": [],
   "hooks": { "beforeScope": null, "beforeSend": null, "afterResponse": null, "onSave": null },

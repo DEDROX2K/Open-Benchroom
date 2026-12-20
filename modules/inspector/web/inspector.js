@@ -39,7 +39,7 @@ export default function register(host) {
 
       function render() {
         if (tab === 'model') return paintModel();
-        if (!current) { body.replaceChildren(h('div.empty', 'Nothing has run on this canvas yet. Send a message and each stage of the request shows up here.')); return; }
+        if (!current) { body.replaceChildren(h('div.empty', 'Nothing has run on this board yet. Send a message and each stage of the request shows up here.')); return; }
         ({ pipeline: paint, api: paintApi, context: paintContext })[tab]();
       }
 

@@ -50,5 +50,5 @@ export async function start(api) {
     }
   }
   await api.storage.writeJson(MARKER, { importedAt: new Date().toISOString(), canvases: imported });
-  if (imported.length) api.log(`Imported ${imported.length} canvas(es) from the old app.`);
+  if (imported.length) api.log(`Imported ${imported.length} board(es) from the old app.`);
 }

@@ -31,7 +31,7 @@ export default function register(host) {
     },
   });
 
-  host.registerCommand({ id: 'journal', title: 'Open today’s journal', canvas: true, run: () => host.navigate(`#/journal/${localDay()}`) });
+  host.registerCommand({ id: 'journal', title: 'Open today’s daily notes', canvas: true, run: () => host.navigate(`#/journal/${localDay()}`) });
 
   host.registerScreen('journal', async (root, params) => {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(params[0] || '') ? params[0] : localDay();
@@ -54,7 +54,7 @@ export default function register(host) {
       saved.textContent = 'Saving…';
       const body = ta.value;
       try { await api(`/api/m/journal/day/${date}`, { method: 'PUT', body: { body } }); base = body; saved.textContent = `Saved ${new Date().toLocaleTimeString()}`; }
-      catch (e) { saved.textContent = `Not saved: ${e.message}`; toast(`Journal not saved: ${e.message}`); }
+      catch (e) { saved.textContent = `Not saved: ${e.message}`; toast(`Daily notes not saved: ${e.message}`); }
     })()));
     // Something else appended to this day (quick chat → Send to journal). Fold the addition into what is on
     // screen, so the next autosave cannot write the older text over it.
@@ -67,7 +67,7 @@ export default function register(host) {
       const typed = ta.value !== base;
       if (!typed) ta.value = fresh.body;
       else if (fresh.body.startsWith(base)) ta.value = ta.value.replace(/\s*$/, '') + '\n\n' + fresh.body.slice(base.length).replace(/^\s+/, '');
-      else { toast('The journal changed elsewhere. Your typing is kept; check the end of the page.'); ta.value = fresh.body.replace(/\s*$/, '') + '\n\n' + ta.value; }
+      else { toast('The daily notes changed elsewhere. Your typing is kept; check the end of the page.'); ta.value = fresh.body.replace(/\s*$/, '') + '\n\n' + ta.value; }
       base = fresh.body;
       ta.setSelectionRange(at, at);
       if (typed) save(); else saved.textContent = `Updated ${new Date().toLocaleTimeString()}`;
@@ -78,7 +78,7 @@ export default function register(host) {
     const side = h('aside.jside',
       h('section.section', h('h2', 'Quick chats'),
         day.sidebar.quickChats.length ? h('div.list', day.sidebar.quickChats.map(c => h('div.list-row', h('span.t', c.title), h('span.d', `${c.messages} msg`)))) : h('div.list', h('div.empty', 'None this day.'))),
-      h('section.section', h('h2', 'Canvases'),
+      h('section.section', h('h2', 'Boards'),
         day.sidebar.canvases.length ? h('div.list', day.sidebar.canvases.map(c => h('button.list-row', { on: { click: () => go2(c.id) } }, h('span.t', c.title)))) : h('div.list', h('div.empty', 'None this day.'))));
     const go2 = id => { save.flush(); host.navigate(`#/canvas/${id}`); };
 

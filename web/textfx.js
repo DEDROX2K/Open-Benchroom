@@ -3,7 +3,7 @@
 //     from letter to letter instead of floating between them.
 //  2. A selection is drawn in the accent colour: a soft fill with a thin outline that follows the shape of the text, with
 //     small crop ticks at its two ends. The native highlight is hidden for these texts (see blue.css).
-// Selecting text also announces it ("textselect"), so the canvas can offer "Reply to this".
+// Selecting text also announces it ("textselect"), so the board can offer "Reply to this".
 import { h } from './ui.js';
 
 const SEL = '.nb, .cp-body, .brief-text, .dlg-msg';

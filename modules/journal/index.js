@@ -78,7 +78,7 @@ export function init(a) {
 const localDay = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 export const actions = {
-  // Used by quick chat's "send to journal".
+  // Used by quick chat's "send to daily notes".
   async appendToDay({ date, text }) {
     const day = await readDay(date);
     const body = day.body.trim() ? `${day.body.replace(/\s+$/, '')}\n\n${text}\n` : `${text}\n`;

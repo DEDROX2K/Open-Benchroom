@@ -77,8 +77,8 @@ export default function register(host) {
       if (!chat) return toast('Nothing to save yet.');
       menu(saveBtn, [
         { label: 'Keep (saved in quick/)', run: () => toast('Kept in today’s quick chats.') },
-        { label: 'Send to canvas', run: async () => { const r = await api(`/api/m/quick-chat/chat/${chat.id}/save`, { method: 'POST', body: { to: 'canvas' } }); toast('Saved as a canvas.', { label: 'Open', run: () => host.navigate(`#/canvas/${r.canvasId}`) }); } },
-        { label: 'Send to journal', disabled: !host.has('journal'), run: async () => { await api(`/api/m/quick-chat/chat/${chat.id}/save`, { method: 'POST', body: { to: 'journal' } }); host.emit('journal.changed', { date: 'today' }); toast('Added to today’s journal.'); } },
+        { label: 'Send to board', run: async () => { const r = await api(`/api/m/quick-chat/chat/${chat.id}/save`, { method: 'POST', body: { to: 'canvas' } }); toast('Saved as a board.', { label: 'Open', run: () => host.navigate(`#/canvas/${r.canvasId}`) }); } },
+        { label: 'Send to daily notes', disabled: !host.has('journal'), run: async () => { await api(`/api/m/quick-chat/chat/${chat.id}/save`, { method: 'POST', body: { to: 'journal' } }); host.emit('journal.changed', { date: 'today' }); toast('Added to today’s daily notes.'); } },
       ]);
     });
 

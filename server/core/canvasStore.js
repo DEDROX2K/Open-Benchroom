@@ -24,7 +24,7 @@ export class CanvasStore {
   putMemory(canvas) {
     const errs = validateCanvas(canvas);
     if (errs.length) throw new CanvasError('invalid', errs.join('; '));
-    if (this.files.has(canvas.id)) throw new CanvasError('conflict', 'A vault canvas already has this id');
+    if (this.files.has(canvas.id)) throw new CanvasError('conflict', 'A vault board already has this id');
     this.mem.set(canvas.id, structuredClone(canvas));
     return { id: canvas.id };
   }
@@ -62,10 +62,10 @@ export class CanvasStore {
   }
 
   async fileOf(id) {
-    if (!/^c_[\w-]+$/.test(String(id))) throw new CanvasError('bad-id', 'Not a canvas id');
+    if (!/^c_[\w-]+$/.test(String(id))) throw new CanvasError('bad-id', 'Not a board id');
     if (!this.files.has(id)) await this.scan();
     const f = this.files.get(id);
-    if (!f) throw new CanvasError('not-found', 'Canvas not found');
+    if (!f) throw new CanvasError('not-found', 'Board not found');
     return f;
   }
 
@@ -105,7 +105,7 @@ export class CanvasStore {
   async applyOps(id, ops, { source = 'ui' } = {}) {
     return this.withLock(id, async () => {
       const { canvas: c, readOnly, file } = await this.load(id);
-      if (readOnly) throw new CanvasError('read-only', `This canvas was made by a newer version (format ${c.version}) and opens read-only.`);
+      if (readOnly) throw new CanvasError('read-only', `This board was made by a newer version (format ${c.version}) and opens read-only.`);
       const emitted = [];
       const results = [];
       for (const op of Array.isArray(ops) ? ops : [ops]) results.push(applyOp(c, op, emitted));

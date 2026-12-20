@@ -140,7 +140,7 @@ class CanvasScreen {
     return topbar(this.host,
       h('div.tb-left', h1,
         this.readOnly ? h('span.chip.readonly-badge', { title: 'Made by a newer version of Open Benchroom' }, 'read-only') : null,
-        this.c.private ? h('span.chip', { title: 'Private canvas', html: icon('lock', 13) + '<span>private</span>' }) : null,
+        this.c.private ? h('span.chip', { title: 'Private board', html: icon('lock', 13) + '<span>private</span>' }) : null,
         this.modeChip),
       h('span.grow'),
       h('div.tools',
@@ -161,7 +161,7 @@ class CanvasScreen {
   buildComposer() {
     this.active = [];                 // the voices that will answer (none = the plain model)
     this.len = 0; this.lenTouched = false;
-    this.input = h('textarea', { rows: 2, placeholder: this.readOnly ? 'This canvas is read-only.' : 'Send…', disabled: this.readOnly, spellcheck: true });
+    this.input = h('textarea', { rows: 2, placeholder: this.readOnly ? 'This board is read-only.' : 'Send…', disabled: this.readOnly, spellcheck: true });
     this.input.addEventListener('input', () => { this.growInput(); this.slashMenu(); this.meter?.update(); });
     this.input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send({ inspect: e.ctrlKey || e.metaKey }); }
@@ -396,7 +396,7 @@ class CanvasScreen {
   colorOf(n) { return this.look(n).color; }
 
   async ops(list) {
-    if (this.readOnly) { toast('This canvas is read-only.'); return null; }
+    if (this.readOnly) { toast('This board is read-only.'); return null; }
     try { return await this.store.applyOps(list, this.host.windowId); }
     catch (e) { toast(`Couldn’t save: ${e.message}`); this.reload(); return null; }
   }
@@ -410,7 +410,7 @@ class CanvasScreen {
       this.c = canvas; this.view = keepView;
       if (this.titleEl.contentEditable !== 'true') this.titleEl.textContent = canvas.title;
       this.renderAll();
-    } catch (e) { if (e.status === 404) { toast('This canvas was deleted.'); this.host.navigate('#/'); } }
+    } catch (e) { if (e.status === 404) { toast('This board was deleted.'); this.host.navigate('#/'); } }
   }
 
   bindEvents() {
@@ -843,7 +843,7 @@ class CanvasScreen {
   // Restart: everything on the canvas goes, the file stays, and the next question becomes the new master.
   async restart() {
     if (this.readOnly || !this.c.nodes.length) return;
-    const ok = await confirmDialog({ title: 'Start over?', message: 'Every question and answer on this canvas is erased. The file stays and you begin again from the first question.', confirm: 'Erase and restart', danger: true });
+    const ok = await confirmDialog({ title: 'Start over?', message: 'Every question and answer on this board is erased. The file stays and you begin again from the first question.', confirm: 'Erase and restart', danger: true });
     if (!ok) return;
     const ids = this.c.nodes.map(n => n.id);
     this.c.nodes = []; this.c.edges = []; this.sel = null; this.edgeDrawn?.clear();

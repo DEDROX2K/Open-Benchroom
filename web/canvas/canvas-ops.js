@@ -81,7 +81,7 @@ export function validateCanvas(c) {
   for (const e of c.edges) {
     const at = `edge ${e?.id}`;
     need(str(e.id) && e.id.startsWith('e_') && !eids.has(e.id), `${at}: id must start with e_ and be unique`); eids.add(e.id);
-    need(ids.has(e.from) && ids.has(e.to), `${at}: from and to must be nodes on this canvas`);
+    need(ids.has(e.from) && ids.has(e.to), `${at}: from and to must be nodes on this board`);
     need(str(e.kind), `${at}: kind must be a string`);
   }
   for (const f of c.frames) {
@@ -106,7 +106,7 @@ const PATCHABLE_CANVAS = ['title', 'view', 'mode', 'voices'];
 
 // ---------- pages ----------
 // A canvas may hold several pages. The open page's nodes, edges, frames and view stay at the top level of the file
-// (so the pipeline, the graph and every other op keep working on "the canvas"); `pages` lists them all in order, and
+// (so the pipeline, the graph and every other op keep working on "the board"); `pages` lists them all in order, and
 // each page that isn't open keeps its content in `data`. A file with no `pages` is a single page.
 export function ensurePages(c) {
   if (Array.isArray(c.pages) && c.pages.length) return;
@@ -194,7 +194,7 @@ export function applyOp(c, op, emitted) {
     }
     case 'deletePage': {
       ensurePages(c);
-      if (c.pages.length < 2) throw new CanvasError('invalid', 'A canvas needs at least one page.');
+      if (c.pages.length < 2) throw new CanvasError('invalid', 'A board needs at least one page.');
       const i = c.pages.findIndex(x => x.id === op.id);
       if (i < 0) throw new CanvasError('not-found', `No page ${op.id}`);
       const wasOpen = c.pages[i].id === c.activePage;

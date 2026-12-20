@@ -1,7 +1,7 @@
 {
   "id": "legacy-import",
   "name": "Import from Ezuthu",
-  "description": "Copies pages from the old app (data/pages) into the vault as canvases, once. The old files are left untouched.",
+  "description": "Copies pages from the old app (data/pages) into the vault as boards, once. The old files are left untouched.",
   "version": "0.3.0",
   "requires": ["canvas"],
   "settings": [],

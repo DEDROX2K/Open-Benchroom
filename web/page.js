@@ -15,6 +15,7 @@ import { play } from './sound.js';
 import { cleanTitle, fileName } from './files.js';
 import { pageToMarkdown, driveUrl, driveIdOf, wordStats } from './doc-model.js';
 import { normalizePage } from './page-model.js';
+import { simplifyToolbar } from './editor.js';
 
 const MAX_IMAGE = 15 * 1024 * 1024;
 
@@ -53,7 +54,7 @@ export async function renderPage(root, host, fileId) {
     if (text instanceof Error) throw text;
   } catch (e) {
     if (e instanceof auth.AuthError) return;
-    fail('Document not found', e.status === 404 ? 'This document doesn’t exist any more.' : `Couldn’t open this document: ${e.message}`);
+    fail('Page not found', e.status === 404 ? 'This page doesn’t exist any more.' : `Couldn’t open this page: ${e.message}`);
     return;
   }
 
@@ -130,7 +131,7 @@ export async function renderPage(root, host, fileId) {
     features: Object.fromEntries([F.Latex, F.TopBar, F.AI].filter(Boolean).map(f => [f, false])),
     featureConfigs: {
       ...(F.Placeholder ? { [F.Placeholder]: { text: 'Start writing…', mode: 'doc' } } : {}),
-      ...(F.Toolbar ? { [F.Toolbar]: { buildToolbar: b => { if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); g.addItem('ask', { icon: icon('sparkles', 20), active: () => false, onRun: () => openAsk(selectedText()) }); g.addItem('rewrite', { icon: icon('edit', 20), active: () => false, onRun: () => runSlash('rewrite') }); g.addItem('shorten', { icon: icon('minus', 20), active: () => false, onRun: () => runSlash('shorten') }); } catch { /* an older Crepe: no AI button */ } } } } : {}),
+      ...(F.Toolbar ? { [F.Toolbar]: { buildToolbar: b => { simplifyToolbar(b); if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); g.addItem('ask', { icon: icon('sparkles', 20), active: () => false, onRun: () => openAsk(selectedText()) }); g.addItem('rewrite', { icon: icon('edit', 20), active: () => false, onRun: () => runSlash('rewrite') }); g.addItem('shorten', { icon: icon('minus', 20), active: () => false, onRun: () => runSlash('shorten') }); } catch { /* an older Crepe: no AI button */ } } } } : {}),
       ...(F.BlockEdit ? { [F.BlockEdit]: { buildMenu: b => { if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); for (const [k, label] of [['rewrite', 'Rewrite the paragraph above'], ['shorten', 'Shorten the paragraph above'], ['continue', 'Continue writing']]) g.addItem(k, { label, icon: icon('sparkles', 20), onRun: () => runSlash(k) }); } catch { /* an older Crepe */ } } } } : {}),
       ...(F.ImageBlock ? { [F.ImageBlock]: { onUpload: upload, proxyDomURL: showUrl, inlineOnUpload: upload, blockOnUpload: upload } } : {}),
     },

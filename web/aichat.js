@@ -15,7 +15,7 @@ export const DOC_VOICES = [
 ];
 
 export class AiThread {
-  constructor(host, title = 'Document chat') {
+  constructor(host, title = 'Page chat') {
     this.host = host; this.canvas = newCanvas({ title }); this.last = null; this.runId = null; this.usage = null;
   }
 
@@ -48,7 +48,7 @@ export class AiThread {
 
 /** One question, no conversation: used by the slash commands. Resolves with the reply, cleaned of fences and chatter. */
 export async function oneShot(host, instruction, material, opts = {}) {
-  const t = new AiThread(host, 'Document edit');
+  const t = new AiThread(host, 'Page edit');
   const reply = await t.ask(`${instruction}\n\n"""\n${material}\n"""\n\nReply with only the resulting text, nothing before or after it.`, opts);
   return cleanReply(reply);
 }

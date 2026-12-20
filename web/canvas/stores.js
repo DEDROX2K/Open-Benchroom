@@ -23,7 +23,7 @@ export class ServerStore {
 
 /** Fill in what a Drive file may lack, then check it. Unknown fields are kept. */
 export function repairCanvas(raw, name = 'Untitled') {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new CanvasError('invalid', 'This file isn’t a canvas.');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new CanvasError('invalid', 'This file isn’t a board.');
   const t = now();
   const c = {
     format: CANVAS_FORMAT, version: 1, id: newId('c'), title: name, mode: 'free', private: false, createdAt: t, updatedAt: t,
@@ -31,7 +31,7 @@ export function repairCanvas(raw, name = 'Untitled') {
   };
   if (typeof c.id !== 'string' || !c.id.startsWith('c_')) c.id = newId('c');
   const errs = validateCanvas(c);
-  if (errs.length) throw new CanvasError('invalid', `This canvas file is damaged: ${errs[0]}`);
+  if (errs.length) throw new CanvasError('invalid', `This board file is damaged: ${errs[0]}`);
   return c;
 }
 
@@ -70,7 +70,7 @@ export class DriveStore {
       try {
         await drive.writeFile(this.fileId, snapshot);
         if (title !== this.fileTitle) { await drive.renameFile(this.fileId, `${title}.canvas`); this.fileTitle = title; }
-      } catch (e) { this.dirty = true; if (!(e instanceof auth.AuthError)) toast(`Couldn’t save the canvas: ${e.message}`); }
+      } catch (e) { this.dirty = true; if (!(e instanceof auth.AuthError)) toast(`Couldn’t save the board: ${e.message}`); }
     });
     return this.writing;
   }

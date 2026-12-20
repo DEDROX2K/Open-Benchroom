@@ -16,6 +16,7 @@ import { Pipeline, PipelineError } from './core/pipeline.js';
 import { canvasSink } from './core/canvasSink.js';
 import { ModuleHost } from './core/modules.js';
 import { Telemetry } from './core/telemetry.js';
+import { linkPreview } from './core/linkPreview.js';
 import { ModelStarter } from './core/modelStarter.js';
 import { Desktop, openPath } from './core/desktop.js';
 
@@ -123,7 +124,7 @@ const errStatus = e => e.status || ({ 'not-found': 404, 'bad-id': 400, 'read-onl
 
 const LOCAL_ORIGIN = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
 const WEB_ORIGINS = ['https://open-benchroom.pages.dev'];
-const RELAY_ROUTES = /^\/api\/(hello|status|events|scratch|run|m\/banter\/talk|runs\/run_[\w-]+(\/cancel)?|canvases\/c_[\w-]+(\/ops)?)$/;
+const RELAY_ROUTES = /^\/api\/(hello|status|events|scratch|run|m\/banter\/talk|preview|runs\/run_[\w-]+(\/cancel)?|canvases\/c_[\w-]+(\/ops)?)$/;
 
 async function handle(app, req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');
@@ -182,6 +183,10 @@ async function api(app, req, res, url, p, m) {
   const body = m === 'POST' || m === 'PUT' || m === 'PATCH' ? await readBody(req) : null;
   let r;
 
+  if (p === '/api/preview' && m === 'GET') {
+    try { return send(res, 200, await linkPreview(url.searchParams.get('url'))); }
+    catch (e) { return send(res, e.status || 502, { error: e.name === 'TimeoutError' ? 'the page took too long' : e.name === 'TypeError' && !e.status ? 'not a valid link' : e.message }); }
+  }
   if (p === '/api/hello') return send(res, 200, { app: 'open-benchroom', version: VERSION });
   if (p === '/api/events' && m === 'GET') return sse(app, req, res, url);
   // Each window beats every 10 s and says bye when it closes; see main() for how the server decides to exit.
