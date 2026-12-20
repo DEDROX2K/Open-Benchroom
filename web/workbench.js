@@ -5,7 +5,8 @@ import * as drive from './drive.js';
 import { confirmDialog } from './dialog.js';
 import { art } from './pixelart.js';
 import * as auth from './auth.js';
-import { esc, toast, icon, markdown } from './ui.js';
+import { look } from './look.js';
+import { esc, toast, icon, markdown, edgeResize } from './ui.js';
 import { cleanTitle } from './files.js';
 import { noteWorkbench } from './notify.js';
 import { localDay } from './due.js';
@@ -101,6 +102,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   // ---------- render ----------
   const lum = hex => { const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 1; const n = parseInt(m[1], 16); const [r, g, b] = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
+  const hex6 = c => { const m = /^#([0-9a-f]{3})$/i.exec(c || ''); return m ? '#' + [...m[1]].map(x => x + x).join('') : (/^#[0-9a-f]{6}/i.test(c || '') ? c.slice(0, 7) : '#579bfc'); };
   const PRIORITY_ICON = ['chevrons-up', 'chevron-up', 'minus', 'chevron-down']; // by place in the priority list: the first is the most urgent
   function lblBtn(col, i) {
     const l = label(col, i[col]);
@@ -121,7 +123,7 @@ export async function renderWorkbench(root, host, fileId) {
     <span class="lblcell col-priority">${lblBtn('priority', i)}</span>
     <span class="lblcell col-status">${lblBtn('status', i)}</span>
     <span class="datecell col-date">
-      <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}${i.start ? ' is-span' : ''}" data-act="date" data-id="${i.id}" aria-label="Date"${i.start ? ` title="${daysBetween(i.start, i.date)} days"` : ''}>${i.date ? fmtSpan(i.start, i.date) : 'Set date'}</button>
+      <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Deadline">${i.date ? fmtDate(i.date) : 'Set date'}</button>
       ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date">${icon('x', 14)}</button>` : ''}
     </span>
     ${S.colOrder.includes('cost') ? numCell('cost', i) : ''}${S.colOrder.includes('number') ? numCell('number', i) : ''}
@@ -130,14 +132,18 @@ export async function renderWorkbench(root, host, fileId) {
   const numCell = (c, i) => `<span class="numcell col-${c}"><label class="numwrap${i[c] == null ? ' is-empty' : ''}">${c === 'cost' ? '<i class="cur">$</i>' : ''}<input class="numin" data-field="${c}" data-id="${i.id}" inputmode="decimal" autocomplete="off" value="${esc(fmtNum(i[c]))}" placeholder="–" aria-label="${COL_NAMES[c]}" size="1"></label></span>`;
   // Summary row: the totals for figures, and for Status and Priority a bar that shows how the tasks are spread over the labels.
   const sumTotal = (g, c) => { const t = total(g, c); return t === '–' ? '–' : (c === 'cost' ? '<i class="cur">$</i>' : '') + t; };
+  const barPrev = new Map(), totPrev = new Map();   // what each bar and total showed last time, so a change can ease from it
   const spread = (g, col) => {
     const counts = new Map(); let n = 0;
     for (const i of g.items) if (i[col]) { counts.set(i[col], (counts.get(i[col]) || 0) + 1); n++; }
+    const key = `${g.id}:${col}`, before = barPrev.get(key);
+    barPrev.set(key, counts);
     if (!n) return '';
-    return S.labels[col].filter(l => counts.has(l.id)).map(l => `<span class="seg-b" style="flex:${counts.get(l.id)};background:${l.color}" title="${esc(l.name)}: ${counts.get(l.id)}"></span>`).join('');
+    return S.labels[col].filter(l => counts.has(l.id)).map(l => `<span class="seg-b" style="flex:${before ? (before.get(l.id) || 0) : counts.get(l.id)};background:${l.color}" data-to="${counts.get(l.id)}" title="${esc(l.name)}: ${counts.get(l.id)}"></span>`).join('');
   };
-  const sumCell = (g, c) => EXTRA_COLS.includes(c) ? `<span class="sumpill sumpill--tot col-${c}${total(g, c) === '–' ? ' is-empty' : ''}">${sumTotal(g, c)}</span>`
+  const sumCell = (g, c) => EXTRA_COLS.includes(c) ? `<span class="sumpill sumpill--tot col-${c}${total(g, c) === '–' ? ' is-empty' : ''}" data-key="${g.id}:${c}" data-v="${rawTotal(g, c)}">${sumTotal(g, c)}</span>`
     : c === 'date' ? `<span class="sumpill sumpill--none col-date"></span>` : `<span class="sumpill sumpill--bar col-${c}">${spread(g, c)}</span>`;
+  const rawTotal = (g, c) => { const v = g.items.map(i => i[c]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : ''; };
   const total = (g, c) => { const v = g.items.map(i => i[c]).filter(x => x != null); return v.length ? fmtNum(v.reduce((a, b) => a + b, 0)) : '–'; };
 
   const tblStyle = g => { const o = S.colOrder; return `--wcols:${o.map(c => `var(--w-${c})`).join(' ')};${o.map((c, n) => `--c-${c}:${5 + n}`).join(';')};${dimStyle(g)}`; };
@@ -157,9 +163,11 @@ export async function renderWorkbench(root, host, fileId) {
     return probe.getBoundingClientRect().width;
   }
   function calcDims(gEl, g) {
-    const nameRef = gEl.querySelector('.name'), lblRef = gEl.querySelector('.lbl--status'), numRef = gEl.querySelector('.numin');
+    const titleRef = gEl.querySelector('.group__name'), nameRef = gEl.querySelector('.name'), lblRef = gEl.querySelector('.lbl--status'), numRef = gEl.querySelector('.numin');
     const d = {};
-    d['--dw-name'] = Math.min(460, Math.max(120, Math.ceil(Math.max(0, ...g.items.map(i => textWidth(i.name, nameRef)))) + 66));
+    const forNames = Math.min(Math.max(240, Math.min(900, Number(look().nameMax) || 460)), Math.max(120, Math.ceil(Math.max(0, ...g.items.map(i => textWidth(i.name, nameRef)))) + 66));
+    const forTitle = Math.ceil(textWidth(g.name || 'Section name', titleRef)) + 36 - 61;   // the bar spans the name column and a bit more; the count sits at its right end
+    d['--dw-name'] = Math.min(620, Math.max(forNames, forTitle));
     const used = g.items.map(i => label('status', i.status)?.name).filter(Boolean);
     d['--w-status'] = Math.min(240, Math.max(112, Math.ceil(Math.max(0, ...used.map(n => textWidth(n, lblRef, true)))) + 28));
     for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = Math.min(220, Math.max(c === 'cost' ? 96 : 88, Math.ceil(Math.max(textWidth('Total', numRef), ...g.items.map(i => textWidth(fmtNum(i[c]) || '', numRef)), textWidth(total(g, c), numRef))) + (c === 'cost' ? 52 : 36)));
@@ -176,7 +184,7 @@ export async function renderWorkbench(root, host, fileId) {
     for (const c of EXTRA_COLS) { const el = gEl.querySelector(`.sumpill.col-${c}`); if (el) { el.innerHTML = sumTotal(g, c); el.classList.toggle('is-empty', total(g, c) === '–'); } }
   }
   // Long text that is cut off slides sideways while the pointer is over it, and slides back when it leaves.
-  const slide = (el, to) => {
+  const slide = (el, to, done) => {
     cancelAnimationFrame(el._slide);
     const t0 = performance.now(), from = el.dataset.slide ? Number(el.dataset.slide) : 0, dist = Math.abs(to - from);
     const dur = Math.max(350, Math.min(4200, dist * 16));
@@ -184,24 +192,42 @@ export async function renderWorkbench(root, host, fileId) {
       const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       const v = from + (to - from) * e; el.dataset.slide = v;
       if (el.matches('input')) el.scrollLeft = v; else el.style.transform = `translateX(${-v}px)`;
-      if (k < 1) el._slide = requestAnimationFrame(step);
+      if (k < 1) el._slide = requestAnimationFrame(step); else done?.();
     };
     el._slide = requestAnimationFrame(step);
   };
   const SLIDE = 'input.name, input.group__name, input.add-input, input.numin, input.wb-title, .lbl__t';
-  const slideFor = e => { const el = e.target.closest?.(SLIDE); if (!el) return null; const host = el.matches('.lbl__t') ? el.parentElement : el; return { el, host, over: el.matches('input') ? el.scrollWidth - el.clientWidth : el.scrollWidth - host.clientWidth }; };
+  const slideFor = e => {
+    const el = e.target.closest?.(SLIDE); if (!el) return null;
+    const host = el.matches('.lbl__t') ? el.parentElement : el;
+    return { el, host, over: Math.max(0, Math.ceil(el.matches('input') ? el.scrollWidth - el.clientWidth : el.scrollWidth - host.clientWidth)) };
+  };
   shadow.addEventListener('mouseover', e => {
     const s = slideFor(e); if (!s || s.host.contains(e.relatedTarget) || (s.el.matches('input') && shadow.activeElement === s.el)) return;
-    if (s.over > 2) slide(s.el, s.over + 6);
+    clearTimeout(s.el._wait);
+    s.el._wait = setTimeout(() => {                       // a short pause, so sweeping the pointer across rows doesn't set everything moving
+      const now = slideFor({ target: s.el }); if (!now || now.over <= 2) return;
+      s.el.classList.add('is-sliding');
+      slide(s.el, now.over);
+    }, 220);
   });
   shadow.addEventListener('mouseout', e => {
     const s = slideFor(e); if (!s || s.host.contains(e.relatedTarget)) return;
-    if (s.el.dataset.slide) slide(s.el, 0);
+    clearTimeout(s.el._wait);
+    if (s.el.dataset.slide && Number(s.el.dataset.slide) !== 0) slide(s.el, 0, () => s.el.classList.remove('is-sliding'));
+    else s.el.classList.remove('is-sliding');
+  });
+  // The add box folds back into the circle when it is left empty.
+  shadow.addEventListener('focusout', e => {
+    const t = e.target;
+    if (!t.matches?.('.row--sum .add-input')) return;
+    if (t.value.trim()) return;
+    t.closest('.row--sum')?.classList.remove('is-adding'); t.tabIndex = -1;
   });
   shadow.addEventListener('focusin', e => {
     const t = e.target;
     if (t.matches?.('input.numin')) { const { i } = findItem(t.dataset.id); t.value = i?.[t.dataset.field] == null ? '' : String(i[t.dataset.field]); }
-    if (t.matches?.(SLIDE)) { cancelAnimationFrame(t._slide); t.dataset.slide = ''; }
+    if (t.matches?.(SLIDE)) { clearTimeout(t._wait); cancelAnimationFrame(t._slide); t.dataset.slide = ''; t.classList.remove('is-sliding'); if (!t.matches('input')) t.style.transform = ''; }
   });
 
   function groupHtml(g) {
@@ -209,7 +235,7 @@ export async function renderWorkbench(root, host, fileId) {
     const allSel = shown.length && shown.every(i => sel.has(i.id));
     const n = g.items.length;
     const countText = flt.size ? `${shown.length}/${n}` : `${n}`;
-    const sum = `<div class="row row--sum">${S.colOrder.map(c => sumCell(g, c)).join('')}</div>`;
+    const sum = `<div class="row row--sum"><span class="addcell"><button class="addbtn" data-act="addopen" data-g="${g.id}" aria-label="Add a task to ${esc(g.name)}" title="Add a task">${icon('plus', 16)}</button><input class="add-input" data-field="add" data-g="${g.id}" placeholder="Add here" aria-label="Add task to ${esc(g.name)}" tabindex="-1"></span>${S.colOrder.map(c => sumCell(g, c)).join('')}</div>`;
     return `<section class="group${g.collapsed ? ' is-collapsed' : ''}" style="--g:${g.color};${tblStyle(g)}" data-g="${g.id}">
     <div class="scroll"><div class="tbl">
       <div class="row row--ghead">
@@ -245,6 +271,21 @@ export async function renderWorkbench(root, host, fileId) {
     for (const el of els) if (!fresh.includes(el)) applyDims(el, S.groups.find(x => x.id === el.dataset.g));
   }
 
+  const addBox = gid => sheet.querySelector(`${wide.matches ? '.row--sum ' : '.row--add '}.add-input[data-g="${gid}"]`);
+  // After a redraw: bars grow or shrink to their new shares, and totals count to their new figure.
+  function easeSummaries() {
+    void sheet.offsetWidth;
+    sheet.querySelectorAll('.seg-b[data-to]').forEach(el => { el.style.flex = el.dataset.to; });
+    sheet.querySelectorAll('.sumpill--tot[data-key]').forEach(el => {
+      const key = el.dataset.key, to = el.dataset.v === '' ? null : Number(el.dataset.v), from = totPrev.get(key);
+      totPrev.set(key, to);
+      if (from == null || to == null || from === to) return;
+      const cur = key.endsWith(':cost') ? '<i class="cur">$</i>' : '', t0 = performance.now();
+      const step = now => { const k = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - k, 3); el.innerHTML = cur + fmtNum(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
+
   function render(focus) {
     const scrollTop = screen.scrollTop;
     sheet.innerHTML = `
@@ -254,8 +295,9 @@ export async function renderWorkbench(root, host, fileId) {
   `;
     screen.scrollTop = scrollTop;
     fitSections();
+    easeSummaries();
     renderBulk();
-    if (focus) { const el = sheet.querySelector(focus); if (el) el.focus(); }
+    if (focus) { const el = typeof focus === 'function' ? focus() : sheet.querySelector(focus); if (el) { el.closest('.row--sum')?.classList.add('is-adding'); el.tabIndex = 0; el.focus(); } }
   }
 
   function renderBulk() {
@@ -283,14 +325,17 @@ export async function renderWorkbench(root, host, fileId) {
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', `${COLS[col]} labels`);
     const ls = S.labels[col];
+    el.classList.toggle('pop--labels', !!edit); el.classList.toggle('pop--pick', !edit);
+    if (!edit) el.style.setProperty('--pcols', String(Math.max(1, Math.min(3, Math.ceil((ls.length + 1) / 6)))));
+    if (edit) el.style.setProperty('--lcols', String(Math.max(1, Math.min(3, Math.ceil((ls.length + 1) / 6)))));
     el.innerHTML = edit ? `
     <div class="pop__list">
-      ${ls.map(l => `<div class="edit-row"><button class="sw" style="--c:${l.color}" data-act="lcolor" data-lid="${l.id}" aria-label="Change colour"></button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="x" data-act="ldel" data-lid="${l.id}" aria-label="Delete label">${icon('x', 14)}</button></div>`).join('')}
+      ${ls.map(l => `<div class="edit-row"><span class="swbox" style="--c:${l.color}"><input type="color" class="sw" value="${hex6(l.color)}" data-field="lcolor" data-lid="${l.id}" aria-label="Colour of ${esc(l.name)}" title="Pick any colour"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 2-3.4 2-3.4s2 1.8 2 3.4Z"/></svg></span><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="more" data-act="lmore" aria-label="Label options" title="Options">${icon('more', 16)}</button><div class="lmenu"><button data-act="ldel" data-lid="${l.id}">${icon('trash', 14)}Delete label</button></div></div>`).join('')}
       <button class="pop__new" data-act="lnew">+ New label</button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ldone">Apply</button></div>` : `
     <div class="pop__list">
-      ${ls.map(l => `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color}" data-act="set" data-lid="${l.id}">${esc(l.name)}</button>`).join('')}
+      ${ls.map(l => `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="set" data-lid="${l.id}">${esc(l.name)}</button>`).join('')}
       <button class="chip chip--blank${i && !i[col] ? ' is-on' : ''}" style="--c:var(--blank)" data-act="set" data-lid="" aria-label="No label"></button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ledit">${icon('edit', 14)}Edit labels</button></div>`;
@@ -317,7 +362,7 @@ export async function renderWorkbench(root, host, fileId) {
   function dateSpan() {
     const { i } = findItem(pop.itemId);
     if (pop.a) { const e = pop.hover || pop.a; return pop.a <= e ? [pop.a, e] : [e, pop.a]; }
-    return i?.date ? [i.start || i.date, i.date] : null;
+    return i?.date ? [i.date, i.date] : null;
   }
   function paintDate() {
     const el = $('.pop--date'); if (!el) return;
@@ -329,10 +374,8 @@ export async function renderWorkbench(root, host, fileId) {
       btn.classList.toggle('is-end', inside && d === sp[1]);
     });
     const note = el.querySelector('.dp-note');
-    if (pop.a && sp && sp[0] !== sp[1]) note.innerHTML = `<span>${fmtDate(sp[0])} → ${fmtDate(sp[1])}</span><b>${plural(daysBetween(sp[0], sp[1]))}</b>`;
-    else if (pop.a) note.innerHTML = '<span>Click the end day, or this day again for one day</span>';
-    else if (sp) note.innerHTML = `<span>${fmtSpan(sp[0] === sp[1] ? null : sp[0], sp[1])}</span><b>${plural(daysBetween(sp[0], sp[1]))}</b>`;
-    else note.innerHTML = '<span>Pick a start day, then an end day</span>';
+    if (sp) note.innerHTML = `<span>Deadline ${fmtDate(sp[1])}</span>`;
+    else note.innerHTML = '<span>Pick a deadline</span>';
   }
   function openDatePop(itemId, anchor, ym, keep = false, a = null) {
     $('.pop')?.remove();
@@ -401,6 +444,7 @@ export async function renderWorkbench(root, host, fileId) {
       ai.formatReply = formatReply;
       ai.el.querySelector('[aria-label="Move to the other side"]')?.remove();
       aiDock.append(ai.el);
+      edgeResize(aiDock, { edge: 'left', key: 'benchroom.aiW', min: 300, max: 720 });
     }
     ai.titleEl.textContent = g ? `Adding to “${g.name}”` : 'Plan with AI';
     screen.classList.add('ai-open'); ai.focus();
@@ -413,6 +457,7 @@ export async function renderWorkbench(root, host, fileId) {
     x = Math.max(10, Math.min(innerWidth - w - 10, x));
     let y = r.bottom + 10, up = false;
     if (y + h > innerHeight - 10 && r.top - h - 10 > 10) { y = r.top - h - 10; up = true; }
+    if (y + h > innerHeight - 10) y = Math.max(10, innerHeight - h - 10);   // never run off the bottom
     el.style.left = `${x}px`; el.style.top = `${y}px`;
     el.style.setProperty('--ax', `${r.left + r.width / 2 - x}px`);
     el.classList.toggle('is-up', up);
@@ -427,7 +472,7 @@ export async function renderWorkbench(root, host, fileId) {
     const wrap = document.createElement('div');
     wrap.className = instant ? 'drawer-wrap instant' : 'drawer-wrap';
     wrap.innerHTML = `<div class="scrim" data-act="dclose"></div>
-    <aside class="drawer" role="dialog" aria-label="Task">
+    <aside class="drawer" role="dialog" aria-label="Task"><div class="drawer__grip" title="Drag to resize" aria-hidden="true"></div>
       <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close">${icon('x', 14)}</button></div>
       <div class="drawer__meta">${lblBtn('status', i)}${lblBtn('priority', i)}</div>
       ${i.source && !isPhone() ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
@@ -435,6 +480,14 @@ export async function renderWorkbench(root, host, fileId) {
       <div class="drawer__foot">Created ${new Date(i.createdAt).toLocaleString()}<br>Last edited ${new Date(i.updatedAt).toLocaleString()}</div>
     </aside>`;
     wb.appendChild(wrap);
+    const dr = wrap.querySelector('.drawer'), saved = Number(localStorage.getItem(DRAWER_KEY));
+    if (saved) dr.style.width = `min(${saved}px, 100%)`;
+    wrap.querySelector('.drawer__grip').addEventListener('pointerdown', e => {
+      e.preventDefault(); const grip = e.currentTarget; grip.setPointerCapture(e.pointerId); dr.classList.add('is-resizing');
+      const move = ev => { const wdt = Math.max(360, Math.min(Math.round(innerWidth * .9), 1000, innerWidth - ev.clientX)); dr.style.width = `${wdt}px`; dr.dataset.w = wdt; };
+      const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); dr.classList.remove('is-resizing'); if (dr.dataset.w) localStorage.setItem(DRAWER_KEY, dr.dataset.w); };
+      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up);
+    });
     mountNotes(wrap.querySelector('[data-notes]'), i, instant);
   }
   async function mountNotes(el, i, instant) {
@@ -449,6 +502,7 @@ export async function renderWorkbench(root, host, fileId) {
       notesEd = ed; if (!instant) ed.focus();
     } catch (e) { el.textContent = 'The editor didn’t load: ' + e.message; }
   }
+  const DRAWER_KEY = 'benchroom.drawerWidth';
   function closeDrawer() { notesEd?.destroy(); notesEd = null; $('.drawer-wrap')?.remove(); drawerId = null; }
   function refreshDrawer() { if (drawerId) openDrawer(drawerId, true); }
 
@@ -464,7 +518,7 @@ export async function renderWorkbench(root, host, fileId) {
     const chips = col => `<div class="flt-sec"><span class="flt-h">${COLS[col]}</span><span class="flt-g">${chipList(col)}</span></div>`;
     const chipList = col => [...S.labels[col], { id: 'none', name: 'No label', color: 'var(--blank)' }].map(l => {
       const k = `${col}:${l.id}`;
-      return `<button class="fchip${flt.has(k) ? ' is-on' : ''}" style="--c:${l.color}" data-act="flt" data-k="${k}" aria-pressed="${flt.has(k)}" title="${COLS[col]}: ${esc(l.name)}">${esc(l.name)}</button>`;
+      return `<button class="fchip${flt.has(k) ? ' is-on' : ''}" style="--c:${l.id === 'none' ? '#E7E7EA' : l.color};--fg:${l.id === 'none' || lum(l.color) > .5 ? '#111' : '#fff'}" data-act="flt" data-k="${k}" aria-pressed="${flt.has(k)}" title="${COLS[col]}: ${esc(l.name)}">${esc(l.name)}</button>`;
     }).join('');
     const open = S.groups.some(g => !g.collapsed);
     return `<div class="wb-tools">
@@ -489,7 +543,7 @@ export async function renderWorkbench(root, host, fileId) {
       const d = n - off + 1;
       if (d < 1 || d > days) { cells += '<div class="cal-day is-off"></div>'; continue; }
       const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, list = by.get(date) || [];
-      cells += `<div class="cal-day${date === today ? ' is-today' : ''}" data-date="${date}"><span class="cal-n">${d}</span>${list.slice(0, 3).map(chip).join('')}${list.length > 3 ? `<span class="cal-more">+${list.length - 3} more</span>` : ''}</div>`;
+      cells += `<div class="cal-day${date === today ? ' is-today' : ''}" data-date="${date}"><span class="cal-n">${d}</span>${list.map(chip).join('')}${list.length > 3 ? `<span class="cal-more">+${list.length - 3} more</span>` : ''}</div>`;
     }
     const undated = items.filter(i => !i.date);
     return `<section class="cal">
@@ -587,6 +641,7 @@ export async function renderWorkbench(root, host, fileId) {
         l.color = PALETTE[(PALETTE.indexOf(l.color) + 1) % PALETTE.length];
         t.style.setProperty('--c', l.color); save(); break;
       }
+      case 'lmore': { const row = t.closest('.edit-row'), was = row.classList.contains('is-menu'); row.parentElement.querySelectorAll('.edit-row.is-menu').forEach(r => r.classList.remove('is-menu')); if (!was) row.classList.add('is-menu'); break; }
       case 'ldel': {
         const col = pop.col, lid = t.dataset.lid;
         S.labels[col] = S.labels[col].filter(x => x.id !== lid);
@@ -607,7 +662,7 @@ export async function renderWorkbench(root, host, fileId) {
         sel.clear(); save(); render(); break;
       }
       case 'collapse': g.collapsed = !g.collapsed; save(); render(); break;
-      case 'addtask': { if (g.collapsed) { g.collapsed = false; save(); } render(`.add-input[data-g="${g.id}"]`); break; }
+      case 'addtask': { if (g.collapsed) { g.collapsed = false; save(); } render(() => addBox(g.id)); break; }
       case 'collapseall': { const open = S.groups.some(x => !x.collapsed); S.groups.forEach(x => { x.collapsed = open; }); save(); render(); break; }
       case 'view': view = t.dataset.v; render(); break;
       case 'flt': { const k = t.dataset.k; flt.has(k) ? flt.delete(k) : flt.add(k); render(); break; }
@@ -636,9 +691,7 @@ export async function renderWorkbench(root, host, fileId) {
       case 'dpick': {
         const { i } = findItem(pop.itemId); if (!i) break;
         const d = t.dataset.d;
-        if (!pop.a) { pop.a = d; pop.hover = d; paintDate(); break; }
-        const [from, to] = pop.a <= d ? [pop.a, d] : [d, pop.a];
-        i.date = to; i.start = from === to ? null : from;
+        i.date = d; i.start = null;
         touch(i); save(); closePop(); render(); break;
       }
       case 'dtoday': case 'dclear': {
@@ -646,6 +699,7 @@ export async function renderWorkbench(root, host, fileId) {
         i.date = a === 'dclear' ? null : localDay(); i.start = null;
         touch(i); save(); closePop(); render(); break;
       }
+      case 'addopen': { const row = t.closest('.row--sum'), inp = row?.querySelector('.add-input'); if (!inp) break; row.classList.add('is-adding'); inp.tabIndex = 0; inp.focus(); break; }
       case 'colmenu': { if (pop?.kind === 'cols') closePop(); else openColMenu(t, gid); break; }
       case 'coltoggle': {
         const c = t.dataset.col, at = pop.gid;
@@ -666,7 +720,8 @@ export async function renderWorkbench(root, host, fileId) {
       S.title = t.value; save();
       const c = sheet.querySelector('.wb-crumb b'); if (c) c.textContent = `${t.value || 'Untitled'}.workbench`;
       document.title = `${t.value || 'Untitled'} — Open Benchroom`;
-    } else if (f === 'gname') { S.groups.find(g => g.id === t.dataset.g).name = t.value; save(); }
+    } else if (f === 'gname') { S.groups.find(g => g.id === t.dataset.g).name = t.value; save(); fitGroupOf(t); }
+    else if (f === 'add') { const gEl = t.closest('.group'); if (gEl) gEl.style.setProperty('--add-w', px(Math.min(360, Math.max(160, textWidth(t.value || t.placeholder, t) + 44)))); }
     else if (f === 'name' || f === 'notes') {
       const { i } = findItem(t.dataset.id); if (!i) return;
       i[f] = t.value; touch(i); save();
@@ -677,6 +732,9 @@ export async function renderWorkbench(root, host, fileId) {
       i[f] = parseNum(t.value); touch(i); save();
       t.closest('.numwrap')?.classList.toggle('is-empty', i[f] == null);
       const gEl = fitGroupOf(t); if (gEl) updateSums(gEl);
+    } else if (f === 'lcolor') {
+      const l = S.labels[pop.col].find(x => x.id === t.dataset.lid); if (!l) return;
+      l.color = t.value; save();
     } else if (f === 'lname') { const l = S.labels[pop.col].find(x => x.id === t.dataset.lid); l.name = t.value; save(); }
   }
 
@@ -689,6 +747,7 @@ export async function renderWorkbench(root, host, fileId) {
   function onKey(e) {
     const t = e.composedPath()[0];
     if (e.key === 'Escape') {
+      if (t?.matches?.('.add-input')) { t.value = ''; t.blur(); return; }
       if (fltOpen) { fltOpen = false; render(); } else if (pop) { const a = pop.anchor; closePop(); a?.focus(); } else if (drawerId) { closeDrawer(); render(); }
       return;
     }
@@ -697,7 +756,7 @@ export async function renderWorkbench(root, host, fileId) {
       const name = t.value.trim(); if (!name) return;
       const g = S.groups.find(x => x.id === t.dataset.g);
       g.items.push(newItem(name));
-      save(); render(`.add-input[data-g="${g.id}"]`);
+      save(); render(() => addBox(g.id));
     } else if (t.dataset.field === 'lname') { closePop(); render(); refreshDrawer(); }
     else if (['name', 'gname', 'title'].includes(t.dataset.field)) t.blur();
   }

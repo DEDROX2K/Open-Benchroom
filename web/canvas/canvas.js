@@ -25,6 +25,7 @@ import { ContextMeter } from '../context-meter.js';
 
 const ZMIN = 0.1, ZMAX = 3;
 const CARD_W = 380, WIDE_W = 800, WIDE_AT = 700; // a long answer gets a double-width card with two columns
+function fitW(n) { const t = (n.text || '').replace(/[#*_`>\-]/g, ''), longest = Math.max(0, ...t.split('\n').map(l => l.length)); return Math.max(240, Math.min(CARD_W, Math.round(longest * 8.4 + 56))); }
 function isWide(n) { return REPLY_TYPES.has(n.type) && (n.text || '').length > WIDE_AT; }
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
 const WHO = { prompt: 'You', note: 'Note', reply: 'Model', summary: 'Summary', voiceReply: 'Voice', lensReply: 'Lens', scene: 'Scene', argument: 'Argument',
@@ -190,6 +191,10 @@ class CanvasScreen {
 
   // The box grows with what you type, up to about half the screen, then scrolls inside itself.
   growInput() {
+    if (!this.replying) {
+      const longest = Math.max(0, ...this.input.value.split('\n').map(l => l.length)), w = Math.max(580, Math.min(900, Math.round(longest * 9 + 80)));
+      if (w !== this.hubW) { const cx = (this.hubPos?.x ?? HUB.x) + (this.hubW || HUB.w) / 2; this.hubW = w; this.hub.style.width = w + 'px'; this.hub.style.transition = 'width .3s cubic-bezier(.2,0,0,1), left .3s cubic-bezier(.2,0,0,1)'; this.placeHub(cx - w / 2, this.hubPos?.y ?? HUB.y); }
+    }
     autosize(this.input, Math.max(90, (this.stage.clientHeight * 0.5) / (this.view?.z || 1)));
     clearTimeout(this.timers.grow); this.timers.grow = setTimeout(() => { if (this.hubShown) this.revealHub(); }, 200); // keep the whole box on screen as it grows
   }
@@ -229,6 +234,7 @@ class CanvasScreen {
   placeHub(x, y) { this.hubPos = { x: Math.round(x), y: Math.round(y) }; this.hub.style.left = this.hubPos.x + 'px'; this.hub.style.top = this.hubPos.y + 'px'; }
   showHub() {
     this.hubShown = true; this.hub.hidden = false; this.hub.classList.toggle('reply', !!this.replying);
+    if (this.replying) { this.hubW = 0; this.hub.style.width = ''; } else this.growInput();
     if (!this.lenTouched) this.len = this.replying ? 1 : 0; // a first question gets a short answer, a reply a medium one (change it with the buttons on the right)
     this.input.placeholder = this.replying ? 'Reply…' : 'Send…';
     this.paintHub(); this.updateCtx(); this.paintLen();
@@ -557,7 +563,7 @@ class CanvasScreen {
   }
 
   // Every card is the same width, so a conversation reads as one even column; only plain text and the first question differ.
-  place(el, n) { if (n.type !== 'text' && !this.isMaster(n)) n.w = isWide(n) ? WIDE_W : CARD_W; el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.type === 'text' && n.autoWidth !== false ? 'max-content' : n.w + 'px'; }
+  place(el, n) { if (n.type !== 'text' && !this.isMaster(n)) n.w = isWide(n) ? WIDE_W : REPLY_TYPES.has(n.type) ? fitW(n) : CARD_W; el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.type === 'text' && n.autoWidth !== false ? 'max-content' : n.w + 'px'; }
 
   // Node heights come from the page; the canvas file keeps them so edges and layouts are right.
   measureSoon() { cancelAnimationFrame(this.timers.measure); this.timers.measure = requestAnimationFrame(() => this.measure()); }

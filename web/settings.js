@@ -13,6 +13,8 @@ import { prices, setPrices, prompts, savePrompt, forgetPrompt, memoryOn, setMemo
 export async function renderSettings(root, host) {
   const local = !host.state.serverless;
   const page = h('div.settings');
+  const longest = Math.max(0, ...[...page.querySelectorAll('.set-row > label, .set-body .frow > label')].map(x => x.textContent.length));
+  page.style.setProperty('--lblw', Math.min(280, Math.max(140, Math.round(longest * 8.2 + 8))) + 'px');
   root.append(h('div.screen', topbar(host), page));
   document.title = 'Settings — Open Benchroom';
 
@@ -31,7 +33,7 @@ export async function renderSettings(root, host) {
 
   // ---------- Account (always) ----------
   const me = auth.getProfile();
-  page.append(h('div.poster.set-poster', h('div', 'Settings'), h('div', h('span.strike', 'Everything you could break'))));
+  page.append(h('div.poster.set-poster', h('div', 'Settings'), h('div.poster-line', 'Account, AI, look and sound')));
   page.append(win('Account',
     row('Signed in as', h('span.set-val', me?.email || me?.name || 'Google account'), 'Your files live in this Google account’s hidden app folder on Drive. Nothing else is stored online.'),
     row('Session', btn('Sign out', () => auth.signOut()))));
@@ -68,11 +70,15 @@ export async function renderSettings(root, host) {
   paintSwatches();
   const vol = h('input', { type: 'range', min: 0, max: 100, value: Math.round(soundVolume() * 100), 'aria-label': 'Volume', on: { input: e => setVolume(e.target.value / 100), change: () => play('select') } });
   page.append(win('Look and sound',
-    row('Accent colour', swatches, 'The bright colour used for selections, stamps and the strike line.'),
+    row('Accent colour', swatches, 'The bright colour used for selections and stamps.'),
     row('Startup screen', toggle(look().boot, v => setLook({ boot: v })), 'A short typed boot sequence, once each time you open the app. Any key skips it.'),
     row('Summary on Home', toggle(briefingAuto(), v => setBriefingAuto(v)), 'Writes the AI summary by itself when Home opens (it needs the model). Off: press Summarise my day when you want it.'),
     row('Sound effects', toggle(soundOn(), v => setSound(v)), 'Key clicks, button presses and menu blips, made live by ruido. On by default; you can also switch it at the bottom of the left panel.'),
     row('Volume', vol)));
+  const numField = (key, min, max) => h('input.field', { type: 'number', min, max, step: 20, value: look()[key], style: { width: '96px' }, on: { change: e => { const v = Math.max(min, Math.min(max, Number(e.target.value) || look()[key])); e.target.value = v; setLook({ [key]: v }); } } });
+  page.append(win('Sizes',
+    row('Widest tab', numField('tabMax', 120, 480), 'Tabs are as wide as their title, up to this many pixels.'),
+    row('Widest task name', numField('nameMax', 240, 900), 'The Name column in Tasks grows with the text, up to this many pixels.')));
   page.append(win('Reminders',
     row('Desktop reminders', toggle(remindersOn(), async v => { const ok = await setReminders(v); if (v && !ok) { toast('Notifications are blocked for this site. Allow them in the browser, then try again.'); setTimeout(() => location.reload(), 1800); } }), 'Once a day, a notification lists tasks that are overdue or due today. The bell in the top bar always shows them.')));
 

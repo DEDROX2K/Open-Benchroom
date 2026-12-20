@@ -118,6 +118,12 @@ export async function setTags(id, tags) {
   return (await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`,
     { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appProperties: { tags: tags.join(',').slice(0, 120) } }) })).json();
 }
+/** Mark a file as a favourite (a flag in Drive's appProperties, so it follows you between computers). */
+export async function setFavourite(id, on) {
+  return (await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`,
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appProperties: { fav: on ? '1' : null } }) })).json();
+}
+export const isFavourite = f => f?.appProperties?.fav === '1';
 export const tagsOf = f => String(f?.appProperties?.tags || '').split(',').filter(Boolean);
 
 export async function deleteFile(id) {

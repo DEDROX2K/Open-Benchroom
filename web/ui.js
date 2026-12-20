@@ -175,3 +175,40 @@ export function ago(iso) {
 export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function autosize(ta, max = 220) { ta.style.height = 'auto'; ta.style.height = Math.min(max, ta.scrollHeight) + 'px'; }
+
+/** Lets you drag the inner edge of a side panel to change its width; the width is remembered under `key`.
+ *  edge: which edge of the panel you grab, 'left' for a panel on the right of the screen and 'right' for one on the left. */
+export function edgeResize(el, { edge = 'left', key, min = 280, max = 720, onChange } = {}) {
+  const GRAB = 8, apply = w => { el.style.width = `min(${Math.round(w)}px, 100%)`; };
+  const saved = Number(localStorage.getItem(key)); if (saved) { apply(Math.max(min, Math.min(max, saved))); onChange?.(saved); }
+  const near = e => { const r = el.getBoundingClientRect(); return edge === 'left' ? e.clientX - r.left <= GRAB : r.right - e.clientX <= GRAB; };
+  el.addEventListener('pointermove', e => { if (!el.classList.contains('is-resizing')) el.style.cursor = near(e) ? 'col-resize' : ''; }, true);
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !near(e)) return;
+    e.preventDefault(); e.stopPropagation();
+    el.setPointerCapture(e.pointerId); el.classList.add('is-resizing'); let w = el.getBoundingClientRect().width;
+    const move = ev => { const r = el.getBoundingClientRect(); w = Math.max(min, Math.min(max, Math.round(edge === 'left' ? r.right - ev.clientX : ev.clientX - r.left))); apply(w); onChange?.(w); };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.classList.remove('is-resizing'); el.style.cursor = ''; localStorage.setItem(key, String(w)); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up);
+  }, true);
+}
+
+// Text that is cut off with "…" slides along when you rest the pointer on it, then slides back (tabs, Home file names, the page title).
+const SLIDE_SEL = '.chrome .tab .tt, .home-win .opts .grow, input.doc-title, .bar-title';
+if (typeof document !== 'undefined') {
+  const run = (el, to) => {
+    cancelAnimationFrame(el._slide);
+    const t0 = performance.now(), from = el.scrollLeft, dur = Math.max(350, Math.min(4200, Math.abs(to - from) * 16));
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; el.scrollLeft = from + (to - from) * e; if (k < 1) el._slide = requestAnimationFrame(step); else if (to === 0) el.classList.remove('is-sliding'); };
+    el._slide = requestAnimationFrame(step);
+  };
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest?.(SLIDE_SEL); if (!el || el.contains(e.relatedTarget) || document.activeElement === el) return;
+    clearTimeout(el._wait);
+    el._wait = setTimeout(() => { const over = Math.ceil(el.scrollWidth - el.clientWidth); if (over > 2) { el.classList.add('is-sliding'); run(el, over); } }, 220);
+  });
+  document.addEventListener('mouseout', e => {
+    const el = e.target.closest?.(SLIDE_SEL); if (!el || el.contains(e.relatedTarget)) return;
+    clearTimeout(el._wait); if (el.scrollLeft) run(el, 0); else el.classList.remove('is-sliding');
+  });
+}

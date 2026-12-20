@@ -61,7 +61,7 @@ export function normalizeWorkbench(raw) {
     items: (Array.isArray(g.items) ? g.items : []).filter(i => i && typeof i === 'object').map(i => ({
       id: str(i.id) || uid(), name: str(i.name),
       status: has('status', i.status) ? i.status : null, priority: has('priority', i.priority) ? i.priority : null,
-      date: day(i.date), start: day(i.date) && day(i.start) && day(i.start) < day(i.date) ? day(i.start) : null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
+      date: day(i.date), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
       ...(i.source && typeof i.source === 'object' && str(i.source.canvasId) ? { source: { canvasId: str(i.source.canvasId), nodeId: str(i.source.nodeId), title: str(i.source.title) } } : {}),
     })),
   }));

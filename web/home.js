@@ -2,71 +2,92 @@
 // newest first. Type to filter, ↑/↓ to move the red bar, Enter opens, F2 renames, Delete removes (after a confirm).
 import { h, ago, toast, markdown, icon } from './ui.js';
 import { confirmDialog } from './dialog.js';
-import { makeBriefing, cachedBriefing, briefingAuto, unfence } from './briefing.js';
+import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
+import { AiThread } from './aichat.js';
+import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-import.js';
 import { art } from './pixelart.js';
 import { isPhone } from './device.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
 
-const NS = 'http://www.w3.org/2000/svg';
-const svg = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-// A small picture of a board: one rectangle per card, one line per link. Cards of the model are tinted, mine are white.
-function boardSvg(doc) {
-  const ns = (doc?.nodes || []).filter(n => Number.isFinite(n.x) && Number.isFinite(n.y));
-  const root = svg('svg', { class: 'hm-map', preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' });
-  if (!ns.length) { root.setAttribute('viewBox', '0 0 10 6'); return root; }
-  const box = n => ({ x: n.x, y: n.y, w: n.w || 320, h: n.h || 120 });
-  const x0 = Math.min(...ns.map(n => n.x)), y0 = Math.min(...ns.map(n => n.y));
-  const x1 = Math.max(...ns.map(n => n.x + box(n).w)), y1 = Math.max(...ns.map(n => n.y + box(n).h));
-  const pad = 60; root.setAttribute('viewBox', `${x0 - pad} ${y0 - pad} ${x1 - x0 + pad * 2} ${y1 - y0 + pad * 2}`);
-  const by = new Map(ns.map(n => [n.id, n]));
-  for (const e of doc.edges || []) {
-    const p = by.get(e.from), q = by.get(e.to); if (!p || !q) continue;
-    const P = box(p), Q = box(q);
-    root.append(svg('path', { class: 'hm-edge', d: `M${P.x + P.w / 2} ${P.y + P.h} C${P.x + P.w / 2} ${P.y + P.h + 60} ${Q.x + Q.w / 2} ${Q.y - 60} ${Q.x + Q.w / 2} ${Q.y}` }));
-  }
-  for (const n of ns) {
-    const B = box(n);
-    root.append(svg('rect', { class: 'hm-card ' + (n.type === 'reply' ? 'is-model' : n.type === 'text' ? 'is-text' : ''), x: B.x, y: B.y, width: B.w, height: B.h, rx: 14 }));
-    root.append(svg('rect', { class: 'hm-line', x: B.x + 24, y: B.y + 28, width: B.w * .55, height: 14, rx: 7 }));
-    if (B.h > 60) root.append(svg('rect', { class: 'hm-line', x: B.x + 24, y: B.y + 58, width: B.w * .75, height: 14, rx: 7 }));
-  }
-  return root;
-}
 
-const when = () => new Date().toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
+const clock = () => new Date().toTimeString().slice(0, 5);
 
 export async function renderHome(root, host) {
   const me = auth.getProfile();
   const first = (me?.name || '').split(' ')[0];
   let files = null, q = '', sel = 0;
 
-  const count = h('span.hm-count', 'Loading…');
+  const count = h('span.hm-count', 'Loading…'), synced = h('span', 'Syncing…');
   const poster = h('div.poster.hm-id',
     h('div.hm-title', 'Benchroom’', String(new Date().getFullYear()).slice(2)),
-    h('div.hm-strike', h('span.strike', 'A non identity notebook')),
-    h('div.hm-status', h('span', first || 'you'), h('i', '·'), h('span', 'synced ', when()), h('i', '·'), count),
+    h('div.hm-strike', 'Boards, pages and tasks in one place'),
+    h('div.hm-status', h('span', first || 'you'), h('i', '·'), synced, h('i', '·'), count),
     h('div.poster-stamps', h('span.stamp', 'Drive'), isPhone() ? null : h('span.stamp.dim', host.state.serverless ? (host.state.relay ? 'AI on' : 'AI off') : 'Local AI')));
 
-  const find = h('input.cmd-input', { placeholder: 'Type to find a file…', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
+  const find = h('input.cmd-input', { placeholder: 'Find a file', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
   const list = h('div.opts', { role: 'listbox' });
-  const win = h('div.win.home-win', h('span.win-tab', 'Files'), h('div.win-title', 'Files'), h('div.cmd-find', find), list);
+  // Bring in files made elsewhere: .workbench and .canvas files (JSON) and Markdown documents.
+  const picker = h('input', { type: 'file', multiple: true, accept: '.workbench,.canvas,.md,.json,.xlsx', hidden: true });
+  const importBar = h('div.import-bar', picker, h('button.btn.ghost.sm', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, 'Import files…'));
+  picker.addEventListener('change', async () => {
+    let ok = 0, bad = 0, lastErr = ''; const sheets = [];
+    for (const f of [...picker.files]) {
+      try {
+        if (/\.xlsx$/i.test(f.name)) { const rows = await readSheet(f); sheets.push({ id: f.name.split('_')[0], rows, kind: sheetKind(rows) }); continue; }
+        const kind = drive.kindOf(f.name); if (!kind) throw new Error('unknown type');
+        const text = await f.text();
+        if (kind === 'page') await drive.createText(f.name, text); else await drive.createFile(f.name, JSON.parse(text));
+        ok++;
+      } catch (e) { bad++; lastErr = e.message || String(e); }
+    }
+    for (const s of sheets.filter(x => x.kind === 'board')) {   // Monday.com boards, with the updates that belong to them
+      try {
+        const ups = sheets.find(x => x.kind === 'updates' && x.id === s.id);
+        const wb = boardToWorkbench(s.rows, ups ? parseUpdates(ups.rows) : {});
+        await drive.createFile(fileName(wb.title, 'workbench'), wb); ok++;
+      } catch (e) { bad++; lastErr = e.message || String(e); }
+    }
+    picker.value = ''; toast(`Imported ${ok} ${ok === 1 ? 'file' : 'files'}${bad ? `, ${bad} skipped (${lastErr})` : ''}`); load();
+  });
+  const win = h('div.win.home-win', h('span.win-tab', 'Files'), h('div.win-title', 'Files'), h('div.cmd-find', find), list, importBar);
   // ---------- AI briefing: tasks, what's coming, and where you left off ----------
   const briefBody = h('div.brief-body');
-  const brief = h('div.win.brief', h('span.win-tab', 'Briefing'), briefBody);
+  // Ask about the summary: the first question carries the briefing and today's notes, later ones continue the same thread.
+  const chatLog = h('div.brief-chat');
+  const chatIn = h('input.cmd-input', { placeholder: 'Ask about your day', 'aria-label': 'Ask about the briefing', autocomplete: 'off' });
+  let chatThread = null, chatBusy = false, lastBrief = '';
+  async function askBrief(q) {
+    if (chatBusy || !q.trim()) return;
+    chatBusy = true; chatIn.value = '';
+    const you = h('div.bc-me', q), reply = h('div.bc-ai.is-wait', 'Thinking…');
+    chatLog.append(you, reply); chatLog.scrollTop = chatLog.scrollHeight;
+    try {
+      let text = q;
+      if (!chatThread) { chatThread = new AiThread(host, 'Briefing chat'); text = `My briefing for today:\n${lastBrief}\n\nNotes it was made from:\n${await gather(files || [])}\n\nAnswer briefly in Markdown. My question: ${q}`; }
+      const ans = await chatThread.ask(text, { onUpdate: t => { reply.classList.remove('is-wait'); reply.innerHTML = markdown(t); chatLog.scrollTop = chatLog.scrollHeight; } });
+      reply.classList.remove('is-wait'); reply.innerHTML = markdown(unfence(ans));
+    } catch (e) { reply.classList.remove('is-wait'); reply.textContent = `Couldn’t answer: ${e.message}`; }
+    chatBusy = false; chatLog.scrollTop = chatLog.scrollHeight;
+  }
+  chatIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); askBrief(chatIn.value); } e.stopPropagation(); });
+  const chatBar = h('div.brief-ask', { hidden: true }, chatIn, h('button.btn.sm.primary', { type: 'button', on: { click: () => askBrief(chatIn.value) } }, 'Ask'));
+  const brief = h('div.win.brief', h('span.win-tab', 'Briefing'), briefBody, chatLog, chatBar);
   let briefCtl = null;
   const showBrief = b => {
+    lastBrief = unfence(b.text); chatBar.hidden = false;
     briefBody.replaceChildren(h('div.brief-text', { html: markdown(unfence(b.text)) }),
       h('div.brief-foot', h('span.meta', `Updated ${new Date(b.at).toTimeString().slice(0, 5)}`), h('span.grow'),
         h('button.btn.sm', { type: 'button', on: { click: () => navigator.clipboard.writeText(b.text).then(() => toast('Copied')) } }, 'Copy'),
         h('button.btn.sm', { type: 'button', on: { click: () => runBrief() } }, 'Refresh')));
   };
-  const showBriefStart = msg => briefBody.replaceChildren(h('div.brief-start', h('span', msg || 'A short AI summary of your tasks and the chats and pages you worked on lately.'),
-    h('button.btn.primary.sm', { type: 'button', on: { click: () => runBrief() } }, 'Summarise my day')));
+  const showBriefStart = msg => briefBody.replaceChildren(h('div.brief-start', h('span', msg || 'A short summary of your tasks and recent work.'),
+    h('button.btn.primary.sm', { type: 'button', on: { click: () => runBrief() } }, 'Summarize my day')));
   async function runBrief() {
     if (briefCtl) return;
     briefCtl = new AbortController();
+    chatThread = null; chatLog.replaceChildren(); chatBar.hidden = true;
     briefBody.replaceChildren(h('div.brief-wait', 'Reading your tasks and recent work…'));
     try {
       const b = await makeBriefing(host, files || [], { signal: briefCtl.signal, onUpdate: t => { briefBody.replaceChildren(h('div.brief-text', { html: markdown(t) })); } });
@@ -75,24 +96,7 @@ export async function renderHome(root, host) {
     finally { briefCtl = null; }
   }
   const out = h('div.home-foot', h('button.btn.ghost.sm', { on: { click: () => auth.signOut() } }, `Sign out${me?.email ? ' · ' + me.email : ''}`));
-  // ---------- latest board, drawn small ----------
-  const tile = h('button.hm-tile', { type: 'button', 'aria-label': 'Open the latest board' });
-  let tileFile = null;
-  const tileEmpty = msg => tile.replaceChildren(h('span.hm-cap', h('b', 'Board'), h('span.mono', '—')), h('span.hm-tile-empty', msg));
-  tileEmpty('Loading…');
-  async function paintTile() {
-    const f = (files || []).filter(x => drive.kindOf(x.name) === 'canvas').sort((p, q2) => (q2.modifiedTime || '').localeCompare(p.modifiedTime || ''))[0];
-    if (!f) return tileEmpty('No boards yet. Start one from the list.');
-    tileFile = f;
-    let doc = null;
-    try { doc = await drive.readFile(f.id); } catch (e) { if (e instanceof auth.AuthError) return; }
-    if (tileFile !== f) return;
-    const cap = h('span.hm-cap', h('b', drive.titleOf(f.name)), h('span.mono', `${ago(f.modifiedTime)} · ${doc?.nodes?.length ?? 0} cards`));
-    tile.replaceChildren(boardSvg(doc), cap);
-  }
-  tile.addEventListener('click', () => { if (tileFile) open(tileFile, 'canvas'); else make('canvas')(); });
-
-  const side = h('div.hm-side', poster, isPhone() ? null : tile, isPhone() ? null : brief, out);
+  const side = h('div.hm-side', poster, isPhone() ? null : brief, out);
   const screen = h('div.screen.home', h('div.home-wrap.hm', side, win));
   root.append(screen);
 
@@ -138,7 +142,7 @@ export async function renderHome(root, host) {
 
   async function load() {
     paint();
-    try { files = await drive.listFiles(); paint(); if (!isPhone()) paintTile(); }
+    try { files = await drive.listFiles(); synced.textContent = `Synced ${clock()}`; paint(); }
     catch (e) {
       if (e instanceof auth.AuthError) return;
       list.replaceChildren(h('li', `Couldn’t load your files: ${e.message}`), h('button', { on: { click: load } }, h('span.tag', 'Retry'), h('span.grow', 'Try again')));
@@ -167,7 +171,7 @@ export async function renderHome(root, host) {
 
   async function remove(f) {
     if (!(await confirmDialog({ title: `Delete “${drive.titleOf(f.name)}”?`, message: 'It is removed from your Drive for good. This can’t be undone.', confirm: 'Delete', danger: true }))) return;
-    try { await drive.deleteFile(f.id); files = files.filter(x => x.id !== f.id); host.emit('file.deleted', { kind: drive.kindOf(f.name), id: f.id }); paint(); if (!isPhone()) paintTile(); }
+    try { await drive.deleteFile(f.id); files = files.filter(x => x.id !== f.id); host.emit('file.deleted', { kind: drive.kindOf(f.name), id: f.id }); paint(); }
     catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t delete it: ${e.message}`); }
   }
 

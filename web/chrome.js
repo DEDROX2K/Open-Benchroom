@@ -204,25 +204,43 @@ export function mountChrome(host) {
     const nav1 = [['home', 'Home', '', !here && !route], ['journal', 'Daily notes'], ['chat', 'Quick chat'], ['model', 'Model'], ['settings', 'Settings']]
       .map(([ic, label, , isOn]) => { const it = pick(label); return it ? item(KNOWN_ICON[ic] || null, label, it.run, { on: !!isOn || (label === 'Settings' && route === 'settings') || (label === 'Model' && route === 'model') }) : null; }).filter(Boolean);
     const news = base.filter(i => i.tag === 'New').map(i => item('plus', i.label, i.run, { cls: '.new' }));
-    const open = h('div.nv-list');
-    const recentBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
+    const favBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
+    const fileBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
+    const TYPES = [['workbench', 'Tasks', 'list'], ['canvas', 'Boards', 'canvas'], ['page', 'Pages', 'file']].filter(t => !(isPhone() && t[0] === 'canvas'));
+    let typeIx = Math.max(0, TYPES.findIndex(t => t[0] === localStorage.getItem('benchroom.navType'))), allFiles = [];
+    const typeBar = h('div.nv-types', { role: 'group', 'aria-label': 'Kind of file' });
+    const fileRow = f => {
+      const kind = drive.kindOf(f.name), fav = drive.isFavourite(f), here2 = !!here && here.id === f.id;
+      const star = h('span.nv-star' + (fav ? '.on' : ''), { role: 'button', tabindex: 0, title: fav ? 'Remove from favourites' : 'Add to favourites', 'aria-label': fav ? 'Remove from favourites' : 'Add to favourites', html: icon('star', 16),
+        on: { click: async e => { e.stopPropagation(); e.preventDefault(); f.appProperties = { ...(f.appProperties || {}) }; if (fav) delete f.appProperties.fav; else f.appProperties.fav = '1'; paintFiles(); try { await drive.setFavourite(f.id, !fav); } catch { toast('Couldn’t save the favourite'); } },
+          keydown: e => { if (e.key === 'Enter' || e.key === ' ') e.target.click(); } } });
+      const row = item(KIND_ICON[kind], drive.titleOf(f.name), () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`), { on: here2 });
+      row.classList.add('has-star'); row.append(star); return row;
+    };
+    function paintFiles() {
+      const ok = allFiles.filter(f => drive.kindOf(f.name) && !(isPhone() && drive.kindOf(f.name) === 'canvas'));
+      const [kind, label, ic] = TYPES[typeIx], mine = ok.filter(f => drive.kindOf(f.name) === kind), favs = ok.filter(drive.isFavourite);
+      typeBar.replaceChildren(...TYPES.map(([k, lab, ic], i) => {
+        const n = ok.filter(f => drive.kindOf(f.name) === k).length, on = i === typeIx;
+        return h('button.nv-type' + (on ? '.on' : ''), { type: 'button', title: lab, 'aria-label': lab, 'aria-pressed': String(on), on: { click: () => { typeIx = i; localStorage.setItem('benchroom.navType', k); paintFiles(); } } },
+          h('span.nv-ic', { html: icon(ic, 16) }), on ? h('span.grow', `${n} ${n === 1 ? lab.slice(0, -1) : lab}`) : null);
+      }));
+      fileBox.replaceChildren(...(mine.length ? mine.map(fileRow) : [h('div.nv-empty', `No ${label.toLowerCase()} yet.`)]));
+      favBox.replaceChildren(...(favs.length ? favs.map(fileRow) : [h('div.nv-empty', 'Hover a file and press the star to keep it here.')]));
+    }
     const dot = h('span.mg'), stateText = h('span.grow.nv-model');
     if (host.state.serverless) { const on = !!host.state.relay; dot.className = 'dot' + (on ? ' ok' : ''); stateText.textContent = on ? 'AI on' : 'AI off'; }
     else { const mi = modelInfo(host.state.status); dot.innerHTML = modelGlyph(mi.state); dot.title = mi.title; stateText.textContent = mi.text; stateText.title = mi.title; }
-    open.replaceChildren(...(tabs.length ? tabs.filter(t => !(isPhone() && t.k === 'canvas')).map(t => item(KIND_ICON[t.k], t.t || 'Untitled', () => goTab(t), { on: !!here && here.k === t.k && here.id === t.id, meta: TAG[t.k] })) : [h('div.nv-empty', 'No files open.')]));
     nav = h('aside.nv', { 'aria-label': 'Menu' },
       h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22 }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: closeNav } })),
-      h('div.nv-body', h('div.nv-sec', 'Go to'), ...nav1, h('div.nv-sec', 'New'), ...news, h('div.nv-sec', 'Open'), open, h('div.nv-sec', 'Recent'), recentBox),
+      h('div.nv-body', h('div.nv-sec', 'Go to'), ...nav1, h('div.nv-sec', 'New'), ...news, h('div.nv-sec', 'Favourites'), favBox, h('div.nv-sec', 'Files'), typeBar, fileBox),
       h('div.nv-foot', isPhone() ? null : dot, isPhone() ? null : stateText, soundBtn()));
     navScrim = h('div.nv-scrim', { on: { pointerdown: closeNav } });
     document.body.append(navScrim, nav); document.body.classList.add('nv-open'); wordmark.setAttribute('aria-expanded', 'true');
     requestAnimationFrame(() => { nav?.classList.add('open'); navScrim?.classList.add('open'); });
     nav.querySelector('.nv-item')?.focus();
-    drive.listFiles().then(fs => {
-      if (!nav) return;
-      const recent = fs.filter(f => drive.kindOf(f.name) && !(isPhone() && drive.kindOf(f.name) === 'canvas')).sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || '')).slice(0, 8);
-      recentBox.replaceChildren(...(recent.length ? recent.map(f => { const kind = drive.kindOf(f.name); return item(KIND_ICON[kind], drive.titleOf(f.name), () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`), { meta: KINDS[kind]?.tag || kind }); }) : [h('div.nv-empty', 'Nothing yet.')]));
-    }).catch(() => { if (nav) recentBox.replaceChildren(h('div.nv-empty', 'Couldn’t load your files.')); });
+    drive.listFiles().then(fs => { if (!nav) return; allFiles = fs; paintFiles(); })
+      .catch(() => { if (nav) { favBox.replaceChildren(); fileBox.replaceChildren(h('div.nv-empty', 'Couldn’t load your files.')); } });
   }
   const KNOWN_ICON = { home: 'home', file: 'file', journal: 'journal', chat: 'chat', model: 'sparkles', settings: 'settings' };
   host.on('routed', closeNav);

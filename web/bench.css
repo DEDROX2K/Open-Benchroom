@@ -1,0 +1,80 @@
+/* The Benchroom pass: loaded last. One neutral ramp (graphite on paper), cobalt as the only accent, sans for reading and
+   mono only for figures and meta. Radius by size: controls 10, rows and cards 8 to 16. Sentence case, no tracked or
+   negative letter spacing, no italics, one easing curve, motion limited to colour, background, opacity and transform. */
+:root:root:root {
+  --ls: 0;
+  --bench-ease: cubic-bezier(.2, 0, 0, 1);
+  --bench-r-ctl: 4px; --bench-r-row: 4px; --bench-r-card: 4px;
+  --bench-hair: rgba(22, 23, 31, .1);
+  --bench-surface-hover: #F1F1F5;
+}
+html, body { letter-spacing: 0; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.mono, .stamp, .hm-status, .hm-count, .opts .kind, .opts .when, time { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+/* ---- sign-in and page posters: a name, one line, one note ---- */
+.poster { display: grid; gap: 8px; justify-items: center; }
+.poster .poster-name { font: 500 32px/40px var(--sans); letter-spacing: 0; color: var(--ink); }
+.poster .poster-line { font: 400 16px/24px var(--sans); color: var(--ink-2); }
+.poster .poster-note { font: 400 13px/20px var(--sans); color: var(--ink-3); max-width: 36ch; }
+.login { gap: 24px; }
+.login .poster { margin-bottom: 8px; }
+.set-poster { justify-items: start; text-align: left; gap: 4px; }
+.set-poster > div:first-child { font: 500 28px/36px var(--sans); }
+.hm-strike { font: 400 15px/24px var(--sans); color: var(--ink-2); }
+
+/* ---- window labels: quiet text above the card instead of a tinted pill ---- */
+body .win-tab {
+  left: 8px; bottom: calc(100% + 4px); height: 24px; padding: 0 4px; background: none; color: var(--ink-2);
+  font: 500 13px/24px var(--sans); letter-spacing: 0;
+}
+
+/* ---- buttons and list rows: one control radius ---- */
+body .btn, body .win .btn, body .sset .btn, body .set-win .btn, body .cp .btn, body .brief .btn { border-radius: var(--bench-r-ctl); letter-spacing: 0; padding: 0 16px; }
+body .btn:active, body .win .btn:active, body .sset .btn:active, body .set-win .btn:active, body .cp .btn:active, body .brief .btn:active { border-radius: var(--bench-r-ctl); transform: scale(.98); }
+body .btn, body .opts > button, body .opts > li { transition: background-color .15s var(--bench-ease), color .15s var(--bench-ease), transform .15s var(--bench-ease); }
+body .opts > li, body .opts > button, body .home .opts > li, body .home .opts > button { border-radius: var(--bench-r-row); min-height: 40px; }
+body .opts > .on, body .opts > button:hover, body .opts > button:focus-visible { background: var(--bench-surface-hover); color: var(--ink); box-shadow: inset 0 0 0 1px var(--bench-hair); }
+body .opts > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; box-shadow: none; }
+
+/* ---- board composer: Send was black on cobalt ---- */
+:root:root .hub .hub-send, :root:root .hub.reply .hub-send { color: #fff; border-radius: 0 0 4px 0; font: 500 15px var(--sans); }
+
+/* ---- page ---- */
+.doc-title { font-weight: 600; letter-spacing: 0; }
+.mg-tell::placeholder { font-style: normal; opacity: 1; color: var(--ink-3); }
+.doc-bar .stamp, .doc-bar button { letter-spacing: 0; }
+
+/* ---- settings ---- */
+.set-win .set-row > label, .set-body .frow > label { letter-spacing: 0; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+
+/* Home keeps its left-aligned masthead */
+body .poster.hm-id { justify-items: start; text-align: left; gap: 4px; }
+body .hm-id .poster-stamps { justify-content: flex-start; }
+
+/* ---- weights: 400 and 500, 600 for titles only ---- */
+body .doc-title { font-weight: 600; font-size: 40px; letter-spacing: -.01em; }
+body .doc-editor .milkdown .ProseMirror h1, body .doc-editor .milkdown .ProseMirror h2, body .doc-editor .milkdown .ProseMirror h3 { font-weight: 600; letter-spacing: 0; }
+body .doc-bar .stamp.dim { background: none; border: 0; padding: 0 8px; font: 400 13px var(--mono); color: var(--ink-3); }
+:root:root .cv .node .nb strong, :root:root .cv .node.root .nb { font-weight: 600; }
+:root:root .hub .vchip, :root:root .hub .vchip .vn { font-weight: 500; }
+.tw-h { font-weight: 600; letter-spacing: 0; }
+
+/* ---- sharp corners everywhere: 4px ---- */
+.win, .sset, .menu, #toast, .doc-sheet, .notif, body .win, body .set-win, body .menu, body .home .menu { border-radius: 4px; }
+body .field, body .cmd-input, body .home .cmd-input, body .home .field, body .tg, body .chip, body .stamp, body .home .stamp, body .home .chip { border-radius: 4px; }
+
+/* ---- notifications: quiet rows, no strike-through, no blue flood on hover, readable sizes ---- */
+.notif { box-shadow: 0 4px 16px rgba(22, 23, 31, .12); animation: none; }
+.nhead { padding: 12px 16px 4px; font: 500 12px/16px var(--sans); color: var(--ink-2); }
+.nrow { padding: 8px 16px; font: 400 14px/20px var(--sans); transition: background-color .15s var(--bench-ease); }
+.nrow:hover, .nrow:focus-visible { background: var(--bench-surface-hover); color: var(--ink); }
+.nrow .tag, .nrow .meta { font: 400 12px/16px var(--mono); color: var(--ink-3); }
+.nrow.late .grow { text-decoration: none; }
+.nrow.late .meta { color: #B3261E; }
+.nempty { padding: 24px 16px; font: 400 14px/20px var(--sans); color: var(--ink-2); }
+.nfoot { padding: 8px 16px 12px; border-top: 1px solid var(--bench-hair); }
+.notif > .win-tab { position: static; display: block; height: auto; padding: 12px 16px 0; font: 500 14px/20px var(--sans); color: var(--ink); }
+body .look-swatch { border-radius: 4px; }
+body .look-swatch:active { border-radius: 4px; }

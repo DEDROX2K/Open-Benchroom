@@ -10,13 +10,14 @@ export const ACCENTS = [
   { id: 'violet', name: 'Violet', color: '#B58CFF' },
 ];
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-export const look = () => ({ accent: 'blue', paper: false, boot: true, ...read() });
+export const look = () => ({ accent: 'blue', paper: false, boot: true, tabMax: 240, nameMax: 460, ...read() });
 const legacy = id => (id === 'green' ? 'blue' : id);
 export function setLook(patch) { localStorage.setItem(KEY, JSON.stringify({ ...look(), ...patch })); applyLook(); }
 export function applyLook() {
   const l = look(), root = document.documentElement;
   root.dataset.accent = ACCENTS.some(a => a.id === legacy(l.accent)) ? legacy(l.accent) : 'blue';
   if (l.paper) root.dataset.look = 'paper'; else delete root.dataset.look;
+  root.style.setProperty('--tab-max', Math.max(120, Math.min(480, Number(l.tabMax) || 240)) + 'px');
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = l.paper ? '#F4F3EE' : '#000CB7';
 }

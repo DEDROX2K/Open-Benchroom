@@ -41,3 +41,10 @@ milkdown-toolbar .tb-italic { font: italic 400 20px/1 Georgia, "Times New Roman"
 milkdown-toolbar .tb-strike { font-weight: 600; text-decoration: line-through; text-decoration-thickness: 2px; }
 milkdown-toolbar [data-toolbar-item="ask"], milkdown-toolbar [data-toolbar-item="rewrite"], milkdown-toolbar [data-toolbar-item="shorten"] { color: #00105C; }
 milkdown-toolbar [data-toolbar-item="ask"] { background: #E0E3FF; }
+.embed-editor .milkdown :focus-visible { outline-color: #C9C9C9; }
+
+/* menus are as wide as their longest entry */
+.milkdown-slash-menu { width: max-content !important; min-width: 220px; max-width: min(420px, calc(100vw - 24px)); }
+.milkdown-slash-menu .menu-groups, .milkdown-slash-menu .tab-group, .milkdown-slash-menu ul { width: auto !important; min-width: 0; }
+.milkdown-toolbar { width: max-content !important; max-width: calc(100vw - 16px); }
+.milkdown-link-edit { width: max-content !important; min-width: 280px; max-width: min(520px, calc(100vw - 24px)); }

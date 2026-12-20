@@ -633,3 +633,138 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 .group .date.is-late { position: relative; padding-left: 14px; background: #fff; color: #16171F; box-shadow: inset 0 0 0 1.5px #E5372F; }
 .group .date.is-late::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; background: #E5372F; clip-path: polygon(50% 8%, 96% 92%, 4% 92%); }
 .group .date.is-late { text-decoration: none; }
+
+/* cost and total boxes follow the supplied design: soft rounded rectangles, the $ tight against the figure, totals as wide as the column */
+.group .numwrap { gap: 1px; padding: 0 16px 0 20px; border-radius: 8px; }
+.group .numwrap .cur, .group .sumpill .cur { font-size: 12px; color: #8E8F99; margin-right: 1px; }
+.group .numwrap.is-empty { padding: 0 20px; }
+.group .sumpill--tot { justify-self: stretch; justify-content: flex-start; padding: 0 16px 0 20px; gap: 1px; border-radius: 8px; }
+.group .sumpill--tot.is-empty { justify-content: center; }
+.group .numcell.col-number .numwrap, .group .sumpill--tot.col-number { padding-left: 20px; }
+.group__plus, .group__ai { width: 46px; border-radius: 50%; }
+.group .sumpill.col-cost, .group .sumpill.col-number { color: #16171F; }
+
+/* ---------- the add row is the summary row: a circle with the bars and totals beside it; the box opens when you press the circle ---------- */
+.addcell { grid-column: 3 / 5; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.addbtn { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #FAFAFA; color: #16171F; display: grid; place-items: center; padding: 0; transition: background-color .2s, box-shadow .2s, transform .2s; }
+.addbtn:hover { background: #fff; box-shadow: 0 1px 3px rgba(22, 23, 31, .18); }
+.addbtn:active { transform: scale(.94); }
+.addbtn:focus-visible { outline: 2px solid var(--blue, #000DC0); outline-offset: 2px; }
+.addbtn svg { width: 18px; height: 18px; }
+.group .row--sum .add-input { flex: 0 1 auto; width: 0; min-width: 0; height: 32px; padding: 0; opacity: 0; pointer-events: none; border-radius: 8px; transition: width .3s cubic-bezier(.2, 0, 0, 1), opacity .2s, padding .3s cubic-bezier(.2, 0, 0, 1); }
+.group .row--sum.is-adding .add-input { width: 100%; max-width: 240px; padding: 0 12px; opacity: 1; pointer-events: auto; }
+@media (min-width: 701px) { .group .row--add { display: none; } }
+@media (max-width: 700px) { .addcell { display: none; } }
+
+/* ---------- colour picker, centred tables, text that slides ---------- */
+.edit-row input.sw { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.edit-row input.sw::-webkit-color-swatch-wrapper { padding: 0; }
+.edit-row input.sw::-webkit-color-swatch { border: 1px solid rgba(22, 23, 31, .2); border-radius: 6px; }
+.edit-row input.sw:focus-visible { outline: 2px solid var(--blue, #000DC0); outline-offset: 2px; }
+.is-sliding { text-overflow: clip !important; }
+@media (min-width: 701px) {
+  .group { margin-left: auto; margin-right: auto; }
+  .add-group { margin-left: auto; margin-right: auto; display: flex; width: fit-content; }
+}
+
+/* Status and Priority spread: a thin bar in a grey track, the colours touching each other */
+.group .sumpill--bar { height: 14px; align-self: center; gap: 0; padding: 3px; border-radius: 7px; background: #E7E7EA; box-sizing: border-box; overflow: hidden; }
+.group .sumpill--bar .seg-b { height: 8px; min-width: 8px; border-radius: 0; }
+.group .sumpill--bar .seg-b:first-child { border-radius: 4px 0 0 4px; }
+.group .sumpill--bar .seg-b:last-child { border-radius: 0 4px 4px 0; }
+.group .sumpill--bar .seg-b:only-child { border-radius: 4px; }
+
+/* ---------- Filter dropdown: a floating panel under the button, not part of the toolbar row ---------- */
+.flt { position: relative; }
+.flt-pop {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: 336px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  display: grid; gap: 16px; padding: 16px; background: #fff; border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(22, 23, 31, .12), 0 8px 24px rgba(22, 23, 31, .12);
+  animation: fltIn .18s cubic-bezier(.2, 0, 0, 1);
+}
+@keyframes fltIn { from { opacity: 0; transform: translateY(-4px); } }
+.flt-pop .flt-sec { display: grid; gap: 8px; }
+.flt-pop .flt-h { font: 500 12px/16px var(--sans); text-transform: none; letter-spacing: 0; color: #6C6D78; }
+.flt-pop .flt-g { display: flex; flex-wrap: wrap; gap: 8px; }
+.flt-pop .fchip { transition: background-color .2s, box-shadow .2s; }
+.flt-pop .fchip.is-on { box-shadow: inset 0 0 0 1.5px #16171F; }
+.flt-pop .flt-clear { justify-self: start; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: #E3E3E7; color: #16171F; font: 13px var(--mono); letter-spacing: 0; transition: background-color .2s; }
+.flt-pop .flt-clear:hover { background: #D8D8DD; }
+.flt-btn svg { flex: none; }
+.flt-btn[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.flt-btn svg:last-child { transition: transform .2s cubic-bezier(.2, 0, 0, 1); }
+
+/* ---------- text boxes: a light grey ring when you type in them ---------- */
+input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { outline-color: #C9C9C9; }
+.group .name:focus, .group .add-input:focus, .group .numwrap:focus-within, .name:focus, .add-input:focus, .group .row--sum .add-input:focus { box-shadow: inset 0 0 0 2px #C9C9C9 !important; }
+.group .numwrap:focus-within .numin:focus { box-shadow: none !important; }
+.edit-row input:focus, .drawer__name:focus, .drawer__body textarea:focus { outline: 0; box-shadow: inset 0 0 0 2px #C9C9C9; border-color: #C9C9C9; }
+@media (min-width: 1140px) { .wb-tools { flex: 0 0 auto; flex-wrap: nowrap !important; } .wb-head .wb-title { flex: 1 1 120px; } }
+.flt-btn { white-space: nowrap; flex: none; }
+
+/* filter chips: the same labels as in the table, full colour, 4px corners; the chosen ones get the ring the table's open label gets */
+.flt-pop .fchip, .flt-pop .fchip:hover:not(.is-on), .flt-pop .fchip.is-on {
+  height: 32px; padding: 0 14px; border: 0; border-radius: 4px; background: var(--c, #E7E7EA); color: var(--fg, #111);
+  font: 400 13px var(--mono); text-transform: uppercase; letter-spacing: 0; box-shadow: none;
+}
+.flt-pop .fchip:hover:not(.is-on) { filter: brightness(1.04); }
+.flt-pop .fchip.is-on { outline: 2px solid var(--blue, #000DC0); outline-offset: 2px; }
+
+/* ---------- dynamic sizes ---------- */
+.group .add-input { width: var(--add-w, 220px); transition: width .3s cubic-bezier(.2, 0, 0, 1), background-color .2s, box-shadow .2s; }
+.flt-pop { width: max-content; min-width: 280px; max-width: min(480px, calc(100vw - 32px)); }
+.pop--cols { width: max-content; min-width: 160px; max-width: 280px; }
+.pop--date { width: max-content; min-width: 296px; }
+@media (min-width: 701px) {
+  .wb-head .wb-title { field-sizing: content; flex: 0 1 auto; min-width: 120px; max-width: 100%; transition: none; }
+}
+.drawer { transition: none; }
+.drawer.is-resizing { user-select: none; }
+.drawer__grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 10px; cursor: col-resize; z-index: 3; }
+.drawer__grip::after { content: ''; position: absolute; left: 4px; top: 50%; width: 3px; height: 40px; margin-top: -20px; border-radius: 2px; background: #C9C9C9; opacity: 0; transition: opacity .2s; }
+.drawer__grip:hover::after, .drawer.is-resizing .drawer__grip::after { opacity: 1; }
+.seg-b { transition: flex-grow .45s cubic-bezier(.2, 0, 0, 1); }
+.cal-grid { grid-template-rows: repeat(var(--rows, 5), minmax(96px, auto)); }
+@media (max-width: 700px) { .drawer__grip { display: none; } }
+
+/* ---------- editing a label list: boxes in columns, a colour tile, and an options menu ---------- */
+.pop--labels { width: auto; padding: 20px 20px 8px; }
+.pop--labels .pop__list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(6, auto); grid-template-columns: repeat(var(--lcols, 2), 188px); gap: 12px 20px; align-content: start; }
+.pop--labels .pop__new { grid-column: calc(var(--lcols, 2)); grid-row: 1; align-self: start; height: 36px; border: 1px solid #D5D5DA; border-radius: 4px; background: #fff; color: #16171F; font: 400 14px var(--sans); transition: background-color .2s; }
+.pop--labels .pop__new:hover { background: #F4F4F6; }
+.pop--labels .edit-row { position: relative; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 4px; border: 1px solid #D5D5DA; border-radius: 4px; background: #fff; transition: border-color .2s; }
+.pop--labels .edit-row:focus-within, .pop--labels .edit-row.is-menu { border-color: #C9C9C9; }
+.pop--labels .edit-row input:not(.sw) { flex: 1; min-width: 0; height: 28px; border: 0; padding: 0 4px; background: none; color: #16171F; font: 400 14px var(--sans); box-shadow: none; }
+.pop--labels .edit-row input:not(.sw):focus { box-shadow: none; border: 0; }
+.swbox { position: relative; flex: none; width: 28px; height: 28px; border-radius: 4px; background: var(--c); color: #fff; display: grid; place-items: center; }
+.swbox .sw { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.swbox svg { pointer-events: none; mix-blend-mode: normal; }
+.pop--labels .more { position: absolute; right: -26px; top: 50%; margin-top: -12px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #6C6D78; opacity: 0; transition: opacity .15s, background-color .15s; cursor: pointer; }
+.pop--labels .edit-row:hover .more, .pop--labels .edit-row.is-menu .more, .pop--labels .more:focus-visible { opacity: 1; }
+.pop--labels .more:hover { background: rgba(22, 23, 31, .08); }
+.pop--labels .lmenu { display: none; position: absolute; top: calc(100% + 4px); left: 28px; z-index: 5; min-width: 176px; padding: 6px; background: #fff; border-radius: 8px; box-shadow: 0 1px 2px rgba(22, 23, 31, .12), 0 8px 24px rgba(22, 23, 31, .14); }
+.pop--labels .edit-row.is-menu .lmenu { display: block; animation: fltIn .15s cubic-bezier(.2, 0, 0, 1); }
+.pop--labels .lmenu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: #16171F; font: 400 14px var(--sans); text-align: left; cursor: pointer; }
+.pop--labels .lmenu button:hover { background: #F0F0F3; }
+.pop--labels .pop__foot { justify-content: center; }
+
+/* ---------- choosing a label: the same 4px boxes as in the table, in columns of six ---------- */
+.pop--pick { width: auto; max-height: calc(100vh - 20px); overflow: auto; padding: 16px 16px 8px; }
+.pop--pick .pop__list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(6, auto); grid-template-columns: repeat(var(--pcols, 1), 176px); gap: 8px; align-content: start; }
+.pop--pick .chip { height: 36px; padding: 0 12px; border-radius: 4px; font: 400 13px var(--mono); text-transform: uppercase; color: var(--fgc, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: filter .2s; }
+.pop--pick .chip:hover { filter: brightness(1.06); }
+.pop--pick .chip.is-on { box-shadow: none; outline: 2px solid var(--blue, #000DC0); outline-offset: 2px; }
+.pop--pick .chip--blank { background: #EDEDEF; border: 0; }
+.pop--pick .chip--blank::after { color: #6C6D78; }
+.pop--pick .pop__foot { margin-top: 12px; }
+
+/* ---------- Benchroom pass, corrected: solid labels as before, 4px corners, one quiet selection ring ---------- */
+.tbtn, .flt-btn, .flt-pop .flt-clear, .fchip, .flt-pop .fchip, .seg button, .seg button:first-child, .seg button:last-child,
+.group .lbl, .group .lbl--priority, .group .lbl--priority.is-solid, .group .date, .group .datecell .date, .group .date.is-empty, .group .name,
+.pop, .pop .chip, .pop--pick .chip, .pop__new, .pop__btn, .group__chev, .group__del, .group__plus, .group__ai, .addbtn,
+.add-group__plus, .group .row--add > .addplus, .group .open button, .drawer, .drawer button, .bulk, .bulk button, .edit-row input { border-radius: 4px; }
+.group .lbl.is-open, .lbl.is-open, .chip.is-on, .pop--pick .chip.is-on, .pop .chip.is-on, .flt-pop .fchip.is-on {
+  outline: 2px solid rgba(0, 0, 0, .3); outline-offset: 2px; box-shadow: none;
+}
+.group .lbl:focus-visible, .pop .chip:focus-visible, .pop--pick .chip:focus-visible { outline: 2px solid rgba(0, 0, 0, .3); outline-offset: 2px; }
+.seg, .group, .group__name, .wb-title, .add-input, .add-group, .date-clear, input { border-radius: 4px; }

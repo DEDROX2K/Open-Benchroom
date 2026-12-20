@@ -613,7 +613,7 @@ body.nv-open { overflow: hidden; }
 .chrome .bar-mark { margin-right: 0; }
 .chrome .bar-tabs { align-items: center; align-self: center; gap: 4px; margin: 0; padding: 0; }
 .chrome .tab, .chrome .tab-new { align-self: center; margin: 0; height: 28px; border-radius: 4px; }
-.chrome .tab { flex: 0 1 200px; min-width: 96px; padding: 0 8px 0 8px; gap: 8px; background: #EDEDEF; color: var(--ink-2); font: 13px var(--sans); }
+.chrome .tab { flex: 0 1 auto; min-width: 72px; max-width: var(--tab-max, 240px); padding: 0 8px 0 8px; gap: 8px; background: #EDEDEF; color: var(--ink-2); font: 13px var(--sans); }
 .chrome .tab:hover { background: #E3E3E7; color: var(--ink); }
 .chrome .tab.on { background: #EDEDEF; color: var(--ink); box-shadow: none; }
 .chrome .tab .tx { margin-right: 0; width: 20px; height: 20px; }

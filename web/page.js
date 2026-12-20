@@ -7,7 +7,7 @@ import * as drive from './drive.js';
 import { art } from './pixelart.js';
 import { suggestTitle, suggestTags } from './autotag.js';
 import * as auth from './auth.js';
-import { h, toast, icon } from './ui.js';
+import { h, toast, icon, edgeResize } from './ui.js';
 import { ChatPanel } from './doc-chat.js';
 import { isPhone } from './device.js';
 import { oneShot, INSTRUCTIONS } from './aichat.js';
@@ -16,6 +16,8 @@ import { cleanTitle, fileName } from './files.js';
 import { pageToMarkdown, driveUrl, driveIdOf, wordStats } from './doc-model.js';
 import { normalizePage } from './page-model.js';
 import { simplifyToolbar } from './editor.js';
+import { Margin } from './margin.js';
+import { splitSidecar, joinSidecar } from './margin-model.js';
 
 const MAX_IMAGE = 15 * 1024 * 1024;
 
@@ -41,7 +43,7 @@ export async function renderPage(root, host, fileId) {
   const textP = drive.readText(fileId).catch(e => e); // (a failed read shows up below, with the details)
   const fail = (title, msg) => screen.replaceChildren(h('div.doc-note', h('h2', title), h('p', msg), h('a', { href: '#/' }, 'Back to home')));
 
-  let meta, text;
+  let meta, text, data;
   try {
     meta = await drive.getFile(fileId);
     if (!drive.isMarkdown(meta.name)) {
@@ -52,6 +54,7 @@ export async function renderPage(root, host, fileId) {
     }
     text = await textP;
     if (text instanceof Error) throw text;
+    ({ body: text, data } = splitSidecar(text)); // the model's margin notes ride at the end of the file; the editor never sees them
   } catch (e) {
     if (e instanceof auth.AuthError) return;
     fail('Page not found', e.status === 404 ? 'This page doesn’t exist any more.' : `Couldn’t open this page: ${e.message}`);
@@ -69,10 +72,20 @@ export async function renderPage(root, host, fileId) {
   const mount = h('div.doc-editor');
   const hint = h('div.doc-empty', { html: `${art('doc', 5)}<span>Start typing, or press / for blocks.</span>` });
   const sheet = h('article.doc-sheet', titleEl, text ? null : hint, mount);
-  const askBtn = h('button.btn.sm', { type: 'button', title: 'Talk to the model about this page', on: { click: () => openAsk('') } }, 'Ask');
+  const askBtn = h('button.btn.sm', { type: 'button', title: 'A longer conversation with the model, in a panel beside the page', on: { click: () => openAsk('') } }, 'Chat');
   const focusBtn = h('button.btn.sm', { type: 'button', title: 'Focus mode: hide everything but the page', on: { click: () => toggleFocus() } }, 'Focus');
   const docks = { left: h('div.dock.left', { hidden: true }), right: h('div.dock.right', { hidden: true }) };
-  screen.replaceChildren(h('div.doc-cols', docks.left, h('div.doc-wrap', h('div.doc-bar', stats, status, isPhone() ? null : askBtn, focusBtn), sheet), docks.right), h('div.focus-hint', 'Esc leaves focus mode'));
+  // reading width: narrow, medium or wide, remembered
+  const WIDTHS = [['Narrow', 640], ['Medium', 780], ['Wide', 1000]];
+  let wi = Math.max(0, WIDTHS.findIndex(x => x[1] === Number(localStorage.getItem('benchroom.sheetW'))));
+  if (!localStorage.getItem('benchroom.sheetW')) wi = 1;
+  const cols = h('div.doc-cols');
+  const widthBtn = h('button.btn.sm', { type: 'button', title: 'Reading width: narrow, medium or wide', on: { click: () => { wi = (wi + 1) % WIDTHS.length; paintWidth(); localStorage.setItem('benchroom.sheetW', WIDTHS[wi][1]); } } });
+  function paintWidth() { cols.style.setProperty('--sheet-w', WIDTHS[wi][1] + 'px'); widthBtn.textContent = WIDTHS[wi][0]; }
+  paintWidth();
+  for (const [s, edge] of [['left', 'right'], ['right', 'left']]) edgeResize(docks[s], { edge, key: 'benchroom.dockW', min: 280, max: 520, onChange: w => cols.style.setProperty('--dock-w', w + 'px') });
+  cols.replaceChildren(docks.left, h('div.doc-wrap', h('div.doc-bar', stats, status, isPhone() ? null : askBtn, widthBtn, focusBtn), sheet), docks.right);
+  screen.replaceChildren(cols, h('div.focus-hint', 'Esc leaves focus mode'));
 
   let Crepe, editorViewCtx, parserCtx;
   try { [{ Crepe, editorViewCtx, parserCtx }] = await libP; }
@@ -94,19 +107,19 @@ export async function renderPage(root, host, fileId) {
 
   // ---------- saving ----------
   let titleTouched = false, tagged = '';
-  let last = text, md = text, saveT = 0, writing = Promise.resolve(), renameT = 0, gone = false;
+  let last = text, lastData = JSON.stringify(data), md = text, saveT = 0, writing = Promise.resolve(), renameT = 0, gone = false;
   const set = (s, cls = 'dim') => { status.textContent = s; status.className = `stamp ${cls}`; };
-  const pending = () => md !== last || title !== fileTitle;
+  const pending = () => md !== last || title !== fileTitle || JSON.stringify(data) !== lastData;
   function flush() {
     clearTimeout(saveT); clearTimeout(renameT);
     if (!pending()) return writing;
     // An untitled document names itself from what you wrote, unless you've typed a title yourself.
     if (!titleTouched && md !== last && (!title.trim() || title === 'Untitled')) { const s = suggestTitle(md); if (s) { title = s; titleEl.value = s; document.title = `${s} — Open Benchroom`; } }
-    const body = md, t = cleanTitle(title);
+    const body = md, t = cleanTitle(title), dataStr = JSON.stringify(data), notes = JSON.parse(dataStr);
     writing = writing.then(async () => {
       try {
-        if (body !== last) {
-          await drive.writeText(fileId, body); last = body;
+        if (body !== last || dataStr !== lastData) {
+          await drive.writeText(fileId, joinSidecar(body, notes)); last = body; lastData = dataStr;
           const tags = suggestTags(body);
           if (tags.length && tags.join() !== tagged) { tagged = tags.join(); drive.setTags(fileId, tags).catch(() => {}); }
         }
@@ -125,23 +138,33 @@ export async function renderPage(root, host, fileId) {
   titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mount.querySelector('.ProseMirror')?.focus(); } });
 
   const F = Crepe.Feature || {};
+  let margin = null;
   const crepe = new Crepe({
     root: mount,
     defaultValue: text,
     features: Object.fromEntries([F.Latex, F.TopBar, F.AI].filter(Boolean).map(f => [f, false])),
     featureConfigs: {
       ...(F.Placeholder ? { [F.Placeholder]: { text: 'Start writing…', mode: 'doc' } } : {}),
-      ...(F.Toolbar ? { [F.Toolbar]: { buildToolbar: b => { simplifyToolbar(b); if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); g.addItem('ask', { icon: icon('sparkles', 20), active: () => false, onRun: () => openAsk(selectedText()) }); g.addItem('rewrite', { icon: icon('edit', 20), active: () => false, onRun: () => runSlash('rewrite') }); g.addItem('shorten', { icon: icon('minus', 20), active: () => false, onRun: () => runSlash('shorten') }); } catch { /* an older Crepe: no AI button */ } } } } : {}),
+      ...(F.Toolbar ? { [F.Toolbar]: { buildToolbar: b => { simplifyToolbar(b); if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); g.addItem('ask', { icon: icon('sparkles', 20), active: () => false, onRun: () => (margin ? margin.ask({ kind: 'ask', at: margin.cursorBlock(), focus: selectedText() || undefined }) : openAsk(selectedText())) }); g.addItem('rewrite', { icon: icon('edit', 20), active: () => false, onRun: () => runSlash('rewrite') }); g.addItem('shorten', { icon: icon('minus', 20), active: () => false, onRun: () => runSlash('shorten') }); } catch { /* an older Crepe: no AI button */ } } } } : {}),
       ...(F.BlockEdit ? { [F.BlockEdit]: { buildMenu: b => { if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); for (const [k, label] of [['rewrite', 'Rewrite the paragraph above'], ['shorten', 'Shorten the paragraph above'], ['continue', 'Continue writing']]) g.addItem(k, { label, icon: icon('sparkles', 20), onRun: () => runSlash(k) }); } catch { /* an older Crepe */ } } } } : {}),
       ...(F.ImageBlock ? { [F.ImageBlock]: { onUpload: upload, proxyDomURL: showUrl, inlineOnUpload: upload, blockOnUpload: upload } } : {}),
     },
   });
-  crepe.on(l => l.markdownUpdated((_ctx, markdown) => { if (markdown !== md) { md = markdown; hint.remove(); paintStats(md); soon(); } }));
+  crepe.on(l => l.markdownUpdated((_ctx, markdown) => { if (markdown !== md) { md = markdown; hint.remove(); paintStats(md); soon(); margin?.docChanged(); } }));
   try { await crepe.create(); } catch (e) { fail('Editor didn’t start', e.message); return; }
   if (!text) mount.querySelector('.ProseMirror')?.focus(); else if (!title || title === 'Untitled') titleEl.focus();
 
   // ---------- the model, beside and inside the page ----------
   const view = () => crepe.editor.action(ctx => ctx.get(editorViewCtx));
+  // A drawing from the model becomes a picture in the page: an SVG file in Drive, written in the Markdown like any other picture.
+  async function placeDiagram(img, pos) {
+    const blob = new Blob([img.svg], { type: 'image/svg+xml' });
+    const f = await drive.createBlob('diagram.svg', blob, 'image/svg+xml');
+    urls.set(f.id, Promise.resolve(URL.createObjectURL(blob)));
+    const v = view(), size = v.state.doc.content.size, alt = (img.title || 'Diagram').replace(/[\[\]\n]/g, ' ');
+    v.dispatch(v.state.tr.insert(Math.min(pos ?? size, size), parseMd(`![${alt}](${driveUrl(f.id)})`).content));
+  }
+  if (!isPhone()) margin = new Margin({ host, sheet, view, getDoc: () => md, data, onChange: soon, placeDiagram });
   const selectedText = () => { try { const v = view(), { from, to } = v.state.selection; return from === to ? '' : v.state.doc.textBetween(from, to, '\n'); } catch { return ''; } };
   const panels = { left: null, right: null };
   const closePanel = p => { for (const s of ['left', 'right']) if (panels[s] === p) { panels[s] = null; docks[s].hidden = true; } p.destroy(); };
@@ -233,6 +256,7 @@ export async function renderPage(root, host, fileId) {
     gone = true;
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
     for (const p of Object.values(panels)) p?.destroy();
+    margin?.destroy();
     document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', flush);
     try { md = crepe.getMarkdown(); } catch { /* keep the last text we heard about */ }
     flush();

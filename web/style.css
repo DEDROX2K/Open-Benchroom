@@ -170,17 +170,9 @@ body.has-rail #app { left: var(--nav-w); }
 /* ---------- home: sidebar and main ---------- */
 .home { display: flex; overflow: hidden; background: var(--bg); color: var(--ink); }
 .home .grow { flex: 1; }
-.home .ghost { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none; padding: 0; border: 0; border-radius: var(--r-md); background: none; color: var(--ink-2); }
-.home .ghost:hover { background: var(--hover); color: var(--ink); }
+.home .ghost:not(.btn) { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none; padding: 0; border: 0; border-radius: var(--r-md); background: none; color: var(--ink-2); }
+.home .ghost:not(.btn):hover { background: var(--hover); color: var(--ink); }
 
-.sb { display: flex; flex-direction: column; width: 280px; flex: none; background: var(--card); border-right: 1px solid var(--line); min-height: 0; }
-.home.sb-off .sb { display: none; }
-.sb-head { display: flex; align-items: center; gap: 2px; height: 52px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--line); flex: none; }
-.sb-title { flex: 1; font-size: 14px; font-weight: 600; }
-.sb-search { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; border-bottom: 1px solid var(--line); color: var(--ink-3); flex: none; }
-.sb-search span { display: inline-flex; }
-.sb-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 13.5px; color: var(--ink); }
-.sb-search input::placeholder { color: var(--ink-3); }
 .seg { display: flex; gap: 2px; margin: 12px 12px 8px; padding: 3px; border-radius: var(--r-lg); background: var(--tab); flex: none; }
 .seg button { flex: 1; height: 28px; border: 0; border-radius: var(--r-md); background: none; font-family: var(--sans); font-size: 12px; color: var(--ink-2); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
@@ -196,13 +188,9 @@ body.has-rail #app { left: var(--nav-w); }
 .tree-kids { position: relative; margin: 2px 0 6px 19px; padding-left: 14px; border-left: 1px solid var(--line-2); }
 .tree-kids > .tree-row { position: relative; }
 .tree-kids > .tree-row::before { content: ""; position: absolute; left: -14px; top: 50%; width: 10px; border-top: 1px solid var(--line-2); }
-.sb-foot { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border-top: 1px solid var(--line); font-family: var(--sans); font-size: 11px; color: var(--ink-3); flex: none; }
-.sb-foot span { display: inline-flex; } .sb-foot .vault { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
 
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .main-head { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 20px 0 28px; border-bottom: 1px solid var(--line); flex: none; }
-.main-head .sb-show { display: none; margin-left: -10px; }
-.home.sb-off .main-head .sb-show { display: inline-flex; }
 .main-title { font-size: 14px; font-weight: 600; }
 .main-date { font-family: var(--sans); font-size: 12px; color: var(--ink-3); }
 .status { display: flex; align-items: center; gap: 8px; }
@@ -563,7 +551,6 @@ body.quick-open .qpanel { transform: none; }
 .login-msg { min-height: 20px; margin: 6px 0 0; max-width: 360px; color: var(--bad); font-size: 13px; }
 
 /* ---------- home (Drive files) ---------- */
-.sb-grow { flex: 1; }
 .me { display: flex; align-items: center; gap: 10px; padding: 14px 18px 8px; border-top: 1px solid var(--line); }
 .avatar { width: 32px; height: 32px; flex: none; border-radius: 50%; object-fit: cover; background: var(--fill); }
 .avatar.blank { display: inline-flex; align-items: center; justify-content: center; background: var(--brand); color: #fff; font-weight: 600; }
@@ -598,7 +585,6 @@ html.ms-ready .ms { visibility: visible; }
 /* narrow windows (tablet and up is the target, 768 px and wider) */
 @media (max-width: 900px) {
   .main-body { padding: 4px 16px 60px; }
-  .sb { width: 240px; }
   .files .tr { grid-template-columns: 1fr 96px 32px; }
 }
 

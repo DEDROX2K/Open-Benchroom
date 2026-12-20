@@ -87,3 +87,10 @@ Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are impo
 - The + button before the AI button adds or removes the optional Cost and Number columns (`colOrder` may now hold five entries; `cost` and `number` are numbers on each task, kept when a column is hidden). The summary row shows their totals.
 - Cut-off text (task names, section name, label chips, figures) slides sideways while hovered.
 - The retro stepped easing in the Tasks stylesheet is gone; transitions use the Material curve.
+
+## The AI in documents (2026-12-20)
+
+- **Name**: the document AI is called **Riddled** (margin notes, the "Tell Riddled" bar). The canvas mascot keeps its name.
+- **Purpose**: it makes the writer think better; it does not think for them. In the margin it asks the question that exposes an assumption, points at what was missed, or says where something doesn't add up. It does not hand over answers or rewrite the page unless asked to explain, and then it ends with a question that checks understanding. Diagrams show the writer's own idea, with a "?" where a step seems missing.
+- **Quiet by default**: "Thinks with you" reads a paragraph after a 5 s pause and replies PASS (nothing shown) unless something doesn't add up; "Waits until you ask" speaks only when asked. The rules are `RULES` and `AUTO_RULES` in `web/margin-model.js`.
+- Notes are stored in the page's Markdown as a trailing `<!--benchmate:{…}-->` comment (the tag name is kept so saved pages keep working).

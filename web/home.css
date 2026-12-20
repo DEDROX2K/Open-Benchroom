@@ -15,30 +15,8 @@ body .poster.hm-id { text-align: left; padding: 8px 4px 0; flex: none; }
 .hm-status i { font-style: normal; color: var(--ink-3); }
 body .hm-id .poster-stamps { margin-top: 12px; }
 
-/* latest board */
-.hm-tile {
-  flex: 1 1 200px; min-height: 140px; display: flex; flex-direction: column; padding: 0; overflow: hidden; cursor: pointer; text-align: left;
-  border: 0; border-radius: 28px; background: #fff; color: var(--ink); font: inherit;
-  background-image: radial-gradient(rgba(22, 23, 31, .12) 1px, transparent 1.2px); background-size: 16px 16px;
-  transition: box-shadow .2s cubic-bezier(.2, 0, 0, 1), transform .2s cubic-bezier(.2, 0, 0, 1);
-}
-.hm-tile:hover { box-shadow: 0 1px 2px rgba(22, 23, 31, .12), 0 4px 12px rgba(22, 23, 31, .08); }
-.hm-tile:active { transform: scale(.995); }
-.hm-tile:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.hm-map { flex: 1; min-height: 0; width: 100%; padding: 16px 20px 0; }
-.hm-card { fill: #fff; stroke: rgba(22, 23, 31, .35); stroke-width: 3; }
-.hm-card.is-model { fill: #E0E3FF; stroke: #000DC0; }
-.hm-card.is-text { fill: transparent; stroke-dasharray: 10 8; }
-.hm-line { fill: rgba(22, 23, 31, .18); }
-.hm-edge { fill: none; stroke: rgba(22, 23, 31, .35); stroke-width: 3; }
-.hm-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 20px 14px; background: #fff; flex: none; }
-.hm-cap b { font: 500 14px/20px var(--sans); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hm-cap .mono { font: 400 12px/16px var(--mono); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hm-tile-empty { flex: 1; display: grid; place-items: center; padding: 16px; text-align: center; font: 400 14px/20px var(--sans); color: var(--ink-2); }
-.hm-tile > .hm-cap:first-child { order: 2; }
-
 /* briefing */
-body .hm-side .win.brief { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; max-height: 36%; }
+body .hm-side .win.brief { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; flex: 1 1 auto; max-height: none; }
 body .hm-side .brief-body { min-height: 0; overflow: auto; }
 body .hm-side .brief .win-tab { display: none; }
 
@@ -55,17 +33,84 @@ body .home-win .opts .meta { font: 400 12px/16px var(--mono); font-variant-numer
 body .hm-side .home-foot { margin-top: auto !important; padding: 0; flex: none; }
 
 /* short windows: drop the briefing first, then shrink the board */
-@media (max-height: 720px) { body .hm-side .win.brief { display: none; } }
+@media (max-height: 520px) { body .hm-side .win.brief { display: none; } }
 /* narrow windows and phones: one column, the file list first and nothing scrolls the page */
 @media (max-width: 860px) {
   body .home .home-wrap.hm { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); padding: 16px; gap: 12px; }
-  .hm-tile, body .hm-side .win.brief { display: none; }
+  body .hm-side .win.brief { display: none; }
   .hm-title { font-size: 28px; line-height: 36px; }
 }
 
 /* alignment fixes */
 body .home .home-wrap.hm > .win, body .home .home-wrap.hm .home-win { margin: 0 !important; }
 body .hm-id .poster-stamps { justify-content: flex-start; }
-.hm-status, .hm-status *, .hm-cap .mono, body .home-win .opts .tag, body .home-win .opts .meta { letter-spacing: 0; word-spacing: 0; }
+.hm-status, .hm-status *, body .home-win .opts .tag, body .home-win .opts .meta { letter-spacing: 0; word-spacing: 0; }
 body .home .home-wrap.hm { padding-top: 32px; }
 body .hm-side .home-foot { text-align: left; } body .hm-side .home-foot .btn { padding-left: 4px; }
+
+/* the briefing fills the left column under the title and can be asked questions */
+body .hm-side .win.brief { flex: 1 1 0; min-height: 0; }
+body .hm-side .brief-body { flex: 0 1 auto; }
+.brief-chat { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; padding: 0 16px; }
+.brief-chat:empty { display: none; }
+.bc-me { justify-self: end; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--blue); color: #fff; font: 400 14px/20px var(--sans); }
+.bc-ai { max-width: 95%; padding: 8px 12px; border-radius: 12px; background: #EDEDEF; color: var(--ink); font: 400 14px/20px var(--sans); }
+.bc-ai.is-wait { color: var(--ink-2); }
+.bc-ai p { margin: 0 0 6px; } .bc-ai p:last-child { margin: 0; }
+.brief-ask { display: flex; gap: 8px; padding: 12px 16px 16px; flex: none; }
+.brief-ask[hidden] { display: none; }
+.brief-ask .cmd-input { flex: 1; min-width: 0; }
+body .hm-side .brief-body { flex: 1 1 0; min-height: 96px; }
+body .hm-side .brief-chat { flex: 0 1 45%; }
+.brief-ask { align-items: center; }
+.brief-ask .cmd-input { height: 40px; padding: 0 16px; }
+.brief-ask .btn { height: 40px; padding: 0 20px; }
+
+.import-bar { flex: none; padding: 8px 16px 12px; display: flex; justify-content: flex-end; }
+
+/* polish: quiet footer actions that line up with the content */
+body .hm-side .home-foot { padding: 4px 0 0 4px; }
+body .hm-side .home-foot .btn { height: 32px; padding: 0 12px; margin-left: -4px; border-radius: 999px; color: var(--ink-2); font: 400 13px/16px var(--sans); transition: background-color .2s cubic-bezier(.2, 0, 0, 1), color .2s; }
+body .hm-side .home-foot .btn:hover { background: #E3E3E7; color: var(--ink); }
+.import-bar { padding: 8px 24px 16px; }
+.import-bar .btn { height: 32px; padding: 0 12px; border-radius: 999px; color: var(--ink-2); font: 400 13px/16px var(--sans); background: none; transition: background-color .2s cubic-bezier(.2, 0, 0, 1), color .2s; }
+.import-bar .btn:hover { background: #EDEDEF; color: var(--ink); }
+body .hm-side .home-foot .btn.ghost { margin-left: 10px !important; }
+body .home-win .import-bar .btn.ghost.sm { color: var(--ink-2) !important; background: none; text-decoration: none; }
+body .home-win .import-bar .btn.ghost.sm:hover { background: #EDEDEF; color: var(--ink) !important; }
+.import-bar { padding-right: 32px; }
+.import-bar .btn { white-space: nowrap; overflow: visible; max-width: none; }
+
+/* ---- corners: 4px everywhere on the home page (no pills, no 28px cards) ---- */
+body .home .win, body .home .home-win, body .home .brief,
+body .home .btn, body .home .btn:active, body .home .brief .btn:active, body .home .cmd-input, body .home .field, body .home .stamp, body .home .chip, body .home .tg,
+body .home .opts > li, body .home .opts > button, body .home .bc-me, body .home .bc-ai, body .home .brief-ask .cmd-input,
+body .home .import-bar .btn, body .home .home-foot .btn, body .home .poster-stamps > *, body .home .menu, body .home .menu button { border-radius: 4px; }
+body .home .opts > li, body .home .opts > button { min-height: 40px; }
+
+/* ---- audit fixes ---- */
+.hm-strike { color: #5B5C67; margin-top: 4px; } .hm-strike .strike { color: #5B5C67; } .hm-strike .strike::after { display: none; }
+body .hm-side .home-foot, body .hm-side .home-foot .btn { padding-left: 0; margin-left: 0; }
+.hm-status { color: #5B5C67; }
+/* where things are kept: plain mono text, not chips that look like buttons */
+body .home .poster-stamps { gap: 12px; margin-top: 8px; }
+body .home .poster-stamps .stamp { height: auto; padding: 0; background: none; color: #5B5C67; font: 400 12px/16px var(--mono); }
+body .home .poster-stamps .stamp.dim { color: var(--ink-3); }
+/* the briefing is as tall as what is in it */
+body .hm-side .win.brief { flex: 0 1 auto; }
+body .hm-side .brief-body { flex: 0 1 auto; min-height: 0; }
+body .hm-side .brief-start { display: grid; gap: 12px; justify-items: start; padding: 16px; color: #5B5C67; font: 400 14px/20px var(--sans); }
+/* rows that make something new read as actions, not files */
+body .home .opts > .is-new .tag { font-size: 0; min-width: 56px; }
+body .home .opts > .is-new .tag::before { content: '+'; font: 400 18px/16px var(--mono); color: var(--blue); }
+body .home .opts > .is-new .grow { color: var(--blue); }
+body .home .opts > .is-new.on { color: var(--blue); }
+body .home-win .opts .tag { font-size: 12px; }
+/* the bar above: same 4px corners */
+.chrome .bell, .chrome .gear, .chrome .bn-btn, .chrome .stamp, .chrome .bell-n { border-radius: 4px; }
+/* phone: title, files, then sign out */
+@media (max-width: 860px) {
+  body .home .home-wrap.hm { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .hm-side { display: contents; }
+  .hm-side .hm-id { order: 1; } body .home .home-wrap.hm > .home-win { order: 2; } .hm-side .home-foot { order: 3; margin: 0 !important; }
+}

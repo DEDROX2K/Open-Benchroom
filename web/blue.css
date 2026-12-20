@@ -730,3 +730,8 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 .ctx-gap { height: 6px; }
 .ctx-note { margin-top: 8px; font: 11px/1.5 var(--mono); color: var(--paper-2); display: grid; gap: 4px; justify-items: start; }
 
+
+/* reading width and dock widths, set from the page */
+@media (min-width: 1541px) { .doc-cols { grid-template-columns: minmax(var(--dock-w, 0px), 1fr) minmax(0, var(--sheet-w, 780px)) minmax(var(--dock-w, 0px), 1fr); } body.doc-focus .doc-cols { grid-template-columns: 1fr; } }
+@media (max-width: 1540px) { .doc-cols .doc-wrap { max-width: var(--sheet-w, 780px); } }
+.dock.is-resizing, .wb-ai.is-resizing { user-select: none; }
