@@ -7,6 +7,7 @@ import { KINDS, createNew } from './files.js';
 import { mountMascot } from './mascot.js';
 import { dueCount, dueNow, recentNotices, onNotify, scanAll } from './notify.js';
 import { icon } from './ui.js';
+import { installMode, onInstallChange, promptInstall } from './install.js';
 import { look, setLook } from './look.js';
 import { isPhone } from './device.js';
 import { logoSvg } from './logo-anim.js';
@@ -36,16 +37,18 @@ export function mountChrome(host) {
   const titleEl = h('span.bar-title', 'Home');
   const dot = h('span.dot'), stampText = h('span.stamp-name', '…');
   const stamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => host.navigate(host.state.serverless ? '#/settings' : '#/model') } }, dot, stampText);
-  // The logo is the menu button: it opens the blue left panel (Home, new files, open and recent files, Settings).
-  const wordmark = h('button.bar-mark', { type: 'button', title: 'Menu', 'aria-label': 'Menu', 'aria-expanded': 'false', on: { click: () => openNav() } },
+  // Top left, like Confluence and Jira: a button for the left panel, then the logo, which goes straight home.
+  const navBtn = h('button.nav-toggle', { type: 'button', 'aria-label': 'Expand sidebar', 'aria-expanded': 'false', 'aria-controls': 'nv', on: { click: () => toggleNav() } },
+    h('span.nav-ic', { html: icon('panel-open', 20) }));
+  const wordmark = h('button.bar-mark', { type: 'button', title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } },
     h('span.bar-logo', { html: logoSvg({ height: 24 }) }));
 
   const win = window.benchroomWindow;
-  const G = d => `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="square"/></svg>`;
+  const G = name => icon(name, 14);                       // the window buttons use the same icon pack as everything else
   const winBtn = (cls, title, glyph, run) => h(`button.ch-win.${cls}`, { title, 'aria-label': title, html: glyph, on: { click: run } });
-  const maxBtn = win ? winBtn('max', 'Maximise', G('M1.5 1.5H8.5V8.5H1.5Z'), () => win.maximize()) : null;
-  const winBox = win ? h('div.ch-winbox', winBtn('min', 'Minimise', G('M1.5 5H8.5'), () => win.minimize()), maxBtn,
-    winBtn('close', 'Close', G('M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5'), () => win.close())) : null;
+  const maxBtn = win ? winBtn('max', 'Maximise', G('fit'), () => win.maximize()) : null;
+  const winBox = win ? h('div.ch-winbox', winBtn('min', 'Minimise', G('minus'), () => win.minimize()), maxBtn,
+    winBtn('close', 'Close', G('x'), () => win.close())) : null;
   win?.onMaximized(on => { document.body.classList.toggle('win-max', on); maxBtn.title = on ? 'Restore' : 'Maximise'; });
 
   // ---------- notifications: the bell shows how many tasks are overdue or due today; its panel lists them ----------
@@ -74,15 +77,9 @@ export function mountChrome(host) {
   bell.addEventListener('click', openPanel);
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
-  // Blu and Yolk (the banter module) live where the settings button was; Settings is still in the logo menu and the command palette.
-  // Without the module the button falls back to Settings.
-  const BN_ICON = '<svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true"><path d="M7 2c2-1.4 4-.2 4.6 2 .7 3 1.4 6.4 1 9-.1 1-.3 1.7-.4 2H2c-.2-1.5.2-4 .5-6.2C3 6.2 4.6 3.4 7 2Z" fill="currentColor"/><path d="M13.5 10.2c.7-2.6 3.5-3.8 5.5-2.5 1.9 1.3 2.5 4.2 3 6.6l.2 2.2h-9c-.4-1.8-.1-4.2.3-6.3Z" fill="currentColor" opacity=".55"/></svg>';
-  const gear = h('button.bell.gear.bn-btn', { type: 'button', title: 'Blu and Yolk', 'aria-label': 'Blu and Yolk', 'aria-pressed': 'false', html: BN_ICON,
-    on: { click: () => (host.has('banter') ? host.emit('banter.toggle') : host.navigate('#/settings')) } });
-  host.on('banter.state', open => { gear.setAttribute('aria-pressed', String(!!open)); gear.classList.toggle('on', !!open); });
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
-  const bar = h('header.chrome', wordmark, tabsEl, newTabBtn, h('div.ch-drag'), gear, bell, stamp, winBox);
+  const bar = h('header.chrome', h('div.bar-brand', navBtn, wordmark), tabsEl, newTabBtn, h('div.ch-drag'), bell, stamp, winBox);
   document.body.classList.add('has-chrome');
   if (win) document.body.classList.add('frameless');
   document.body.prepend(bar);
@@ -184,20 +181,81 @@ export function mountChrome(host) {
   host.on('routed', parts => { paintTitle(); if (!parts.length) titleEl.textContent = 'Home'; });
   new MutationObserver(paintTitle).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
 
-  // ---------- left panel: opened by the logo ----------
-  let nav = null, navScrim = null;
-  function closeNav() {
-    if (!nav) return;
-    const n = nav, sc = navScrim; nav = navScrim = null;
-    wordmark.setAttribute('aria-expanded', 'false'); document.body.classList.remove('nv-open');
-    n.classList.remove('open'); sc.classList.remove('open');
-    setTimeout(() => { n.remove(); sc.remove(); }, 220);
+  // ---------- left panel: opened by the button at the top left ----------
+  // On a wide screen the button docks the panel and the page moves over to make room; it stays that way next time.
+  // On a phone the panel slides over the page instead, with a scrim, and closes when you pick something.
+  const NAV_PIN = 'benchroom.navPinned';
+  let nav = null, navScrim = null, navDocked = false, navPeek = false, navFiles = null, navFetched = 0, typeIx = -1;
+  const narrow = matchMedia('(max-width: 700px)');
+  const overlayNav = () => isPhone() || narrow.matches;
+  const settle = () => setTimeout(() => dispatchEvent(new Event('resize')), 260);   // screens that measure themselves redraw at the new width
+  // "Install app": a real prompt where the browser has one, the two-step instructions on iPhone and iPad
+  function installBtn() {
+    const m = installMode(); if (!m) return null;
+    const b = h('button.nv-install', { type: 'button', html: `${icon('download', 18)}<span>Install app</span>` });
+    b.addEventListener('click', async () => {
+      if (installMode() === 'ready') { await promptInstall(); return; }
+      toast('On iPhone or iPad: tap Share, then “Add to Home Screen”.');
+    });
+    onInstallChange(() => { if (!installMode()) b.remove(); });
+    return b;
   }
-  function openNav() {
-    if (nav) return closeNav();
+  function paintNavBtn() {
+    const on = !!nav && !navPeek;
+    navBtn.innerHTML = `<span class="nav-ic">${icon(on ? 'panel-close' : 'panel-open', 20)}</span>`;   // the icon shows what a click will do
+    navBtn.setAttribute('aria-expanded', String(on)); navBtn.setAttribute('aria-label', on ? 'Collapse sidebar' : 'Expand sidebar'); navBtn.classList.toggle('on', on);
+  }
+  function closeNav(instant = false) {
+    if (!nav) return;
+    const n = nav, sc = navScrim, was = navDocked; nav = navScrim = null; navDocked = false; navPeek = false; clearTimeout(peekT);
+    document.body.classList.remove('nv-open', 'nv-docked', 'nv-peek');
+    if (instant) document.body.classList.add('nv-instant');
+    n.classList.remove('open'); sc?.classList.remove('open');
+    setTimeout(() => { n.remove(); sc?.remove(); }, instant ? 0 : 220);
+    if (instant) requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('nv-instant')));
+    paintNavBtn();
+    if (was) settle();
+  }
+  // Clicking the button docks the panel (or collapses it); resting the pointer on it shows the panel over the page until you move away.
+  let peekT = 0;
+  function toggleNav() {
+    clearTimeout(peekT);
+    if (nav && navPeek) { dockNav(); return; }
+    if (nav) { if (navDocked) localStorage.setItem(NAV_PIN, '0'); closeNav(); }
+    else openNav();
+  }
+  function dockNav() {
+    navPeek = false; navDocked = true; localStorage.setItem(NAV_PIN, '1');
+    nav.classList.remove('peek'); nav.classList.add('docked');
+    document.body.classList.remove('nv-peek'); document.body.classList.add('nv-docked');
+    fillNav(); paintNavBtn(); settle();
+  }
+  const peekOk = e => !e || e.pointerType === 'mouse';
+  const wantPeek = e => { if (!peekOk(e) || nav || overlayNav()) return; clearTimeout(peekT); peekT = setTimeout(() => { if (!nav) openNav(false, true); }, 110); };
+  const wantLeave = () => { clearTimeout(peekT); if (!nav || !navPeek) return; peekT = setTimeout(() => { if (navPeek && !nav.matches(':hover') && !navBtn.matches(':hover')) closeNav(); }, 260); };
+  navBtn.addEventListener('pointerenter', wantPeek); navBtn.addEventListener('pointerleave', wantLeave);
+  function openNav(instant = false, peek = false) {
+    if (nav) return;
     closeCmd();
+    navPeek = peek && !overlayNav();
+    navDocked = !navPeek && !overlayNav();
+    if (navDocked) localStorage.setItem(NAV_PIN, '1');
+    nav = h('aside.nv' + (navDocked ? '.docked' : navPeek ? '.peek' : ''), { id: 'nv', 'aria-label': 'Menu' });
+    if (navPeek) { nav.addEventListener('pointerenter', () => clearTimeout(peekT)); nav.addEventListener('pointerleave', wantLeave); }
+    if (!navDocked && !navPeek) { navScrim = h('div.nv-scrim', { on: { pointerdown: () => closeNav() } }); document.body.append(navScrim); }
+    document.body.append(nav);
+    if (instant) document.body.classList.add('nv-instant');
+    document.body.classList.add(navDocked ? 'nv-docked' : navPeek ? 'nv-peek' : 'nv-open');
+    fillNav(); paintNavBtn();
+    if (instant) { nav.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('nv-instant'))); }
+    else requestAnimationFrame(() => { nav?.classList.add('open'); navScrim?.classList.add('open'); });
+    if (navDocked) settle(); else if (!navPeek) nav.querySelector('.nv-item')?.focus();
+  }
+  function fillNav() {
+    if (!nav) return;
+    const keep = nav.querySelector('.nv-body')?.scrollTop || 0;
     const here = hereOf(), route = location.hash.replace(/^#\/?/, '').split('/')[0];
-    const go = (fn) => () => { closeNav(); fn(); };
+    const go = fn => () => { if (!navDocked) closeNav(); fn(); };   // a panel over the page (hover or phone) closes when you pick something
     const item = (iconName, label, run, { on = false, meta = '', cls = '' } = {}) => h('button.nv-item' + (on ? '.on' : '') + cls, { type: 'button', on: { click: go(run) } },
       h('span.nv-ic', { html: iconName ? icon(iconName, 16) : '' }), h('span.grow', label), meta ? h('span.nv-meta', meta) : null);
     const base = baseItems(), pick = l => base.find(i => i.label === l);
@@ -207,7 +265,8 @@ export function mountChrome(host) {
     const favBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
     const fileBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
     const TYPES = [['workbench', 'Tasks', 'list'], ['canvas', 'Boards', 'canvas'], ['page', 'Pages', 'file']].filter(t => !(isPhone() && t[0] === 'canvas'));
-    let typeIx = Math.max(0, TYPES.findIndex(t => t[0] === localStorage.getItem('benchroom.navType'))), allFiles = [];
+    if (typeIx < 0) typeIx = Math.max(0, TYPES.findIndex(t => t[0] === localStorage.getItem('benchroom.navType')));
+    typeIx = Math.min(typeIx, TYPES.length - 1);
     const typeBar = h('div.nv-types', { role: 'group', 'aria-label': 'Kind of file' });
     const fileRow = f => {
       const kind = drive.kindOf(f.name), fav = drive.isFavourite(f), here2 = !!here && here.id === f.id;
@@ -218,8 +277,9 @@ export function mountChrome(host) {
       row.classList.add('has-star'); row.append(star); return row;
     };
     function paintFiles() {
-      const ok = allFiles.filter(f => drive.kindOf(f.name) && !(isPhone() && drive.kindOf(f.name) === 'canvas'));
-      const [kind, label, ic] = TYPES[typeIx], mine = ok.filter(f => drive.kindOf(f.name) === kind), favs = ok.filter(drive.isFavourite);
+      if (!navFiles) return;
+      const ok = navFiles.filter(f => drive.kindOf(f.name) && !(isPhone() && drive.kindOf(f.name) === 'canvas'));
+      const [kind, label] = TYPES[typeIx], mine = ok.filter(f => drive.kindOf(f.name) === kind), favs = ok.filter(drive.isFavourite);
       typeBar.replaceChildren(...TYPES.map(([k, lab, ic], i) => {
         const n = ok.filter(f => drive.kindOf(f.name) === k).length, on = i === typeIx;
         return h('button.nv-type' + (on ? '.on' : ''), { type: 'button', title: lab, 'aria-label': lab, 'aria-pressed': String(on), on: { click: () => { typeIx = i; localStorage.setItem('benchroom.navType', k); paintFiles(); } } },
@@ -231,19 +291,22 @@ export function mountChrome(host) {
     const dot = h('span.mg'), stateText = h('span.grow.nv-model');
     if (host.state.serverless) { const on = !!host.state.relay; dot.className = 'dot' + (on ? ' ok' : ''); stateText.textContent = on ? 'AI on' : 'AI off'; }
     else { const mi = modelInfo(host.state.status); dot.innerHTML = modelGlyph(mi.state); dot.title = mi.title; stateText.textContent = mi.text; stateText.title = mi.title; }
-    nav = h('aside.nv', { 'aria-label': 'Menu' },
-      h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22 }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: closeNav } })),
+    nav.replaceChildren(...[
+      navDocked || navPeek ? null : h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22 }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: () => closeNav() } })),
       h('div.nv-body', h('div.nv-sec', 'Go to'), ...nav1, h('div.nv-sec', 'New'), ...news, h('div.nv-sec', 'Favourites'), favBox, h('div.nv-sec', 'Files'), typeBar, fileBox),
-      h('div.nv-foot', isPhone() ? null : dot, isPhone() ? null : stateText, soundBtn()));
-    navScrim = h('div.nv-scrim', { on: { pointerdown: closeNav } });
-    document.body.append(navScrim, nav); document.body.classList.add('nv-open'); wordmark.setAttribute('aria-expanded', 'true');
-    requestAnimationFrame(() => { nav?.classList.add('open'); navScrim?.classList.add('open'); });
-    nav.querySelector('.nv-item')?.focus();
-    drive.listFiles().then(fs => { if (!nav) return; allFiles = fs; paintFiles(); })
-      .catch(() => { if (nav) { favBox.replaceChildren(); fileBox.replaceChildren(h('div.nv-empty', 'Couldn’t load your files.')); } });
+      installBtn(),
+      h('div.nv-foot', isPhone() ? null : dot, isPhone() ? null : stateText, soundBtn())].filter(Boolean));
+    nav.querySelector('.nv-body').scrollTop = keep;
+    paintFiles();                                      // what we already know, at once; the list is refreshed below
+    if (Date.now() - navFetched < 4000 && navFiles) return;
+    navFetched = Date.now();
+    drive.listFiles().then(fs => { navFiles = fs; if (nav) paintFiles(); })
+      .catch(() => { if (nav && !navFiles) { favBox.replaceChildren(); fileBox.replaceChildren(h('div.nv-empty', 'Couldn’t load your files.')); } });
   }
   const KNOWN_ICON = { home: 'home', file: 'file', journal: 'journal', chat: 'chat', model: 'sparkles', settings: 'settings' };
-  host.on('routed', closeNav);
+  // A docked panel stays as you move between screens (and refreshes what is open); a panel over the page closes.
+  host.on('routed', () => { if (!nav) return; if (navDocked) fillNav(); else closeNav(); });
+  narrow.addEventListener('change', () => { if (nav && navDocked && overlayNav()) closeNav(true); });
 
   // ---------- command menu ----------
   let cmd = null;
@@ -313,7 +376,9 @@ export function mountChrome(host) {
   }
   addEventListener('keydown', e => {
     if (e.key === 'Escape' && cmd) closeCmd();
-    else if (e.key === 'Escape' && nav) closeNav();
+    else if (e.key === 'Escape' && nav && !navDocked) closeNav();
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key === '[' && !document.querySelector('.dlg-scrim')) { e.preventDefault(); toggleNav(); }
   });
   host.on('routed', closeCmd);
+  if (localStorage.getItem(NAV_PIN) === '1' && !overlayNav()) openNav(true);
 }

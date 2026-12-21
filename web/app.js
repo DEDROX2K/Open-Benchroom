@@ -22,6 +22,8 @@ import { showBoot } from './boot.js';
 import { installSound } from './sound.js';
 import { installNotifications } from './notify.js';
 import { installTextCursor, installSelectionPaint } from './textfx.js';
+import { installTooltips } from './tooltip.js';
+import { setupInstall } from './install.js';
 import { isPhone } from './device.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
@@ -140,6 +142,18 @@ host.dropView = (kind, id) => {
   v.box.remove();
   if (active === v) active = null;
 };
+const KIND_NAME = { page: 'Page', workbench: 'Tasks', canvas: 'Board' };
+function coverView(root, kind) {
+  const blue = h('div.veil-blue'), grey = h('div.veil', h('div.veil-kind', KIND_NAME[kind] || ''), h('div.veil-word', 'Loading'), h('i.veil-bar'));
+  root.append(blue, grey);
+  const drop = () => { blue.remove(); grey.remove(); };
+  const born = performance.now();
+  return { drop, reveal() {
+    const go = () => { blue.classList.add('out'); grey.classList.add('out'); setTimeout(drop, 620); };
+    const left = 260 - (performance.now() - born);        // never a flash: the cover stays long enough to read as a deliberate screen
+    left > 0 ? setTimeout(go, left) : go();
+  } };
+}
 async function route() {
   const token = ++routeSeq;
   if (active) { // leave the screen we are on: a file stays alive (hidden), anything else is taken down
@@ -159,6 +173,8 @@ async function route() {
     return;
   }
   const box = h('div.view'); root.append(box);
+  // A file takes a moment to fetch and build; a cover hides the pieces arriving one by one and wipes away once it is all in place.
+  const veil = (parts[0] === 'page' || parts[0] === 'workbench' || parts[0] === 'canvas') && parts[1] ? coverView(root, parts[0]) : null;
   const mine = { box, key, cleanup: null, at: Date.now(), title: '' };
   active = mine;
   document.title = 'Open Benchroom';
@@ -180,7 +196,7 @@ async function route() {
     box.replaceChildren(h('div.screen', h('div.settings', h('h1', 'Something went wrong'), h('p', e.message), h('a', { href: '#/' }, 'Go home'))));
   }
   mine.cleanup = cleanup;
-  if (token !== routeSeq) { // you moved on while this was still loading: put it away
+  if (token !== routeSeq) { veil?.drop(); // you moved on while this was still loading: put it away
     try { cleanup?.(); } catch (e) { console.error(e); }
     box.remove(); if (active === mine) active = null;
     return;
@@ -193,6 +209,7 @@ async function route() {
       const [k, v] = old; views.delete(k); try { v.cleanup?.(); } catch (e) { console.error(e); } v.box.remove();
     }
   }
+  veil?.reveal();
   host.emit('routed', parts);
 }
 addEventListener('hashchange', route);
@@ -224,7 +241,7 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   }
   mountChrome(host);
   installSound(host);
-  installTextCursor(); installSelectionPaint();
+  installTextCursor(); installSelectionPaint(); installTooltips(); setupInstall();
   installNotifications(host);
   await route();
 })();

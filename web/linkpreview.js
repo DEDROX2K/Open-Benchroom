@@ -4,19 +4,23 @@ import { api } from './ui.js';
 
 const URL_RE = /https?:\/\/[^\s<>()\[\]"'`]+[^\s<>()\[\]"'`.,;:!?*_]/g;
 const CSS = `
-.lp-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; }
-.lp { display: flex; align-items: stretch; min-height: 72px; max-height: 112px; background: #fff; border: 1px solid #E2E2E6; border-radius: 2px; overflow: hidden; color: #17171C; text-decoration: none; font: 13px/1.4 var(--sans, system-ui, sans-serif); }
-.lp:hover { border-color: #B9B9C0; }
-.lp-img { flex: 0 0 112px; background: #EDEDEF center / cover no-repeat; }
-.lp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 12px; }
-.lp-title { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.lp-desc { color: #6F6F78; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.lp-host { display: flex; align-items: center; gap: 6px; color: #8A8A93; font: 12px var(--mono, monospace); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-host img { width: 14px; height: 14px; border-radius: 2px; flex: none; }
-.lp.loading .lp-title, .lp.loading .lp-desc { background: #EDEDEF; color: transparent; border-radius: 2px; width: 60%; height: 14px; }
+.lp-list { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 14px 0 0; }
+/* a Discord-style embed: a coloured edge, the site, the title as a link, a short description, then the picture at its own proportions */
+.lp { display: block; width: 100%; max-width: 440px; box-sizing: border-box; padding: 10px 16px 14px 14px; background: #F4F4F6; border-left: 4px solid var(--blue, #000DC0); border-radius: 4px; color: #16171F; text-decoration: none; font: 14px/1.4 var(--doc-sans, "Inter", system-ui, sans-serif); transition: background-color .18s; }
+.lp:hover { background: #ECECEF; }
+.lp-site { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: #6C6D78; font: 12px var(--mono, monospace); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-site img { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.lp-title { color: var(--blue, #000DC0); font-weight: 600; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lp:hover .lp-title { text-decoration: underline; }
+.lp-desc { margin-top: 4px; color: #3D3E48; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.lp-pic { display: block; margin-top: 10px; max-width: 100%; max-height: 320px; width: auto; height: auto; border-radius: 4px; }
+.lp.is-pic { padding: 0; background: none; border: 0; }
+.lp.is-pic .lp-pic { margin: 0; }
+.lp.loading .lp-title, .lp.loading .lp-desc { background: #E3E3E7; color: transparent; border-radius: 2px; width: 60%; height: 14px; }
 .lp.loading .lp-desc { width: 85%; }
-.lp.plain { min-height: 0; }
-.lp.plain .lp-body { padding: 8px 12px; }
+.lp.plain { padding: 8px 14px; width: auto; }
+.lp.plain .lp-site { margin: 0; color: var(--blue, #000DC0); }
+.lp.plain:hover .lp-site { text-decoration: underline; }
 `;
 
 export const linksIn = text => [...new Set((String(text || '').match(URL_RE) || []).map(u => u.replace(/[)\].,]+$/, '')))].slice(0, 6);
@@ -27,22 +31,20 @@ const load = url => { if (!memo.has(url)) memo.set(url, api('/api/preview?url=' 
 function card(url) {
   const a = document.createElement('a');
   a.className = 'lp loading'; a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-  a.innerHTML = '<div class="lp-body"><div class="lp-title">&nbsp;</div><div class="lp-desc">&nbsp;</div><div class="lp-host"></div></div>';
   const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } })();
-  a.querySelector('.lp-host').textContent = host;
+  const el = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; };
+  a.append(el('lp-site', host), el('lp-title', '\u00a0'), el('lp-desc', '\u00a0'));
   load(url).then(p => {
-    a.classList.remove('loading');
-    if (!p || (!p.title && !p.description && !p.image)) { a.classList.add('plain'); a.innerHTML = ''; const b = document.createElement('div'); b.className = 'lp-body'; const t = document.createElement('div'); t.className = 'lp-host'; t.textContent = url; b.append(t); a.append(b); return; }
-    a.innerHTML = '';
-    if (p.image) { const i = document.createElement('div'); i.className = 'lp-img'; i.style.backgroundImage = `url("${p.image}")`; a.append(i); }
-    const body = document.createElement('div'); body.className = 'lp-body';
-    const t = document.createElement('div'); t.className = 'lp-title'; t.textContent = p.title || host;
-    body.append(t);
-    if (p.description) { const d = document.createElement('div'); d.className = 'lp-desc'; d.textContent = p.description; body.append(d); }
-    const hl = document.createElement('div'); hl.className = 'lp-host';
-    if (p.icon) { const ic = document.createElement('img'); ic.src = p.icon; ic.alt = ''; hl.append(ic); }
-    hl.append(document.createTextNode(p.site || p.host || host));
-    body.append(hl); a.append(body);
+    a.classList.remove('loading'); a.replaceChildren();
+    const img = p?.image ? Object.assign(document.createElement('img'), { className: 'lp-pic', src: p.image, alt: '', loading: 'lazy' }) : null;
+    if (p && img && !p.title && !p.description) { a.classList.add('is-pic'); a.append(img); return; }          // a link straight to a picture: just the picture
+    if (!p || (!p.title && !p.description && !img)) { a.classList.add('plain'); a.append(el('lp-site', host)); return; }   // nothing to show: just where it goes, the link is already in the text
+    const site = el('lp-site');
+    if (p.icon) site.append(Object.assign(document.createElement('img'), { src: p.icon, alt: '' }));
+    site.append(document.createTextNode(p.site || p.host || host));
+    a.append(site, el('lp-title', p.title || host));
+    if (p.description) a.append(el('lp-desc', p.description));
+    if (img) a.append(img);
   });
   return a;
 }

@@ -16,6 +16,7 @@ import { cleanTitle, fileName } from './files.js';
 import { pageToMarkdown, driveUrl, driveIdOf, wordStats } from './doc-model.js';
 import { normalizePage } from './page-model.js';
 import { simplifyToolbar } from './editor.js';
+import { mountPreviews } from './linkpreview.js';
 import { Margin } from './margin.js';
 import { splitSidecar, joinSidecar } from './margin-model.js';
 
@@ -138,7 +139,7 @@ export async function renderPage(root, host, fileId) {
   titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mount.querySelector('.ProseMirror')?.focus(); } });
 
   const F = Crepe.Feature || {};
-  let margin = null;
+  let margin = null, previews = null;
   const crepe = new Crepe({
     root: mount,
     defaultValue: text,
@@ -150,8 +151,9 @@ export async function renderPage(root, host, fileId) {
       ...(F.ImageBlock ? { [F.ImageBlock]: { onUpload: upload, proxyDomURL: showUrl, inlineOnUpload: upload, blockOnUpload: upload } } : {}),
     },
   });
-  crepe.on(l => l.markdownUpdated((_ctx, markdown) => { if (markdown !== md) { md = markdown; hint.remove(); paintStats(md); soon(); margin?.docChanged(); } }));
+  crepe.on(l => l.markdownUpdated((_ctx, markdown) => { if (markdown !== md) { md = markdown; hint.remove(); paintStats(md); soon(); margin?.docChanged(); previews?.update(md); } }));
   try { await crepe.create(); } catch (e) { fail('Editor didn’t start', e.message); return; }
+  previews = mountPreviews(mount, md);                      // every link in the page gets a live card under the text
   if (!text) mount.querySelector('.ProseMirror')?.focus(); else if (!title || title === 'Untitled') titleEl.focus();
 
   // ---------- the model, beside and inside the page ----------
@@ -253,6 +255,7 @@ export async function renderPage(root, host, fileId) {
   document.addEventListener('visibilitychange', onHide);
   addEventListener('pagehide', flush);
   const cleanup = () => {
+    previews?.destroy();
     gone = true;
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
     for (const p of Object.values(panels)) p?.destroy();

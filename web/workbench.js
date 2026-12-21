@@ -7,6 +7,8 @@ import { art } from './pixelart.js';
 import * as auth from './auth.js';
 import { look } from './look.js';
 import { esc, toast, icon, markdown, edgeResize } from './ui.js';
+import { priorityBadge } from './priority-badges.js';
+import { colorPicker } from './colorpicker.js';
 import { cleanTitle } from './files.js';
 import { noteWorkbench } from './notify.js';
 import { localDay } from './due.js';
@@ -14,7 +16,7 @@ import { isPhone } from './device.js';
 import { ChatPanel } from './doc-chat.js';
 import { mountEditor, editorSheets } from './editor.js';
 import {
-  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, parseNum, fmtNum, daysBetween, fmtSpan,
+  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan,
 } from './workbench-model.js';
 
 
@@ -46,6 +48,7 @@ export async function renderWorkbench(root, host, fileId) {
   const sheet = shadow.getElementById('sheet');
 
   let sel = new Set();
+  let justAdded = null;          // id of the task just added, so the redraw can show where it went
   let view = 'list';                 // 'list' or 'cal'
   let fltOpen = false;               // the Filter dropdown
   const flt = new Set();             // active label filters, like 'status:st_work' or 'priority:none'
@@ -101,33 +104,54 @@ export async function renderWorkbench(root, host, fileId) {
   };
 
   // ---------- render ----------
+  const COL_ICON = { status: 'droplet', priority: 'flag', date: 'calendar', cost: 'cost', number: 'hash', progress: 'progress' };
   const lum = hex => { const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 1; const n = parseInt(m[1], 16); const [r, g, b] = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
   const hex6 = c => { const m = /^#([0-9a-f]{3})$/i.exec(c || ''); return m ? '#' + [...m[1]].map(x => x + x).join('') : (/^#[0-9a-f]{6}/i.test(c || '') ? c.slice(0, 7) : '#579bfc'); };
-  const PRIORITY_ICON = ['chevrons-up', 'chevron-up', 'minus', 'chevron-down']; // by place in the priority list: the first is the most urgent
+  let badgeIn = null;      // { id, col }: the task whose priority was just set, so its badge turns in
+  const isBuiltin = (col, l) => col === 'priority' && !!l && builtinLevel(l.id) >= 0;   // the five levels have a drawn badge; other labels are coloured rectangles like Status
+  const badgeOf = l => priorityBadge(builtinLevel(l.id));
   function lblBtn(col, i) {
     const l = label(col, i[col]);
     const open = pop && pop.itemId === i.id && pop.col === col;
-    const rank = col === 'priority' && l ? S.labels.priority.indexOf(l) : -1;
-    const text = !l ? '' : col === 'priority' ? icon(PRIORITY_ICON[rank] || 'minus', 22) : `<span class="lbl__t">${esc(l.name)}</span>`;
+    const badge = isBuiltin(col, l);
+    const text = !l ? '' : badge ? badgeOf(l) : `<span class="lbl__t">${esc(l.name)}</span>`;
+    const fresh = badge && badgeIn && badgeIn.id === i.id;
     const style = l ? `--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}` : '';
-    return `<button class="lbl lbl--${col}${l ? '' : ' is-empty'}${l && lum(l.color) < .25 ? ' is-solid' : ''}${open ? ' is-open' : ''}" style="${style}" title="${esc(l ? l.name : '')}" data-act="pick" data-col="${col}" data-id="${i.id}" aria-label="${COLS[col]}: ${esc(l ? l.name : 'none')}">${text}</button>`;
+    return `<button class="lbl lbl--${col}${badge ? ' pb-host is-badge' : ''}${fresh ? ' pb-new' : ''}${l ? '' : ' is-empty'}${l && lum(l.color) < .25 ? ' is-solid' : ''}${open ? ' is-open' : ''}" style="${style}" title="${esc(l ? l.name : '')}" data-act="pick" data-col="${col}" data-id="${i.id}" aria-label="${COLS[col]}: ${esc(l ? l.name : 'none')}">${text}</button>`;
   }
 
   function rowHtml(g, i) {
     const late = isLate(S, i);
-    return `<div class="row row--item${sel.has(i.id) ? ' is-sel' : ''}" data-id="${i.id}">
-    <span class="gripcell"><span class="grip" draggable="true" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
+    const dn = doneId(S), isDone = !!dn && i.status === dn;
+    return `<div class="row row--item${sel.has(i.id) ? ' is-sel' : ''}${isDone ? ' is-done' : ''}${i.sub ? ' is-sub' : ''}" data-id="${i.id}">
+    <span class="gripcell"><span class="grip" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
     <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
-    <span class="namecell"><input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"></span>
+    <span class="namecell">${dn ? `<button class="donebtn${isDone ? ' is-done' : ''}" data-act="done" data-id="${i.id}" role="checkbox" aria-checked="${isDone}" aria-label="Done: ${esc(i.name)}" title="${isDone ? 'Mark not done' : 'Mark done'}"></button>` : ''}<input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"></span>
     <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="Open task">${icon('file', 14)}</button></span>
-    <span class="lblcell col-priority">${lblBtn('priority', i)}</span>
-    <span class="lblcell col-status">${lblBtn('status', i)}</span>
-    <span class="datecell col-date">
+    ${S.colOrder.includes('priority') ? `<span class="lblcell col-priority">${lblBtn('priority', i)}</span>` : ''}
+    ${S.colOrder.includes('status') ? `<span class="lblcell col-status">${lblBtn('status', i)}</span>` : ''}
+    ${S.colOrder.includes('date') ? `<span class="datecell col-date">
       <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Deadline">${i.date ? fmtDate(i.date) : 'Set date'}</button>
       ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date">${icon('x', 14)}</button>` : ''}
-    </span>
-    ${S.colOrder.includes('cost') ? numCell('cost', i) : ''}${S.colOrder.includes('number') ? numCell('number', i) : ''}
+    </span>` : ''}
+    ${S.colOrder.includes('cost') ? numCell('cost', i) : ''}${S.colOrder.includes('number') ? numCell('number', i) : ''}${S.colOrder.includes('progress') ? progCell(g, i) : ''}
   </div>`;
+  }
+  const progLabel = p => (p.parent ? `${p.n}/${p.of}` : `${p.pct}%`);
+  const progInner = (g, i) => { const p = progressOf(g.items, g.items.indexOf(i), doneId(S)); return `<span class="prog${p.pct === 100 ? ' is-full' : ''}"><i style="width:${p.pct}%"></i></span><b>${progLabel(p)}</b>`; };
+  const progCell = (g, i) => `<span class="progcell col-progress" data-id="${i.id}" title="${(() => { const p = progressOf(g.items, g.items.indexOf(i), doneId(S)); return p.parent ? `${p.n} of ${p.of} subtasks done` : (p.pct ? 'Done' : 'Not done'); })()}">${progInner(g, i)}</span>`;
+  // after a task moves in or out of a parent, or its status changes: refresh the progress cells and the section's bar without redrawing
+  function repaintProgress(g) {
+    const gEl = sheet.querySelector(`.group[data-g="${g.id}"]`); if (!gEl) return;
+    gEl.querySelectorAll('.progcell').forEach(c => { const i = g.items.find(x => x.id === c.dataset.id); if (i) c.innerHTML = progInner(g, i); });
+    const s = gEl.querySelector('.sumpill.col-progress'); if (s) s.innerHTML = sumProgress(g);
+  }
+  const sumProgress = g => { const p = groupProgress(g.items, doneId(S)); return `<span class="prog${p.pct === 100 ? ' is-full' : ''}"><i style="width:${p.pct}%"></i></span><b>${p.of ? p.pct + '%' : '–'}</b>`; };
+  function setSub(g, i, on) {
+    if (!!i.sub === on) return;
+    i.sub = on; touch(i); save();
+    sheet.querySelector(`.row--item[data-id="${i.id}"]`)?.classList.toggle('is-sub', on);
+    repaintProgress(g);
   }
   const numCell = (c, i) => `<span class="numcell col-${c}"><label class="numwrap${i[c] == null ? ' is-empty' : ''}">${c === 'cost' ? '<i class="cur">$</i>' : ''}<input class="numin" data-field="${c}" data-id="${i.id}" inputmode="decimal" autocomplete="off" value="${esc(fmtNum(i[c]))}" placeholder="–" aria-label="${COL_NAMES[c]}" size="1"></label></span>`;
   // Summary row: the totals for figures, and for Status and Priority a bar that shows how the tasks are spread over the labels.
@@ -139,14 +163,24 @@ export async function renderWorkbench(root, host, fileId) {
     const key = `${g.id}:${col}`, before = barPrev.get(key);
     barPrev.set(key, counts);
     if (!n) return '';
-    return S.labels[col].filter(l => counts.has(l.id)).map(l => `<span class="seg-b" style="flex:${before ? (before.get(l.id) || 0) : counts.get(l.id)};background:${l.color}" data-to="${counts.get(l.id)}" title="${esc(l.name)}: ${counts.get(l.id)}"></span>`).join('');
+    return S.labels[col].filter(l => counts.has(l.id)).map(l => `<span class="seg-b" data-lid="${l.id}" style="flex:${before ? (before.get(l.id) || 0) : counts.get(l.id)};background:${l.color}" data-to="${counts.get(l.id)}" title="${esc(l.name)}: ${counts.get(l.id)}"></span>`).join('');
   };
-  const sumCell = (g, c) => EXTRA_COLS.includes(c) ? `<span class="sumpill sumpill--tot col-${c}${total(g, c) === '–' ? ' is-empty' : ''}" data-key="${g.id}:${c}" data-v="${rawTotal(g, c)}">${sumTotal(g, c)}</span>`
+  const sumCell = (g, c) => c === 'name' ? '' : c === 'progress' ? `<span class="sumpill sumpill--prog col-progress">${sumProgress(g)}</span>` : EXTRA_COLS.includes(c) ? `<span class="sumpill sumpill--tot col-${c}${total(g, c) === '–' ? ' is-empty' : ''}" data-key="${g.id}:${c}" data-v="${rawTotal(g, c)}">${sumTotal(g, c)}</span>`
     : c === 'date' ? `<span class="sumpill sumpill--none col-date"></span>` : `<span class="sumpill sumpill--bar col-${c}">${spread(g, c)}</span>`;
   const rawTotal = (g, c) => { const v = g.items.map(i => i[c]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : ''; };
   const total = (g, c) => { const v = g.items.map(i => i[c]).filter(x => x != null); return v.length ? fmtNum(v.reduce((a, b) => a + b, 0)) : '–'; };
 
-  const tblStyle = g => { const o = S.colOrder; return `--wcols:${o.map(c => `var(--w-${c})`).join(' ')};${o.map((c, n) => `--c-${c}:${5 + n}`).join(';')};${dimStyle(g)}`; };
+  // The grid variables for a column order. `--wcols` / `--c-*` are the data columns only (phones keep the names fixed on the left);
+  // `--wcols-all` / `--d-*` also place the names (two tracks: the name and the open button), which desktop lets you move.
+  const colVarMap = order => {
+    const data = order.filter(c => c !== 'name'), v = {};
+    v['--wcols'] = data.map(c => `var(--w-${c})`).join(' ');
+    v['--wcols-all'] = order.map(c => (c === 'name' ? 'var(--dw-name, 240px) 28px' : `var(--w-${c})`)).join(' ');
+    data.forEach((c, n) => { v[`--c-${c}`] = String(5 + n); });
+    let at = 3; order.forEach(c => { v[`--d-${c}`] = String(at); at += c === 'name' ? 2 : 1; });
+    return v;
+  };
+  const tblStyle = g => `${Object.entries(colVarMap(S.colOrder)).map(([k, v]) => `${k}:${v}`).join(';')};${dimStyle(g)}`;
 
   // ---------- table width follows the text ----------
   // Each section's name and Status columns are as wide as their longest text; Cost and Number follow their figures. The widths are
@@ -165,12 +199,15 @@ export async function renderWorkbench(root, host, fileId) {
   function calcDims(gEl, g) {
     const titleRef = gEl.querySelector('.group__name'), nameRef = gEl.querySelector('.name'), lblRef = gEl.querySelector('.lbl--status'), numRef = gEl.querySelector('.numin');
     const d = {};
-    const forNames = Math.min(Math.max(240, Math.min(900, Number(look().nameMax) || 460)), Math.max(120, Math.ceil(Math.max(0, ...g.items.map(i => textWidth(i.name, nameRef)))) + 66));
+    // the name column starts at a comfortable 300px and only grows a little for long names (up to 400px, or the limit set in the look settings, at most 560px)
+    const forNames = Math.max(300, Math.min(Math.min(560, Number(look().nameMax) || 400), Math.ceil(Math.max(0, ...g.items.map(i => textWidth(i.name, nameRef)))) + 66));
     const forTitle = Math.ceil(textWidth(g.name || 'Section name', titleRef)) + 36 - 61;   // the bar spans the name column and a bit more; the count sits at its right end
     d['--dw-name'] = Math.min(620, Math.max(forNames, forTitle));
     const used = g.items.map(i => label('status', i.status)?.name).filter(Boolean);
-    d['--w-status'] = Math.min(240, Math.max(112, Math.ceil(Math.max(0, ...used.map(n => textWidth(n, lblRef, true)))) + 28));
-    for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = Math.min(220, Math.max(c === 'cost' ? 96 : 88, Math.ceil(Math.max(textWidth('Total', numRef), ...g.items.map(i => textWidth(fmtNum(i[c]) || '', numRef)), textWidth(total(g, c), numRef))) + (c === 'cost' ? 52 : 36)));
+    d['--w-status'] = Math.min(200, Math.max(150, Math.ceil(Math.max(0, ...used.map(n => textWidth(n, lblRef, true)))) + 28));
+    const customP = g.items.map(i => label('priority', i.priority)).filter(l => l && builtinLevel(l.id) < 0).map(l => l.name);
+    d['--w-priority'] = Math.min(180, Math.max(110, customP.length ? Math.ceil(Math.max(...customP.map(n => textWidth(n, lblRef, true)))) + 28 : 0));
+    for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = Math.min(200, Math.max(c === 'cost' ? 116 : 104, Math.ceil(Math.max(textWidth('Total', numRef), ...g.items.map(i => textWidth(fmtNum(i[c]) || '', numRef)), textWidth(total(g, c), numRef))) + (c === 'cost' ? 52 : 36)));
     return d;
   }
   function applyDims(gEl, g) {
@@ -218,14 +255,48 @@ export async function renderWorkbench(root, host, fileId) {
     else s.el.classList.remove('is-sliding');
   });
   // The add box folds back into the circle when it is left empty.
+  // Leaving the box with text in it adds the task, as if Enter had been pressed.
+  function commitAdd(t) {
+    const name = t.value.trim(), g = S.groups.find(x => x.id === t.dataset.g);
+    t.value = '';                                         // a second focusout during the redraw must find nothing to add
+    if (!name || !g) return null;
+    const item = newItem(name);
+    g.items.push(item); justAdded = item.id; save();
+    return item;
+  }
   shadow.addEventListener('focusout', e => {
     const t = e.target;
-    if (!t.matches?.('.row--sum .add-input')) return;
-    if (t.value.trim()) return;
+    if (t.matches?.('input.name')) {                      // a task whose name is erased and left empty is deleted (Undo brings it back with its old name)
+      const { i } = findItem(t.dataset.id);
+      if (i && !t.value.trim()) {
+        const removed = [];
+        S.groups.forEach(gg => { const idx = gg.items.indexOf(i); if (idx >= 0) { removed.push({ gid: gg.id, idx, item: i }); gg.items.splice(idx, 1); } });
+        i.name = t._prev || 'Untitled task';
+        sel.delete(i.id); save(); render(); refreshDrawer();
+        toast(`Deleted “${i.name}”`, { label: 'Undo', run: () => restoreItems(removed) });
+      }
+      return;
+    }
+    if (!t.matches?.('.add-input') || !t.isConnected) return;
+    if (t.value.trim()) {
+      const item = commitAdd(t);
+      if (!item) return;
+      if (!e.relatedTarget) render();
+      else shadow.addEventListener('click', () => { if (!sheet.querySelector(`[data-id="${item.id}"]`)) render(); }, { once: true });   // let the click that took focus land before the rows are redrawn
+      return;
+    }
+    if (!t.matches('.row--sum .add-input')) return;
     t.closest('.row--sum')?.classList.remove('is-adding'); t.tabIndex = -1;
   });
+  // A tap on empty space doesn't always move focus (phones), so end the edit explicitly.
+  const onDocDown = e => {
+    const a = shadow.activeElement;
+    if (a?.matches?.('.add-input') && !e.composedPath().includes(a) && !e.composedPath().some(n => n.matches?.('input,textarea,select,button,a,[contenteditable]'))) a.blur();
+  };
+  document.addEventListener('pointerdown', onDocDown, true);
   shadow.addEventListener('focusin', e => {
     const t = e.target;
+    if (t.matches?.('input.name')) t._prev = findItem(t.dataset.id).i?.name;
     if (t.matches?.('input.numin')) { const { i } = findItem(t.dataset.id); t.value = i?.[t.dataset.field] == null ? '' : String(i[t.dataset.field]); }
     if (t.matches?.(SLIDE)) { clearTimeout(t._wait); cancelAnimationFrame(t._slide); t.dataset.slide = ''; t.classList.remove('is-sliding'); if (!t.matches('input')) t.style.transform = ''; }
   });
@@ -246,14 +317,14 @@ export async function renderWorkbench(root, host, fileId) {
           <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('x', 14)}</button>
         </div>
         <div class="group__mid"></div>
-        ${isPhone() ? '' : `<div class="group__tools"><button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Add a column" title="Add a column">${icon('plus', 22)}</button><button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button></div>`}
+        ${isPhone() ? '' : `<div class="group__tools"><button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Show or hide columns" title="Columns">${icon('columns', 22)}</button><button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button></div>`}
       </div>
       ${g.collapsed ? '' : `
       <div class="row row--head">
         <span class="spine"></span>
         <label class="cb"><input type="checkbox" data-act="selall" data-g="${g.id}" ${allSel ? 'checked' : ''} aria-label="Select all in group"></label>
       </div>
-      <div class="row row--colhead">${S.colOrder.map(c => `<span class="ch col-${c}" draggable="true" data-col="${c}" title="Drag to move the ${COL_NAMES[c]} column" aria-label="Move the ${COL_NAMES[c]} column">${icon('grip', 16)}</span>`).join('')}</div>
+      <div class="row row--colhead">${S.colOrder.map(c => `<span class="ch col-${c}" data-col="${c}" title="Drag to move the ${COL_NAMES[c]} column" aria-label="Move the ${COL_NAMES[c]} column">${icon('grip', 16)}</span>`).join('')}</div>
       ${shown.map(i => rowHtml(g, i)).join('')}
       <div class="row row--add"><span class="addplus">${icon('plus', 16)}</span><input class="add-input" data-field="add" data-g="${g.id}" placeholder="Add here" aria-label="Add task to ${esc(g.name)}"></div>
       ${sum}`}
@@ -297,7 +368,28 @@ export async function renderWorkbench(root, host, fileId) {
     fitSections();
     easeSummaries();
     renderBulk();
+    if (justAdded) {
+      const r = sheet.querySelector(`.row--item[data-id="${justAdded}"]`); justAdded = null;
+      if (r) { r.classList.add('is-new'); r.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    }
     if (focus) { const el = typeof focus === 'function' ? focus() : sheet.querySelector(focus); if (el) { el.closest('.row--sum')?.classList.add('is-adding'); el.tabIndex = 0; el.focus(); } }
+  }
+
+  // Selecting only repaints the selection, so the table doesn't redraw (and lose focus or flicker) on every tick.
+  function syncSel() {
+    sheet.querySelectorAll('.row--item').forEach(r => {
+      const on = sel.has(r.dataset.id); r.classList.toggle('is-sel', on);
+      const c = r.querySelector('input[data-act="sel"]'); if (c) c.checked = on;
+    });
+    sheet.querySelectorAll('input[data-act="selall"]').forEach(c => {
+      const g = S.groups.find(x => x.id === c.dataset.g), shown = g ? g.items.filter(matches) : [];
+      c.checked = !!shown.length && shown.every(i => sel.has(i.id));
+    });
+    renderBulk();
+  }
+  function restoreItems(list) {
+    for (const { gid, idx, item } of list) { const g = S.groups.find(x => x.id === gid) || S.groups[0]; if (g) g.items.splice(Math.min(idx, g.items.length), 0, item); }
+    save(); render();
   }
 
   function renderBulk() {
@@ -311,12 +403,35 @@ export async function renderWorkbench(root, host, fileId) {
   }
 
   // ---------- label picker ----------
-  function closePop() { $('.pop')?.remove(); const was = pop; pop = null; if (was) $$('.lbl.is-open').forEach(e => e.classList.remove('is-open')); }
+  // ---------- our colour picker, for a label's colour: every change shows at once in the table and the summary bars ----------
+  let cpEl = null, cpFor = null, cpCol = null;
+  function closeColor() { cpEl?.remove(); cpEl = null; cpFor = null; }
+  function repaintLabel(col, l) {
+    const fg = lum(l.color) > .5 ? '#111' : '#fff';
+    sheet.querySelectorAll(`.lbl--${col}`).forEach(b => {
+      const { i } = findItem(b.dataset.id); if (!i || i[col] !== l.id) return;
+      b.style.setProperty('--c', l.color); b.style.setProperty('--fg', fg); b.classList.toggle('is-solid', lum(l.color) < .25);
+    });
+    sheet.querySelectorAll('.seg-b').forEach(s => { if (s.dataset.lid === l.id) s.style.background = l.color; });
+    $$('.fchip').forEach(c => { if (c.dataset.k === `${col}:${l.id}`) { c.style.setProperty('--c', l.color); c.style.setProperty('--fg', fg); } });
+  }
+  function openColor(anchor, l, col) {
+    closeColor();
+    if (!l) return;
+    const sw = anchor, before = l.color;
+    const cp = colorPicker({ value: l.color, presets: PALETTE,
+      onInput: hex => { l.color = hex; sw.style.setProperty('--c', hex); sw.style.setProperty('--fg', lum(hex) > .5 ? '#111' : '#fff'); repaintLabel(col, l); },
+      onCommit: () => { if (l.color !== before || true) save(); } });
+    cpEl = document.createElement('div'); cpEl.className = 'cpop'; cpEl.append(cp.el);
+    cpFor = anchor; cpCol = col;
+    wb.appendChild(cpEl); place(cpEl, anchor);
+  }
+  function closePop() { closeColor(); $('.pop')?.remove(); const was = pop; pop = null; if (was) $$('.lbl.is-open').forEach(e => e.classList.remove('is-open')); }
 
-  function openPop(col, itemId, anchor, edit = false) {
+  function openPop(col, itemId, anchor, edit = false, fresh = null) {
     const again = !!$('.pop');
     $('.pop')?.remove();
-    pop = { col, itemId, edit, anchor };
+    pop = { col, itemId, edit, anchor, fresh };
     $$('.lbl.is-open').forEach(e => e.classList.remove('is-open'));
     anchor.classList.add('is-open');
     const { i } = findItem(itemId);
@@ -330,12 +445,16 @@ export async function renderWorkbench(root, host, fileId) {
     if (edit) el.style.setProperty('--lcols', String(Math.max(1, Math.min(3, Math.ceil((ls.length + 1) / 6)))));
     el.innerHTML = edit ? `
     <div class="pop__list">
-      ${ls.map(l => `<div class="edit-row"><span class="swbox" style="--c:${l.color}"><input type="color" class="sw" value="${hex6(l.color)}" data-field="lcolor" data-lid="${l.id}" aria-label="Colour of ${esc(l.name)}" title="Pick any colour"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 2-3.4 2-3.4s2 1.8 2 3.4Z"/></svg></span><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="more" data-act="lmore" aria-label="Label options" title="Options">${icon('more', 16)}</button><div class="lmenu"><button data-act="ldel" data-lid="${l.id}">${icon('trash', 14)}Delete label</button></div></div>`).join('')}
-      <button class="pop__new" data-act="lnew">+ New label</button>
+      ${ls.map(l => isBuiltin(col, l)
+        ? `<div class="edit-row edit-row--built pb-host" data-lid="${l.id}"><span class="chip__pb">${badgeOf(l)}</span><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><span class="built-tag" title="Built in: its look and colour are fixed">${icon('lock', 12)}</span></div>`
+        : `<div class="edit-row" data-lid="${l.id}"><button type="button" class="swbox" data-act="lcolor" data-lid="${l.id}" style="--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}" aria-label="Colour of ${esc(l.name)}" title="Pick a colour">${icon('palette', 16)}</button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="more" data-act="lmore" aria-label="Label options" title="Options">${icon('more', 16)}</button><div class="lmenu"><button data-act="ldel" data-lid="${l.id}">${icon('trash', 14)}Delete label</button></div></div>`).join('')}
+      <button class="pop__new" data-act="lnew">${icon('plus', 14)}New label</button>
     </div>
-    <div class="pop__foot"><button class="pop__btn" data-act="ldone">Apply</button></div>` : `
+    <div class="pop__foot"><button class="pop__btn" data-act="ldone">${icon('check', 14)}Apply</button></div>` : `
     <div class="pop__list">
-      ${ls.map(l => `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="set" data-lid="${l.id}">${esc(l.name)}</button>`).join('')}
+      ${ls.map(l => isBuiltin(col, l)
+        ? `<button class="chip chip--pb pb-host${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color}" data-act="set" data-lid="${l.id}"><span class="chip__pb">${badgeOf(l)}</span>${esc(l.name)}</button>`
+        : `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="set" data-lid="${l.id}">${esc(l.name)}</button>`).join('')}
       <button class="chip chip--blank${i && !i[col] ? ' is-on' : ''}" style="--c:var(--blank)" data-act="set" data-lid="" aria-label="No label"></button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ledit">${icon('edit', 14)}Edit labels</button></div>`;
@@ -351,7 +470,7 @@ export async function renderWorkbench(root, host, fileId) {
     const el = document.createElement('div');
     el.className = 'pop pop--cols' + (keep ? ' instant' : '');
     el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Columns');
-    el.innerHTML = `<div class="pop__list">${EXTRA_COLS.map(c => { const on = S.colOrder.includes(c); return `<button class="colopt${on ? ' is-on' : ''}" role="menuitemcheckbox" aria-checked="${on}" data-act="coltoggle" data-col="${c}"><span class="colopt__box">${on ? '✓' : ''}</span>${COL_NAMES[c]}</button>`; }).join('')}</div>`;
+    el.innerHTML = `<div class="pop__list"><button class="colopt is-on is-locked" role="menuitemcheckbox" aria-checked="true" aria-disabled="true" tabindex="-1" title="The task names are always shown"><span class="colopt__box">✓</span>${icon('file', 18)}Cards</button>${ALL_COLS.filter(c => c !== 'name').map(c => { const on = S.colOrder.includes(c); return `<button class="colopt${on ? ' is-on' : ''}" role="menuitemcheckbox" aria-checked="${on}" data-act="coltoggle" data-col="${c}"><span class="colopt__box">${on ? '✓' : ''}</span>${icon(COL_ICON[c], 18)}${COL_NAMES[c]}</button>`; }).join('')}</div>`;
     wb.appendChild(el);
     place(el, anchor);
     el.querySelector('button')?.focus({ preventScroll: true });
@@ -474,7 +593,11 @@ export async function renderWorkbench(root, host, fileId) {
     wrap.innerHTML = `<div class="scrim" data-act="dclose"></div>
     <aside class="drawer" role="dialog" aria-label="Task"><div class="drawer__grip" title="Drag to resize" aria-hidden="true"></div>
       <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close">${icon('x', 14)}</button></div>
-      <div class="drawer__meta">${lblBtn('status', i)}${lblBtn('priority', i)}</div>
+      <div class="drawer__props">
+        <div class="prop"><span class="prop__k">${icon('droplet', 16)}Status</span>${lblBtn('status', i)}</div>
+        <div class="prop"><span class="prop__k">${icon('flag', 16)}Priority</span>${lblBtn('priority', i)}</div>
+        <div class="prop"><span class="prop__k">${icon('calendar', 16)}Deadline</span><button class="date${i.date ? '' : ' is-empty'}${isLate(S, i) ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Deadline">${i.date ? fmtDate(i.date) : 'Choose'}</button></div>
+      </div>
       ${i.source && !isPhone() ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
       <div class="drawer__body"><div class="embed-editor" data-notes></div></div>
       <div class="drawer__foot">Created ${new Date(i.createdAt).toLocaleString()}<br>Last edited ${new Date(i.updatedAt).toLocaleString()}</div>
@@ -527,7 +650,7 @@ export async function renderWorkbench(root, host, fileId) {
         ${fltOpen ? `<div class="flt-pop" role="dialog" aria-label="Filter tasks">${chips('status')}${chips('priority')}${flt.size ? '<button class="flt-clear" data-act="fltclear">Clear filters</button>' : ''}</div>` : ''}
       </div>
       ${view === 'list' && S.groups.length ? `<button class="tbtn" data-act="collapseall">${open ? 'Collapse all' : 'Expand all'}</button>` : ''}
-      <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" class="${view === 'list' ? 'on' : ''}">List</button><button data-act="view" data-v="cal" class="${view === 'cal' ? 'on' : ''}">Calendar</button></div>
+      <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" class="${view === 'list' ? 'on' : ''}">${icon('list', 16)}List</button><button data-act="view" data-v="cal" class="${view === 'cal' ? 'on' : ''}">${icon('calendar', 16)}Calendar</button></div>
     </div>`;
   }
 
@@ -554,7 +677,178 @@ export async function renderWorkbench(root, host, fileId) {
     </section>`;
   }
 
-  // ---------- drag: reorder within a group, move between groups, or drop on a day ----------
+  // ---------- dragging a task by its grip ----------
+  // The row lifts off and follows the pointer; the other rows slide out of the way as you move, so the gap always shows
+  // where it will land. Dropping settles it into the gap. Escape puts it back. (Columns and calendar chips still use the browser's drag.)
+  let rowDrag = null;
+  const EASE = 'cubic-bezier(.2, 0, 0, 1)';
+  function flipRows(row, change) {
+    const els = [...sheet.querySelectorAll('.group .row, .add-group')].filter(r => r !== row);
+    const first = new Map(els.map(r => [r, r.getBoundingClientRect()]));
+    els.forEach(r => r.getAnimations().forEach(a => a.cancel()));
+    change();
+    for (const r of els) {
+      const a = first.get(r), b = r.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+      if (Math.abs(dx) < .5 && Math.abs(dy) < .5) continue;
+      r.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 190, easing: EASE });
+    }
+  }
+  function startRowDrag(e, grip) {
+    const row = grip.closest('.row--item'); if (!row || rowDrag) return;
+    e.preventDefault();
+    const rect = row.getBoundingClientRect();
+    rowDrag = { row, id: row.dataset.id, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, dx: e.clientX - rect.left, dy: e.clientY - rect.top, w: rect.width, h: rect.height,
+      home: { parent: row.parentNode, next: row.nextSibling }, lifted: false, ghost: null, raf: 0 };
+    addEventListener('pointermove', onRowMove, true);
+    addEventListener('pointerup', onRowUp, true);
+    addEventListener('pointercancel', onRowUp, true);
+    addEventListener('keydown', onRowKey, true);
+  }
+  function liftRow() {
+    const d = rowDrag, gEl = d.row.closest('.group');
+    const clone = d.row.cloneNode(true);
+    const was = d.row.querySelectorAll('input'); clone.querySelectorAll('input').forEach((x, n) => { x.value = was[n].value; x.tabIndex = -1; });
+    clone.classList.remove('is-sel');
+    const ghost = document.createElement('section');
+    ghost.className = 'group wb-ghost'; ghost.style.cssText = gEl.style.cssText; ghost.style.width = `${d.w}px`;
+    ghost.innerHTML = '<div class="scroll"><div class="tbl"></div></div>'; ghost.querySelector('.tbl').append(clone);
+    wb.append(ghost);
+    d.ghost = ghost; d.lifted = true;
+    d.row.classList.add('is-placeholder'); wb.classList.add('is-dragging-row');
+    document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
+    const tick = () => { if (!rowDrag) return; autoScroll(); paintGhost(); reorderRow(); d.raf = requestAnimationFrame(tick); };
+    d.raf = requestAnimationFrame(tick);
+  }
+  const paintGhost = () => { const d = rowDrag; if (d?.ghost) d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.y - d.dy}px, 0) scale(1.015) rotate(.35deg)`; };
+  function autoScroll() {
+    const d = rowDrag, r = screen.getBoundingClientRect(), edge = 72;
+    const up = d.y - (r.top + edge), down = d.y - (r.bottom - edge);
+    if (up < 0) screen.scrollTop -= Math.min(20, Math.pow(Math.min(1, -up / edge), 2) * 22 + 1);
+    else if (down > 0) screen.scrollTop += Math.min(20, Math.pow(Math.min(1, down / edge), 2) * 22 + 1);
+  }
+  // Which section and which place in it the dragged row is over, judged by the middle of the lifted row.
+  function reorderRow() {
+    const d = rowDrag, cy = d.y - d.dy + d.h / 2;
+    const groups = [...sheet.querySelectorAll('.group')].filter(g => !g.classList.contains('is-collapsed'));
+    if (!groups.length) return;
+    let best = null, bestDist = Infinity;
+    for (const g of groups) { const r = g.getBoundingClientRect(), dist = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0; if (dist < bestDist) { best = g; bestDist = dist; } }
+    const rows = [...best.querySelectorAll('.row--item')].filter(r => r !== d.row);
+    const before = rows.find(r => { const b = r.getBoundingClientRect(); return cy < b.top + b.height / 2; });
+    const ref = before || best.querySelector('.row--add');
+    if (!ref || (ref.parentNode === d.row.parentNode && ref === d.row.nextElementSibling)) return;
+    flipRows(d.row, () => ref.parentNode.insertBefore(d.row, ref));
+  }
+  function onRowMove(e) {
+    const d = rowDrag; if (!d) return;
+    d.x = e.clientX; d.y = e.clientY;
+    if (!d.lifted && Math.hypot(d.x - d.sx, d.y - d.sy) > 4) liftRow();
+    if (d.lifted) e.preventDefault();
+  }
+  const onRowUp = e => endRowDrag(e.type !== 'pointercancel');
+  const onRowKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endRowDrag(false); } };
+  function endRowDrag(commit) {
+    const d = rowDrag; if (!d) return;
+    rowDrag = null; cancelAnimationFrame(d.raf);
+    removeEventListener('pointermove', onRowMove, true); removeEventListener('pointerup', onRowUp, true);
+    removeEventListener('pointercancel', onRowUp, true); removeEventListener('keydown', onRowKey, true);
+    if (!d.lifted) return;
+    const { row, ghost } = d;
+    if (commit) {
+      const to = S.groups.find(x => x.id === row.closest('.group')?.dataset.g), { g: from, i } = findItem(d.id);
+      if (to && i) {
+        from.items = from.items.filter(x => x !== i);
+        const asRow = el => (el?.classList?.contains('row--item') ? el : null), next = asRow(row.nextElementSibling), prev = asRow(row.previousElementSibling);
+        const idx = next ? to.items.findIndex(x => x.id === next.dataset.id) : prev ? to.items.findIndex(x => x.id === prev.dataset.id) + 1 : to.items.length;
+        to.items.splice(idx < 0 ? to.items.length : idx, 0, i); touch(i); save();
+      }
+    } else if (d.home.parent?.isConnected) flipRows(row, () => d.home.parent.insertBefore(row, d.home.next));
+    const land = row.getBoundingClientRect();
+    const done = () => { ghost.remove(); wb.classList.remove('is-dragging-row'); row.classList.remove('is-placeholder'); if (commit) render(); };
+    ghost.animate([{ transform: ghost.style.transform }, { transform: `translate3d(${land.left}px, ${land.top}px, 0)` }], { duration: 200, easing: EASE }).finished.then(done, done);
+  }
+  shadow.addEventListener('pointerdown', e => {
+    const grip = e.composedPath()[0]?.closest?.('.grip');
+    if (grip && e.button === 0) startRowDrag(e, grip);
+  });
+
+  // ---------- dragging a column by its handle: the same lift as a task ----------
+  // The whole column lifts off (this section's header, cells and total) and follows the pointer sideways; the other columns
+  // slide out of its way as it passes them, so the gap always shows where it will land. Every section changes together.
+  let colDrag = null;
+  const colCells = (gEl, c) => [...gEl.querySelectorAll(c === 'name' ? '.row > .col-name, .row--item > .namecell, .row--item > .open, .row--sum > .addcell' : `.row > .col-${c}`)];
+  function applyColVars(order) { const vars = colVarMap(order); sheet.querySelectorAll('.group').forEach(el => { for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v); }); }
+  function flipCols(change) {
+    const els = [...sheet.querySelectorAll('.group .row > *')];
+    const first = new Map(els.map(r => [r, r.getBoundingClientRect()]));
+    els.forEach(r => r.getAnimations().forEach(a => a.cancel()));
+    change();
+    for (const r of els) {
+      const a = first.get(r), b = r.getBoundingClientRect(), dx = a.left - b.left;
+      if (Math.abs(dx) < .5) continue;
+      r.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 190, easing: EASE });
+    }
+  }
+  function startColDrag(e, ch) {
+    if (colDrag || e.button !== 0) return;
+    e.preventDefault();
+    colDrag = { col: ch.dataset.col, gEl: ch.closest('.group'), x: e.clientX, sx: e.clientX, sy: e.clientY, order: S.colOrder.slice(), start: S.colOrder.slice(), lifted: false, ghost: null, raf: 0 };
+    addEventListener('pointermove', onColMove, true); addEventListener('pointerup', onColUp, true);
+    addEventListener('pointercancel', onColUp, true); addEventListener('keydown', onColKey, true);
+  }
+  function liftCol() {
+    const d = colDrag, cells = colCells(d.gEl, d.col), rs = cells.map(c => c.getBoundingClientRect());
+    const L = Math.min(...rs.map(r => r.left)), R = Math.max(...rs.map(r => r.right)), T = Math.min(...rs.map(r => r.top)) - 4, B = Math.max(...rs.map(r => r.bottom)) + 4;
+    Object.assign(d, { cells, left: L, top: T, w: R - L, h: B - T, dx: d.sx - L });
+    const gR = d.gEl.getBoundingClientRect(), inner = d.gEl.cloneNode(true);
+    const was = d.gEl.querySelectorAll('input'); inner.querySelectorAll('input').forEach((x, n) => { x.value = was[n].value; x.tabIndex = -1; });
+    inner.classList.remove('is-collapsed');
+    inner.style.cssText = `${d.gEl.style.cssText};position:absolute;left:${gR.left - L}px;top:${gR.top - T}px;width:${gR.width}px;`;
+    const ghost = document.createElement('div');
+    ghost.className = 'wb-colghost'; ghost.style.cssText = `width:${d.w}px;height:${d.h}px;`; ghost.append(inner); wb.append(ghost);
+    d.ghost = ghost; d.lifted = true;
+    cells.forEach(c => c.classList.add('is-colph')); wb.classList.add('is-dragging-col');
+    document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
+    const tick = () => { if (!colDrag) return; paintColGhost(); reorderCols(); d.raf = requestAnimationFrame(tick); };
+    d.raf = requestAnimationFrame(tick);
+  }
+  const paintColGhost = () => { const d = colDrag; if (d?.ghost) d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.top - 6}px, 0) scale(1.02)`; };
+  function reorderCols() {
+    const d = colDrag, cx = d.x - d.dx + d.w / 2;
+    const others = d.order.filter(c => c !== d.col);
+    const mids = others.map(c => { const rs = colCells(d.gEl, c).map(el => el.getBoundingClientRect()); return (Math.min(...rs.map(r => r.left)) + Math.max(...rs.map(r => r.right))) / 2; });
+    let at = mids.findIndex(m => cx < m); if (at < 0) at = others.length;
+    const next = [...others.slice(0, at), d.col, ...others.slice(at)];
+    if (next.join() === d.order.join()) return;
+    flipCols(() => { d.order = next; applyColVars(next); });
+  }
+  function onColMove(e) {
+    const d = colDrag; if (!d) return;
+    d.x = e.clientX;
+    if (!d.lifted && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 4) liftCol();
+    if (d.lifted) e.preventDefault();
+  }
+  const onColUp = e => endColDrag(e.type !== 'pointercancel');
+  const onColKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endColDrag(false); } };
+  function endColDrag(commit) {
+    const d = colDrag; if (!d) return;
+    colDrag = null; cancelAnimationFrame(d.raf);
+    removeEventListener('pointermove', onColMove, true); removeEventListener('pointerup', onColUp, true);
+    removeEventListener('pointercancel', onColUp, true); removeEventListener('keydown', onColKey, true);
+    if (!d.lifted) return;
+    if (commit) { if (d.order.join() !== S.colOrder.join()) { S.colOrder = d.order; save(); } }
+    else if (d.order.join() !== d.start.join()) flipCols(() => applyColVars(d.start));
+    const rs = colCells(d.gEl, d.col).map(c => c.getBoundingClientRect());
+    const land = { left: Math.min(...rs.map(r => r.left)), top: d.top - 6 };
+    const done = () => { d.ghost.remove(); wb.classList.remove('is-dragging-col'); d.cells.forEach(c => c.classList.remove('is-colph')); if (commit) render(); };
+    d.ghost.animate([{ transform: d.ghost.style.transform }, { transform: `translate3d(${land.left}px, ${land.top}px, 0)` }], { duration: 200, easing: EASE }).finished.then(done, done);
+  }
+  shadow.addEventListener('pointerdown', e => {
+    const ch = e.composedPath()[0]?.closest?.('.ch[data-col]');
+    if (ch) startColDrag(e, ch);
+  });
+
+  // ---------- drag: calendar chips onto a day ----------
   function clearDrag() { dragId = null; dragCol = null; $$('.is-dragging,.drop-before,.drop-after,.drop-into,.is-over').forEach(e => e.classList.remove('is-dragging', 'drop-before', 'drop-after', 'drop-into', 'is-over')); }
   const colOf = e => { const n = e.composedPath().find(x => x.classList && ALL_COLS.some(c => x.classList.contains('col-' + c))); return n ? { el: n, col: ALL_COLS.find(c => n.classList.contains('col-' + c)) } : null; };
   function onDragStart(e) {
@@ -613,7 +907,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   function onClick(e) {
     const t = e.target.closest?.('[data-act]');
-    if (pop && !e.target.closest?.('.pop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu'))) closePop();
+    if (pop && !e.target.closest?.('.pop, .cpop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu'))) closePop();
     if (fltOpen && !e.target.closest?.('.flt')) { fltOpen = false; render(); }
     if (!t) return;
     const a = t.dataset.act, id = t.dataset.id, gid = t.dataset.g;
@@ -624,37 +918,49 @@ export async function renderWorkbench(root, host, fileId) {
         openPop(t.dataset.col, id, t); break;
       }
       case 'set': {
-        const { i } = findItem(pop.itemId);
-        if (i) { i[pop.col] = t.dataset.lid || null; touch(i); save(); }
-        closePop(); render(); refreshDrawer(); break;
+        const { i } = findItem(pop.itemId), col = pop.col, next = t.dataset.lid || null, anchor = pop.anchor;
+        const was = i ? i[col] : null;
+        if (i) { i[col] = next; touch(i); save(); }
+        const badge = col === 'priority' && was && !next ? anchor?.querySelector('.pb') : null;   // a built-in badge turns out; a custom label just goes
+        closePop();
+        if (col === 'priority' && next && next !== was && i && builtinLevel(next) >= 0) badgeIn = { id: i.id };
+        const redraw = () => { render(); refreshDrawer(); badgeIn = null; };
+        if (badge) { badge.classList.add('pb-out'); setTimeout(redraw, 230); } else redraw();
+        break;
       }
       case 'ledit': openPop(pop.col, pop.itemId, pop.anchor, true); break;
       case 'ldone': closePop(); render(); refreshDrawer(); break;
       case 'lnew': {
         const ls = S.labels[pop.col];
-        ls.push({ id: `l_${uid()}`, name: 'New label', color: PALETTE[(ls.length * 5) % PALETTE.length] });
+        const nl = { id: `l_${uid()}`, name: 'New label', color: PALETTE[(ls.length * 5) % PALETTE.length] };
+        ls.push(nl);
         save(); openPop(pop.col, pop.itemId, pop.anchor, true);
         const ins = $$('.pop input'); ins[ins.length - 1]?.select(); break;
       }
-      case 'lcolor': {
-        const l = S.labels[pop.col].find(x => x.id === t.dataset.lid);
-        l.color = PALETTE[(PALETTE.indexOf(l.color) + 1) % PALETTE.length];
-        t.style.setProperty('--c', l.color); save(); break;
-      }
+      case 'lcolor': { if (cpEl && cpFor === t) { closeColor(); break; } openColor(t, S.labels[pop.col].find(x => x.id === t.dataset.lid), pop.col); break; }
       case 'lmore': { const row = t.closest('.edit-row'), was = row.classList.contains('is-menu'); row.parentElement.querySelectorAll('.edit-row.is-menu').forEach(r => r.classList.remove('is-menu')); if (!was) row.classList.add('is-menu'); break; }
       case 'ldel': {
-        const col = pop.col, lid = t.dataset.lid;
-        S.labels[col] = S.labels[col].filter(x => x.id !== lid);
-        S.groups.forEach(gg => gg.items.forEach(i => { if (i[col] === lid) { i[col] = null; touch(i); } }));
-        save(); openPop(col, pop.itemId, pop.anchor, true); break;
+        const col = pop.col, lid = t.dataset.lid, p = pop;
+        const finish = () => {
+          S.labels[col] = S.labels[col].filter(x => x.id !== lid);
+          S.groups.forEach(gg => gg.items.forEach(i => { if (i[col] === lid) { i[col] = null; touch(i); } }));
+          save(); if (pop === p) openPop(col, p.itemId, p.anchor, true);
+        };
+        const badge = col === 'priority' ? t.closest('.edit-row')?.querySelector('.pb') : null;
+        if (badge) { badge.classList.add('pb-out'); setTimeout(finish, 230); } else finish();
+        break;
       }
-      case 'sel': { t.checked ? sel.add(id) : sel.delete(id); render(); break; }
-      case 'selall': { const on = t.checked; g.items.forEach(i => (on ? sel.add(i.id) : sel.delete(i.id))); render(); break; }
-      case 'bulkclear': sel.clear(); render(); break;
+      case 'sel': { t.checked ? sel.add(id) : sel.delete(id); syncSel(); break; }
+      case 'selall': { const on = t.checked; g.items.filter(matches).forEach(i => (on ? sel.add(i.id) : sel.delete(i.id))); syncSel(); break; }
+      case 'bulkclear': sel.clear(); syncSel(); break;
+      case 'done': {
+        const { i } = findItem(id), d = doneId(S); if (!i || !d) break;
+        i.status = i.status === d ? null : d; touch(i); save(); render(); refreshDrawer(); break;
+      }
       case 'bulkdel': {
-        const n = sel.size;
-        S.groups.forEach(gg => { gg.items = gg.items.filter(i => !sel.has(i.id)); });
-        sel.clear(); save(); render(); toast(`Deleted ${n} ${n === 1 ? 'task' : 'tasks'}`); break;
+        const n = sel.size, removed = [];
+        S.groups.forEach(gg => { gg.items.forEach((item, idx) => { if (sel.has(item.id)) removed.push({ gid: gg.id, idx, item }); }); gg.items = gg.items.filter(i => !sel.has(i.id)); });
+        sel.clear(); save(); render(); toast(`Deleted ${n} ${n === 1 ? 'task' : 'tasks'}`, { label: 'Undo', run: () => restoreItems(removed) }); break;
       }
       case 'bulkdone': {
         const d = doneId(S); if (!d) break;
@@ -673,7 +979,11 @@ export async function renderWorkbench(root, host, fileId) {
       case 'caltoday': cal = { y: now0.getFullYear(), m: now0.getMonth() }; render(); break;
       case 'gcolor': g.color = GROUP_COLORS[(GROUP_COLORS.indexOf(g.color) + 1) % GROUP_COLORS.length]; save(); render(); break;
       case 'gdel': {
-        const run = () => { g.items.forEach(i => sel.delete(i.id)); S.groups = S.groups.filter(x => x !== g); save(); render(); };
+        const run = () => {
+          const at = S.groups.indexOf(g);
+          g.items.forEach(i => sel.delete(i.id)); S.groups = S.groups.filter(x => x !== g); save(); render();
+          toast(`Deleted “${g.name || 'section'}”`, { label: 'Undo', run: () => { S.groups.splice(Math.min(at, S.groups.length), 0, g); save(); render(); } });
+        };
         if (g.items.length) confirmDialog({ title: `Delete “${g.name}”?`, message: `Its ${g.items.length} ${g.items.length === 1 ? 'task goes' : 'tasks go'} with it.`, confirm: 'Delete', danger: true }).then(ok => { if (ok) run(); });
         else run();
         break;
@@ -732,9 +1042,6 @@ export async function renderWorkbench(root, host, fileId) {
       i[f] = parseNum(t.value); touch(i); save();
       t.closest('.numwrap')?.classList.toggle('is-empty', i[f] == null);
       const gEl = fitGroupOf(t); if (gEl) updateSums(gEl);
-    } else if (f === 'lcolor') {
-      const l = S.labels[pop.col].find(x => x.id === t.dataset.lid); if (!l) return;
-      l.color = t.value; save();
     } else if (f === 'lname') { const l = S.labels[pop.col].find(x => x.id === t.dataset.lid); l.name = t.value; save(); }
   }
 
@@ -751,12 +1058,25 @@ export async function renderWorkbench(root, host, fileId) {
       if (fltOpen) { fltOpen = false; render(); } else if (pop) { const a = pop.anchor; closePop(); a?.focus(); } else if (drawerId) { closeDrawer(); render(); }
       return;
     }
+    // Tab turns a task into a subtask of the one above it; Shift+Tab makes it an ordinary task again
+    if (e.key === 'Tab' && t?.matches?.('input.name') && !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const { g, i } = findItem(t.dataset.id);
+      if (g && i) {
+        const idx = g.items.indexOf(i);
+        if (!e.shiftKey && idx > 0) { e.preventDefault(); setSub(g, i, true); return; }
+        if (e.shiftKey && i.sub) { e.preventDefault(); setSub(g, i, false); return; }
+      }
+    }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && t?.matches?.('input.name') && !e.isComposing && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const all = [...sheet.querySelectorAll('input.name')], n = all[all.indexOf(t) + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (n) { e.preventDefault(); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+      return;
+    }
     if (e.key !== 'Enter' || e.isComposing || !t?.dataset) return;
     if (t.dataset.field === 'add') {
-      const name = t.value.trim(); if (!name) return;
-      const g = S.groups.find(x => x.id === t.dataset.g);
-      g.items.push(newItem(name));
-      save(); render(() => addBox(g.id));
+      const gid = t.dataset.g;
+      if (!commitAdd(t)) return;
+      render(() => addBox(gid));
     } else if (t.dataset.field === 'lname') { closePop(); render(); refreshDrawer(); }
     else if (['name', 'gname', 'title'].includes(t.dataset.field)) t.blur();
   }
@@ -789,6 +1109,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   const cleanup = () => {
     document.removeEventListener('click', onDocClick);
+    document.removeEventListener('pointerdown', onDocDown, true);
     document.removeEventListener('visibilitychange', onHide);
     removeEventListener('resize', reposition);
     closeAi();

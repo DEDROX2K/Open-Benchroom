@@ -94,3 +94,6 @@ Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are impo
 - **Purpose**: it makes the writer think better; it does not think for them. In the margin it asks the question that exposes an assumption, points at what was missed, or says where something doesn't add up. It does not hand over answers or rewrite the page unless asked to explain, and then it ends with a question that checks understanding. Diagrams show the writer's own idea, with a "?" where a step seems missing.
 - **Quiet by default**: "Thinks with you" reads a paragraph after a 5 s pause and replies PASS (nothing shown) unless something doesn't add up; "Waits until you ask" speaks only when asked. The rules are `RULES` and `AUTO_RULES` in `web/margin-model.js`.
 - Notes are stored in the page's Markdown as a trailing `<!--benchmate:{…}-->` comment (the tag name is kept so saved pages keep working).
+
+- **Hints**: hover hints are always the app's own bubble (`web/tooltip.js`), never the browser's native tooltip. The whole app is mono except headings.
+- **Motion** (user, 2026-12-21): stepped three-frame motion (`steps(3, end)`) is the official animation for the whole app, a rule for every new component. Exceptions: the priority badges' gears and the row-drag reorder.

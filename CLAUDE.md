@@ -6,6 +6,8 @@ The spec is `docs/BUILD_SPEC.md`. Read section 0 (builder rules) before changing
 - Network: LM Studio at 127.0.0.1:1234, the local AI relay, and Google (sign-in, Drive `appDataFolder`). Nothing else. No telemetry or update checks.
 - Web-first pivot (see `docs/DECISIONS.md`): user files live in Google Drive (`web/drive.js`), not the vault. The vault is only for the local AI relay and legacy modules. Server-side writes stay atomic (`atomicWrite` in `server/core/vault.js`).
 - Every feature is a module in `modules/<id>/` with a `manifest.json`. Core (`server/core/`) must work with every module off.
+- **Hints are never native.** Hover text (`title=`) is shown by our own bubble in `web/tooltip.js` (mono font, dark); never use `<title>` tooltips, `alert`-style hints or any browser-native tooltip. Writing `title="..."` on an element is fine, the bubble takes it over. Type: everything is mono (`--mono`) except headings (`--head`).
+- **Motion is stepped, everywhere.** Every transition and animation uses `steps(3, end)` (the app's official "old machine" motion). Nothing eases smoothly: no `ease`, `cubic-bezier`, springs or JS tweens on the UI. New components, popups and overlays inherit it from the global rule in `blue.css` (page) and the matching rule at the end of `workbench.css` (the task list's shadow root, which the page CSS can't reach); any new shadow root must repeat that rule. The only exceptions are the priority badges' gears (`web/priority-badges.js`) and the row-drag FLIP, both asked for by the user.
 - Decisions already made are in `docs/DECISIONS.md`; anything else listed in spec section 15 needs asking.
 - `legacy/` is the old app, kept only for reference and import. Don't edit it.
 

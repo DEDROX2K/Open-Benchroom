@@ -222,31 +222,100 @@ body .set-row, body .set-body .frow { grid-template-columns: var(--lblw, 210px) 
 @media (max-width: 640px) { body .set-row, body .set-body .frow { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- left panel: favourites, and all files by kind ---------- */
-.nv-list { display: grid; gap: 6px; }
-.nv-type { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; margin: 0 0 8px; padding: 0 12px; border: 0; border-radius: 999px; background: #E3E3E7; color: #16171F; font: 14px var(--mono); text-align: left; transition: background-color .2s cubic-bezier(.2, 0, 0, 1); }
-.nv-type:hover { background: #fff; }
-.nv-type .grow { flex: 1; min-width: 0; }
-.nv-type .nv-ic { display: grid; place-items: center; width: 18px; }
-.nv-type .nv-cyc { display: grid; place-items: center; opacity: .6; }
-.nv-list .nv-item.has-star { position: relative; min-height: 36px; padding: 4px 40px 4px 12px; border-radius: 999px; background: #EDEDEF; color: #16171F; font: 13.5px var(--mono); }
-.nv-list .nv-item.has-star:hover, .nv-list .nv-item.has-star:focus-visible { background: #fff; }
-.nv-list .nv-item.has-star.on { background: #fff; color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
-.nv-list .nv-item.has-star .nv-ic { opacity: .7; }
-.nv-star { position: absolute; right: 6px; top: 50%; margin-top: -14px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #6C6D78; opacity: 0; cursor: pointer; transition: opacity .15s, background-color .15s, color .15s; }
+/* files in the left panel use the same flat rows as the rest of the panel (square corners, white when current) */
+.nv-list { display: grid; gap: 2px; }
+.nv-list .nv-item.has-star { position: relative; padding-right: 38px; }
+.nv-list .nv-item.has-star .nv-ic { opacity: .85; }
+.nv-star { position: absolute; right: 4px; top: 50%; margin-top: -14px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 2px; color: #C9CEFF; opacity: 0; cursor: pointer; transition: opacity .15s, background-color .15s, color .15s; }
 .nv-item.has-star:hover .nv-star, .nv-item.has-star:focus-within .nv-star, .nv-star:focus-visible, .nv-star.on { opacity: 1; }
-.nv-star:hover { background: rgba(22, 23, 31, .08); color: #16171F; }
-.nv-star.on { color: #E8A100; }
-.nv-star.on svg { fill: currentColor; }
+.nv-star:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.nv-item.on .nv-star { color: var(--blue); } .nv-item.on .nv-star:hover { background: rgba(0, 13, 192, .1); }
+.nv-star.on { color: #FFD25A; }
+.nv-item.on .nv-star.on { color: #E8A100; }
+.nv-star svg { fill: none; }
+.nv-star.on svg, .nv-star.on svg path { fill: currentColor; }
 @media (hover: none) { .nv-star { opacity: 1; } }
-.nv-list .nv-item.has-star, .nv-type { --kl-fill: rgba(22, 23, 31, .12); }
-.nv-list .nv-item.has-star.on { --kl-fill: rgba(0, 13, 192, .14); }
-.nv-star { --kl-fill: transparent; }
-.nv-star.on { --kl-fill: #F5C542; }
-.nv-star.on svg path { fill: #F5C542; stroke: #E8A100; }
+/* the kind switch: three flat tabs, the chosen one white with its count */
+.nv-types { display: flex; gap: 2px; margin: 0 0 6px; }
+.nv-type { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 34px; min-width: 38px; padding: 0 10px; border: 0; border-radius: 2px; background: rgba(255, 255, 255, .1); color: #E9EBFF; font: 14px var(--sans); letter-spacing: -.01em; cursor: var(--cur-pointer); transition: background-color .15s, color .15s; }
+.nv-type:hover { background: rgba(255, 255, 255, .2); color: #fff; }
+.nv-type .nv-ic { display: grid; place-items: center; width: 18px; }
+.nv-type .grow { flex: 1; min-width: 0; text-align: left; white-space: nowrap; }
+.nv-type.on { flex: 1; justify-content: flex-start; background: #fff; color: var(--blue); }
 
-/* the kind toggle: the chosen kind is a wide pill with its count, the others are small buttons */
-.nv-types { display: flex; gap: 6px; margin: 0 0 8px; }
-.nv-types .nv-type { flex: none; width: 36px; height: 36px; margin: 0; padding: 0; justify-content: center; border-radius: 12px; background: #E3E3E7; color: #16171F; transition: background-color .2s cubic-bezier(.2, 0, 0, 1), width .3s cubic-bezier(.2, 0, 0, 1), border-radius .3s cubic-bezier(.2, 0, 0, 1); }
-.nv-types .nv-type:hover { background: #fff; }
-.nv-types .nv-type.on { flex: 1; width: auto; justify-content: flex-start; gap: 10px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 2px var(--blue); color: var(--blue); }
-.nv-list .nv-item.has-star { width: fit-content; max-width: 100%; min-width: 96px; }
+/* ---------- top left: sidebar button + logo (home); the panel docks and the page makes room ---------- */
+:root { --nv-w: 280px; }
+.chrome .nav-toggle { position: relative; flex: none; align-self: center; width: 36px; height: 36px; margin: 0 4px 0 10px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--ink-2); -webkit-app-region: no-drag; cursor: var(--cur-pointer); transition: background-color .15s, color .15s; }
+.chrome .nav-toggle:hover { background: rgba(22, 23, 31, .08); color: var(--ink); }
+.chrome .nav-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.chrome .nav-toggle.on { background: rgba(0, 13, 192, .1); color: var(--blue); }
+.chrome .nav-toggle .nav-ic { display: grid; place-items: center; }
+.chrome .nav-toggle .nav-ic svg { width: 20px; height: 20px; }
+.chrome .bar-mark { margin-left: 4px; }
+
+.nv.docked { top: var(--chrome-h, 44px); width: var(--nv-w); z-index: 60; box-shadow: none; }
+.nv.docked .nv-body { padding-top: 12px; }
+#app { transition: left .22s cubic-bezier(.2, 0, 0, 1); }
+body.nv-docked #app { left: var(--nv-w); }
+body.nv-instant #app, body.nv-instant .nv { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { #app, .nv { transition: none !important; } }
+@media (max-width: 700px) { .chrome .nav-toggle { margin-left: 6px; } .nav-tip { display: none; } }
+
+/* hovering the button shows the panel over the page; clicking it docks it */
+.nv.peek { top: var(--chrome-h, 44px); width: var(--nv-w); z-index: 80; box-shadow: 6px 0 28px rgba(22, 23, 31, .22); }
+.nv.peek .nv-body { padding-top: 12px; }
+
+/* ---------- type: the whole app is mono except headings; hints are our own bubble ---------- */
+:root:root:root:root { --sf: var(--mono); --head: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; --sans: var(--mono); --display: var(--head); }
+h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .home h1, .sset h2, .section h2 { font-family: var(--head); }
+.ob-tip { position: fixed; z-index: 100000; left: 0; top: 0; max-width: 280px; padding: 6px 9px; border-radius: 4px; background: #16171F; color: #fff; font: 12px/1.35 var(--mono); letter-spacing: 0; text-transform: none; pointer-events: none; opacity: 0; transform: scale(.96); transition: opacity .12s, transform .12s; box-shadow: 0 6px 18px rgba(22, 23, 31, .28); }
+.ob-tip.on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .ob-tip { transition: none; } }
+
+/* sign-in page: huge mono name, everything mono */
+.login, .login * { font-family: var(--mono); }
+body .login .poster { gap: 14px; }
+body .login .poster > .poster-name, body .poster .poster-name { font: 600 clamp(56px, 13vw, 168px)/1 var(--mono); letter-spacing: -.04em; color: var(--ink); margin-bottom: 10px; }
+body .login .poster-line { font: 400 16px/24px var(--mono); }
+body .login .poster-note { font: 400 12.5px/20px var(--mono); }
+
+/* ---------- docs are written in the sans font; code stays mono ---------- */
+:root { --doc-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+body .doc-editor .milkdown .ProseMirror, body .doc-editor .milkdown .ProseMirror :not(code):not(pre):not(pre *) { font-family: var(--doc-sans); letter-spacing: -.005em; }
+body .doc-editor .milkdown .ProseMirror code, body .doc-editor .milkdown .ProseMirror pre, body .doc-editor .milkdown .ProseMirror pre * { font-family: var(--mono); }
+body .doc-title, body input.doc-title, body textarea.doc-title { font-family: var(--doc-sans) !important; letter-spacing: -.02em; }
+
+/* ---------- sidebar button: blue like the logo, and the icon changes with the panel ---------- */
+.chrome .nav-toggle, .chrome .nav-toggle.on { color: var(--blue); }
+.chrome .nav-toggle:hover { background: rgba(0, 13, 192, .08); color: var(--blue); }
+
+/* ---------- loading cover: a file is hidden until it is complete, then wiped away (stepped, like the rest of the motion) ---------- */
+.veil, .veil-blue { position: absolute; inset: 0; z-index: 60; }
+.veil-blue { z-index: 59; background: var(--blue, #000DC0); }
+.veil { background: var(--bg); display: grid; align-content: center; justify-items: center; gap: 14px; font-family: var(--mono); color: var(--ink); }
+.veil-kind { font-size: 13px; color: var(--ink-2); letter-spacing: 0; text-transform: uppercase; }
+.veil-word { font: 600 clamp(40px, 8vw, 96px)/1 var(--mono); letter-spacing: -.04em; }
+.veil-bar { position: relative; display: block; width: min(240px, 50vw); height: 6px; background: #E7E7E7; overflow: hidden; }
+.veil-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 28%; background: var(--blue, #000DC0); animation: veil-run .9s steps(8, end) infinite; }
+@keyframes veil-run { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
+@keyframes veil-out { to { clip-path: inset(0 0 0 100%); } }
+.veil.out { animation: veil-out .36s steps(6, end) forwards; }
+.veil-blue.out { animation: veil-out .36s steps(6, end) .12s forwards; }
+@media (prefers-reduced-motion: reduce) { .veil-bar::after { animation: none; } .veil.out, .veil-blue.out { animation: none; display: none; } }
+
+/* ---------- the brand block: toggle and logo on one blue block that becomes the top of the docked panel ---------- */
+.chrome .bar-brand { flex: none; align-self: flex-start; margin-top: -6px; height: var(--bar-h); box-sizing: border-box; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 14px; background: var(--blue); border-radius: 0 0 4px 0; color: #fff; transition: width .22s steps(3, end); }
+.chrome .bar-brand .bar-mark { align-self: center; height: auto; margin: 0; padding: 0; background: none; border-radius: 0; }
+.chrome .bar-brand .bar-mark:hover, .chrome .bar-brand .bar-mark[aria-expanded="true"] { background: none; }
+.chrome .bar-brand .nav-toggle, .chrome .bar-brand .nav-toggle.on { margin: 0; color: #fff; background: none; }
+.chrome .bar-brand .nav-toggle:hover, .chrome .bar-brand .nav-toggle.on { background: rgba(255, 255, 255, .16); color: #fff; }
+.chrome .bar-brand .nav-toggle:focus-visible { outline-color: #fff; }
+body.nv-docked .chrome .bar-brand { width: var(--nv-w); justify-content: space-between; border-radius: 0; padding: 0 22px 0 14px; }
+.nv.docked { background: var(--blue); }
+@media (max-width: 700px) { .chrome .bar-brand { padding: 0 14px 0 8px; gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .chrome .bar-brand { transition: none; } }
+
+/* ---------- install button in the side panel ---------- */
+.nv-install { display: flex; align-items: center; gap: 10px; margin: 0 10px 8px; padding: 0 12px; height: 38px; border: 0; border-radius: 2px; background: rgba(255, 255, 255, .14); color: #fff; font: 14px var(--mono); cursor: pointer; }
+.nv-install:hover { background: rgba(255, 255, 255, .24); }
+body { padding-bottom: env(safe-area-inset-bottom); }

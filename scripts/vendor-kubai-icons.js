@@ -20,6 +20,8 @@ const MAP = {
   dry: 'test-tube', home: 'home', search: 'search', canvas: 'layout-dashboard', sidebar: 'sidebar', file: 'file-text', clock: 'clock',
   calendar: 'calendar', sparkles: 'sparkles', 'chat-new': 'message-square-plus', up: 'arrow-up', bell: 'bell', check: 'check', task: 'list-checks',
   grid: 'layout-grid', list: 'list',
+  columns: 'columns', download: 'download', 'panel-open': 'panel-left-open', 'panel-close': 'panel-left-close',
+  palette: 'palette', pipette: 'pipette', flag: 'flag', hash: 'hash', droplet: 'droplet', cost: 'coins', progress: 'chart-bar-horizontal', link: 'link', tag: 'tag', image: 'image',
   'chevrons-up': 'chevrons-up', 'chevron-up': 'chevron-up', 'chevron-down': 'chevron-down', 'chevron-right': 'chevron-right', 'filter': 'filter', 'ai-chat': 'bot-message-square', grip: 'grip', // workbench priority + section toggle
 };
 
@@ -33,7 +35,7 @@ for (const [app, name] of Object.entries(MAP)) {
   // tint = 20% of it over --kl-bg (white unless a dark panel sets --kl-bg).
   out[app] = lineStill(data.line ?? data, { s: 2, variant: 'solid-tint', color: '#000000', size: 24, id: `ki-${app}` })
     .replace(/(stroke|fill)="#000000"/gi, '$1="currentColor"')
-    .replace(/fill="#[0-9a-f]{6}"/gi, 'fill="var(--kl-fill, color-mix(in srgb, currentColor 20%, var(--kl-bg, #fff)))"')
+    .replace(/fill="#[0-9a-f]{6}"/gi, 'fill="var(--kl-fill, color-mix(in srgb, currentColor 16%, transparent))"')
     .replace(/<svg/, '<svg focusable="false" aria-hidden="true"');
 }
 const body = Object.entries(out).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)},`).join('\n');

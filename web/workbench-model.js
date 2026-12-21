@@ -4,14 +4,23 @@
 export const PALETTE = ['#fdab3d', '#e2445c', '#00c875', '#579bfc', '#a25ddc', '#ff642e', '#037f4c', '#66ccff', '#ff158a', '#784bd1', '#7f5347', '#333333'];
 export const GROUP_COLORS = ['#ff642e', '#579bfc', '#a25ddc', '#00c875', '#fdab3d', '#e2445c', '#66ccff', '#7f5347'];
 export const COLS = { status: 'Status', priority: 'Priority' };
-export const COL_ORDER = ['status', 'priority', 'date'];
-export const EXTRA_COLS = ['cost', 'number'];           // optional columns, added with the + button
-export const ALL_COLS = [...COL_ORDER, ...EXTRA_COLS];
-export const COL_NAMES = { status: 'Status', priority: 'Priority', date: 'Date', cost: 'Cost', number: 'Number' };
+export const COL_ORDER = ['name', 'status', 'priority', 'date'];     // 'name' is the task names (the cards); every column, that one too, can be moved
+export const EXTRA_COLS = ['cost', 'number'];           // optional columns, switched on in the columns menu
+export const COMPUTED_COLS = ['progress'];            // worked out from the tasks themselves, never typed
+export const ALL_COLS = [...COL_ORDER, ...EXTRA_COLS, ...COMPUTED_COLS];
+export const COL_NAMES = { status: 'Status', priority: 'Priority', date: 'Deadline', cost: 'Cost', number: 'Number', progress: 'Progress', name: 'Cards' };
 export const parseNum = v => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Number(String(v).replace(/[^0-9.+-]/g, '')); return Number.isFinite(n) ? n : null; };
 export const fmtNum = v => (v == null ? '' : v.toLocaleString(undefined, { maximumFractionDigits: 2 }));
 
-const OLD_PRIORITY = { 'pr_crit:#333333': '#0F0F0A', 'pr_high:#784bd1': '#5B4BFF', 'pr_med:#579bfc': '#FFA3EA', 'pr_low:#66ccff': '#9EF84D' };
+/** The five built-in priority levels, most urgent first. Their look is fixed (see priority-badges.js), so their colours can't be changed. */
+export const BUILTIN_PRIORITY = [
+  { id: 'pr_crit', name: 'Critical', color: '#DF3A34' },
+  { id: 'pr_high', name: 'High', color: '#3700FF' },
+  { id: 'pr_med', name: 'Medium', color: '#6DCBD5' },
+  { id: 'pr_low', name: 'Low', color: '#9EEC70' },
+  { id: 'pr_chill', name: 'Chill', color: '#FAD6FA' },
+];
+export const builtinLevel = id => BUILTIN_PRIORITY.findIndex(b => b.id === id);
 export const uid = () => Math.random().toString(36).slice(2, 10);
 export const iso = () => new Date().toISOString();
 export const ymd = d => d.toISOString().slice(0, 10);
@@ -23,15 +32,12 @@ export const defaultLabels = () => ({
     { id: 'st_done', name: 'Done', color: '#00c875' },
   ],
   priority: [
-    { id: 'pr_crit', name: 'Critical', color: '#0F0F0A' },
-    { id: 'pr_high', name: 'High', color: '#5B4BFF' },
-    { id: 'pr_med', name: 'Medium', color: '#FFA3EA' },
-    { id: 'pr_low', name: 'Low', color: '#9EF84D' },
+    ...BUILTIN_PRIORITY.map(l => ({ ...l })),
   ],
 });
 
 export const newGroup = (n = 0) => ({ id: uid(), name: n ? 'New group' : 'Group 1', color: GROUP_COLORS[n % GROUP_COLORS.length], collapsed: false, items: [] });
-export const newItem = name => ({ id: uid(), name, status: null, priority: null, date: null, start: null, cost: null, number: null, notes: '', createdAt: iso(), updatedAt: iso() });
+export const newItem = name => ({ id: uid(), name, sub: false, status: null, priority: null, date: null, start: null, cost: null, number: null, notes: '', createdAt: iso(), updatedAt: iso() });
 
 const str = (v, d = '') => (typeof v === 'string' ? v : d);
 const hex = (v, d) => (/^#[0-9a-f]{3,8}$/i.test(v) ? v : d);
@@ -51,25 +57,41 @@ export function normalizeWorkbench(raw) {
       const id = str(l.id) || `l_${uid()}`;
       if (seen.has(id)) continue;
       seen.add(id);
-      const old = OLD_PRIORITY[`${id}:${String(l.color).toLowerCase()}`]; // the first default colours become the current ones
-      labels[col].push({ id, name: str(l.name, 'Label'), color: old || hex(l.color, PALETTE[0]) });
+      const fixed = col === 'priority' && BUILTIN_PRIORITY.find(b => b.id === id);   // a built-in level always has its own colour
+      labels[col].push({ id, name: str(l.name, 'Label'), color: fixed ? fixed.color : hex(l.color, PALETTE[0]) });
     }
   }
+  // every file has all five built-in levels, even ones saved before there were five
+  BUILTIN_PRIORITY.forEach((b, n) => { if (!labels.priority.some(l => l.id === b.id)) labels.priority.splice(Math.min(n, labels.priority.length), 0, { ...b }); });
   const has = (col, id) => labels[col].some(l => l.id === id);
   const groups = (Array.isArray(r.groups) ? r.groups : []).filter(g => g && typeof g === 'object').map((g, n) => ({
     id: str(g.id) || uid(), name: str(g.name, 'Group'), color: hex(g.color, GROUP_COLORS[n % GROUP_COLORS.length]), collapsed: !!g.collapsed,
     items: (Array.isArray(g.items) ? g.items : []).filter(i => i && typeof i === 'object').map(i => ({
-      id: str(i.id) || uid(), name: str(i.name),
+      id: str(i.id) || uid(), name: str(i.name), sub: !!i.sub,
       status: has('status', i.status) ? i.status : null, priority: has('priority', i.priority) ? i.priority : null,
       date: day(i.date), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
       ...(i.source && typeof i.source === 'object' && str(i.source.canvasId) ? { source: { canvasId: str(i.source.canvasId), nodeId: str(i.source.nodeId), title: str(i.source.title) } } : {}),
     })),
   }));
+  for (const g of groups) if (g.items[0]) g.items[0].sub = false;   // a subtask needs a task above it
   const known = Array.isArray(r.colOrder) ? [...new Set(r.colOrder.filter(c => ALL_COLS.includes(c)))] : [];
-  const order = COL_ORDER.every(c => known.includes(c)) ? known : COL_ORDER.slice();
+  const order = Array.isArray(r.colOrder) ? known : COL_ORDER.slice();
+  if (!order.includes('name')) order.unshift('name');             // files saved before the names could move: the names come first, as they did   // any column can be hidden; a file with no list shows the default three
   return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups };
 }
 
+/** Subtasks sit right under their task in the same list (`sub: true`). How far along a task is: its subtasks done, or itself done when it has none. */
+export const subsOf = (items, idx) => { const out = []; for (let k = idx + 1; k < items.length && items[k].sub; k++) out.push(items[k]); return out; };
+export function progressOf(items, idx, done) {
+  const it = items[idx], subs = it && !it.sub ? subsOf(items, idx) : [], isDone = x => !!done && x.status === done;
+  if (subs.length) { const n = subs.filter(isDone).length; return { n, of: subs.length, pct: Math.round(100 * n / subs.length), parent: true }; }
+  return { n: it && isDone(it) ? 1 : 0, of: 1, pct: it && isDone(it) ? 100 : 0, parent: false };
+}
+export function groupProgress(items, done) {
+  let n = 0, of = 0;
+  items.forEach((it, idx) => { if (!it.sub && subsOf(items, idx).length) return; const p = progressOf(items, idx, done); n += p.n; of += p.of; });
+  return { n, of, pct: of ? Math.round(100 * n / of) : 0 };
+}
 export const doneId = S => S.labels.status.find(l => /done/i.test(l.name))?.id;
 export const isLate = (S, i) => !!(i.date && i.date < ymd(new Date()) && i.status !== doneId(S));
 export const fmtDate = v => (v ? new Date(`${v}T00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '');

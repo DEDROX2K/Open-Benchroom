@@ -5,7 +5,7 @@ import { normalizeWorkbench, isLate, doneId, defaultLabels, dateRange } from '..
 test('normalize fills defaults from nothing', () => {
   const w = normalizeWorkbench(null);
   assert.equal(w.kind, 'airpaste-workbench'); assert.equal(w.title, 'Untitled tasks'); assert.deepEqual(w.groups, []);
-  assert.equal(w.labels.status.length, 3); assert.equal(w.labels.priority.length, 4);
+  assert.equal(w.labels.status.length, 3); assert.equal(w.labels.priority.length, 5);
 });
 test('normalize repairs items and drops what it does not know', () => {
   const w = normalizeWorkbench({ title: 5, extra: 1, labels: { status: [{ id: 's1', name: 'A', color: 'red' }, { id: 's1', name: 'dup' }, 7], priority: [] },
@@ -25,4 +25,17 @@ test('late means past and not done', () => {
 test('date range', () => {
   assert.equal(dateRange({ items: [] }), '');
   assert.match(dateRange({ items: [{ date: '2026-01-02' }, { date: '2026-01-09' }] }), / – /);
+});
+
+test('subtasks: flagged items sit under the task above; progress counts them', async () => {
+  const { normalizeWorkbench, progressOf, groupProgress, subsOf } = await import('../web/workbench-model.js');
+  const w = normalizeWorkbench({ labels: {}, groups: [{ id: 'g', name: 'G', items: [
+    { id: 'a', name: 'A', sub: true }, { id: 'b', name: 'B' }, { id: 'c', name: 'C', sub: true, status: 'st_done' }, { id: 'd', name: 'D', sub: true }, { id: 'e', name: 'E' }] }] });
+  const items = w.groups[0].items, done = doneId(w);
+  items[2].status = done;
+  assert.equal(items[0].sub, false);                       // nothing above the first task
+  assert.equal(subsOf(items, 1).length, 2);
+  assert.deepEqual(progressOf(items, 1, done), { n: 1, of: 2, pct: 50, parent: true });
+  assert.equal(progressOf(items, 4, done).pct, 0);
+  assert.equal(groupProgress(items, done).pct, 25);      // leaves are A, C, D and E; B is a parent, so only its subtasks count
 });
