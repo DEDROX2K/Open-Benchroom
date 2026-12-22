@@ -97,3 +97,5 @@ Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are impo
 
 - **Hints**: hover hints are always the app's own bubble (`web/tooltip.js`), never the browser's native tooltip. The whole app is mono except headings.
 - **Motion** (user, 2026-12-21): stepped three-frame motion (`steps(3, end)`) is the official animation for the whole app, a rule for every new component. Exceptions: the priority badges' gears and the row-drag reorder.
+
+- **Design system (2026-12-21)**: sharp edges (3px / 4px, circles only for dots), three control heights (28/36/44), a six-step type scale, a 4px spacing grid, `steps(3)` motion. Tokens and components in `web/ds.css` (loaded last, also adopted by the task list's shadow root); reference at `#/styleguide`; rules in `docs/DESIGN-SYSTEM.md`; `test/design-system.test.js` enforces radii and font sizes. This supersedes the earlier pill and round-button shapes of the task list reference screens.

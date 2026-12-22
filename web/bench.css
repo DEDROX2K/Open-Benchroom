@@ -15,17 +15,17 @@ html, body { letter-spacing: 0; font-variant-numeric: tabular-nums; -webkit-font
 .poster { display: grid; gap: 8px; justify-items: center; }
 .poster .poster-name { font: 500 32px/40px var(--sans); letter-spacing: 0; color: var(--ink); }
 .poster .poster-line { font: 400 16px/24px var(--sans); color: var(--ink-2); }
-.poster .poster-note { font: 400 13px/20px var(--sans); color: var(--ink-3); max-width: 36ch; }
+.poster .poster-note { font: 400 12px/20px var(--sans); color: var(--ink-3); max-width: 36ch; }
 .login { gap: 24px; }
 .login .poster { margin-bottom: 8px; }
 .set-poster { justify-items: start; text-align: left; gap: 4px; }
 .set-poster > div:first-child { font: 500 28px/36px var(--sans); }
-.hm-strike { font: 400 15px/24px var(--sans); color: var(--ink-2); }
+.hm-strike { font: 400 14px/24px var(--sans); color: var(--ink-2); }
 
 /* ---- window labels: quiet text above the card instead of a tinted pill ---- */
 body .win-tab {
   left: 8px; bottom: calc(100% + 4px); height: 24px; padding: 0 4px; background: none; color: var(--ink-2);
-  font: 500 13px/24px var(--sans); letter-spacing: 0;
+  font: 500 12px/24px var(--sans); letter-spacing: 0;
 }
 
 /* ---- buttons and list rows: one control radius ---- */
@@ -37,7 +37,7 @@ body .opts > .on, body .opts > button:hover, body .opts > button:focus-visible {
 body .opts > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; box-shadow: none; }
 
 /* ---- board composer: Send was black on cobalt ---- */
-:root:root .hub .hub-send, :root:root .hub.reply .hub-send { color: #fff; border-radius: 0 0 4px 0; font: 500 15px var(--sans); }
+:root:root .hub .hub-send, :root:root .hub.reply .hub-send { color: #fff; border-radius: 0 0 4px 0; font: 500 14px var(--sans); }
 
 /* ---- page ---- */
 .doc-title { font-weight: 600; letter-spacing: 0; }
@@ -56,7 +56,7 @@ body .hm-id .poster-stamps { justify-content: flex-start; }
 /* ---- weights: 400 and 500, 600 for titles only ---- */
 body .doc-title { font-weight: 600; font-size: 40px; letter-spacing: -.01em; }
 body .doc-editor .milkdown .ProseMirror h1, body .doc-editor .milkdown .ProseMirror h2, body .doc-editor .milkdown .ProseMirror h3 { font-weight: 600; letter-spacing: 0; }
-body .doc-bar .stamp.dim { background: none; border: 0; padding: 0 8px; font: 400 13px var(--mono); color: var(--ink-3); }
+body .doc-bar .stamp.dim { background: none; border: 0; padding: 0 8px; font: 400 12px var(--mono); color: var(--ink-3); }
 :root:root .cv .node .nb strong, :root:root .cv .node.root .nb { font-weight: 600; }
 :root:root .hub .vchip, :root:root .hub .vchip .vn { font-weight: 500; }
 .tw-h { font-weight: 600; letter-spacing: 0; }

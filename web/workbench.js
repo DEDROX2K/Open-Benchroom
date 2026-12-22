@@ -22,7 +22,7 @@ import {
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
 let cssPromise = null;
-const sheetCss = () => cssPromise ??= fetch('workbench.css').then(r => r.text()).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t); return c; });
+const sheetCss = () => cssPromise ??= Promise.all(['ds.css', 'workbench.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return c; });
 
 export async function renderWorkbench(root, host, fileId) {
   const screen = document.createElement('div');

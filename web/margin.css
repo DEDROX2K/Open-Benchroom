@@ -4,7 +4,7 @@
 .mg-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: -18px 0 22px; font: 14px var(--sf, var(--sans)); text-transform: none; color: var(--ink-2); }
 .mg-name { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); }
 .mg-name b { font-weight: 500; }
-.mg-dd.dd { height: 28px; min-width: 0; padding: 0 8px; background: transparent; color: var(--ink-2); font-size: 14px; border-radius: 8px; }
+.mg-dd.dd { height: 28px; min-width: 0; padding: 0 8px; background: transparent; color: var(--ink-2); font-size: 14px; border-radius: 4px; }
 .mg-dd.dd:hover { background: var(--hover); }
 .mg-tellrow { flex: 1 1 100%; display: flex; align-items: baseline; gap: 12px; }
 .mg-tl { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); white-space: nowrap; }

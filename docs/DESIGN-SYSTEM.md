@@ -1,0 +1,24 @@
+# Design system
+
+Live reference: `#/styleguide` (needs no sign-in). Tokens and components: `web/ds.css`, loaded last on the page and adopted by the task list's shadow root. `test/design-system.test.js` fails the build when a stylesheet steps off the scale.
+
+**Language:** sharp edges, flat surfaces, mono type, choppy "old machine" motion.
+
+| Thing | Scale |
+|---|---|
+| Corners | `0`, `3px` (`--ds-r1`: chips, checkboxes, keys, buttons), `4px` (`--ds-r2`: cards, menus, windows, popups). `50%` only for true circles (dots, avatars). No pills. |
+| Control heights | `28px` sm, `36px` md (default), `44px` lg |
+| Type | `11, 12, 14, 16, 20, 24, 28, 32` px. Everything mono (`--mono`) except headings (`--head`) and the docs writing area (`--doc-sans`). |
+| Spacing | 4px grid: `4, 8, 12, 16, 24, 32` (`--ds-s1`..`--ds-s6`) |
+| Motion | `steps(3, end)` for every transition and animation (`--ds-step`). Exceptions: priority-badge gears, row-drag FLIP. |
+| Colour roles | `--ds-accent`, `--ds-ink`, `--ds-ink-2`, `--ds-surface`, `--ds-surface-hi`, `--ds-surface-lo`, `--ds-line`, `--ds-danger` |
+
+**Components** (class names): `.ds-btn` / `.btn` (`primary`, `outline`, `ghost`, `danger`, `sm`, `lg`), `.ds-icon-btn` / `.icon-btn`, checkbox and radio (drawn by us on every `input[type=checkbox|radio]`), `.field` inputs, number and range, `.ds-chip`, `.ds-key`, `.ds-menu`, `.ds-card`, scrollbars, focus ring.
+
+**Rules**
+1. Don't write a new radius, font size or control height. Use the scale. If something truly needs a new value, add it to `ds.css` and this file first.
+2. Nothing native: no `alert`/`confirm`, no `<select>` list (use `dropdown()` in `ui.js`), no browser checkbox/radio/range/spinner look, no native tooltips.
+3. New components go in `ds.css` (or a block clearly marked "design system alignment" in the screen's own CSS) and get a row on the style guide.
+4. A new shadow root must adopt `ds.css`.
+
+**Not done yet (next passes):** snapping the ~170 hex colours down to the colour roles; replacing the remaining one-off control heights in older screens (home, canvas, margin) with `--ds-h-*`; using `.ds-btn` markup in JS instead of the legacy `.btn`, `.tbtn`, `.tg` classes.
