@@ -32,6 +32,7 @@ async function call(url, init = {}, retry = true) {
   if (!res.ok) {
     let msg = `${res.status} ${res.statusText}`;
     try { const j = await res.json(); if (j?.error?.message) msg = j.error.message; } catch { /* not JSON */ }
+    if (res.status === 403 && /insufficient.*scopes/i.test(msg)) { auth.needDrive(); throw new auth.AuthError(auth.DRIVE_NOTICE, 'scope'); }
     throw new DriveError(msg, res.status);
   }
   return res;

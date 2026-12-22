@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
-const FILES = readdirSync(WEB).filter(f => f.endsWith('.css') && f !== 'cursors.css');
+const FILES = readdirSync(WEB).filter(f => f.endsWith('.css') && !f.startsWith('cursors'));
 const RADII = new Set([0, 3, 4]);
 const FONTS = new Set([11, 12, 14, 16, 20, 24, 28, 32]);
 const css = f => readFileSync(path.join(WEB, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

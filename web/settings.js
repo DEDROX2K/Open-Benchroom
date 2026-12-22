@@ -77,8 +77,7 @@ export async function renderSettings(root, host) {
     row('Volume', vol)));
   const numField = (key, min, max) => h('input.field', { type: 'number', min, max, step: 20, value: look()[key], style: { width: '96px' }, on: { change: e => { const v = Math.max(min, Math.min(max, Number(e.target.value) || look()[key])); e.target.value = v; setLook({ [key]: v }); } } });
   page.append(win('Sizes',
-    row('Widest tab', numField('tabMax', 120, 480), 'Tabs are as wide as their title, up to this many pixels.'),
-    row('Widest task name', numField('nameMax', 240, 900), 'The Name column in Tasks grows with the text, up to this many pixels.')));
+    row('Widest tab', numField('tabMax', 120, 480), 'Tabs are as wide as their title, up to this many pixels.')));
   page.append(win('Reminders',
     row('Desktop reminders', toggle(remindersOn(), async v => { const ok = await setReminders(v); if (v && !ok) { toast('Notifications are blocked for this site. Allow them in the browser, then try again.'); setTimeout(() => location.reload(), 1800); } }), 'Once a day, a notification lists tasks that are overdue or due today. The bell in the top bar always shows them.')));
 

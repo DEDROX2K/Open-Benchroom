@@ -1,0 +1,7 @@
+/* The system's own cursors, under the names the app's styles use. The drawn set is kept in cursors.css: to bring it
+   back, link that file in index.html instead of this one. */
+:root {
+  --cur-default: auto; --cur-pointer: pointer; --cur-text: text; --cur-grab: grab; --cur-grabbing: grabbing; --cur-move: move;
+  --cur-not-allowed: not-allowed; --cur-col-resize: col-resize; --cur-row-resize: row-resize; --cur-ew-resize: ew-resize;
+  --cur-ns-resize: ns-resize; --cur-nesw-resize: nesw-resize; --cur-nwse-resize: nwse-resize;
+}

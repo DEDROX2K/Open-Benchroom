@@ -997,3 +997,8 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 .edit-row .swbox:hover { background: #EDEDEF; outline: 0; color: #16171F; }
 .pop--labels .more { position: static; flex: none; margin: 0; }
 .pop--labels .lmenu { left: auto; right: 0; }
+
+/* the page menu and Find */
+.wb-more { display: inline-grid; place-items: center; width: 28px; padding: 0; }
+.wb-find { height: 28px; width: 200px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--ink-2); border-radius: 4px; background: none; color: var(--ink); font: 12px var(--mono); }
+@media print { .wb-tools, .wb-collapse, .wb-saved, .add-group, .row--add, .row--sum .addcell, .cb, .gripcell, .open, .bulk { display: none !important; } }

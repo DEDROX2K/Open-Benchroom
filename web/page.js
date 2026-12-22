@@ -7,17 +7,23 @@
 import * as drive from './drive.js';
 import { suggestTitle, suggestTags } from './autotag.js';
 import * as auth from './auth.js';
-import { h, toast, icon, edgeResize, menu, markdown } from './ui.js';
-import { ChatPanel } from './doc-chat.js';
+import { h, toast, icon, edgeResize, markdown } from './ui.js';
+import { openFileMenu, fileItems, dotsButton } from './file-menu.js';
 import { isPhone } from './device.js';
 import { oneShot, INSTRUCTIONS } from './aichat.js';
 import { play } from './sound.js';
 import { cleanTitle, fileName } from './files.js';
 import { pageToMarkdown, driveUrl, driveIdOf, wordStats } from './doc-model.js';
-import { confirmDialog, promptDialog } from './dialog.js';
+import { promptDialog } from './dialog.js';
 import { createSaver, readDraft, draftKey } from './page-store.js';
 import { createSuggest } from './suggest.js';
 import { createInspector } from './inspect.js';
+import { createChatDock } from './chat-dock.js';
+import { createThink } from './think.js';
+import { createToolbar } from './page-toolbar.js';
+import { createByline, avatar } from './page-head.js';
+import { drawCallouts } from './callout.js';
+import { createAskLine } from './ask-line.js';
 import { createFind, showOutline, download } from './page-tools.js';
 import { normalizePage } from './page-model.js';
 import { simplifyToolbar } from './editor.js';
@@ -82,16 +88,27 @@ export async function renderPage(root, host, fileId) {
   }
 
   const { body: text, data } = splitSidecar(start.text); // the model's margin notes ride at the end of the file; the editor never sees them
-  let title = start.title, md = text, seen = null, favourite = drive.isFavourite(meta);
+  let title = start.title, md = text, seen = null;
   document.title = `${title || 'Untitled'} — Open Benchroom`;
 
   const status = h('span.pg-status', { role: 'status' }, 'Saved');
   const titleEl = h('textarea.doc-title', { rows: 1, value: title, placeholder: 'Untitled', 'aria-label': 'Title', spellcheck: false });
   const fitTitle = () => { titleEl.style.height = 'auto'; if (titleEl.scrollHeight) titleEl.style.height = `${titleEl.scrollHeight}px`; };
   const mount = h('div.doc-editor');
-  const sheet = h('article.doc-sheet', titleEl, mount);
-  const moreBtn = h('button.icon-btn', { type: 'button', title: 'Page menu', 'aria-label': 'Page menu', 'aria-haspopup': 'menu', html: icon('more', 20), on: { click: () => openMenu() } });
-  const bar = h('div.pg-bar', status, moreBtn);
+  const me = auth.getProfile()?.name || 'You';
+  const crumb = h('b', title || 'Untitled');
+  const nameTitle = () => { const t = suggestTitle(md); if (!t) return toast('Write something first.'); titleTouched = true; title = t; titleEl.value = t; crumb.textContent = t; fitTitle(); document.title = `${t} — Open Benchroom`; saver.change({ title }); };
+  const nextWidth = () => { width = WIDTHS[(WIDTHS.findIndex(w => w[0] === width) + 1) % WIDTHS.length][0]; localStorage.setItem('benchroom.pageWidth', width); paintWidth(); margin?.layout(); suggest?.reset(); toast(`Page width: ${width}`); };
+  const pageActs = h('div.pg-acts',
+    h('button.tb-btn', { type: 'button', on: { click: () => nameTitle() } }, h('span', { html: icon('sparkles', 14) }), 'Suggest title'),
+    h('button.tb-btn', { type: 'button', title: 'Narrow, medium or wide', on: { click: () => nextWidth() } }, h('span', { html: icon('expand', 14) }), 'Width'));
+  const byline = createByline({ name: me, minutes: () => wordStats(md).minutes, text: () => `${title}. ${mount.querySelector('.ProseMirror')?.innerText || ''}` });
+  const sheet = h('article.doc-sheet', pageActs, titleEl, byline.el, mount);
+  const moreBtn = dotsButton(() => openMenu());
+  const edited = meta.modifiedTime ? `Edited ${new Date(meta.modifiedTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
+  const bar = h('div.pg-bar', h('nav.pg-crumbs', { 'aria-label': 'Where this page is' }, h('a', { href: '#/' }, 'Home'), h('span', '/'), h('span', { html: icon('file', 16) }), crumb),
+    status, h('span.pg-edited', edited), moreBtn, avatar(me));
+  const top = h('div.pg-top', bar);
   const dock = h('div.pg-dock', { hidden: true });
   const cols = h('div.doc-cols', sheet);
   const WIDTHS = [['Narrow', 560], ['Medium', 696], ['Wide', 880]];
@@ -100,7 +117,7 @@ export async function renderPage(root, host, fileId) {
   const paintWidth = () => screen.style.setProperty('--sheet-w', `${WIDTHS.find(w => w[0] === width)[1]}px`);
   paintWidth();
   edgeResize(dock, { edge: 'left', key: 'benchroom.dockW', min: 280, max: 520, onChange: w => screen.style.setProperty('--dock-w', `${w}px`) });
-  screen.replaceChildren(bar, cols, dock, h('div.focus-hint', 'Esc leaves focus mode'));
+  screen.replaceChildren(top, cols, dock, h('div.focus-hint', 'Esc leaves focus mode'));
   const titleRo = new ResizeObserver(fitTitle); titleRo.observe(sheet);
 
   let Crepe, editorViewCtx, parserCtx;
@@ -138,30 +155,31 @@ export async function renderPage(root, host, fileId) {
   const changed = () => saver.change({ text: joinSidecar(md, data), title });
   const flush = () => {
     // An untitled document names itself from what you wrote, unless you've typed a title yourself.
-    if (!titleTouched && saver.pending() && (!title.trim() || title === 'Untitled')) { const s = suggestTitle(md); if (s) { title = s; titleEl.value = s; fitTitle(); document.title = `${s} — Open Benchroom`; saver.change({ title }); } }
+    if (!titleTouched && saver.pending() && (!title.trim() || title === 'Untitled')) { const s = suggestTitle(md); if (s) { title = s; titleEl.value = s; crumb.textContent = s; fitTitle(); document.title = `${s} — Open Benchroom`; saver.change({ title }); } }
     return saver.flush();
   };
 
   titleEl.addEventListener('input', () => {
     if (/[\r\n]/.test(titleEl.value)) titleEl.value = titleEl.value.replace(/[\r\n]+/g, ' ');
-    titleTouched = true; title = titleEl.value; fitTitle(); document.title = `${cleanTitle(title)} — Open Benchroom`; saver.change({ title });
+    titleTouched = true; title = titleEl.value; crumb.textContent = title || 'Untitled'; fitTitle(); document.title = `${cleanTitle(title)} — Open Benchroom`; saver.change({ title });
   });
   titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mount.querySelector('.ProseMirror')?.focus(); } });
 
   const F = Crepe.Feature || {};
-  let margin = null, previews = null, find = null, suggest = null, inspector = null;
+  let toolbar = null, margin = null, previews = null, find = null, suggest = null, inspector = null, askLine = null;
+  const think = isPhone() ? null : createThink();
   const crepe = new Crepe({
     root: mount,
     defaultValue: text,
     features: Object.fromEntries([F.Latex, F.TopBar, F.AI, isPhone() ? null : F.Toolbar].filter(Boolean).map(f => [f, false])), // on a computer, selecting words opens our own menu
     featureConfigs: {
-      ...(F.Placeholder ? { [F.Placeholder]: { text: 'Start writing, or press / for blocks', mode: 'doc' } } : {}),
+      ...(F.Placeholder ? { [F.Placeholder]: { text: isPhone() ? 'Start writing, or press / for blocks' : 'Start writing. / for blocks, "/ your question" to ask', mode: 'doc' } } : {}),
       ...(F.Toolbar && isPhone() ? { [F.Toolbar]: { buildToolbar: simplifyToolbar } } : {}),
-      ...(F.BlockEdit ? { [F.BlockEdit]: { buildMenu: b => { if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); for (const [k, label] of [['rewrite', 'Rewrite the paragraph above'], ['shorten', 'Shorten the paragraph above'], ['continue', 'Continue writing']]) g.addItem(k, { label, icon: icon('sparkles', 20), onRun: () => runSlash(k) }); } catch { /* an older Crepe */ } } } } : {}),
+      ...(F.BlockEdit ? { [F.BlockEdit]: { buildMenu: b => { if (isPhone()) return; try { const g = b.addGroup('ai', 'AI'); for (const [k, label] of [['rewrite', 'Rewrite the paragraph above'], ['shorten', 'Shorten the paragraph above'], ['continue', 'Continue writing']]) g.addItem(k, { label, icon: icon('sparkles', 20), onRun: () => runSlash(k) }); g.addItem('ask', { label: 'Ask a question', icon: icon('sparkles', 20), onRun: startAsk }); } catch { /* an older Crepe */ } } } } : {}),
       ...(F.ImageBlock ? { [F.ImageBlock]: { onUpload: upload, proxyDomURL: showUrl, inlineOnUpload: upload, blockOnUpload: upload } } : {}),
     },
   });
-  crepe.on(l => l.markdownUpdated((_ctx, markdown) => { if (markdown !== seen) { seen = md = markdown; changed(); margin?.layout(); find?.refresh(); previews?.update(md); } }));
+  crepe.on(l => l.markdownUpdated((_ctx, markdown) => { if (markdown !== seen) { seen = md = markdown; changed(); margin?.layout(); find?.refresh(); previews?.update(md); byline.update(); toolbar?.update(); } }));
   try { await crepe.create(); } catch (e) { fail('Editor didn’t start', e.message); return; }
   seen = crepe.getMarkdown(); // how the editor writes this text; only a difference from it counts as an edit
   // the editor reports edits a moment late: this picks up the last keystrokes before leaving
@@ -181,25 +199,44 @@ export async function renderPage(root, host, fileId) {
     const v = view(), size = v.state.doc.content.size, alt = (img.title || 'Diagram').replace(/[\[\]\n]/g, ' ');
     v.dispatch(v.state.tr.insert(Math.min(pos ?? size, size), parseMd(`![${alt}](${driveUrl(f.id)})`).content));
   }
-  let panel = null, quotedAt = 0;
+  drawCallouts(view());
+  toolbar = createToolbar({ view, parse: s => parseMd(s), addImage: upload, addLink: () => addLink() });
+  top.append(toolbar.el);
+  // a click on the empty page under the writing puts the cursor at the end of it
+  cols.addEventListener('click', e => { if (e.target !== cols && e.target !== sheet) return; const v = view(); if (e.clientY > v.dom.getBoundingClientRect().bottom) { v.focus(); document.getSelection().selectAllChildren(v.dom); document.getSelection().collapseToEnd(); } });
+  let chats = null, quotedAt = 0;
   if (!isPhone()) inspector = createInspector({ host, dock, screen, closeChat: () => closeChat(), onResize: () => { margin?.layout(); suggest?.reset(); } });
   if (isPhone()) { margin = new PhoneNotes({ stage: cols, view, data }); margin.layout(); } // phones can't reach the model: notes are read only
-  else margin = new Margin({ host, stage: cols, column: sheet, view, getDoc: () => md, data, onChange: changed, placeDiagram, chatOpen: () => !dock.hidden, inspector });
+  else margin = new Margin({ host, stage: cols, column: sheet, view, getDoc: () => md, data, onChange: changed, placeDiagram, chatOpen: () => !dock.hidden, inspector, thinking: think.on });
   find = createFind({ host: screen, view });
-  if (!isPhone()) { suggest = createSuggest({ host, stage: cols, view, title: () => title }); bar.insertBefore(suggest.button, moreBtn); bar.insertBefore(inspector.button, moreBtn); }
+  if (!isPhone()) { suggest = createSuggest({ host, stage: cols, view, title: () => title }); bar.insertBefore(suggest.button, moreBtn); bar.insertBefore(think.button, moreBtn); bar.insertBefore(inspector.button, moreBtn); askLine = createAskLine({ stage: cols, view, onAsk: askFromPage }); }
   const selected = () => { try { const v = view(), { from, to } = v.state.selection; return from === to ? '' : quoteOf(flatten(v.state.doc), from, to).trim(); } catch { return ''; } };
-  const closeChat = () => { panel?.destroy(); panel = null; dock.hidden = true; screen.classList.remove('chat-open'); margin?.layout(); };
-  inspector?.restore(); // left open last time (it closes the chat, so only after closeChat exists)
+  const closeChat = () => chats?.minimise();
+  chats = createChatDock({ host, dock, screen, pageId: fileId, beforeOpen: () => inspector?.close(), onLayout: () => { margin?.layout(); suggest?.reset(); },
+    panel: { tab: 'Chat', hint: 'Ask a question about this page. Select words first to quote them.', getDoc: () => md, thinking: think.on, onInsert: t => insertBelow(t), onReplace: (t, excerpt) => replaceQuote(t, excerpt) } });
+  if (!isPhone()) bar.insertBefore(chats.button, moreBtn);
+  inspector?.restore(); // left open last time (it shares the side with the chats, so only after they exist)
   function openChat() {
-    if (!panel) {
-      inspector?.close();
-      panel = new ChatPanel({ host, side: 'right', tab: 'Chat', hint: 'Ask a question about this page. Select words first to quote them.', getDoc: () => md, onClose: closeChat,
-        onInsert: t => insertBelow(t), onReplace: (t, excerpt) => replaceQuote(t, excerpt) });
-      dock.replaceChildren(panel.el); dock.hidden = false; screen.classList.add('chat-open');
-    }
-    const words = selected();
-    if (words) { quotedAt = view().state.selection.from; panel.setExcerpt(words); }
-    panel.focus(); play('open'); margin?.layout();
+    const chat = chats.open(), words = selected();
+    if (words) { quotedAt = view().state.selection.from; chat.setExcerpt(words); }
+    chat.focus(); play('open');
+  }
+  /** A "/" line: the conversation happens on the right, the cursor stays in the writing. */
+  function askFromPage({ question, near }) {
+    const chat = chats.open();
+    if (chat.ctl) { toast('This chat is still answering. Wait, or start a new one with +.'); return false; }
+    sync();
+    queueMicrotask(() => { sync(); chat.ask(question, { near }); }); // after the line has left the page
+    play('open');
+  }
+  /** "Ask a question" in the blocks menu: leaves "/ " to type after. */
+  function startAsk() {
+    const v = view(), { $from } = v.state.selection, m = $from.parent.textBetween(0, $from.parentOffset, '\n').match(/\/\S*$/);
+    const tr = v.state.tr;
+    if (m) tr.delete($from.pos - m[0].length, $from.pos);
+    const at = tr.selection.$from;
+    if (at.parent.content.size) return toast('Start on a new line, then type / and your question.');
+    v.dispatch(tr.insertText('/ ')); v.focus();
   }
   const parseMd = s => crepe.editor.action(ctx => ctx.get(parserCtx)(String(s)));
   // Replies are Markdown: parse them so lists, bold and headings arrive as real blocks, not as typed symbols.
@@ -273,7 +310,7 @@ export async function renderPage(root, host, fileId) {
     if (!quote.trim()) return toast('Write something first, then use the command.');
     aiBusy = true; set('AI writing…', true);
     try {
-      const out = await oneShot(host, INSTRUCTIONS[kind], quote);
+      const out = await oneShot(host, INSTRUCTIONS[kind], quote, { thinking: think?.on() });
       if (!out) throw new Error('The model sent back nothing.');
       if (gone) return;
       showPreview(kind, quote, first, out);
@@ -289,42 +326,23 @@ export async function renderPage(root, host, fileId) {
     const href = await promptDialog({ title: 'Link address', value: 'https://', confirm: 'Add link' });
     if (href && /^(https?:|mailto:)/i.test(href)) view().dispatch(view().state.tr.addMark(from, to, type.create({ href })));
   }
-  async function duplicate() {
-    sync();
-    try { const f = await drive.createText(fileName(`${cleanTitle(title)} copy`, 'page'), joinSidecar(md, data)); host.navigate(`#/page/${encodeURIComponent(f.id)}`); }
-    catch (e) { toast(`Couldn’t duplicate: ${e.message}`); }
-  }
-  async function remove() {
-    if (!await confirmDialog({ title: `Delete “${cleanTitle(title)}”?`, message: 'The page is removed from your Drive. This can’t be undone.', confirm: 'Delete', danger: true })) return;
-    try { await drive.deleteFile(fileId); }
-    catch (e) { return toast(`Couldn’t delete: ${e.message}`); }
-    await saver.discard();
-    host.emit('file.deleted', { kind: 'page', id: fileId });
-    if (location.hash === `#/page/${encodeURIComponent(fileId)}`) host.navigate('#/');
-  }
-  const star = async () => {
-    try { await drive.setFavourite(fileId, !favourite); favourite = !favourite; toast(favourite ? 'Added to favourites' : 'Removed from favourites'); }
-    catch (e) { toast(`Couldn’t do that: ${e.message}`); }
-  };
   function openMenu() {
     const { words, minutes } = wordStats(md);
-    const list = menu(moreBtn, [
+    openFileMenu(moreBtn, [
       { head: words ? `${words.toLocaleString()} words · ${minutes} min` : '0 words' },
-      isPhone() ? null : { label: 'Chat about this page', icon: 'chat', run: openChat },
+      isPhone() ? null : { label: 'Chat about this page', icon: 'sparkles', run: openChat },
       { label: 'Find (Ctrl+F)', icon: 'search', run: () => find.open() },
       { label: 'Outline', icon: 'list', run: () => showOutline(moreBtn, view()) },
       isPhone() ? null : { label: 'Link the selected words', icon: 'link', run: addLink },
       { label: document.body.classList.contains('doc-focus') ? 'Leave focus mode' : 'Focus mode', icon: 'expand', run: () => toggleFocus() },
       '-', { head: 'Page width' },
       ...WIDTHS.map(([name]) => ({ label: name + (name === width ? '  ✓' : ''), run: () => { width = name; localStorage.setItem('benchroom.pageWidth', name); paintWidth(); margin?.layout(); suggest?.reset(); } })),
-      '-',
-      { label: favourite ? 'Remove from favourites' : 'Add to favourites', icon: 'star', run: star },
-      { label: 'Duplicate', icon: 'copy', run: duplicate },
-      { label: 'Download as Markdown', icon: 'download', run: () => { sync(); download(fileName(title, 'page'), md); } },
-      { label: 'Print or save as PDF', icon: 'file', run: () => print() },
-      { label: 'Delete', icon: 'trash', danger: true, run: remove },
-    ].filter(Boolean));
-    list.classList.add('pg-menu');
+      ...fileItems({
+        host, kind: 'page', fileId, meta, title: () => cleanTitle(title), print: true, deleted: () => saver.discard(),
+        duplicate: () => { sync(); return drive.createText(fileName(`${cleanTitle(title)} copy`, 'page'), joinSidecar(md, data)); },
+        download: { label: 'Download as Markdown', run: () => { sync(); download(fileName(title, 'page'), md); } },
+      }),
+    ]);
   }
 
   // ---------- focus mode: only the page ----------
@@ -366,14 +384,14 @@ export async function renderPage(root, host, fileId) {
   const cleanup = () => {
     sync(); flush();
     gone = true;
-    previews?.destroy(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); panel?.destroy(); titleRo.disconnect(); closePreview();
+    previews?.destroy(); byline.stop(); toolbar?.destroy(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); chats?.destroy(); titleRo.disconnect(); closePreview();
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
     document.removeEventListener('visibilitychange', onVisibility); removeEventListener('pagehide', onPageHide);
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);
     crepe.destroy();
     for (const u of urls.values()) u.then(x => URL.revokeObjectURL(x)).catch(() => {});
   };
-  cleanup.onHide = () => { sync(); flush(); toggleFocus(false); find?.close(); suggest?.pause(); margin?.pause(); }; // moving to another tab: save, and leave focus mode
+  cleanup.onHide = () => { sync(); flush(); toggleFocus(false); byline.stop(); find?.close(); suggest?.pause(); margin?.pause(); }; // moving to another tab: save, and leave focus mode
   cleanup.onShow = () => { suggest?.reset(); margin?.layout(); fitTitle(); refresh(); };
   return cleanup;
 }

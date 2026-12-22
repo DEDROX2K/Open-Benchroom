@@ -58,11 +58,15 @@ export class DriveStore {
     return { results, updatedAt: next.updatedAt };
   }
 
+  /** The file is being deleted: nothing more is written. */
+  stop() { this.gone = true; clearTimeout(this.timer); return this.writing; }
+  resume() { this.gone = false; if (this.dirty) this.schedule(); }
+
   schedule() { this.dirty = true; clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 500); }
 
   flush() {
     clearTimeout(this.timer);
-    if (!this.dirty || !this.doc) return this.writing;
+    if (!this.dirty || !this.doc || this.gone) return this.writing;
     this.dirty = false;
     const snapshot = structuredClone(this.doc);
     const title = cleanTitle(snapshot.title);

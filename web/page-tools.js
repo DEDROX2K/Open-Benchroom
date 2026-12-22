@@ -51,8 +51,8 @@ export function showOutline(anchor, view) {
     : [{ head: 'Outline' }, { label: 'No headings yet', disabled: true }]);
 }
 
-export function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+export function download(name, text, type = 'text/markdown') {
+  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
   const a = h('a', { href: url, download: name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);

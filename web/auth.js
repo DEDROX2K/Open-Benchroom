@@ -3,13 +3,17 @@
 // (name, picture) is cached there too so the sidebar can show it. Drive access is limited to the app's own
 // hidden appDataFolder (scope drive.appdata): the app cannot see the rest of the user's Drive.
 
+const DRIVE = 'https://www.googleapis.com/auth/drive.appdata';
 const SCOPES = [
-  'https://www.googleapis.com/auth/drive.appdata',
+  DRIVE,
   'https://www.googleapis.com/auth/userinfo.profile',
   'https://www.googleapis.com/auth/userinfo.email',
 ].join(' ');
 const KEY = 'benchroom.auth';          // sessionStorage: { token, expiresAt, profile }
 const HINT = 'benchroom.loginHint';    // localStorage: last email, so the next sign-in skips the account chooser
+
+const ASK = 'benchroom.askDrive';      // localStorage: Drive wasn't allowed last time, so show Google's permission screen again
+export const DRIVE_NOTICE = 'Open Benchroom needs your Drive to keep your files. Continue again, and tick the Drive box on Google’s screen.';
 
 export class AuthError extends Error { constructor(message, code = 'auth') { super(message); this.name = 'AuthError'; this.code = code; } }
 
@@ -28,6 +32,13 @@ export function getToken() {
 export const isSignedIn = () => !!getToken();
 export const getProfile = () => read().profile || null;
 export const rememberedEmail = () => localStorage.getItem(HINT) || '';
+export const askingForDrive = () => !!localStorage.getItem(ASK);
+
+/** Google lets people untick Drive and still sign in. Such a sign-in is no use: forget it and ask properly next time. */
+export function needDrive() {
+  localStorage.setItem(ASK, '1');
+  expire();
+}
 
 let config = null;
 async function loadConfig() {
@@ -70,8 +81,13 @@ async function request(prompt) {
   const c = await tokenClient();
   const r = await new Promise((resolve, reject) => {
     pending = { resolve, reject };
-    c.requestAccessToken({ prompt, login_hint: rememberedEmail() || undefined });
+    c.requestAccessToken({ prompt: askingForDrive() ? 'consent' : prompt, login_hint: rememberedEmail() || undefined });
   });
+  if (typeof r.scope === 'string' && !r.scope.split(' ').includes(DRIVE)) {
+    localStorage.setItem(ASK, '1');
+    throw new AuthError(DRIVE_NOTICE, 'scope');
+  }
+  localStorage.removeItem(ASK);
   const prev = read();
   write({ token: r.access_token, expiresAt: Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000, profile: prev.profile });
   await loadProfile(r.access_token);

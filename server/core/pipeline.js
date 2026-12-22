@@ -182,7 +182,7 @@ export class Pipeline {
 
   requestBody(ctx) {
     const t = ctx.target;
-    return this.gateway.buildBody({ messages: ctx.messages, model: t.model, temperature: t.temperature, maxTokens: ctx.request.inspect ? Math.max(t.maxTokens, 2400) : t.maxTokens, thinking: t.thinking, inspect: ctx.request.inspect }); // thinking needs room of its own
+    return this.gateway.buildBody({ messages: ctx.messages, model: t.model, temperature: t.temperature, maxTokens: ctx.request.inspect || t.thinking ? Math.max(t.maxTokens, 2400) : t.maxTokens, thinking: t.thinking, inspect: ctx.request.inspect }); // thinking needs room of its own
   }
 
   async writeRequestLog(ctx, error = null) {
@@ -252,7 +252,7 @@ async function stResolve(ctx, st) {
   const d = s.defaults || {};
   let tweaks = q.tweaks || null;
   if (this.providers.tweaks) tweaks = await this.providers.tweaks(ctx, tweaks);
-  const thinking = q.inspect || (q.thinking ?? tweaks?.thinking ?? d.thinking ?? false); // inspecting: there has to be thinking to show
+  const thinking = q.thinking ?? (q.inspect || (tweaks?.thinking ?? d.thinking ?? false)); // inspecting without a choice: think, so there is something to show
   ctx.target = {
     ...base, voice, lens, tweaks,
     mode: q.mode || base.mode || 'free',

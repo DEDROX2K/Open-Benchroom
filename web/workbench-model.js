@@ -110,3 +110,12 @@ export function fmtSpan(start, end) {
   const a = fmtDate(start), b = fmtDate(end);
   return a.split(' ')[0] === b.split(' ')[0] ? `${a}–${b.split(' ').slice(1).join(' ')}` : `${a}–${b}`;
 }
+
+/** The tasks as a spreadsheet. Text that a spreadsheet would run as a formula is kept as text. */
+export function toCsv(S) {
+  const cell = v => { let t = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t]/.test(t)) t = `'${t}`; return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const name = (col, id) => S.labels[col].find(l => l.id === id)?.name || '';
+  const rows = [['Section', 'Task', 'Status', 'Priority', 'Deadline', 'Cost', 'Number', 'Notes'],
+    ...S.groups.flatMap(g => g.items.map(i => [g.name, i.name, name('status', i.status), name('priority', i.priority), i.date, i.cost, i.number, i.notes]))];
+  return rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}

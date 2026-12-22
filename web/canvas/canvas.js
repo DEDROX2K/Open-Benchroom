@@ -20,6 +20,11 @@ import { suggestTitle, suggestTags } from '../autotag.js';
 import * as drive from '../drive.js';
 import { mountEditor, loadEditorCss } from '../editor.js';
 import { openTaskWindow } from './task-window.js';
+import { openFileMenu, fileItems, dotsButton } from '../file-menu.js';
+import { download } from '../page-tools.js';
+import { outlineOf } from './outline.js';
+import { createBoardFind } from './find.js';
+import { cleanTitle, fileName } from '../files.js';
 import { renderText, refresh as refreshText, editText, lastStyle } from './textnode.js';
 import { ContextMeter } from '../context-meter.js';
 
@@ -78,6 +83,7 @@ class CanvasScreen {
     this.graph = new GraphView(this, graphEl);
     this.minimap = new Minimap(this, mm);
     this.buildSide();
+    this.finder = createBoardFind(this);
     this.bindInput();
     this.bindEvents();
     // Select text in an answer and a small "Reply to this" appears next to it; the reply then quotes what you selected.
@@ -102,6 +108,7 @@ class CanvasScreen {
     for (const off of this.offs) off();
     for (const t of Object.values(this.timers)) clearTimeout(t);
     this.graph.destroy();
+    this.finder.destroy();
     this.panel?.destroy?.(); this.meter?.destroy?.();
     this.flushView();
     this.store.detach();
@@ -131,7 +138,8 @@ class CanvasScreen {
 
     const modeName = id => { const m = this.host.modes.find(x => x.id === id); return m?.chip || m?.name || id; };
     this.modeChip = h('button.chip.mode-chip', { title: 'Mode: click to switch' }, modeName(this.c.mode));
-    this.modeChip.onclick = () => menu(this.modeChip, [{ head: 'Mode' }, ...this.host.modes.map(m => ({
+    this.modeChip.onclick = () => this.modeMenu(this.modeChip);
+    this.modeMenu = anchor => menu(anchor, [{ head: 'Mode' }, ...this.host.modes.map(m => ({
       label: m.name + (m.id === this.c.mode ? '  ✓' : ''), disabled: this.readOnly || m.id === this.c.mode,
       run: async () => { const from = this.c.mode; this.c.mode = m.id; this.modeChip.textContent = modeName(m.id); await this.ops([{ op: 'patchCanvas', patch: { mode: m.id }, from }]); },
     }))]);
@@ -145,10 +153,32 @@ class CanvasScreen {
         this.modeChip),
       h('span.grow'),
       h('div.tools',
-        h('button.icon-btn', { title: 'Fit everything (F)', html: icon('fit'), on: { click: () => this.fit() } }),
-        this.graphBtn,
         this.host.has('sound') ? h('span#sound-slot') : null,
-        this.sideBtn));
+        dotsButton(anchor => this.openMenu(anchor))));
+  }
+
+  async openMenu(anchor) {
+    const ns = this.c.nodes, asked = ns.filter(n => n.type === 'prompt').length, answers = ns.filter(n => REPLY_TYPES.has(n.type)).length;
+    const mode = this.host.modes.find(m => m.id === this.c.mode)?.name || this.c.mode;
+    // the Drive file, for the star and Delete (boards kept by the desktop app have none)
+    if (this.store.kind === 'drive') this.meta ||= await drive.getFile(this.store.fileId).catch(() => null);
+    openFileMenu(anchor, [
+      { head: `${asked} ${asked === 1 ? 'question' : 'questions'} · ${answers} ${answers === 1 ? 'answer' : 'answers'}` },
+      { label: 'Find on board (Ctrl+F)', icon: 'search', run: () => this.finder.open() },
+      this.sideEl && { label: 'Context and inspector (I)', icon: 'inspector', run: () => this.toggleSide() },
+      !this.readOnly && { label: 'Add text (N)', icon: 'edit', run: () => this.addNote() },
+      '-', { head: 'View' },
+      { label: 'Fit everything (F)', icon: 'fit', run: () => this.fit() },
+      { label: 'Graph view (G)', icon: 'graph', run: () => this.toggleGraph() },
+      !this.readOnly && { label: `Mode: ${mode}`, icon: 'sparkles', run: () => this.modeMenu(anchor) },
+      ...fileItems({
+        host: this.host, kind: 'canvas', fileId: this.store.fileId, meta: this.meta, title: () => cleanTitle(this.c.title),
+        duplicate: this.store.kind === 'drive' && (() => { const title = `${cleanTitle(this.c.title)} copy`; return drive.createFile(fileName(title, 'canvas'), { ...structuredClone(this.c), id: `c_${crypto.randomUUID().slice(0, 8)}`, title }); }),
+        download: { label: 'Download as outline', run: () => download(fileName(this.c.title, 'md'), outlineOf(this.c)) },
+        extra: [!this.readOnly && ns.length && { label: 'Erase and restart', icon: 'retry', danger: true, run: () => this.restart() }],
+        stop: () => this.store.stop(), resume: () => this.store.resume(),
+      }),
+    ]);
   }
 
   buildZoom() {

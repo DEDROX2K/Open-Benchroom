@@ -5,6 +5,7 @@ import { h, icon, markdown, toast, autosize } from './ui.js';
 import { AiThread } from './aichat.js';
 import { play } from './sound.js';
 import { diagramSvg } from './diagram.js';
+import { pencil, curve, seedOf } from './pencil.js';
 import { buildPrompt, parseReply, flatten, findQuote, quoteOf } from './margin-model.js';
 
 const HIGHLIGHT = 'page-note';
@@ -15,7 +16,7 @@ const SHAPE = '<svg class="ai-shape" width="150" height="132" viewBox="0 0 150 1
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 export class Margin {
-  /** opts: { host, stage, column, view(), getDoc(), data, onChange(), placeDiagram(img, pos), chatOpen(), inspector } */
+  /** opts: { host, stage, column, view(), getDoc(), data, onChange(), placeDiagram(img, pos), chatOpen(), inspector, thinking() } */
   constructor(opts) {
     Object.assign(this, opts);
     this.gone = false; this.frame = 0; this.selT = 0; this.down = false; this.openId = null;
@@ -96,7 +97,7 @@ export class Margin {
       const thread = followUp ? [...earlier.slice(0, opener), { who: 'ai', text: note.text }, ...earlier.slice(opener)] : [];
       const prompt = buildPrompt({ kind: followUp ? 'reply' : note.kind, doc: this.getDoc(), focus: note.quote, question, thread });
       const asked = question || ACTIONS.find(a => a[0] === note.kind)?.[1] || 'Asked';
-      const reply = await new AiThread(this.host, 'Margin').ask(prompt, { signal: ctl.signal, inspect: !!this.inspector?.on(),
+      const reply = await new AiThread(this.host, 'Margin').ask(prompt, { signal: ctl.signal, inspect: !!this.inspector?.on(), thinking: this.thinking?.(),
         onRun: id => { note.runId = id; this.inspector?.follow(id, asked); } });
       if (this.gone) return;
       const r = parseReply(reply);
@@ -229,11 +230,12 @@ export class Margin {
       const y = Math.max(it.y, floor[side]);
       el.style.width = `${w}px`; el.style.left = `${left}px`; el.style.top = `${y}px`;
       floor[side] = y + el.offsetHeight + 24;
+      paths.push(pencil([[left + 1, y - 8], [left + 1, y + el.offsetHeight + 8]], seedOf(n.id) + 5)); // the rule beside it
       if (!a) continue;
       const dotX = side === 'right' ? left - 28 : left + w + 16, dotY = y + Math.min(40, el.offsetHeight / 2);
       const from = side === 'right' ? { x: b.right - base.left, y: b.bottom - base.top + 1 } : { x: a.left - base.left, y: a.bottom - base.top + 1 };
       const edge = side === 'right' ? Math.max(from.x, colR) : Math.min(from.x, colL), mid = (edge + dotX) / 2;
-      paths.push(`<path d="M${from.x} ${from.y}H${edge}C${mid} ${from.y} ${mid} ${dotY} ${dotX} ${dotY}"/><circle cx="${dotX}" cy="${dotY}" r="3.5"/>`);
+      paths.push(pencil([[from.x, from.y], ...curve([edge, from.y], [mid, from.y], [mid, dotY], [dotX, dotY])], seedOf(n.id)), `<circle cx="${dotX}" cy="${dotY}" r="3.5"/>`);
     }
     this.lines.innerHTML = paths.join('');
     if (globalThis.CSS?.highlights && typeof Highlight !== 'undefined') {

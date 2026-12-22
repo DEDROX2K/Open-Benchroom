@@ -1,6 +1,6 @@
 // The Inspector beside a page: how a margin note was made. Tree = the model's thinking as branches, growing while it
 // writes. Words = the answer word by word, with what else it nearly said. Sent = exactly what it was given.
-// While it is on, margin requests ask the model to think first and to report its word odds.
+// While it is on, margin requests report their word odds. Whether the model thinks first is the Think switch (think.js).
 import { h, icon, api } from './ui.js';
 import { thinkingTree, sentParts, answerLine } from './inspect-model.js';
 
@@ -12,7 +12,7 @@ const pct = p => (p >= .995 ? '100%' : p < .01 ? '<1%' : `${Math.round(p * 100)}
 export function createInspector({ host, dock, screen, closeChat, onResize }) {
   let open = false, tab = 'tree', runId = null, rec = null, asked = '', picked = -1, timer = 0, gone = false, problem = '';
   const shut = new Set(); // folded branches
-  const button = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': 'false', title: 'See how the model made its notes. While this is open it thinks before answering.', on: { click: () => (open ? close() : start()) } },
+  const button = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': 'false', title: 'See how the model made its notes. Turn Think on to see its thinking.', on: { click: () => (open ? close() : start()) } },
     h('span', { html: icon('lens', 14) }), h('span', 'Inspector'), h('i.sg-led'));
   const tabs = h('div.in-tabs', { role: 'tablist' });
   const head = h('div.in-asked');
@@ -72,7 +72,7 @@ export function createInspector({ host, dock, screen, closeChat, onResize }) {
     if (!nodes.length && !answer) return [note(running() ? 'Waiting for the model…' : rec.error?.message || 'Nothing came back.')];
     return [
       nodes.length ? h('ul.in-tree', nodes.map((n, i) => branch(n, [i])))
-        : note(running() ? 'No thinking yet.' : 'This model sent no thinking for this request. If Open Benchroom has been running since before the Inspector was added, restart it.'),
+        : note(rec.requestBody?.reasoning_effort === 'none' ? 'Thinking was off for this one. Turn Think on and ask again to see it.' : running() ? 'No thinking yet.' : 'This model sent no thinking for this request. If Open Benchroom has been running since before the Inspector was added, restart it.'),
       answer ? h('div.in-answer', h('span.in-label', 'Answer'), h('div', answer)) : null,
       nodes.length && !running() ? note('This is the model’s own account of its thinking, not proof of how it decided.') : null,
     ];

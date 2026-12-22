@@ -2,6 +2,7 @@
 // pause at the end of a line. Tab takes the middle one, Alt+1 to 3 (or a click) any of them, Esc hides them, and
 // typing on simply replaces them. The words come from the model on this computer (/api/suggest).
 import { h, icon, api, toast } from './ui.js';
+import { pencil } from './pencil.js';
 
 const KEY = 'benchroom.suggest';
 const PAUSE = 450;
@@ -27,7 +28,7 @@ export function createSuggest({ host, stage, view, title }) {
     let v; try { v = view(); } catch { return null; }
     if (!stage.getClientRects().length || !v.hasFocus() || v.composing) return null;
     const { empty, $from } = v.state.selection;
-    if (!empty || !$from.parent.isTextblock || $from.parent.type.spec.code || $from.parentOffset !== $from.parent.content.size) return null;
+    if (!empty || !$from.parent.isTextblock || $from.parent.type.spec.code || $from.parentOffset !== $from.parent.content.size || $from.parent.textContent.startsWith('/')) return null; // a "/" line is a question
     const before = v.state.doc.textBetween(Math.max(0, $from.pos - 1500), $from.pos, '\n');
     if (before.trim().length < 8 || /(^|\s)\/\S*$/.test(before)) return null; // too little to go on, or the "/" menu is open
     return { pos: $from.pos, before, key: `${$from.pos}|${before.slice(-200)}` };
@@ -76,7 +77,7 @@ export function createSuggest({ host, stage, view, title }) {
       const left = beside ? x + REACH + (c.row === 0 ? 36 : 0) : Math.max(8, Math.min(x - 24, base.width - widest - 8));
       const top = beside ? y + c.row * ROW : y + 40 + i * ROW;
       chips[i].style.left = `${left}px`; chips[i].style.top = `${top}px`;
-      return beside ? `<path d="M${x + 4} ${y}L${left - 4} ${top}"/>` : '';
+      return beside ? pencil([[x + 4, y], [left - 4, top]], i + 3) : '';
     });
     lines.innerHTML = paths.join('');
   }

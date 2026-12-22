@@ -11,7 +11,7 @@ const signInButton = () => h('button.signin-btn', { type: 'button', 'aria-label'
 
 export function renderLogin(root, { appName = 'Open Benchroom', notice = '' } = {}) {
   const desktop = auth.isDesktop();
-  const msg = h('p.login-msg', { role: 'status' }, notice || (desktop ? 'Sign in with Google. This opens your browser.' : ''));
+  const msg = h('p.login-msg', { role: 'status' }, notice || (auth.askingForDrive() ? auth.DRIVE_NOTICE : desktop ? 'Sign in with Google. This opens your browser.' : ''));
   const btn = signInButton();
   const cancel = h('button.btn.ghost', { hidden: true }, 'Cancel');
   let abort = null;

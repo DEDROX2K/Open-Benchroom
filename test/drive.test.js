@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.sessionStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
-globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const local = new Map();
+globalThis.localStorage = { getItem: k => local.get(k) ?? null, setItem: (k, v) => local.set(k, String(v)), removeItem: k => local.delete(k) };
 
 const auth = await import('../web/auth.js');
 const drive = await import('../web/drive.js');
@@ -99,4 +100,12 @@ test('createBlob sends the bytes between the metadata and the closing boundary',
   assert.match(text, /"parents":\["appDataFolder"\]/);
   assert.match(text, /Content-Type: image\/png/);
   assert.equal(seen.body.size > 4, true);
+});
+
+test('a sign-in without Drive access is dropped, and Google is asked again', async () => {
+  signIn();
+  globalThis.fetch = async () => reply({ error: { message: 'Request had insufficient authentication scopes.' } }, 403);
+  await assert.rejects(drive.listFiles(), e => e.name === 'AuthError' && e.code === 'scope');
+  assert.equal(auth.getToken(), null);
+  assert.equal(auth.askingForDrive(), true);
 });

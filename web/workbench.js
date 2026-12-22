@@ -9,14 +9,16 @@ import { look } from './look.js';
 import { esc, toast, icon, markdown, edgeResize } from './ui.js';
 import { priorityBadge } from './priority-badges.js';
 import { colorPicker } from './colorpicker.js';
-import { cleanTitle } from './files.js';
+import { cleanTitle, fileName } from './files.js';
+import { openFileMenu, fileItems } from './file-menu.js';
+import { download } from './page-tools.js';
 import { noteWorkbench } from './notify.js';
 import { localDay } from './due.js';
 import { isPhone } from './device.js';
 import { ChatPanel } from './doc-chat.js';
 import { mountEditor, editorSheets } from './editor.js';
 import {
-  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan,
+  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv,
 } from './workbench-model.js';
 
 
@@ -57,7 +59,8 @@ export async function renderWorkbench(root, host, fileId) {
   let ai = null, aiDock = null, aiGid = null;   // the AI planner panel and the section it adds to
   let pop = null;          // { col, itemId, edit, anchor }
   let drawerId = null, notesEd = null, editorStyled = false;
-  let saveT = 0, dirty = false, writing = Promise.resolve();
+  let saveT = 0, dirty = false, gone = false, writing = Promise.resolve();
+  let findOpen = false, query = '';
   let fileTitle = meta.name.replace(/\.workbench$/, '');
   const $ = s => shadow.querySelector(s);
   const $$ = s => shadow.querySelectorAll(s);
@@ -72,7 +75,7 @@ export async function renderWorkbench(root, host, fileId) {
   }
   function flush() {
     clearTimeout(saveT);
-    if (!dirty) return writing;
+    if (!dirty || gone) return writing;
     dirty = false;
     const snapshot = JSON.stringify(S);
     const title = cleanTitle(S.title);
@@ -96,6 +99,7 @@ export async function renderWorkbench(root, host, fileId) {
   const label = (col, id) => S.labels[col].find(l => l.id === id) || null;
   const touch = i => { i.updatedAt = iso(); };
   const matches = i => {
+    if (query && !`${i.name}\n${i.notes}`.toLowerCase().includes(query.toLowerCase())) return false;
     for (const col of ['status', 'priority']) {
       const on = [...flt].filter(k => k.startsWith(`${col}:`)).map(k => k.slice(col.length + 1));
       if (on.length && !on.includes(i[col] || 'none')) return false;
@@ -196,18 +200,12 @@ export async function renderWorkbench(root, host, fileId) {
     probe.textContent = text || '';
     return probe.getBoundingClientRect().width;
   }
-  function calcDims(gEl, g) {
-    const titleRef = gEl.querySelector('.group__name'), nameRef = gEl.querySelector('.name'), lblRef = gEl.querySelector('.lbl--status'), numRef = gEl.querySelector('.numin');
-    const d = {};
-    // the name column starts at a comfortable 300px and only grows a little for long names (up to 400px, or the limit set in the look settings, at most 560px)
-    const forNames = Math.max(300, Math.min(Math.min(560, Number(look().nameMax) || 400), Math.ceil(Math.max(0, ...g.items.map(i => textWidth(i.name, nameRef)))) + 66));
-    const forTitle = Math.ceil(textWidth(g.name || 'Section name', titleRef)) + 36 - 61;   // the bar spans the name column and a bit more; the count sits at its right end
-    d['--dw-name'] = Math.min(620, Math.max(forNames, forTitle));
-    const used = g.items.map(i => label('status', i.status)?.name).filter(Boolean);
-    d['--w-status'] = Math.min(200, Math.max(150, Math.ceil(Math.max(0, ...used.map(n => textWidth(n, lblRef, true)))) + 28));
-    const customP = g.items.map(i => label('priority', i.priority)).filter(l => l && builtinLevel(l.id) < 0).map(l => l.name);
-    d['--w-priority'] = Math.min(180, Math.max(110, customP.length ? Math.ceil(Math.max(...customP.map(n => textWidth(n, lblRef, true)))) + 28 : 0));
-    for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = Math.min(200, Math.max(c === 'cost' ? 116 : 104, Math.ceil(Math.max(textWidth('Total', numRef), ...g.items.map(i => textWidth(fmtNum(i[c]) || '', numRef)), textWidth(total(g, c), numRef))) + (c === 'cost' ? 52 : 36)));
+  function calcDims() {
+    const d = { '--dw-name': 360, '--w-status': 180, '--w-priority': 126, '--w-date': 152 };
+    for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = c === 'progress' ? 136 : c === 'cost' ? 124 : 112;
+    // the whole table: handle, checkbox, name, open button, the chosen columns and the 8px gaps between them; the same folded or open
+    const chosen = S.colOrder.filter(c => c !== 'name'), cols = chosen.reduce((n, c) => n + d[`--w-${c}`], 0);   // the name has its own place in the sum
+    d['--tbl-w'] = 46 + 39 + d['--dw-name'] + 28 + cols + 8 * (3 + chosen.length);
     return d;
   }
   function applyDims(gEl, g) {
@@ -305,12 +303,14 @@ export async function renderWorkbench(root, host, fileId) {
     const shown = g.items.filter(matches);
     const allSel = shown.length && shown.every(i => sel.has(i.id));
     const n = g.items.length;
-    const countText = flt.size ? `${shown.length}/${n}` : `${n}`;
+    const countText = flt.size || query ? `${shown.length}/${n}` : `${n}`;
+    const folded = g.collapsed && !query; // a search looks inside closed sections too
     const sum = `<div class="row row--sum"><span class="addcell"><button class="addbtn" data-act="addopen" data-g="${g.id}" aria-label="Add a task to ${esc(g.name)}" title="Add a task">${icon('plus', 16)}</button><input class="add-input" data-field="add" data-g="${g.id}" placeholder="Add here" aria-label="Add task to ${esc(g.name)}" tabindex="-1"></span>${S.colOrder.map(c => sumCell(g, c)).join('')}</div>`;
-    return `<section class="group${g.collapsed ? ' is-collapsed' : ''}" style="--g:${g.color};${tblStyle(g)}" data-g="${g.id}">
+    return `<section class="group${folded ? ' is-collapsed' : ''}" style="--g:${g.color};${tblStyle(g)}" data-g="${g.id}">
     <div class="scroll"><div class="tbl">
       <div class="row row--ghead">
-        <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!g.collapsed}" aria-label="Collapse group">${g.collapsed ? icon('chevron-right', 18) : icon('chevron-down', 18)}</button>
+        ${isPhone() ? '' : `<span class="ggrip" title="Drag to move this section">${icon('grip', 16)}</span>`}
+        <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!folded}" aria-label="Collapse group">${folded ? icon('chevron-right', 18) : icon('chevron-down', 18)}</button>
         <div class="group__titlebox"><input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" placeholder="Section name" aria-label="Section name"></div>
         ${isPhone() ? '' : `<button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Show or hide columns" title="Columns">${icon('columns', 20)}</button>`}
         <div class="group__bar">
@@ -319,7 +319,7 @@ export async function renderWorkbench(root, host, fileId) {
         </div>
         ${isPhone() ? '' : `<button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button>`}
       </div>
-      ${g.collapsed ? '' : `
+      ${folded ? '' : `
       <div class="row row--head">
         <span class="spine"></span>
         <label class="cb"><input type="checkbox" data-act="selall" data-g="${g.id}" ${allSel ? 'checked' : ''} aria-label="Select all in group"></label>
@@ -680,6 +680,37 @@ export async function renderWorkbench(root, host, fileId) {
     sheet.querySelector(`.group__name[data-g="${g.id}"]`)?.select();
   }
 
+  // ---------- the page menu and finding ----------
+  const focusFind = () => { const el = sheet.querySelector('.wb-find'); el?.focus({ preventScroll: true }); el?.setSelectionRange(el.value.length, el.value.length); };
+  const openFind = () => { findOpen = true; render(focusFind); };
+  const closeFind = () => { findOpen = false; query = ''; render(); };
+  const onFindKey = e => {
+    if (!screen.getClientRects().length) return; // this tab is in the background
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); openFind(); }
+    else if (e.key === 'Escape' && findOpen && e.composedPath()[0].classList?.contains('wb-find')) closeFind();
+  };
+  function openMenu(anchor) {
+    const all = S.groups.flatMap(g => g.items), dn = doneId(S);
+    const done = dn ? all.filter(i => i.status === dn).length : 0, late = all.filter(i => isLate(S, i)).length;
+    openFileMenu(anchor, [
+      { head: [`${all.length} ${all.length === 1 ? 'task' : 'tasks'}`, `${done} done`, late ? `${late} late` : ''].filter(Boolean).join(' · ') },
+      { label: 'Find a task (Ctrl+F)', icon: 'search', run: openFind },
+      { label: 'Filter', icon: 'filter', run: () => { fltOpen = true; render(); } },
+      !isPhone() && { label: 'Plan with AI', icon: 'ai-chat', run: () => openAi(S.groups[0]?.id) },
+      '-', { head: 'View' },
+      { label: `List${view === 'list' ? '  ✓' : ''}`, icon: 'list', run: () => { view = 'list'; render(); } },
+      { label: `Calendar${view === 'cal' ? '  ✓' : ''}`, icon: 'calendar', run: () => { view = 'cal'; render(); } },
+      !isPhone() && view === 'list' && S.groups.length && { label: 'Columns', icon: 'columns', run: () => openColMenu(anchor.isConnected ? anchor : sheet.querySelector('.wb-more'), S.groups[0].id) },
+      view === 'list' && S.groups.length && { label: S.groups.some(g => !g.collapsed) ? 'Collapse all' : 'Expand all', icon: 'chevron-down', run: () => { const open = S.groups.some(g => !g.collapsed); S.groups.forEach(g => { g.collapsed = open; }); save(); render(); } },
+      ...fileItems({
+        host, kind: 'workbench', fileId, meta, title: () => cleanTitle(S.title), print: true,
+        duplicate: async () => { await flush(); const title = `${cleanTitle(S.title)} copy`; return drive.createFile(fileName(title, 'workbench'), { ...S, title }); },
+        download: { label: 'Download as spreadsheet', run: () => download(`${cleanTitle(S.title)}.csv`, `\ufeff${toCsv(S)}`, 'text/csv') },
+        stop: () => { gone = true; clearTimeout(saveT); return writing; }, resume: () => { gone = false; if (dirty) save(); },
+      }),
+    ]);
+  }
+
   // ---------- toolbar, filter, calendar ----------
   function toolsHtml() {
     const chips = col => `<div class="flt-sec"><span class="flt-h">${COLS[col]}</span><span class="flt-g">${chipList(col)}</span></div>`;
@@ -688,11 +719,13 @@ export async function renderWorkbench(root, host, fileId) {
       return `<button class="fchip${flt.has(k) ? ' is-on' : ''}" style="--c:${l.id === 'none' ? '#E7E7EA' : l.color};--fg:${l.id === 'none' || lum(l.color) > .5 ? '#111' : '#fff'}" data-act="flt" data-k="${k}" aria-pressed="${flt.has(k)}" title="${COLS[col]}: ${esc(l.name)}">${esc(l.name)}</button>`;
     }).join('');
     return `<div class="wb-tools">
+      ${findOpen ? `<input class="wb-find" data-field="find" value="${esc(query)}" placeholder="Find a task" aria-label="Find a task">` : ''}
       <div class="flt">
         <button class="tbtn flt-btn${flt.size ? ' has-on' : ''}" data-act="fltmenu" aria-haspopup="true" aria-expanded="${fltOpen}">${icon('filter', 14)}<span>Filter${flt.size ? ' · ' + flt.size : ''}</span>${icon('chevron-down', 14)}</button>
         ${fltOpen ? `<div class="flt-pop" role="dialog" aria-label="Filter tasks">${chips('status')}${chips('priority')}${flt.size ? '<button class="flt-clear" data-act="fltclear">Clear filters</button>' : ''}</div>` : ''}
       </div>
       <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" class="${view === 'list' ? 'on' : ''}">${icon('list', 16)}List</button><button data-act="view" data-v="cal" class="${view === 'cal' ? 'on' : ''}">${icon('calendar', 16)}Calendar</button></div>
+      <button class="tbtn wb-more" data-act="more" aria-haspopup="menu" aria-label="Page menu" title="Page menu">${icon('more', 20)}</button>
     </div>`;
   }
 
@@ -764,8 +797,8 @@ export async function renderWorkbench(root, host, fileId) {
     d.raf = requestAnimationFrame(tick);
   }
   const paintGhost = () => { const d = rowDrag; if (d?.ghost) d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.y - d.dy}px, 0) scale(1.015) rotate(.35deg)`; };
-  function autoScroll() {
-    const d = rowDrag, r = screen.getBoundingClientRect(), edge = 72;
+  function autoScroll(d = rowDrag) {
+    const r = screen.getBoundingClientRect(), edge = 72;
     const up = d.y - (r.top + edge), down = d.y - (r.bottom - edge);
     if (up < 0) screen.scrollTop -= Math.min(20, Math.pow(Math.min(1, -up / edge), 2) * 22 + 1);
     else if (down > 0) screen.scrollTop += Math.min(20, Math.pow(Math.min(1, down / edge), 2) * 22 + 1);
@@ -814,7 +847,84 @@ export async function renderWorkbench(root, host, fileId) {
   shadow.addEventListener('pointerdown', e => {
     const grip = e.composedPath()[0]?.closest?.('.grip');
     if (grip && e.button === 0) startRowDrag(e, grip);
+    const ggrip = e.composedPath()[0]?.closest?.('.ggrip');
+    if (ggrip && e.button === 0) startSecDrag(e, ggrip);
   });
+
+  // ---------- dragging a section by its handle: the same lift as a task ----------
+  // The sections fold to their title bars while one is carried, so any place is within reach. The bar lifts off and follows the
+  // pointer up and down, the others slide out of its way, and Esc puts it back.
+  let secDrag = null;
+  const headOf = el => el.querySelector('.row--ghead');
+  const sectionEls = () => [...sheet.querySelectorAll(':scope > .group')];
+  function flipSecs(change) {
+    const els = [...sectionEls(), sheet.querySelector('.add-group')].filter(Boolean);
+    const first = new Map(els.map(x => [x, x.getBoundingClientRect().top]));
+    els.forEach(x => x.getAnimations().forEach(a => a.cancel()));
+    change();
+    for (const x of els) { const dy = first.get(x) - x.getBoundingClientRect().top; if (Math.abs(dy) >= .5) x.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 190, easing: EASE }); }
+  }
+  function startSecDrag(e, grip) {
+    const sec = grip.closest('.group'); if (!sec || secDrag || rowDrag) return;
+    e.preventDefault();
+    const r = headOf(sec).getBoundingClientRect();
+    secDrag = { sec, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height, home: sec.nextSibling, lifted: false, ghost: null, raf: 0 };
+    addEventListener('pointermove', onSecMove, true); addEventListener('pointerup', onSecUp, true);
+    addEventListener('pointercancel', onSecUp, true); addEventListener('keydown', onSecKey, true);
+  }
+  function liftSec() {
+    const d = secDrag, head = headOf(d.sec), clone = head.cloneNode(true);
+    document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
+    const was = head.querySelectorAll('input'); clone.querySelectorAll('input').forEach((x, n) => { x.value = was[n].value; x.tabIndex = -1; });
+    const ghost = document.createElement('section');
+    ghost.className = 'group wb-ghost wb-secghost'; ghost.style.cssText = d.sec.style.cssText; ghost.style.width = `${d.w}px`;
+    ghost.innerHTML = '<div class="scroll"><div class="tbl"></div></div>'; ghost.querySelector('.tbl').append(clone);
+    wb.append(ghost);
+    d.ghost = ghost; d.lifted = true;
+    // fold, then keep the carried bar where it was on the screen
+    const top = head.getBoundingClientRect().top;
+    wb.classList.add('is-dragging-sec'); d.sec.classList.add('is-placeholder');
+    screen.scrollTop += head.getBoundingClientRect().top - top;
+    const gap = top - head.getBoundingClientRect().top;
+    if (gap > 0) sheet.style.marginTop = `${gap}px`;
+    const tick = () => { if (!secDrag) return; autoScroll(d); paintSec(); reorderSec(); d.raf = requestAnimationFrame(tick); };
+    d.raf = requestAnimationFrame(tick);
+  }
+  const paintSec = () => { const d = secDrag; if (d?.ghost) d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.y - d.dy}px, 0) scale(1.015) rotate(.35deg)`; };
+  function reorderSec() {
+    const d = secDrag, cy = d.y - d.dy + d.h / 2;
+    const others = sectionEls().filter(x => x !== d.sec);
+    const before = others.find(x => { const b = x.getBoundingClientRect(); return cy < b.top + b.height / 2; });
+    const ref = before || sheet.querySelector(':scope > .add-group');
+    if (ref === d.sec.nextElementSibling) return;
+    flipSecs(() => sheet.insertBefore(d.sec, ref));
+  }
+  function onSecMove(e) {
+    const d = secDrag; if (!d) return;
+    d.x = e.clientX; d.y = e.clientY;
+    if (!d.lifted && Math.hypot(d.x - d.sx, d.y - d.sy) > 4) liftSec();
+    if (d.lifted) e.preventDefault();
+  }
+  const onSecUp = e => endSecDrag(e.type !== 'pointercancel');
+  const onSecKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endSecDrag(false); } };
+  function endSecDrag(commit) {
+    const d = secDrag; if (!d) return;
+    secDrag = null; cancelAnimationFrame(d.raf);
+    removeEventListener('pointermove', onSecMove, true); removeEventListener('pointerup', onSecUp, true);
+    removeEventListener('pointercancel', onSecUp, true); removeEventListener('keydown', onSecKey, true);
+    if (!d.lifted) return;
+    const { sec, ghost } = d;
+    if (commit) {
+      const order = sectionEls().map(x => x.dataset.g);
+      if (order.join() !== S.groups.map(g => g.id).join()) { S.groups.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); save(); }
+    } else flipSecs(() => sheet.insertBefore(sec, d.home));
+    const land = headOf(sec).getBoundingClientRect();
+    const done = () => {
+      ghost.remove(); wb.classList.remove('is-dragging-sec'); sec.classList.remove('is-placeholder'); sheet.style.marginTop = '';
+      screen.scrollTop += headOf(sec).getBoundingClientRect().top - land.top;   // open again around the place it landed
+    };
+    ghost.animate([{ transform: ghost.style.transform }, { transform: `translate3d(${land.left}px, ${land.top}px, 0)` }], { duration: 200, easing: EASE }).finished.then(done, done);
+  }
 
   // ---------- dragging a column by its handle: the same lift as a task ----------
   // The whole column lifts off (this section's header, cells and total) and follows the pointer sideways; the other columns
@@ -898,7 +1008,7 @@ export async function renderWorkbench(root, host, fileId) {
   function onDragStart(e) {
     const ch = e.composedPath()[0]?.closest?.('.ch[data-col]');
     if (ch) { dragCol = ch.dataset.col; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'col:' + dragCol); $$(`.ch[data-col="${dragCol}"]`).forEach(x => x.classList.add('is-dragging')); return; }
-    const el = e.composedPath()[0]?.closest?.('[data-drag], .grip');
+    const el = e.composedPath()[0]?.closest?.('[data-drag], .grip, .ggrip');
     if (!el) return;
     dragId = el.dataset.drag || el.dataset.id;
     e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId);
@@ -1052,6 +1162,7 @@ export async function renderWorkbench(root, host, fileId) {
         break;
       }
       case 'ai': openAi(gid); break;
+      case 'more': openMenu(t); break;
       case 'cleardate': { change(id, { date: null, start: null }); render(); break; }
     }
   }
@@ -1059,6 +1170,7 @@ export async function renderWorkbench(root, host, fileId) {
   function onInput(e) {
     const t = e.target, f = t.dataset?.field;
     if (!f) return;
+    if (f === 'find') { query = t.value; render(focusFind); return; }
     if (f === 'title') {
       S.title = t.value; save();
       const c = sheet.querySelector('.wb-crumb b'); if (c) c.textContent = `${t.value || 'Untitled'}.workbench`;
@@ -1152,6 +1264,7 @@ export async function renderWorkbench(root, host, fileId) {
   shadow.addEventListener('keydown', onKey);
   document.addEventListener('click', onDocClick);
   document.addEventListener('visibilitychange', onHide);
+  addEventListener('keydown', onFindKey, true);
   addEventListener('resize', reposition);
   screen.addEventListener('scroll', reposition);
 
@@ -1161,7 +1274,7 @@ export async function renderWorkbench(root, host, fileId) {
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('pointerdown', onDocDown, true); document.removeEventListener('pointerdown', onColorOutside, true); document.removeEventListener('keydown', onColorKey, true);
     document.removeEventListener('visibilitychange', onHide);
-    removeEventListener('resize', reposition);
+    removeEventListener('resize', reposition); removeEventListener('keydown', onFindKey, true);
     closeAi();
     flush(); // best effort: the write continues after this screen is gone
   };
