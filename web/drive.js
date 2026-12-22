@@ -4,7 +4,7 @@ import * as auth from './auth.js';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
-const FIELDS = 'id,name,modifiedTime,mimeType,appProperties';
+const FIELDS = 'id,name,modifiedTime,mimeType,appProperties,md5Checksum';
 
 export class DriveError extends Error {
   constructor(message, status) { super(message); this.name = 'DriveError'; this.status = status; }
@@ -90,6 +90,9 @@ export async function createFile(name, json) {
 export async function readText(id) {
   return (await call(`${API}/files/${encodeURIComponent(id)}?alt=media`)).text();
 }
+
+/** A fingerprint of a file's content only (renames and tags don't change it). */
+export async function contentHash(id) { return (await getFile(id)).md5Checksum || ''; }
 
 /** Replace a text file's content. Queued per file like writeFile. */
 export function writeText(id, text) {

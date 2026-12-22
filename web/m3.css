@@ -133,11 +133,6 @@ body .poster-stamps { gap: 8px; margin-top: 20px; }
 body .home-wrap { max-width: 720px; }
 
 /* ---- Pages: a 28px sheet on the tonal ground, pill actions, a title in the headline size ---- */
-body .doc-sheet { border: 0; border-radius: var(--m3-xl); background: var(--m3-surface); box-shadow: none; }
-body .doc-bar { gap: 8px; align-items: center; padding-bottom: 16px; }
-body .doc-bar .stamp { height: 32px; }
-body .doc-title { font-family: var(--sans); letter-spacing: -.01em; }
-body .doc-note { font: 400 16px/24px var(--sans); text-transform: none; }
 
 /* ---- Settings: containers and the label column in sentence case ---- */
 body .sset, body .set-win { border: 0; border-radius: var(--m3-xl); background: var(--m3-surface); color: var(--m3-on-surface); }
@@ -273,17 +268,9 @@ h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .home h1, .sset h2, 
 @media (prefers-reduced-motion: reduce) { .ob-tip { transition: none; } }
 
 /* sign-in page: huge mono name, everything mono */
-.login, .login * { font-family: var(--mono); }
-body .login .poster { gap: 14px; }
-body .login .poster > .poster-name, body .poster .poster-name { font: 600 clamp(56px, 13vw, 168px)/1 var(--mono); letter-spacing: -.04em; color: var(--ink); margin-bottom: 10px; }
-body .login .poster-line { font: 400 16px/24px var(--mono); }
-body .login .poster-note { font: 400 12px/20px var(--mono); }
 
 /* ---------- docs are written in the sans font; code stays mono ---------- */
 :root { --doc-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
-body .doc-editor .milkdown .ProseMirror, body .doc-editor .milkdown .ProseMirror :not(code):not(pre):not(pre *) { font-family: var(--doc-sans); letter-spacing: -.005em; }
-body .doc-editor .milkdown .ProseMirror code, body .doc-editor .milkdown .ProseMirror pre, body .doc-editor .milkdown .ProseMirror pre * { font-family: var(--mono); }
-body .doc-title, body input.doc-title, body textarea.doc-title { font-family: var(--doc-sans) !important; letter-spacing: -.02em; }
 
 /* ---------- sidebar button: blue like the logo, and the icon changes with the panel ---------- */
 .chrome .nav-toggle, .chrome .nav-toggle.on { color: var(--blue); }
@@ -319,3 +306,18 @@ body.nv-docked .chrome .bar-brand { width: var(--nv-w); justify-content: space-b
 .nv-install { display: flex; align-items: center; gap: 10px; margin: 0 10px 8px; padding: 0 12px; height: 38px; border: 0; border-radius: 3px; background: rgba(255, 255, 255, .14); color: #fff; font: 14px var(--mono); cursor: pointer; }
 .nv-install:hover { background: rgba(255, 255, 255, .24); }
 body { padding-bottom: env(safe-area-inset-bottom); }
+
+/* ---------- sign-in: the designed poster on black, the real button in its place ---------- */
+body .login { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px; background: #000; color: #fff; font-family: var(--mono); }
+.signin { position: relative; width: min(max(340px, 25.5vw), 100%, 96vh); }
+.signin-art { display: block; width: 100%; height: auto; }
+body .login .signin-btn { position: absolute; left: 0; top: 74.1379%; width: 100%; height: 15.5172%; padding: 0; border: 0; border-radius: 4px; background: none; cursor: var(--cur-pointer); transition: filter .18s steps(3, end), transform .18s steps(3, end); }
+.signin-btn img { display: block; width: 100%; height: 100%; }
+body .login .signin-btn:hover { filter: brightness(.88); }
+body .login .signin-btn:active { transform: translateY(2px); }
+body .login .signin-btn:disabled { filter: brightness(.6); }
+body .login .signin-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+body .login .login-msg { min-height: 20px; margin: 0; max-width: 405px; text-align: center; color: #fff; font: 12px/20px var(--mono); }
+body .login .btn.ghost { color: #fff; }
+body .login .btn.ghost:hover { background: #2D2D2D; }
+@media (min-width: 701px) { .signin { width: min(max(238px, 17.85vw), 100%, 67vh); } }   /* 30% smaller on desktop */

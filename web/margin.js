@@ -1,178 +1,254 @@
-// The model beside the writing. Replies appear as notes in the right margin, next to the paragraph they are about (which
-// gets a hand-drawn underline), and can draw a small diagram straight into the page. Two modes: "Thinks with you" (it
-// reads each paragraph when you pause and speaks only if something doesn't add up) and "Waits until you ask".
-// The page owns the editor; this owns the notes. Notes are saved with the page (see margin-model.js).
-import { h, icon, markdown, toast, autosize, dropdown } from './ui.js';
+// The model beside the writing. Select words and a small menu offers Question, Explain or Reply; the answer is a note in
+// the margin, joined to those words by a thin line. Nothing is sent until you pick one. The page owns the editor, this
+// owns the menu and the notes. Notes are saved with the page (see margin-model.js).
+import { h, icon, markdown, toast, autosize } from './ui.js';
 import { AiThread } from './aichat.js';
 import { play } from './sound.js';
 import { diagramSvg } from './diagram.js';
-import { buildPrompt, parseReply, worthAsking } from './margin-model.js';
+import { buildPrompt, parseReply, flatten, findQuote, quoteOf } from './margin-model.js';
 
-const MODE_KEY = 'benchroom.margin.mode';
-const MODES = [{ value: 'think', label: 'Thinks with you' }, { value: 'ask', label: 'Waits until you ask' }];
-const DOT = '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M7.2 1.2c2.6-.3 5.4 1.6 5.6 4.5.3 3-1.7 6.1-4.8 6.6-3 .5-6-1.4-6.3-4.3C1.3 4.9 3.9 1.5 7.2 1.2z" fill="currentColor"/></svg>';
+const HIGHLIGHT = 'page-note';
+const ACTIONS = [['question', 'Question', 'ask'], ['explain', 'Explain', 'lens'], ['reply', 'Reply', 'reply']];
+const NOTE_MAX = 300, NOTE_MIN_ROOM = 220; // below this much room beside the text, a note folds into a dot
+// The body of the selection menu, as designed: a rounded box with a small point under it.
+const SHAPE = '<svg class="ai-shape" width="150" height="132" viewBox="0 0 150 132" fill="none" aria-hidden="true"><path d="M22.5996 26.5996C22.5996 22.1813 26.1813 18.5996 30.5996 18.5996H119.41C123.828 18.5996 127.41 22.1813 127.41 26.5996L127.41 91.3953C127.41 95.8136 123.829 99.3953 119.41 99.3953H82.0742C79.6811 99.3953 77.5802 100.987 76.933 103.291C76.3857 105.239 73.6243 105.239 73.077 103.291C72.4298 100.987 70.3289 99.3953 67.9358 99.3953H30.5997C26.1814 99.3953 22.5997 95.8136 22.5997 91.3953L22.5996 26.5996Z" fill="#C7C7C7"/></svg>';
+const newId = () => Math.random().toString(36).slice(2, 10);
 
 export class Margin {
-  /** opts: { host, sheet, view(), getDoc(), data, onChange(), placeDiagram(result, pos) } */
+  /** opts: { host, stage, column, view(), getDoc(), data, onChange(), placeDiagram(img, pos), chatOpen() } */
   constructor(opts) {
     Object.assign(this, opts);
-    this.mode = MODES.some(m => m.value === localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : 'think';
-    this.busy = 0; this.tickT = 0; this.layT = 0; this.lastAuto = 0; this.gone = false; this.pending = new Map();
-    this.done = new Set(this.data.notes.map(n => n.at.t.slice(0, 60)));
-    this.col = h('div.mg-col', { 'aria-label': 'Notes from the model' });
-    this.modeDd = dropdown({ options: MODES, value: this.mode, title: 'When the model speaks up', className: '.mg-dd', onChange: v => { this.mode = v; localStorage.setItem(MODE_KEY, v); if (v === 'think') this.docChanged(); } });
-    this.tell = h('input.mg-tell', { type: 'text', value: this.data.intent || '', placeholder: 'What are you working on?  (Enter sends)', 'aria-label': 'Tell Riddled', maxlength: 300, spellcheck: true });
-    this.tell.addEventListener('keydown', e => {
-      e.stopPropagation();
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      const v = this.tell.value.trim();
-      this.data.intent = v; this.onChange();
-      if (v) this.ask({ kind: 'ask', question: v, at: this.cursorBlock() });
-    });
-    this.strip = h('div.mg-strip', h('span.mg-name', { html: DOT }, h('b', 'Riddled')), this.modeDd,
-      h('label.mg-tellrow', h('span.mg-tl', { html: icon('edit', 14) }, h('span', 'Tell Riddled')), this.tell));
-    this.sheet.prepend(this.strip); this.sheet.append(this.col);
-    this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(this.sheet);
-    this.render();
-  }
+    this.gone = false; this.frame = 0; this.selT = 0; this.down = false; this.openId = null;
+    this.temp = new Map(); // notes still being written or answered, by id
+    this.els = new Map();
+    this.lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    this.lines.setAttribute('class', 'mg-lines');
+    this.menu = h('div.ai-menu', { hidden: true, role: 'menu', 'aria-label': 'Ask the model about the selection' },
+      h('div.ai-shape-wrap', { html: SHAPE }),
+      h('div.ai-rows', ACTIONS.map(([kind, label, ic]) => h('button', { type: 'button', role: 'menuitem', on: { pointerdown: e => e.preventDefault(), click: () => this.act(kind) } },
+        h('span', { html: icon(ic, 14) }), label))));
+    this.layer = h('div.mg-layer', { 'aria-label': 'Notes from the model' }, this.lines, this.menu);
+    this.stage.append(this.layer);
+    this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(this.stage); this.ro.observe(this.column);
 
-  // ---------- finding things in the page ----------
-  blocks() {
-    const out = [];
-    try { this.view().state.doc.forEach((node, pos, i) => out.push({ node, pos, i, text: node.textContent.trim() })); } catch { /* editor not ready */ }
-    return out;
-  }
-  /** The top-level block the cursor is in, as an anchor ({ i, t }), or the last block. */
-  cursorBlock() {
-    const bs = this.blocks(); if (!bs.length) return { i: 0, t: '' };
-    let i = bs.length - 1;
-    try { i = Math.min(bs.length - 1, this.view().state.selection.$from.index(0)); } catch { /* keep last */ }
-    return { i, t: bs[i].text.slice(0, 60) };
-  }
-  resolve(at) {
-    const bs = this.blocks(); if (!bs.length) return null;
-    const hit = at.t ? bs.filter(b => b.text.startsWith(at.t.slice(0, 40))).sort((a, b) => Math.abs(a.i - at.i) - Math.abs(b.i - at.i))[0] : null;
-    return hit || bs[Math.min(at.i, bs.length - 1)];
-  }
-
-  // ---------- drawing the notes ----------
-  render() {
-    if (this.gone) return;
-    this.col.replaceChildren(...this.data.notes.map(n => this.noteEl(n)), ...[...this.pending.values()].map(p => p.el));
+    this.onDown = e => { if (!this.menu.contains(e.target)) { this.down = true; this.menu.hidden = true; } };
+    this.onUp = () => { this.down = false; this.soonMenu(); };
+    this.onSel = () => this.soonMenu();
+    this.onKey = e => { if (e.key === 'Escape' && !this.menu.hidden) { this.menu.hidden = true; e.stopPropagation(); } };
+    document.addEventListener('pointerdown', this.onDown, true);
+    document.addEventListener('pointerup', this.onUp, true);
+    document.addEventListener('selectionchange', this.onSel);
+    addEventListener('keydown', this.onKey, true);
     this.layout();
   }
-  noteEl(n) {
-    const reply = h('textarea.mg-reply', { rows: 1, hidden: true, placeholder: 'Reply…', 'aria-label': 'Reply to the note' });
-    reply.addEventListener('input', () => autosize(reply, 120));
-    reply.addEventListener('keydown', e => {
-      e.stopPropagation();
-      if (e.key === 'Escape') { reply.hidden = true; return; }
-      if (e.key === 'Enter' && !e.shiftKey && reply.value.trim()) { e.preventDefault(); const q = reply.value.trim(); reply.value = ''; reply.hidden = true; this.ask({ kind: 'reply', question: q, at: n.at, note: n }); }
-    });
-    return h('div.mg-note', { 'data-id': n.id },
-      h('span.mg-dot', { html: DOT }),
-      h('div.mg-body', h('div.mg-text', { html: markdown(n.text) }),
-        ...n.replies.map(r => h('div.mg-r.' + r.who, { html: r.who === 'ai' ? markdown(r.text) : '' }, r.who === 'me' ? r.text : null)),
-        n.diagram ? h('div.mg-meta', 'Drew a diagram below.') : null, reply,
-        h('div.mg-acts', h('button', { type: 'button', on: { click: () => { reply.hidden = !reply.hidden; if (!reply.hidden) reply.focus(); this.layout(); } } }, 'Reply'),
-          h('button', { type: 'button', on: { click: () => { this.data.notes = this.data.notes.filter(x => x !== n); this.onChange(); this.render(); this.underline(); } } }, 'Dismiss'))));
-  }
-  layout() {
-    cancelAnimationFrame(this.layT);
-    this.layT = requestAnimationFrame(() => {
-      if (this.gone) return;
-      const top0 = this.sheet.getBoundingClientRect().top, view = (() => { try { return this.view(); } catch { return null; } })();
-      if (!view) return;
-      const items = [];
-      for (const el of this.col.children) {
-        const n = this.data.notes.find(x => x.id === el.dataset.id), at = n ? n.at : this.pending.get(el.dataset.pid)?.at;
-        const b = at && this.resolve(at), dom = b && view.nodeDOM(b.pos);
-        if (!(dom instanceof Element)) { el.hidden = true; continue; }
-        el.hidden = false; items.push({ el, y: dom.getBoundingClientRect().top - top0 - 2 });
-      }
-      let floor = 0;
-      for (const it of items.sort((a, b) => a.y - b.y)) { const y = Math.max(it.y, floor); it.el.style.top = y + 'px'; floor = y + it.el.offsetHeight + 14; }
-      this.underline();
-    });
-  }
-  /** A hand-drawn wavy underline under every paragraph that has a note (the CSS Highlight API: no change to the editor). */
-  underline() {
-    if (!globalThis.CSS?.highlights || typeof Highlight === 'undefined') return;
+
+  // ---------- the selection menu ----------
+  visible() { return !this.gone && this.stage.getClientRects().length > 0; }
+  soonMenu() { clearTimeout(this.selT); this.selT = setTimeout(() => this.placeMenu(), 120); }
+  /** The selected words in the editor, or null. */
+  selection() {
     try {
-      const view = this.view(), ranges = [];
-      for (const n of this.data.notes) {
-        const b = this.resolve(n.at), dom = b && view.nodeDOM(b.pos);
-        if (dom instanceof Element && dom.matches('p, li, blockquote, h1, h2, h3, h4')) { const r = document.createRange(); r.selectNodeContents(dom); ranges.push(r); }
-      }
-      if (ranges.length) CSS.highlights.set('benchmate', new Highlight(...ranges)); else CSS.highlights.delete('benchmate');
-    } catch { /* the editor is gone */ }
+      const v = this.view(), { from, to } = v.state.selection;
+      if (from === to) return null;
+      const quote = quoteOf(flatten(v.state.doc), from, to).trim();
+      return quote ? { from, to, quote } : null;
+    } catch { return null; }
+  }
+  placeMenu() {
+    if (!this.visible() || this.down) return;
+    const sel = this.selection();
+    let v; try { v = this.view(); } catch { return; }
+    const s = sel && document.getSelection();
+    if (!sel || !s?.anchorNode || !v.dom.contains(s.anchorNode)) { this.menu.hidden = true; return; }
+    const a = v.coordsAtPos(sel.from), b = v.coordsAtPos(sel.to, -1), base = this.stage.getBoundingClientRect();
+    const sameLine = Math.abs(a.top - b.top) < 4;
+    const x = (sameLine ? (a.left + b.right) / 2 : a.left + 40) - base.left;
+    const chrome = parseFloat(getComputedStyle(this.stage.closest('.screen') || this.stage).paddingTop) || 0;
+    const below = a.top - 105 < this.stage.closest('.screen').getBoundingClientRect().top + chrome; // no room above: point upwards from below
+    this.menu.hidden = false;
+    this.menu.classList.toggle('below', below);
+    this.menu.style.left = `${Math.max(-18, Math.min(base.width - 132, x - 75))}px`;
+    this.menu.style.top = `${below ? b.bottom - base.top - 27 : a.top - base.top - 105}px`;
+  }
+  act(kind) {
+    const sel = this.selection();
+    this.menu.hidden = true;
+    if (!sel) return;
+    const right = [...this.data.notes, ...this.temp.values()].filter(n => n.side === 'right').length;
+    const left = this.data.notes.length + this.temp.size - right;
+    const note = { id: newId(), kind, side: right <= left ? 'right' : 'left', quote: sel.quote.slice(0, 1500), at: { i: sel.from }, text: '', diagram: false, replies: [] };
+    try { const v = this.view(); v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.create(v.state.doc, sel.to))); } catch { /* keep the selection */ }
+    this.temp.set(note.id, note); this.openId = note.id;
+    if (kind === 'reply') { note.compose = true; this.render(); this.els.get(note.id)?.querySelector('textarea')?.focus({ preventScroll: true }); }
+    else this.ask(note);
   }
 
   // ---------- asking ----------
-  ready() { return this.host.state.serverless ? !!this.host.state.relay : this.host.state.status?.model?.state === 'loaded'; }
-
-  /** Called whenever the text changes: in "Thinks with you" mode, look at the paragraph being written once you pause. */
-  docChanged() {
-    this.layout();
-    clearTimeout(this.tickT);
-    if (this.mode !== 'think') return;
-    this.tickT = setTimeout(() => this.auto(), 5000);
-  }
-  auto() {
-    if (this.gone || this.mode !== 'think' || this.busy || !this.ready() || Date.now() - this.lastAuto < 20000) return;
-    let at, text;
-    try {
-      const { $from } = this.view().state.selection;
-      if ($from.depth !== 1 || $from.parent.type.name !== 'paragraph') return;
-      text = $from.parent.textContent.trim(); at = this.cursorBlock();
-    } catch { return; }
-    if (!worthAsking(text, this.done)) return;
-    this.done.add(text.slice(0, 60)); this.lastAuto = Date.now();
-    this.ask({ kind: 'auto', focus: text, at });
-  }
-
-  async ask({ kind, question = '', focus, at, note }) {
+  async ask(note, question = '') {
     if (this.gone) return;
-    const block = this.resolve(at) || this.blocks().slice(-1)[0];
-    if (!block) return toast('Write something first.');
-    at = { i: block.i, t: block.text.slice(0, 60) };
-    focus = focus ?? (this.selection() || block.text);
-    const pid = Math.random().toString(36).slice(2, 8), ctl = new AbortController();
-    const el = h('div.mg-note.busy', { 'data-pid': pid }, h('span.mg-dot', { html: DOT }),
-      h('div.mg-body', h('div.mg-text', h('span.mg-wait', '…')), h('div.mg-acts', h('button', { type: 'button', on: { click: () => ctl.abort() } }, 'Stop'))));
-    this.pending.set(pid, { el, at }); this.busy++;
-    if (note) { el.classList.add('reply'); note.replies.push({ who: 'me', text: question }); this.onChange(); this.render(); }
-    else this.render();
+    const followUp = !!note.text;
+    const ctl = new AbortController();
+    note.busy = ctl; note.compose = false;
+    if (question) note.replies.push({ who: 'me', text: question });
+    this.render();
     try {
-      const prompt = buildPrompt({ kind, doc: this.getDoc(), focus, question, intent: this.data.intent, earlier: this.data.notes.map(n => n.text), thread: note ? [{ who: 'ai', text: note.text }, ...note.replies.slice(0, -1)] : [] });
+      const earlier = note.replies.slice(0, -1), opener = note.kind === 'reply' && earlier[0]?.who === 'me' ? 1 : 0;
+      const thread = followUp ? [...earlier.slice(0, opener), { who: 'ai', text: note.text }, ...earlier.slice(opener)] : [];
+      const prompt = buildPrompt({ kind: followUp ? 'reply' : note.kind, doc: this.getDoc(), focus: note.quote, question, thread });
       const reply = await new AiThread(this.host, 'Margin').ask(prompt, { signal: ctl.signal });
-      const r = parseReply(reply);
       if (this.gone) return;
-      if (r.pass) { if (kind !== 'auto') toast('Nothing to add to that.'); return; }
+      const r = parseReply(reply);
       const img = r.diagram ? diagramSvg(r.diagram) : null;
       const text = r.note || (img ? 'Here is how I see it.' : '');
-      if (!text) return;
-      const target = note || { id: Math.random().toString(36).slice(2, 10), at, text, diagram: false, replies: [] };
-      if (note) note.replies.push({ who: 'ai', text }); else this.data.notes.push(target);
+      if (!text) throw new Error('The model sent back nothing.');
+      if (followUp) note.replies.push({ who: 'ai', text });
+      else { note.text = text; this.temp.delete(note.id); this.data.notes.push(note); }
       if (img) {
-        target.diagram = true;
-        const b = this.resolve(target.at);
-        try { await this.placeDiagram(img, b ? b.pos + b.node.nodeSize : undefined); } catch (e) { target.diagram = false; toast(`Couldn’t put the diagram in the page: ${e.message}`); }
+        note.diagram = true;
+        try {
+          const v = this.view(), at = findQuote(flatten(v.state.doc), note.quote, note.at.i);
+          await this.placeDiagram(img, at ? v.state.doc.resolve(at.to).after(1) : undefined);
+        } catch (e) { note.diagram = false; toast(`Couldn’t put the diagram in the page: ${e.message}`); }
       }
       this.onChange(); play('receive');
     } catch (e) {
-      if (!this.gone && e.message !== 'Stopped.') toast(`The model couldn’t answer: ${e.message}`);
-      if (note) { note.replies.pop(); this.onChange(); }
+      if (this.gone) return;
+      if (e.message !== 'Stopped.') toast(`The model couldn’t answer: ${e.message}`);
+      if (followUp) { if (question) note.replies.pop(); }
+      else if (question) { note.replies.pop(); note.compose = true; note.draft = question; } // keep what was typed
+      else this.temp.delete(note.id);
     } finally {
-      this.pending.delete(pid); this.busy--; this.render();
+      delete note.busy; this.render();
     }
   }
-  selection() { try { const v = this.view(), { from, to } = v.state.selection; return from === to ? '' : v.state.doc.textBetween(from, to, '\n'); } catch { return ''; } }
+
+  dismiss(note) {
+    note.busy?.abort();
+    if (this.temp.delete(note.id)) return this.render();
+    const i = this.data.notes.indexOf(note);
+    if (i < 0) return;
+    this.data.notes.splice(i, 1); this.onChange(); this.render();
+    toast('Note removed', { label: 'Undo', run: () => { if (this.gone) return; this.data.notes.splice(i, 0, note); this.onChange(); this.render(); } });
+  }
+
+  // ---------- drawing the notes ----------
+  noteEl(n) {
+    const turn = r => h('div.mg-r.mg-' + r.who, { html: r.who === 'ai' ? markdown(r.text) : '' }, r.who === 'me' ? r.text : null);
+    // a "Reply" note starts with what you wrote; the model's answer comes under it
+    const opener = n.kind === 'reply' && n.replies[0]?.who === 'me' ? 1 : 0;
+    const writing = !!n.compose;
+    const box = h('textarea.mg-reply', { rows: 1, hidden: !writing, placeholder: writing ? 'Write your reply, then press Enter' : 'Reply…', 'aria-label': 'Reply', value: n.draft || '' });
+    box.addEventListener('input', () => { n.draft = box.value; autosize(box, 120); this.layout(); });
+    box.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { if (writing) this.dismiss(n); else { box.hidden = true; this.layout(); } return; }
+      if (e.key !== 'Enter' || e.shiftKey) return;
+      e.preventDefault();
+      const q = box.value.trim();
+      if (q && !n.busy) { n.draft = ''; this.ask(n, q); }
+    });
+    const reply = () => { box.hidden = !box.hidden; if (!box.hidden) box.focus(); this.layout(); };
+    return h('div.mg-note', { 'data-id': n.id },
+      h('button.mg-x', { type: 'button', title: 'Remove this note', 'aria-label': 'Remove this note', html: icon('x', 12), on: { click: () => this.dismiss(n) } }),
+      h('div.mg-body',
+        n.replies.slice(0, opener).map(turn),
+        n.text ? h('div.mg-text', { html: markdown(n.text) }) : null,
+        n.replies.slice(opener).map(turn),
+        n.busy ? h('div.mg-wait', 'Thinking…') : null,
+        n.diagram ? h('div.mg-meta', 'Drew a diagram below.') : null,
+        h('div.mg-meta.mg-lost', { hidden: true }, 'The words this was about have changed.'),
+        box,
+        h('div.mg-acts', n.busy ? h('button', { type: 'button', on: { click: () => n.busy?.abort() } }, 'Stop')
+          : n.text ? h('button', { type: 'button', on: { click: reply } }, 'Reply') : null)));
+  }
+  render() {
+    if (this.gone) return;
+    const typing = document.activeElement?.closest?.('.mg-note')?.dataset.id;
+    const all = [...this.data.notes, ...this.temp.values()];
+    for (const el of this.els.values()) el.remove();
+    this.layer.querySelectorAll('.mg-dot').forEach(d => d.remove());
+    this.els = new Map(all.map(n => [n.id, this.noteEl(n)]));
+    this.layer.append(...this.els.values());
+    if (typing) this.els.get(typing)?.querySelector('textarea:not([hidden])')?.focus({ preventScroll: true });
+    this.layout();
+  }
+
+  /** Call whenever the text, the window or the panels change. */
+  layout() {
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => this.draw());
+  }
+  draw() {
+    if (!this.visible()) return;
+    if (!this.els.size && (this.data.notes.length || this.temp.size)) return this.render();
+    let v, flat; try { v = this.view(); flat = flatten(v.state.doc); } catch { return; }
+    const base = this.stage.getBoundingClientRect(), col = this.column.getBoundingClientRect();
+    const chat = !!this.chatOpen?.(), colL = col.left - base.left, colR = col.right - base.left;
+    const room = { left: colL, right: chat ? 0 : base.right - col.right };
+    this.layer.querySelectorAll('.mg-dot').forEach(d => d.remove());
+    const paths = [], ranges = [], items = [];
+    for (const n of [...this.data.notes, ...this.temp.values()]) {
+      const el = this.els.get(n.id);
+      if (!el) continue;
+      let side = chat ? 'left' : n.side;
+      if (room[side] < NOTE_MIN_ROOM) side = room.right >= room.left ? 'right' : 'left';
+      const at = findQuote(flat, n.quote, n.at.i);
+      el.querySelector('.mg-lost').hidden = !!at;
+      let a = null, b = null;
+      if (at) {
+        n.at.i = at.from;
+        a = v.coordsAtPos(at.from); b = v.coordsAtPos(at.to, -1);
+        try { const r = document.createRange(), s = v.domAtPos(at.from, 1), e = v.domAtPos(at.to, -1); r.setStart(s.node, s.offset); r.setEnd(e.node, e.offset); ranges.push(r); } catch { /* not on screen */ }
+      }
+      // words that were rewritten: the note stays about where they were
+      let near = a;
+      if (!near) try { near = v.coordsAtPos(Math.max(1, Math.min(n.at.i, v.state.doc.content.size - 1))); } catch { /* no place to go by */ }
+      items.push({ n, el, side, a, b, y: near ? near.top - base.top - 2 : 80 });
+    }
+    const floor = { left: 0, right: 0, fold: 0 };
+    for (const it of items.sort((p, q) => p.y - q.y)) {
+      const { n, el, side, a, b } = it, space = room[side];
+      const folded = space < NOTE_MIN_ROOM;
+      el.classList.toggle('folded', folded);
+      el.hidden = false;
+      if (folded) { // a dot beside the paragraph; the note opens over the page
+        const y = Math.max(it.y, floor.fold); floor.fold = y + 24;
+        this.layer.append(h('button.mg-dot', { type: 'button', title: 'Show the note', 'aria-label': 'Show the note', style: { left: `${colR - 20}px`, top: `${y}px` },
+          on: { click: () => { this.openId = this.openId === n.id ? null : n.id; this.layout(); } } }));
+        el.hidden = this.openId !== n.id;
+        const w = Math.min(320, base.width - 16);
+        el.style.width = `${w}px`; el.style.left = `${Math.max(8, colR - w)}px`;
+        el.style.top = `${(b ? b.bottom - base.top : it.y) + 8}px`;
+        continue;
+      }
+      const w = Math.min(NOTE_MAX, space - 80), gap = Math.max(48, Math.min(150, space - w - 32)); // leaves room for the x outside the note
+      const left = side === 'right' ? colR + gap : colL - gap - w;
+      const y = Math.max(it.y, floor[side]);
+      el.style.width = `${w}px`; el.style.left = `${left}px`; el.style.top = `${y}px`;
+      floor[side] = y + el.offsetHeight + 24;
+      if (!a) continue;
+      const dotX = side === 'right' ? left - 28 : left + w + 16, dotY = y + Math.min(40, el.offsetHeight / 2);
+      const from = side === 'right' ? { x: b.right - base.left, y: b.bottom - base.top + 1 } : { x: a.left - base.left, y: a.bottom - base.top + 1 };
+      const edge = side === 'right' ? Math.max(from.x, colR) : Math.min(from.x, colL), mid = (edge + dotX) / 2;
+      paths.push(`<path d="M${from.x} ${from.y}H${edge}C${mid} ${from.y} ${mid} ${dotY} ${dotX} ${dotY}"/><circle cx="${dotX}" cy="${dotY}" r="3.5"/>`);
+    }
+    this.lines.innerHTML = paths.join('');
+    if (globalThis.CSS?.highlights && typeof Highlight !== 'undefined') {
+      if (ranges.length) CSS.highlights.set(HIGHLIGHT, new Highlight(...ranges)); else CSS.highlights.delete(HIGHLIGHT);
+    }
+  }
+
+  /** The tab went to the background: the highlight is shared by the whole window, so hand it back. */
+  pause() { this.menu.hidden = true; globalThis.CSS?.highlights?.delete(HIGHLIGHT); }
 
   destroy() {
-    this.gone = true; clearTimeout(this.tickT); cancelAnimationFrame(this.layT); this.ro.disconnect();
-    try { CSS.highlights?.delete('benchmate'); } catch { /* old engine */ }
-    this.strip.remove(); this.col.remove();
+    this.pause();
+    this.gone = true; clearTimeout(this.selT); cancelAnimationFrame(this.frame); this.ro.disconnect();
+    for (const n of this.temp.values()) n.busy?.abort();
+    document.removeEventListener('pointerdown', this.onDown, true);
+    document.removeEventListener('pointerup', this.onUp, true);
+    document.removeEventListener('selectionchange', this.onSel);
+    removeEventListener('keydown', this.onKey, true);
+    this.layer.remove();
   }
 }

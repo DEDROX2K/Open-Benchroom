@@ -172,7 +172,7 @@ class CanvasScreen {
     this.topRow = h('div.hub-top');
     this.pill = h('button.hub-pill', { type: 'button', title: 'Model', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } });
     // text lines: the fewer the lines the thicker they are, and the last line of each is short
-    const lines = n => { const H = n * 9 - 4; return `<svg viewBox="0 0 28 ${H}" width="28" height="${H}" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<rect x="0" y="${k * 9}" width="${k === n - 1 ? 18 : 28}" height="5" rx="2.5" fill="currentColor"/>`).join('')}</svg>`; };
+    const lines = n => icon(n <= 1 ? 'len-short' : n === 2 ? 'len-medium' : 'len-long', 20);
     this.lenBox = h('div.hub-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-label': l.label, html: lines(l.lines),
       on: { click: () => { this.len = i; this.lenTouched = true; this.paintLen(); this.input.focus(); } } })));
     // What the reply will carry: the thread above the node you are answering, your draft and the chosen voices.
@@ -213,7 +213,7 @@ class CanvasScreen {
     const n = this.replying ? this.node(this.sel) : null;
     if (n) {
       const who = n.voiceName || n.lensName || WHO[n.type] || 'You', v = voiceByName(who), lk = this.look(n);
-      kids.push(h('span.hub-reply', { html: '<svg viewBox="0 0 17 9" width="17" height="9" aria-hidden="true"><path d="M15.5368 4.49792C16.1935 4.88467 16.1935 5.83454 15.5368 6.22129L12.4684 8.0282C11.7386 8.45795 10.8182 7.9318 10.8182 7.08488C10.8182 6.48028 10.3281 5.99015 9.72345 5.99015H2.47273C1.10708 5.99015 0 4.86094 0 3.46798V0.618182C0 0.27677 0.276769 0 0.618182 0C0.959594 0 1.23636 0.276769 1.23636 0.618182V3.46798C1.23636 4.16446 1.7899 4.72906 2.47273 4.72906H9.72345C10.3281 4.72906 10.8182 4.23894 10.8182 3.63433C10.8182 2.78742 11.7386 2.26126 12.4684 2.69102L15.5368 4.49792Z" fill="#B9B9B9"/></svg><span>Replying to</span>' }),
+      kids.push(h('span.hub-reply', { html: icon('reply', 16) + '<span>Replying to</span>' }),
         chip(who, v?.color || lk.color, v?.font, v?.shape || lk.shape, () => this.newThought()));
     }
     const replyingName = n ? (n.voiceName || n.lensName || WHO[n.type] || 'You') : null;
@@ -449,7 +449,7 @@ class CanvasScreen {
     const m = this.host.state.status?.model;
     const on = this.host.state.serverless ? !!this.host.state.relay : m?.state === 'loaded';
     const name = m?.model || this.host.state.settings?.lmStudio?.model || (this.host.state.serverless ? 'AI not connected' : 'No model');
-    this.pill.replaceChildren(...(on ? [h('span.dot.ok')] : [h('span.hub-warn', { html: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2L23 21H1z" fill="#d93025"/><rect x="11" y="9" width="2" height="6" fill="#fff"/><rect x="11" y="17" width="2" height="2" fill="#fff"/></svg>' })]), h('span', name));
+    this.pill.replaceChildren(...(on ? [h('span.dot.ok')] : [h('span.hub-warn', { html: icon('warn', 22) })]), h('span', name));
   }
 
   // A reply written under a chosen voice gets that voice's name and colour (the server only knows the instruction).

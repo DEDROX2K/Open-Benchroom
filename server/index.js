@@ -17,6 +17,7 @@ import { canvasSink } from './core/canvasSink.js';
 import { ModuleHost } from './core/modules.js';
 import { Telemetry } from './core/telemetry.js';
 import { linkPreview } from './core/linkPreview.js';
+import { suggest } from './core/suggest.js';
 import { ModelStarter } from './core/modelStarter.js';
 import { Desktop, openPath } from './core/desktop.js';
 
@@ -28,7 +29,7 @@ const LOCAL_FILE = path.join(ROOT, 'local.json'); // only says where the vault i
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
-  '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.md': 'text/markdown; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg', '.md': 'text/markdown; charset=utf-8',
 };
 
 // Events the browser gets over /api/events.
@@ -124,7 +125,7 @@ const errStatus = e => e.status || ({ 'not-found': 404, 'bad-id': 400, 'read-onl
 
 const LOCAL_ORIGIN = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
 const WEB_ORIGINS = ['https://open-benchroom.pages.dev'];
-const RELAY_ROUTES = /^\/api\/(hello|status|events|scratch|run|m\/banter\/talk|preview|runs\/run_[\w-]+(\/cancel)?|canvases\/c_[\w-]+(\/ops)?)$/;
+const RELAY_ROUTES = /^\/api\/(hello|status|events|scratch|run|suggest|m\/banter\/talk|preview|runs\/run_[\w-]+(\/cancel)?|canvases\/c_[\w-]+(\/ops)?)$/;
 
 async function handle(app, req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');
@@ -291,6 +292,12 @@ async function api(app, req, res, url, p, m) {
   if ((r = p.match(/^\/api\/canvases\/(c_[\w-]+)\/ops$/)) && m === 'POST') {
     const out = await store.applyOps(r[1], body.ops || [], { source: body.client || 'ui' });
     return send(res, 200, { results: out.results, updatedAt: out.updatedAt, canvas: body.returnCanvas ? out.canvas : undefined });
+  }
+
+  // next words for the Pages screen: straight to the model, nothing recorded
+  if (p === '/api/suggest' && m === 'POST') {
+    try { return send(res, 200, await suggest(gateway, body || {})); }
+    catch (e) { return send(res, 502, { error: e.message, code: e.code }); }
   }
 
   // pipeline

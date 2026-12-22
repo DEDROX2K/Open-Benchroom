@@ -1,24 +1,67 @@
-// The model beside the writing: what is stored with a page, how replies are read, and the prompt that makes them.
+// Margin notes from the model: what is stored with a page, how replies are read, and the prompt that makes them.
 // Notes live in the page's own Markdown file as one HTML comment at the very end (invisible in any Markdown viewer);
 // the editor never sees it. Pure functions, no DOM.
 
 const TAG = 'benchmate';
 const BLOCK = new RegExp(`\\n*<!--${TAG}:(\\{[\\s\\S]*?\\})-->\\s*$`);
 
-export const emptyData = () => ({ intent: '', notes: [] });
+export const emptyData = () => ({ notes: [] });
 const s = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+export const KINDS = ['question', 'explain', 'reply'];
 
-/** Make whatever was stored safe to use. */
+/** Make whatever was stored safe to use. A note is tied to the words it is about (`quote`), with `at.i` as a hint for
+ *  which copy of them; notes saved before that carry the start of their paragraph in `at.t`, which works the same way. */
 export function cleanData(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
-  const notes = (Array.isArray(r.notes) ? r.notes : []).filter(n => n && typeof n === 'object' && s(n.text, 1) ).slice(0, 80).map(n => ({
+  const notes = (Array.isArray(r.notes) ? r.notes : []).filter(n => n && typeof n === 'object' && s(n.text, 1)).slice(0, 80).map(n => ({
     id: s(n.id, 40) || Math.random().toString(36).slice(2, 10),
-    at: { i: Math.max(0, Math.min(5000, Number(n.at?.i) | 0)), t: s(n.at?.t, 80) },
+    kind: KINDS.includes(n.kind) ? n.kind : 'question',
+    side: n.side === 'left' ? 'left' : 'right',
+    quote: s(n.quote, 1500) || s(n.at?.t, 80),
+    at: { i: Math.max(0, Math.min(5e6, Number(n.at?.i) | 0)) },
     text: s(n.text, 2000),
     diagram: !!n.diagram,
     replies: (Array.isArray(n.replies) ? n.replies : []).filter(x => x && (x.who === 'me' || x.who === 'ai') && s(x.text, 1)).slice(0, 30).map(x => ({ who: x.who, text: s(x.text, 2000) })),
   }));
-  return { intent: s(r.intent, 300), notes };
+  return { notes };
+}
+
+// ---------- tying a note to words in the editor ----------
+/** The document as one string (a new line between blocks) plus where each run of text sits. `doc` is a ProseMirror node. */
+export function flatten(doc) {
+  let text = '';
+  const runs = [];
+  doc.descendants((node, pos) => {
+    if (node.isTextblock && text) text += '\n';
+    if (node.isText) { runs.push({ at: text.length, pos, len: node.text.length }); text += node.text; }
+    return true;
+  });
+  return { text, runs };
+}
+const posAt = (runs, i, end) => {
+  for (const r of runs) if (end ? i > r.at && i <= r.at + r.len : i >= r.at && i < r.at + r.len) return r.pos + i - r.at;
+  return null;
+};
+/** The words between two editor positions, read the same way findQuote searches. */
+export function quoteOf(flat, from, to) {
+  let first = null, last = 0;
+  for (const r of flat.runs) {
+    const a = Math.max(from, r.pos), b = Math.min(to, r.pos + r.len);
+    if (b <= a) continue;
+    first ??= r.at + a - r.pos; last = r.at + b - r.pos;
+  }
+  return first === null ? '' : flat.text.slice(first, last);
+}
+/** Where `quote` is now: { from, to } editor positions, the copy nearest to `hint`; null when the words are gone. */
+export function findQuote(flat, quote, hint = 0) {
+  if (!quote) return null;
+  let best = null;
+  for (let i = flat.text.indexOf(quote); i >= 0; i = flat.text.indexOf(quote, i + 1)) {
+    const from = posAt(flat.runs, i, false), to = posAt(flat.runs, i + quote.length, true);
+    if (from === null || to === null) continue;
+    if (!best || Math.abs(from - hint) < Math.abs(best.from - hint)) best = { from, to };
+  }
+  return best;
 }
 
 /** "Page text<!--benchmate:{...}-->" -> { body, data }. A page with no notes comes back with empty data. */
@@ -33,9 +76,19 @@ export function splitSidecar(text) {
 /** The reverse. With nothing to keep, the text is returned untouched. */
 export function joinSidecar(body, data) {
   const d = cleanData(data), b = String(body ?? '');
-  if (!d.notes.length && !d.intent) return b;
+  if (!d.notes.length) return b;
   const json = JSON.stringify(d).replace(/--/g, '-\\u002d').replace(/</g, '\\u003c');
   return `${b.replace(/\s+$/, '')}\n\n<!--${TAG}:${json}-->\n`;
+}
+
+/** Every place `needle` appears, ignoring case: [{ from, to }] editor positions, in reading order. */
+export function findAll(flat, needle) {
+  const hay = flat.text.toLowerCase(), q = String(needle || '').toLowerCase(), out = [];
+  for (let i = q ? hay.indexOf(q) : -1; i >= 0; i = hay.indexOf(q, i + q.length)) {
+    const from = posAt(flat.runs, i, false), to = posAt(flat.runs, i + q.length, true);
+    if (from !== null && to !== null) out.push({ from, to });
+  }
+  return out;
 }
 
 // ---------- reading a reply ----------
@@ -55,36 +108,27 @@ export function parseReply(reply) {
 }
 
 // ---------- the prompt ----------
-export const RULES = `You are Riddled, a thinking partner who writes in the margin of the page the person is writing. Your job is to make the writer a better thinker, not to think for them. The thinking stays theirs.
-- Do not hand over the answer, rewrite their text, or finish their idea. Instead: ask the one question that exposes a hidden assumption, point at what they missed ("what happens when the user forgets the password?"), or say plainly where something does not add up and let them work out why. If they have it right, say so in a few words, or say nothing.
-- One or two short sentences, plain words, the language of the page, speaking to the writer ("you"). Usually a question. No greetings, no headings, no lists, no praise for its own sake.
-- Only if they ask you directly to explain something may you explain, briefly, and then end with a question that checks they could now do it themselves.
-- A small diagram is allowed when seeing the structure of THEIR OWN idea would help them spot a gap. Draw what they wrote, not the finished answer, and put a node labelled "?" where a step seems missing. Put it after your note in a fenced block labelled diagram that holds JSON only:
+export const RULES = `You write short notes in the margin of the page a person is writing, about the words they selected. The thinking stays theirs: do not rewrite their text or finish their idea unless they ask.
+- Plain words, the language of the page, speaking to the writer ("you"). No greetings, no headings, no praise for its own sake.
+- A small diagram is allowed when seeing the structure of THEIR OWN idea would help. Put it after your note in a fenced block labelled diagram that holds JSON only:
 \`\`\`diagram
 {"title":"One short sentence","nodes":[{"id":"a","label":"Two words","tag":"optional caption above","sub":"optional note below"},{"id":"b","label":"?"}],"edges":[{"from":"a","to":"b","label":"optional"}]}
 \`\`\`
   At most 9 nodes, labels under four words, edges point the way things flow. Never draw just to draw.`;
 
-const AUTO_RULES = 'This is automatic: the person did not ask you anything. Stay quiet most of the time. Speak only if something does not add up, rests on an unchecked assumption, or misses something important. If you have nothing like that, reply with exactly PASS and nothing else. Describing things well, or being unfinished, is not a reason to speak.';
+const TASK = {
+  question: 'Ask the one question about the selected words that exposes a hidden assumption or something they missed. One or two sentences.',
+  explain: 'Explain the selected words briefly and clearly: what they mean and why it matters here. A short paragraph at most.',
+  reply: 'Answer what the writer says about the selected words, directly and briefly.',
+};
 
-/** Build the text sent to the model. `kind`: 'auto' | 'ask' | 'reply'. */
-export function buildPrompt({ kind, doc = '', focus = '', question = '', intent = '', earlier = [], thread = [] }) {
-  const parts = [RULES];
-  if (kind === 'auto') parts.push(AUTO_RULES);
-  if (intent) parts.push(`What the person says they are doing: ${intent}`);
+/** Build the text sent to the model. `kind`: 'question' | 'explain' | 'reply'. */
+export function buildPrompt({ kind = 'question', doc = '', focus = '', question = '', thread = [] }) {
+  const parts = [RULES, TASK[kind] || TASK.question];
   const page = String(doc).trim();
-  if (page) parts.push(`The page so far:\n"""\n${page.length > 5000 ? '…' + page.slice(-5000) : page}\n"""`);
-  if (earlier.length) parts.push(`Your earlier notes on this page (do not repeat them):\n${earlier.slice(-4).map(x => `- ${x}`).join('\n')}`);
-  if (focus.trim()) parts.push(`Respond to this part:\n"""\n${focus.trim().slice(0, 1500)}\n"""`);
-  if (kind === 'reply' && thread.length) parts.push(`The conversation in the margin so far:\n${thread.map(x => `${x.who === 'me' ? 'Writer' : 'You'}: ${x.text}`).join('\n')}`);
-  if (question.trim()) parts.push(kind === 'reply' ? `The writer now says: ${question.trim()}` : `The writer asks: ${question.trim()}`);
-  else if (kind === 'ask') parts.push('The writer wants you to challenge that part: what does it assume, and what might they have missed?');
+  if (page) parts.push(`The page so far:\n"""\n${page.length > 12000 ? '…' + page.slice(-12000) : page}\n"""`);
+  if (focus.trim()) parts.push(`The selected words:\n"""\n${focus.trim().slice(0, 1500)}\n"""`);
+  if (thread.length) parts.push(`The conversation in the margin so far:\n${thread.map(x => `${x.who === 'me' ? 'Writer' : 'You'}: ${x.text}`).join('\n')}`);
+  if (question.trim()) parts.push(`The writer says: ${question.trim()}`);
   return parts.join('\n\n');
-}
-
-/** Is this paragraph worth an automatic look? Finished-sounding, long enough, not asked about already. */
-export function worthAsking(text, done = new Set()) {
-  const t = String(text ?? '').trim();
-  if (t.length < 28 || t.split(/\s+/).length < 6) return false;
-  return !done.has(t.slice(0, 60));
 }

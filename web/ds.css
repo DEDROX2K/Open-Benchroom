@@ -69,21 +69,17 @@ body .icon-btn svg, .ds-icon-btn svg { width: 20px; height: 20px; }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 1px; }
 :focus:not(:focus-visible) { outline: none; }
 
-/* ---------- Checkbox and radio: drawn by us, never the browser's ---------- */
+/* ---------- Checkbox and radio: the icon pack's square / checkbox / circle / circle-dot (icons.css), never the browser's ---------- */
 input[type="checkbox"], input[type="radio"], .ds-check {
   appearance: none; -webkit-appearance: none; flex: none; display: inline-grid; place-items: center; box-sizing: border-box;
-  width: 18px; height: 18px; margin: 0; border: 1px solid var(--ds-ink-2); border-radius: var(--ds-r1); background: var(--ds-surface-lo); color: #fff;
-  cursor: var(--cur-pointer, pointer);
-  transition: background-color var(--ds-dur) var(--ds-step), border-color var(--ds-dur) var(--ds-step);
+  width: 20px; height: 20px; margin: 0; padding: 0; border: 0; background: none; color: var(--ds-ink-2); cursor: var(--cur-pointer, pointer);
 }
-input[type="radio"] { border-radius: 50%; }
-input[type="checkbox"]:hover, input[type="radio"]:hover, .ds-check:hover { border-color: var(--ds-ink); background: var(--ds-surface); }
-input[type="checkbox"]:checked, .ds-check.on { background: var(--ds-accent); border-color: var(--ds-accent); }
-input[type="checkbox"]:checked::after, .ds-check.on::after { content: ""; width: 10px; height: 10px; background: currentColor; clip-path: polygon(14% 52%, 0 66%, 36% 100%, 100% 22%, 86% 8%, 36% 72%); }
-input[type="checkbox"]:indeterminate { background: var(--ds-accent); border-color: var(--ds-accent); }
-input[type="checkbox"]:indeterminate::after { content: ""; width: 10px; height: 2px; background: #fff; }
-input[type="radio"]:checked { border-color: var(--ds-accent); background: var(--ds-surface-lo); }
-input[type="radio"]:checked::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ds-accent); }
+input[type="checkbox"]::after, input[type="radio"]::after, .ds-check::after { content: ""; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--i-square) center / contain no-repeat; mask: var(--i-square) center / contain no-repeat; }
+input[type="radio"]::after { -webkit-mask-image: var(--i-circle); mask-image: var(--i-circle); }
+input[type="checkbox"]:hover, input[type="radio"]:hover, .ds-check:hover { color: var(--ds-ink); }
+input[type="checkbox"]:checked, input[type="radio"]:checked, .ds-check.on { color: var(--ds-accent); }
+input[type="checkbox"]:checked::after, .ds-check.on::after { -webkit-mask-image: var(--i-checkbox); mask-image: var(--i-checkbox); }
+input[type="radio"]:checked::after { -webkit-mask-image: var(--i-circle-dot); mask-image: var(--i-circle-dot); }
 input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .45; pointer-events: none; }
 
 /* ---------- Text fields, number and range: sharp, mono, no browser chrome ---------- */

@@ -40,9 +40,6 @@ body .opts > button:focus-visible { outline: 2px solid var(--blue); outline-offs
 :root:root .hub .hub-send, :root:root .hub.reply .hub-send { color: #fff; border-radius: 0 0 4px 0; font: 500 14px var(--sans); }
 
 /* ---- page ---- */
-.doc-title { font-weight: 600; letter-spacing: 0; }
-.mg-tell::placeholder { font-style: normal; opacity: 1; color: var(--ink-3); }
-.doc-bar .stamp, .doc-bar button { letter-spacing: 0; }
 
 /* ---- settings ---- */
 .set-win .set-row > label, .set-body .frow > label { letter-spacing: 0; }
@@ -54,15 +51,13 @@ body .poster.hm-id { justify-items: start; text-align: left; gap: 4px; }
 body .hm-id .poster-stamps { justify-content: flex-start; }
 
 /* ---- weights: 400 and 500, 600 for titles only ---- */
-body .doc-title { font-weight: 600; font-size: 40px; letter-spacing: -.01em; }
-body .doc-editor .milkdown .ProseMirror h1, body .doc-editor .milkdown .ProseMirror h2, body .doc-editor .milkdown .ProseMirror h3 { font-weight: 600; letter-spacing: 0; }
-body .doc-bar .stamp.dim { background: none; border: 0; padding: 0 8px; font: 400 12px var(--mono); color: var(--ink-3); }
+
 :root:root .cv .node .nb strong, :root:root .cv .node.root .nb { font-weight: 600; }
 :root:root .hub .vchip, :root:root .hub .vchip .vn { font-weight: 500; }
 .tw-h { font-weight: 600; letter-spacing: 0; }
 
 /* ---- sharp corners everywhere: 4px ---- */
-.win, .sset, .menu, #toast, .doc-sheet, .notif, body .win, body .set-win, body .menu, body .home .menu { border-radius: 4px; }
+.win, .sset, .menu, #toast, .notif, body .win, body .set-win, body .menu, body .home .menu { border-radius: 4px; }
 body .field, body .cmd-input, body .home .cmd-input, body .home .field, body .tg, body .chip, body .stamp, body .home .stamp, body .home .chip { border-radius: 4px; }
 
 /* ---- notifications: quiet rows, no strike-through, no blue flood on hover, readable sizes ---- */

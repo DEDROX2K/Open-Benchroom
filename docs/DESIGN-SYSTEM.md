@@ -8,7 +8,7 @@ Live reference: `#/styleguide` (needs no sign-in). Tokens and components: `web/d
 |---|---|
 | Corners | `0`, `3px` (`--ds-r1`: chips, checkboxes, keys, buttons), `4px` (`--ds-r2`: cards, menus, windows, popups). `50%` only for true circles (dots, avatars). No pills. |
 | Control heights | `28px` sm, `36px` md (default), `44px` lg |
-| Type | `11, 12, 14, 16, 20, 24, 28, 32` px. Everything mono (`--mono`) except headings (`--head`) and the docs writing area (`--doc-sans`). |
+| Type | `11, 12, 14, 16, 20, 24, 28, 32` px. Everything mono (`--mono`) except headings (`--head`) and the Pages writing area: its headings are `--doc-head` (old-style serif), its text `--doc-sans`. The model's notes there stay mono. Pages titles are 56px, and the selection menu's rows are 23px, both from the user's design. |
 | Spacing | 4px grid: `4, 8, 12, 16, 24, 32` (`--ds-s1`..`--ds-s6`) |
 | Motion | `steps(3, end)` for every transition and animation (`--ds-step`). Exceptions: priority-badge gears, row-drag FLIP. |
 | Colour roles | `--ds-accent`, `--ds-ink`, `--ds-ink-2`, `--ds-surface`, `--ds-surface-hi`, `--ds-surface-lo`, `--ds-line`, `--ds-danger` |

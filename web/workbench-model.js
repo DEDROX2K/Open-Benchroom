@@ -15,10 +15,10 @@ export const fmtNum = v => (v == null ? '' : v.toLocaleString(undefined, { maxim
 /** The five built-in priority levels, most urgent first. Their look is fixed (see priority-badges.js), so their colours can't be changed. */
 export const BUILTIN_PRIORITY = [
   { id: 'pr_crit', name: 'Critical', color: '#DF3A34' },
-  { id: 'pr_high', name: 'High', color: '#3700FF' },
-  { id: 'pr_med', name: 'Medium', color: '#6DCBD5' },
+  { id: 'pr_high', name: 'High', color: '#7000FF' },
+  { id: 'pr_med', name: 'Medium', color: '#C4C4C8' },
   { id: 'pr_low', name: 'Low', color: '#9EEC70' },
-  { id: 'pr_chill', name: 'Chill', color: '#FAD6FA' },
+  { id: 'pr_chill', name: 'Chill', color: '#FFCDFC' },
 ];
 export const builtinLevel = id => BUILTIN_PRIORITY.findIndex(b => b.id === id);
 export const uid = () => Math.random().toString(36).slice(2, 10);

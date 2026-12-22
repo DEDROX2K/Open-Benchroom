@@ -22,7 +22,7 @@ import {
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
 let cssPromise = null;
-const sheetCss = () => cssPromise ??= Promise.all(['ds.css', 'workbench.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return c; });
+const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'workbench.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return c; });
 
 export async function renderWorkbench(root, host, fileId) {
   const screen = document.createElement('div');
@@ -126,7 +126,7 @@ export async function renderWorkbench(root, host, fileId) {
     return `<div class="row row--item${sel.has(i.id) ? ' is-sel' : ''}${isDone ? ' is-done' : ''}${i.sub ? ' is-sub' : ''}" data-id="${i.id}">
     <span class="gripcell"><span class="grip" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
     <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
-    <span class="namecell">${dn ? `<button class="donebtn${isDone ? ' is-done' : ''}" data-act="done" data-id="${i.id}" role="checkbox" aria-checked="${isDone}" aria-label="Done: ${esc(i.name)}" title="${isDone ? 'Mark not done' : 'Mark done'}"></button>` : ''}<input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"></span>
+    <span class="namecell">${dn ? `<button class="donebtn${isDone ? ' is-done' : ''}" data-act="done" data-id="${i.id}" role="checkbox" aria-checked="${isDone}" aria-label="Done: ${esc(i.name)}" title="${isDone ? 'Mark not done' : 'Mark done'}">${icon(isDone ? 'circle-check' : 'circle', 20)}</button>` : ''}<input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"></span>
     <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="Open task">${icon('file', 14)}</button></span>
     ${S.colOrder.includes('priority') ? `<span class="lblcell col-priority">${lblBtn('priority', i)}</span>` : ''}
     ${S.colOrder.includes('status') ? `<span class="lblcell col-status">${lblBtn('status', i)}</span>` : ''}
@@ -470,7 +470,7 @@ export async function renderWorkbench(root, host, fileId) {
     const el = document.createElement('div');
     el.className = 'pop pop--cols' + (keep ? ' instant' : '');
     el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Columns');
-    el.innerHTML = `<div class="pop__list"><button class="colopt is-on is-locked" role="menuitemcheckbox" aria-checked="true" aria-disabled="true" tabindex="-1" title="The task names are always shown"><span class="colopt__box">✓</span>${icon('file', 18)}Cards</button>${ALL_COLS.filter(c => c !== 'name').map(c => { const on = S.colOrder.includes(c); return `<button class="colopt${on ? ' is-on' : ''}" role="menuitemcheckbox" aria-checked="${on}" data-act="coltoggle" data-col="${c}"><span class="colopt__box">${on ? '✓' : ''}</span>${icon(COL_ICON[c], 18)}${COL_NAMES[c]}</button>`; }).join('')}</div>`;
+    el.innerHTML = `<div class="pop__list"><button class="colopt is-on is-locked" role="menuitemcheckbox" aria-checked="true" aria-disabled="true" tabindex="-1" title="The task names are always shown"><span class="colopt__box">${icon('check', 14)}</span>${icon('file', 18)}Cards</button>${ALL_COLS.filter(c => c !== 'name').map(c => { const on = S.colOrder.includes(c); return `<button class="colopt${on ? ' is-on' : ''}" role="menuitemcheckbox" aria-checked="${on}" data-act="coltoggle" data-col="${c}"><span class="colopt__box">${on ? '✓' : ''}</span>${icon(COL_ICON[c], 18)}${COL_NAMES[c]}</button>`; }).join('')}</div>`;
     wb.appendChild(el);
     place(el, anchor);
     el.querySelector('button')?.focus({ preventScroll: true });
@@ -513,7 +513,7 @@ export async function renderWorkbench(root, host, fileId) {
     const el = document.createElement('div');
     el.className = 'pop pop--date' + (keep ? ' instant' : '');
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Pick a date');
-    el.innerHTML = `<div class="dp-head"><button class="dp-nav" data-act="dprev" aria-label="Previous month">${icon('chevron-down', 16)}</button><b>${title}</b><button class="dp-nav dp-next" data-act="dnext" aria-label="Next month">${icon('chevron-down', 16)}</button></div>
+    el.innerHTML = `<div class="dp-head"><button class="dp-nav" data-act="dprev" aria-label="Previous month">${icon('chevron-left', 16)}</button><b>${title}</b><button class="dp-nav dp-next" data-act="dnext" aria-label="Next month">${icon('chevron-right', 16)}</button></div>
       <div class="dp-grid dp-wd">${wd}</div><div class="dp-grid dp-days">${cells}</div>
       <div class="dp-note" aria-live="polite"></div>
       <div class="dp-foot"><button class="pop__btn" data-act="dtoday">Today</button>${i.date ? '<button class="pop__btn" data-act="dclear">Clear</button>' : ''}</div>`;
@@ -670,7 +670,7 @@ export async function renderWorkbench(root, host, fileId) {
     }
     const undated = items.filter(i => !i.date);
     return `<section class="cal">
-      <div class="cal-head"><button class="tbtn" data-act="calprev" aria-label="Previous month">&lt;</button><b>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button class="tbtn" data-act="calnext" aria-label="Next month">&gt;</button><button class="tbtn" data-act="caltoday">Today</button></div>
+      <div class="cal-head"><button class="tbtn" data-act="calprev" aria-label="Previous month">${icon('chevron-left', 16)}</button><b>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button class="tbtn" data-act="calnext" aria-label="Next month">${icon('chevron-right', 16)}</button><button class="tbtn" data-act="caltoday">Today</button></div>
       <div class="cal-wd">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}</div>
       <div class="cal-grid" style="--rows:${rows}">${cells}</div>
       <div class="cal-undated"><span class="flt-h">No date · drag onto a day</span><div>${undated.map(chip).join('') || '<span class="cal-more">Everything has a date.</span>'}</div></div>

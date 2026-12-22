@@ -10,7 +10,7 @@ export class ChatPanel {
   /** opts: { host, side, getDoc(), onInsert(text), onReplace(text), onClose(panel), onMove(panel) } */
   constructor(opts) {
     Object.assign(this, opts);
-    this.voiceList = opts.voiceList || DOC_VOICES; this.voice = this.voiceList[0]; this.excerpt = ''; this.thread = new AiThread(this.host); this.ctl = null; this.sentDoc = false;
+    this.voiceList = opts.voiceList || DOC_VOICES; this.voice = this.voiceList[0]; this.excerpt = ''; this.thread = new AiThread(this.host); this.ctl = null; this.sentDoc = null;
     this.quote = h('div.cp-quote', { hidden: true });
     this.hintText = opts.hint || 'Select some text and press the sparkle in the toolbar, or just ask a question about this page.';
     this.log = h('div.cp-log', h('div.cp-hint', this.hintText));
@@ -25,7 +25,7 @@ export class ChatPanel {
     this.el = h('aside.cp.win', { 'aria-label': 'Chat with the model' },
       h('span.win-tab', opts.tab || 'Ask'),
       h('div.cp-head', this.titleEl = h('span.grow', opts.title || 'Talking about this page'),
-        h('button.icon-btn', { type: 'button', title: 'Move to the other side', 'aria-label': 'Move to the other side', html: icon('right', 16), on: { click: () => this.onMove?.(this) } }),
+        this.onMove && h('button.icon-btn', { type: 'button', title: 'Move to the other side', 'aria-label': 'Move to the other side', html: icon('right', 16), on: { click: () => this.onMove?.(this) } }),
         h('button.icon-btn', { type: 'button', title: 'Close', 'aria-label': 'Close', html: icon('x', 16), on: { click: () => this.onClose?.(this) } })),
       this.meter.el, this.voices, this.quote, this.log, h('div.cp-foot', this.input, this.sendBtn));
   }
@@ -37,7 +37,7 @@ export class ChatPanel {
     this.excerpt = String(text || '').trim();
     this.quote.hidden = !this.excerpt;
     this.quote.replaceChildren(...(this.excerpt ? [h('span.cp-q', this.excerpt.length > 220 ? `${this.excerpt.slice(0, 220)}…` : this.excerpt),
-      h('button', { type: 'button', title: 'Stop quoting', on: { click: () => this.setExcerpt('') } }, 'x')] : []));
+      h('button', { type: 'button', title: 'Stop quoting', 'aria-label': 'Stop quoting', html: icon('x', 14), on: { click: () => this.setExcerpt('') } })] : []));
     this.input.placeholder = this.excerpt ? 'Ask about the selection, or just press Send…' : 'Ask about this page…  (Enter sends)';
   }
 
@@ -57,21 +57,23 @@ export class ChatPanel {
     const question = asked || 'What do you think of this? Give me your honest take.';
     const parts = [];
     if (this.voice.style) parts.push(this.voice.style);
-    if (!this.sentDoc) { const d = this.getDoc?.() || ''; if (d.trim()) parts.push(`The page I'm writing (for context):\n"""\n${d.slice(0, 6000)}\n"""`); }
+    const doc = this.getDoc?.() || ''; // sent again whenever it has changed since the model last saw it
+    if (doc.trim() && doc !== this.sentDoc) parts.push(`The page I'm writing, as it is now (for context):\n"""\n${doc.length > 24000 ? `${doc.slice(0, 24000)}\n[cut here]` : doc}\n"""`);
     parts.push(question);
     this.input.value = ''; autosize(this.input, 160);
-    this.history.push({ who: 'me', text: (excerpt ? excerpt + '\n' : '') + question }); // voice and page are counted on their own this.meter.update();
+    this.history.push({ who: 'me', text: (excerpt ? excerpt + '\n' : '') + question }); // voice and page are counted on their own
+    this.meter.update();
     this.add('me', (excerpt ? `“${excerpt.slice(0, 120)}${excerpt.length > 120 ? '…' : ''}”\n\n` : '') + question);
     const { msg, body } = this.add('ai', '…');
     this.ctl = new AbortController(); this.sendBtn.textContent = 'Stop'; msg.classList.add('busy');
     try {
       const reply = await this.thread.ask(parts.join('\n\n'), { excerpt, signal: this.ctl.signal, onUpdate: t => { body.innerHTML = this.formatReply ? this.formatReply(t) : markdown(t); } });
-      this.sentDoc = true;
+      this.sentDoc = doc;
       body.innerHTML = this.formatReply ? this.formatReply(reply) : markdown(reply); msg.classList.remove('busy'); play('receive');
       this.history.push({ who: 'ai', text: reply }); this.meter.update();
       const row = h('div.cp-actions',
         this.onInsert && (this.insertLabel ? this.insertLabel(reply) : 'Insert below') ? h('button.btn.sm' + (this.insertLabel ? '.primary' : ''), { type: 'button', on: { click: () => this.onInsert(reply) } }, this.insertLabel ? this.insertLabel(reply) : 'Insert below') : null,
-        this.onReplace && excerpt ? h('button.btn.sm', { type: 'button', on: { click: () => this.onReplace(reply) } }, 'Replace selection') : null,
+        this.onReplace && excerpt ? h('button.btn.sm', { type: 'button', on: { click: () => this.onReplace(reply, excerpt) } }, 'Replace selection') : null,
         h('button.btn.sm', { type: 'button', on: { click: () => navigator.clipboard.writeText(reply).then(() => toast('Copied')) } }, 'Copy'));
       msg.append(row);
     } catch (e) {

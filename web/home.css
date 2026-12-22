@@ -102,7 +102,7 @@ body .hm-side .brief-body { flex: 0 1 auto; min-height: 0; }
 body .hm-side .brief-start { display: grid; gap: 12px; justify-items: start; padding: 16px; color: #5B5C67; font: 400 14px/20px var(--sans); }
 /* rows that make something new read as actions, not files */
 body .home .opts > .is-new .tag { font-size: 0; min-width: 56px; }
-body .home .opts > .is-new .tag::before { content: '+'; font: 400 16px/16px var(--mono); color: var(--blue); }
+body .home .opts > .is-new .tag::before { content: ''; display: inline-block; width: 14px; height: 14px; vertical-align: -2px; background: currentColor; -webkit-mask: var(--i-plus) center / contain no-repeat; mask: var(--i-plus) center / contain no-repeat; color: var(--blue); }
 body .home .opts > .is-new .grow { color: var(--blue); }
 body .home .opts > .is-new.on { color: var(--blue); }
 body .home-win .opts .tag { font-size: 12px; }

@@ -32,7 +32,7 @@ export function openTaskWindow({ host, node, canvas, open }) {
       h('h2.tw-h', 'Suggested task'), topic,
       h('div.tw-chat', change, refresh)),
     h('div.tw-right',
-      h('div.tw-where', wbDd, h('div.tw-sec', h('span.tw-elbow', { html: '<svg viewBox="0 0 36 40" width="36" height="40" fill="none"><path d="M3 0v28q0 6 6 6h14" stroke="#D5D5D9" stroke-width="3"/><path d="M22 27l9 7-9 7z" fill="#D5D5D9"/></svg>' }), secDd)),
+      h('div.tw-where', wbDd, h('div.tw-sec', h('span.tw-elbow', { html: icon('elbow', 28) }), secDd)),
       list,
       h('div.tw-foot', cancel, insertBtn)));
   close = mount(win, change, () => ctl.abort(), null);

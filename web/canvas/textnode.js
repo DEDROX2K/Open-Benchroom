@@ -5,7 +5,7 @@
 //   - a dark floating toolbar above the selected text: colour, size, alignment, bold, italic
 //   - new text starts with the style you used last
 // The text is plain (no Markdown). A node of type 'text' keeps { text, style, autoWidth, w } on the canvas.
-import { h } from '../ui.js';
+import { h, icon } from '../ui.js';
 
 export const TEXT_COLORS = [
   { id: '#1E1E1E', name: 'Black' }, { id: '#8A8A8A', name: 'Gray' }, { id: '#F24822', name: 'Red' }, { id: '#FFA629', name: 'Orange' },
@@ -84,13 +84,13 @@ function toolbar(cv, n) {
   const colors = () => h('div.qt-pop.qt-colors', { role: 'radiogroup', 'aria-label': 'Colour' }, TEXT_COLORS.map(c =>
     h('button.qt-sw', { type: 'button', role: 'radio', 'aria-checked': String(c.id === cur.id), 'aria-label': c.name, title: c.name, on: { click: () => setStyle(cv, n, { color: c.id }) } }, h('i', { style: { background: c.id } }))));
   const sizes = () => h('div.qt-pop.qt-sizes', { role: 'menu', 'aria-label': 'Text size' }, TEXT_SIZES.map(z =>
-    h('button.qt-mi', { type: 'button', role: 'menuitemradio', 'aria-checked': String(z.id === s.size), on: { click: () => setStyle(cv, n, { size: z.id }) } }, h('span.qt-ck', '✓'), z.label, h('em', String(z.id)))));
+    h('button.qt-mi', { type: 'button', role: 'menuitemradio', 'aria-checked': String(z.id === s.size), on: { click: () => setStyle(cv, n, { size: z.id }) } }, h('span.qt-ck', { html: icon('check', 12) }), z.label, h('em', String(z.id)))));
   // Three round groups, as designed: the colour, then size and alignment, then bold and italic.
   bar.append(
     btn('.qt-color', `Colour: ${cur.name}`, h('i', { style: { background: cur.id } }), toggle('color', colors), { 'aria-haspopup': 'true', 'aria-expanded': 'false' }),
     h('div.qt-grp',
       btn('.qt-aa', 'Text size', 'Aa', toggle('size', sizes), { 'aria-haspopup': 'true', 'aria-expanded': 'false' }),
-      btn('.qt-al', `Alignment: ${s.align}`, h('span', { html: `<svg viewBox="0 0 22 18" width="22" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${alignGlyph}</svg>` }), () => setStyle(cv, n, { align: ALIGNS[(ALIGNS.indexOf(s.align) + 1) % 3] }))),
+      btn('.qt-al', `Alignment: ${s.align}`, h('span', { html: icon(`align-${s.align}`, 20) }), () => setStyle(cv, n, { align: ALIGNS[(ALIGNS.indexOf(s.align) + 1) % 3] }))),
     h('div.qt-grp',
       btn('.qt-bold', 'Bold (Ctrl+B)', 'B', () => setStyle(cv, n, { weight: s.weight >= 600 ? 400 : 700 }), { 'aria-pressed': String(s.weight >= 600) }),
       btn('.qt-italic', 'Italic (Ctrl+I)', 'I', () => setStyle(cv, n, { italic: !s.italic }), { 'aria-pressed': String(s.italic) })));

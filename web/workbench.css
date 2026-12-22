@@ -53,7 +53,6 @@ button { cursor: var(--cur-pointer); }
 .row--add { border-bottom: 0; }
 .row--add > :nth-child(3) { grid-column: 3 / -1; }
 .cb { justify-content: center; }
-.cb input { width: 15px; height: 15px; accent-color: var(--accent); margin: 0; cursor: var(--cur-pointer); }
 .name { border: 0; background: transparent; width: 100%; height: 100%; padding: 0 8px; font-size: 14px; text-overflow: ellipsis; }
 .name:focus { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--accent); outline: none; }
 .add-input { border: 0; background: transparent; width: 100%; height: 100%; padding: 0 8px; }
@@ -198,11 +197,6 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
 .wb-head { --fx: 0px; --fy: -12px; } .group { --fx: -14px; --fy: 0px; } .intro .add-group { --fx: 14px; --fy: 0px; animation-delay: 200ms; }
 
 /* ---------- fixes: checkboxes, note button, popups ---------- */
-.cb input { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; border: 1px solid var(--paper-ink); background: var(--paper); display: grid; place-items: center; }
-.cb input:hover { background: rgba(22,23,31,.12); }
-.cb input:checked { background: var(--hot); border-color: var(--hot); }
-.cb input:checked::after { content: 'x'; font: 12px/1 var(--mono); color: var(--bg-deep); }
-.row--head .cb input { border-color: var(--paper-2); }
 .open button { width: 24px; height: 24px; border: 1px solid transparent; font: 12px var(--mono); }
 .row--item:hover .open button { border-color: var(--paper-2); }
 .open button.has { border-color: var(--hot); color: var(--paper-ink); }
@@ -311,8 +305,7 @@ button { border-radius: 4px; }
 .dp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dp-head b { font: 500 14px var(--mono); }
 .dp-nav { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--ink-2); border-radius: 4px; }
-.dp-nav:hover { background: #EDEDEF; color: var(--ink); }
-.dp-nav svg { transform: rotate(90deg); } .dp-next svg { transform: rotate(-90deg); }
+.dp-nav:hover { background: #EDEDEF; color: var(--ink); } .dp-next svg { transform: rotate(-90deg); }
 .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; justify-items: center; }
 .dp-wd span { font: 12px var(--mono); color: var(--ink-3); height: 24px; display: grid; place-items: center; }
 .dp-day { width: 32px; height: 32px; border: 0; background: none; color: var(--ink); font: 12px var(--mono); border-radius: 4px; }
@@ -430,10 +423,8 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 .grip svg { width: 16px; height: 16px; pointer-events: none; }
 .row--item:hover .grip { opacity: 1; }
 .group .row--item > .cb { grid-column: 2; position: relative; display: grid; place-items: center; width: 39px; height: 39px; padding: 0; border-radius: 4px; background: #E7E7E7; }
-.group .cb input { width: 22px; height: 22px; margin: 0; border: 1px solid #B9B9C0; border-radius: 4px; background: #FAFAFA; opacity: 0; }
+.group .cb input { opacity: 0; }
 .row--item:hover .cb input, .group .cb input:checked, .row--item.is-sel .cb input { opacity: 1; }
-.group .cb input:checked { background: var(--hot); border-color: var(--hot); }
-.group .cb input:checked::after { content: '✓'; font: 700 12px/1 var(--sans); color: #fff; }
 .group .row--item > .namecell { grid-column: 3; min-width: 0; display: flex; }
 .group .name { width: auto; min-width: 120px; max-width: 100%; field-sizing: content; height: 39px; padding: 0 32px 0 28px; border: 0; border-radius: 4px 4px 4px 4px; background: #FAFAFA; color: #16171F; font: 400 16px var(--mono); }
 .group .name:hover { background: #FAFAFA; }
@@ -633,7 +624,7 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 
 /* overdue dates: a red outline and a small warning sign, not just red text */
 .group .date.is-late { position: relative; padding-left: 14px; background: #fff; color: #16171F; box-shadow: inset 0 0 0 1.5px #E5372F; }
-.group .date.is-late::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; background: #E5372F; clip-path: polygon(50% 8%, 96% 92%, 4% 92%); }
+.group .date.is-late::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; background: #E5372F; -webkit-mask: var(--i-warn) center / contain no-repeat; mask: var(--i-warn) center / contain no-repeat; }
 .group .date.is-late { text-decoration: none; }
 
 /* cost and total boxes follow the supplied design: soft rounded rectangles, the $ tight against the figure, totals as wide as the column */
@@ -783,10 +774,8 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 
 /* done toggle inside the name pill, a flash on a task that was just added, and a quieter look for finished tasks */
 .group .row--item > .namecell { position: relative; }
-.donebtn { position: absolute; left: 8px; top: 50%; translate: 0 -50%; z-index: 1; width: 16px; height: 16px; padding: 0; border: 1.5px solid #B9B9C0; border-radius: 50%; background: transparent; cursor: var(--cur-pointer); display: grid; place-items: center; }
-.donebtn:hover { border-color: var(--hot, #13C100); }
-.donebtn.is-done { background: var(--hot, #13C100); border-color: var(--hot, #13C100); }
-.donebtn.is-done::after { content: '✓'; font: 700 11px/1 var(--sans, sans-serif); color: #fff; }
+.donebtn { position: absolute; left: 6px; top: 50%; translate: 0 -50%; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: #8A8B95; cursor: var(--cur-pointer); }
+.donebtn:hover, .donebtn.is-done { color: var(--blue, #000DC0); }
 .donebtn:focus-visible { outline: 2px solid var(--blue, #000DC0); outline-offset: 2px; }
 .row--item.is-done .name { color: #8A8B95; text-decoration: line-through; text-decoration-color: #B9B9C0; }
 .row--item.is-new .name { animation: addFlash 1.4s ease-out; }
@@ -975,3 +964,23 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 .group__chev, .addbtn, .group .row--add > .addplus, .add-group__plus, .group__plus, .group__ai, .group__del, .pop--labels .more, .cp__chip { border-radius: var(--ds-r1); }
 .addbtn { width: var(--ds-h-md); height: var(--ds-h-md); }
 .group__chev { width: var(--ds-h-md); height: var(--ds-h-md); }
+
+/* the task screen and the open task sit on the app grey */
+:host, .wb-root { background: #EDEDEF; }
+.drawer { background: #EDEDEF; }
+/* an unticked task is an empty ring: no tint inside */
+.donebtn:not(.is-done) { --kl-fill: transparent; }
+.drawer .prop .date.is-late { text-decoration: none; }
+
+/* badge sizes of the 2026-12-22 design: one drawing unit is 3/4 of a pixel on desktop, so the relative sizes stay as drawn */
+.pb { --pbs: .6; }
+.group .lbl--priority .pb { --pbs: .75; }
+.chip__pb .pb { --pbs: .45; }
+
+/* phones: the same row height and spacing as desktop (an older two-line layout left 6px of padding under every row) */
+@media (max-width: 700px) {
+  .group .tbl { row-gap: 5px; }
+  .group .tbl .row--item { padding-bottom: 0; grid-template-rows: 39px; height: 39px; min-height: 39px; }
+  .group .row--item > .namecell, .group .row--item > .lblcell, .group .row--item > .datecell { min-height: 0; height: 39px; }
+  .group .lbl--priority .pb { --pbs: .65; }
+}

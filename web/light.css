@@ -32,7 +32,7 @@ button:focus-visible, a:focus-visible, select:focus, input.field:focus, textarea
 .win button:focus-visible, .win a:focus-visible, .win select:focus, .win input:focus, .win textarea.field:focus { outline-color: var(--blue); }
 
 /* ---------- cards (was: paper windows with a dark title tab) ---------- */
-.win, .sset, .menu, #toast, .doc-sheet, .notif { border: 1px solid var(--paper-line); border-radius: var(--r-md); background: #fff; color: var(--ink); }
+.win, .sset, .menu, #toast, .notif { border: 1px solid var(--paper-line); border-radius: var(--r-md); background: #fff; color: var(--ink); }
 .win { margin-top: 30px; }
 .win-tab { left: 14px; bottom: calc(100% - 1px); height: 24px; padding: 0 12px; border: 0; border-radius: 3px 3px 0 0; background: var(--blue); color: #fff; font-size: 12px; line-height: 24px; letter-spacing: .02em; }
 .win-title { border-bottom: 1px solid var(--paper-line); font-size: 16px; }
@@ -135,13 +135,7 @@ body:not(.frameless) .chrome::after { content: ''; position: absolute; top: -6px
 .hub .foot .stamp { border-color: var(--line-2); color: var(--ink-2); }
 
 /* document sheet and the chat panel beside it */
-.doc-sheet { border-radius: var(--r-md); }
-.doc-editor .milkdown { --crepe-color-background: #fff; --crepe-color-on-background: var(--ink); --crepe-color-surface: #fff; --crepe-color-surface-low: #F2F2F4;
-  --crepe-color-on-surface: var(--ink); --crepe-color-on-surface-variant: var(--ink-2); --crepe-color-outline: var(--line-2); --crepe-color-primary: var(--blue);
-  --crepe-color-secondary: #E6E6EA; --crepe-color-on-secondary: var(--ink); --crepe-color-inverse: var(--ink); --crepe-color-on-inverse: #fff;
-  --crepe-color-hover: #F2F2F4; --crepe-color-selected: #E6E6EA; --crepe-color-inline-area: #F2F2F4; }
-.doc-editor .milkdown .ProseMirror a { color: var(--blue); text-decoration-color: var(--blue); }
-.doc-editor .milkdown .ProseMirror blockquote { border-left-color: var(--blue); }
+
 .milkdown-slash-menu, .milkdown-toolbar, .milkdown-link-edit, .milkdown-link-preview { border: 1px solid var(--line-2) !important; }
 .milkdown-slash-menu, .milkdown-slash-menu *, .milkdown-toolbar, .milkdown-toolbar *, .milkdown-link-edit, .milkdown-link-edit *, .milkdown-link-preview, .milkdown-link-preview * { border-radius: 3px !important; }
 .milkdown-slash-menu li.selected, .milkdown-slash-menu .menu-item.selected, .milkdown-slash-menu li:hover { background: rgba(0, 13, 192, .08); color: var(--blue); }
@@ -182,15 +176,13 @@ body:not(.frameless) .chrome::after { content: ''; position: absolute; top: -6px
 .nv-foot .grow { flex: 1; }
 body.nv-open { overflow: hidden; }
 
-
 /* corners: 2px everywhere (dots and avatars stay round); these had their own radii in blue.css / style.css */
 .cv-world .hub, .hub-panel, .hub-pill, .hub-len button, .cv.empty .composer, .cv.empty .composer .foot, .hero-pill .pill, .ch-tab, .node, .composer, .minimap, .zoomctl, .tools, .qpanel, .cp-msg, .chip, .stamp, .badge, .btn, .icon-btn, input.field, textarea.field, select.field { border-radius: 3px; }
 .nv, .nv-item, .nv-x { border-radius: 3px; }
 
 /* ---- Unslop pass: sentence case, 4px rhythm ---- */
-.chip, .stamp, .win-tab, .win-title, .opts, .opts *, .menu, .menu *, #toast, .nhead, .nempty, .cp-head, .cp-voices .chip, .cp-hint,
-.doc-note, .doc-empty, li.pix, .hub-pet, .hub .win-tab, .hub .chip, .set-row > label, .set-body .frow > label, .mod .mn, .login-msg,
-.brief-start, .brief-wait, .brief-start *, .vchip, .hub-ghost, .sel-actions button, .ctx-head, .focus-hint, .node .nh .who, .node .nh .hl,
+.chip, .stamp, .win-tab, .win-title, .opts, .opts *, .menu, .menu *, #toast, .nhead, .nempty, .cp-head, .cp-voices .chip, .cp-hint, li.pix, .hub-pet, .hub .win-tab, .hub .chip, .set-row > label, .set-body .frow > label, .mod .mn, .login-msg,
+.brief-start, .brief-wait, .brief-start *, .vchip, .hub-ghost, .sel-actions button, .ctx-head, .node .nh .who, .node .nh .hl,
 .cmd-input, .home-win input.rename, .sg h1, .sg .poster, .btn, .tg, .bar-title, .hchip { text-transform: none; letter-spacing: 0; }
 .vchip { font-weight: 500; font-size: 14px; }
 .node .nh .who { font-weight: 500; }

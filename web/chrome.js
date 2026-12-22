@@ -16,14 +16,9 @@ import { soundOn, setSound, onSoundChange } from './sound.js';
 const SUFFIX = /\s*—\s*Open Benchroom$/;
 
 // The model's name and a small still icon for its state: a check = loaded and running, a hollow circle = not loaded,
-// a half circle = loading, a cross = LM Studio is off. (No motion in the icon.)
-const GLYPH = {
-  loaded: '<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.6 8.2l2.3 2.3 4.5-4.9" fill="none" stroke="var(--bg, #fff)" stroke-width="1.8" stroke-linecap="square"/>',
-  loading: '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/>',
-  unloaded: '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/>',
-  offline: '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6" stroke="currentColor" stroke-width="1.6"/>',
-};
-export const modelGlyph = state => `<svg class="mglyph" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">${GLYPH[state] || GLYPH.unloaded}</svg>`;
+// a loader = loading, a cross = LM Studio is off. (No motion in the icon.)
+const GLYPH = { loaded: 'circle-check', loading: 'loading', unloaded: 'circle', offline: 'circle-x' };
+export const modelGlyph = state => `<span class="mglyph">${icon(GLYPH[state] || GLYPH.unloaded, 16)}</span>`;
 /** { name, state, text, title } for the model the app is talking to (LM Studio). */
 export function modelInfo(status) {
   const m = status?.model || {}, state = m.state || 'unknown';
