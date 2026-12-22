@@ -774,12 +774,7 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 
 /* done toggle inside the name pill, a flash on a task that was just added, and a quieter look for finished tasks */
 .group .row--item > .namecell { position: relative; }
-.donebtn { position: absolute; left: 6px; top: 50%; translate: 0 -50%; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: #8A8B95; cursor: var(--cur-pointer); }
-.donebtn:hover, .donebtn.is-done { color: var(--blue, #000DC0); }
-.donebtn:focus-visible { outline: 2px solid var(--blue, #000DC0); outline-offset: 2px; }
-/* a done task: no tick on the name, a soft thick bar struck through it and past both ends */
-.donebtn.is-done { opacity: 0; pointer-events: none; }   /* still there for the keyboard */
-.donebtn.is-done:focus-visible { opacity: 1; }
+/* a done task (its Status label says so): a soft thick bar struck through it and past both ends */
 .strike { position: absolute; left: 28px; top: 50%; height: 0; max-width: calc(100% - 44px); color: transparent; font: 400 16px var(--mono); white-space: nowrap; pointer-events: none; user-select: none; }
 .strike::before { content: ''; position: absolute; left: -18px; right: -10px; top: -2px; height: 4px; background: rgba(205, 205, 210, .6); }
 .namecell:focus-within .strike { display: none; }
@@ -975,7 +970,6 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 :host, .wb-root { background: #EDEDEF; }
 .drawer { background: #EDEDEF; }
 /* an unticked task is an empty ring: no tint inside */
-.donebtn:not(.is-done) { --kl-fill: transparent; }
 .drawer .prop .date.is-late { text-decoration: none; }
 
 /* badge sizes of the 2026-12-22 design: one drawing unit is 3/4 of a pixel on desktop, so the relative sizes stay as drawn */
@@ -990,3 +984,16 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
   .group .row--item > .namecell, .group .row--item > .lblcell, .group .row--item > .datecell { min-height: 0; height: 39px; }
   .group .lbl--priority .pb { --pbs: .65; }
 }
+
+/* label editor: each row shows the label as it looks in the table, with a pen on the left for its colour */
+.pop--labels .pop__list { grid-template-columns: repeat(var(--lcols, 2), 232px); }
+.pop--labels .edit-row, .pop--labels .edit-row:focus-within, .pop--labels .edit-row.is-menu { border: 0; background: none; padding: 0; gap: 4px; height: 36px; }
+.pop--labels .edit-row--built, .pop--labels .edit-row--built.is-menu, .pop--labels .edit-row--built:focus-within { height: 52px; }
+.pop--labels .edit-row input:not(.sw) { flex: 1; height: 36px; padding: 0 12px; border-radius: 4px; background: var(--c, #EDEDEF); color: var(--fg, #16171F); font: 400 12px var(--mono); text-transform: uppercase; }
+.pop--labels .edit-row input:not(.sw):focus { box-shadow: inset 0 0 0 2px rgba(22, 23, 31, .35) !important; }
+.pop--labels .edit-row--built input:not(.sw) { height: 50px; font: 400 14px var(--sans); text-transform: none; }
+.pop--labels .edit-row--built .chip__pb { width: 48px; }
+.edit-row .swbox, .edit-row--built .built-tag { flex: none; width: 28px; height: 28px; background: none; color: #6C6D78; display: grid; place-items: center; }
+.edit-row .swbox:hover { background: #EDEDEF; outline: 0; color: #16171F; }
+.pop--labels .more { position: static; flex: none; margin: 0; }
+.pop--labels .lmenu { left: auto; right: 0; }

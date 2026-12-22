@@ -59,3 +59,27 @@
   .group .group__name { max-width: 100%; min-width: 0; flex: 0 1 auto; }
   .group .group__bar { padding: 0 8px; }
 }
+
+/* a figure sits in the middle of its column */
+.group .numcell { justify-content: center; }
+
+/* no priority: nothing to see until the row is pointed at */
+.group .row--item .lbl.lbl--priority.is-empty { background: transparent; }
+.group .row--item:hover .lbl.lbl--priority.is-empty, .group .row--item .lbl.lbl--priority.is-empty:focus-visible, .group .row--item .lbl.lbl--priority.is-empty.is-open { background: #E7E7E7; }
+
+/* phones: every row has its Open button beside the name, and the task opens full screen */
+@media (max-width: 700px) {
+  .group .tbl { --cols: 0px 36px calc(100vw - 180px) 32px var(--wcols, var(--w-status) var(--w-priority) var(--w-date)); }
+  .group .row--item > .open { display: flex; grid-column: 4; grid-row: 1; align-items: center; justify-content: center; }
+  .group .row--item > .open button { opacity: 1; width: 32px; height: 36px; background: #FAFAFA; }
+  .group .row--item > .open button.has { color: var(--blue, #000DC0); }
+  .drawer__head { padding-left: 16px; }
+  .drawer__head .x { width: 36px; height: 36px; }
+  .drawer__props { padding: 12px 16px; }
+  .drawer .prop { min-height: 44px; grid-template-columns: 104px 1fr; }
+  .drawer .prop .lbl, .drawer .prop .date { height: 36px; }
+}
+
+/* the badge stands on its own in the task drawer too */
+.drawer .lbl--priority.is-badge { background: none; box-shadow: none; }
+.drawer .lbl--priority.is-badge .pb { --pbs: .55; }

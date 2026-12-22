@@ -126,7 +126,7 @@ export async function renderWorkbench(root, host, fileId) {
     return `<div class="row row--item${sel.has(i.id) ? ' is-sel' : ''}${isDone ? ' is-done' : ''}${i.sub ? ' is-sub' : ''}" data-id="${i.id}">
     <span class="gripcell"><span class="grip" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
     <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
-    <span class="namecell">${dn ? `<button class="donebtn${isDone ? ' is-done' : ''}" data-act="done" data-id="${i.id}" role="checkbox" aria-checked="${isDone}" aria-label="Done: ${esc(i.name)}" title="${isDone ? 'Mark not done' : 'Mark done'}">${icon(isDone ? 'circle-check' : 'circle', 20)}</button>` : ''}<input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
+    <span class="namecell"><input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
     <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="Open task">${icon('file', 14)}</button></span>
     ${S.colOrder.includes('priority') ? `<span class="lblcell col-priority">${lblBtn('priority', i)}</span>` : ''}
     ${S.colOrder.includes('status') ? `<span class="lblcell col-status">${lblBtn('status', i)}</span>` : ''}
@@ -425,11 +425,9 @@ export async function renderWorkbench(root, host, fileId) {
   function renderBulk() {
     const had = $('.bulk');
     if (!sel.size) { had?.remove(); return; }
-    const done = doneId(S), allDone = !!done && S.groups.every(g => g.items.every(i => !sel.has(i.id) || i.status === done));
-    const doneText = allDone ? 'Mark not done' : 'Mark done';
     const first = allItems().find(i => sel.has(i.id)); if (!first) { had?.remove(); return; }
     const has = c => S.colOrder.includes(c), fid = first.id;
-    const actions = `${['status', 'priority'].filter(has).map(c => `<button data-act="pick" data-col="${c}" data-id="${fid}">${COL_NAMES[c]}</button>`).join('')}${has('date') ? `<button data-act="date" data-id="${fid}">${COL_NAMES.date}</button>` : ''}${['cost', 'number'].filter(has).map(c => `<input class="bulk__num" data-bulk="${c}" data-id="${fid}" inputmode="decimal" autocomplete="off" placeholder="${COL_NAMES[c]}" aria-label="${COL_NAMES[c]} for the selected tasks">`).join('')}<button data-act="bulkdone">${doneText}</button><button class="danger" data-act="bulkdel">Delete</button><button data-act="bulkclear" aria-label="Clear selection">${icon('x', 14)}</button>`;
+    const actions = `${['status', 'priority'].filter(has).map(c => `<button data-act="pick" data-col="${c}" data-id="${fid}">${COL_NAMES[c]}</button>`).join('')}${has('date') ? `<button data-act="date" data-id="${fid}">${COL_NAMES.date}</button>` : ''}${['cost', 'number'].filter(has).map(c => `<input class="bulk__num" data-bulk="${c}" data-id="${fid}" inputmode="decimal" autocomplete="off" placeholder="${COL_NAMES[c]}" aria-label="${COL_NAMES[c]} for the selected tasks">`).join('')}<button class="danger" data-act="bulkdel">Delete</button><button data-act="bulkclear" aria-label="Clear selection">${icon('x', 14)}</button>`;
     const b = had || document.createElement('div');
     if (!had) { b.className = 'bulk'; b.innerHTML = '<b></b><span class="bulk__acts"></span>'; wb.appendChild(b); }
     b.firstChild.textContent = `${sel.size} selected`;
@@ -454,17 +452,29 @@ export async function renderWorkbench(root, host, fileId) {
     if (!l) return;
     const sw = anchor, before = l.color;
     const cp = colorPicker({ value: l.color, presets: PALETTE,
-      onInput: hex => { l.color = hex; sw.style.setProperty('--c', hex); sw.style.setProperty('--fg', lum(hex) > .5 ? '#111' : '#fff'); repaintLabel(col, l); },
+      onInput: hex => { l.color = hex; const row = sw.closest('.edit-row'); row.style.setProperty('--c', hex); row.style.setProperty('--fg', lum(hex) > .5 ? '#111' : '#fff'); repaintLabel(col, l); },
       onCommit: () => { if (l.color !== before || true) save(); } });
     cpEl = document.createElement('div'); cpEl.className = 'cpop'; cpEl.append(cp.el);
     cpFor = anchor; cpCol = col;
-    wb.appendChild(cpEl); place(cpEl, anchor);
+    wb.appendChild(cpEl); placeColor();
   }
+  // to one side of the label list, level with its label, so the colour can be watched changing
+  function placeColor() {
+    const list = $('.pop'); if (!cpEl || !list || !cpFor?.isConnected) return;
+    const p = list.getBoundingClientRect(), r = cpFor.getBoundingClientRect(), w = cpEl.offsetWidth, h = cpEl.offsetHeight, gap = 16;
+    let x = p.right + gap; if (x + w > innerWidth - 10) x = p.left - gap - w;
+    if (x < 10) { place(cpEl, cpFor); return; }   // no room on either side (a phone)
+    cpEl.style.left = `${x}px`; cpEl.style.top = `${Math.max(10, Math.min(innerHeight - h - 10, r.top - 8))}px`;
+  }
+  const onColorOutside = e => { if (cpEl && !e.composedPath().some(n => n === cpEl || n === cpFor)) closeColor(); };
+  const onColorKey = e => { if (cpEl && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = cpFor; closeColor(); b.focus(); } };
+  document.addEventListener('pointerdown', onColorOutside, true);
+  document.addEventListener('keydown', onColorKey, true);
   function closePop() { closeColor(); $('.pop')?.remove(); const was = pop; pop = null; if (was) $$('.lbl.is-open').forEach(e => e.classList.remove('is-open')); }
 
   function openPop(col, itemId, anchor, edit = false, fresh = null) {
     const again = !!$('.pop');
-    $('.pop')?.remove();
+    closeColor(); $('.pop')?.remove();
     pop = { col, itemId, edit, anchor, fresh };
     $$('.lbl.is-open').forEach(e => e.classList.remove('is-open'));
     anchor.classList.add('is-open');
@@ -480,8 +490,8 @@ export async function renderWorkbench(root, host, fileId) {
     el.innerHTML = edit ? `
     <div class="pop__list">
       ${ls.map(l => isBuiltin(col, l)
-        ? `<div class="edit-row edit-row--built pb-host" data-lid="${l.id}"><span class="chip__pb">${badgeOf(l)}</span><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><span class="built-tag" title="Built in: its look and colour are fixed">${icon('lock', 12)}</span></div>`
-        : `<div class="edit-row" data-lid="${l.id}"><button type="button" class="swbox" data-act="lcolor" data-lid="${l.id}" style="--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}" aria-label="Colour of ${esc(l.name)}" title="Pick a colour">${icon('palette', 16)}</button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="more" data-act="lmore" aria-label="Label options" title="Options">${icon('more', 16)}</button><div class="lmenu"><button data-act="ldel" data-lid="${l.id}">${icon('trash', 14)}Delete label</button></div></div>`).join('')}
+        ? `<div class="edit-row edit-row--built pb-host" data-lid="${l.id}"><span class="built-tag" title="Built in: its look and colour are fixed">${icon('lock', 12)}</span><span class="chip__pb">${badgeOf(l)}</span><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"></div>`
+        : `<div class="edit-row" data-lid="${l.id}" style="--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}"><button type="button" class="swbox" data-act="lcolor" data-lid="${l.id}" aria-label="Colour of ${esc(l.name)}" title="Change the colour">${icon('edit', 16)}</button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="more" data-act="lmore" aria-label="Label options" title="Options">${icon('more', 16)}</button><div class="lmenu"><button data-act="ldel" data-lid="${l.id}">${icon('trash', 14)}Delete label</button></div></div>`).join('')}
       <button class="pop__new" data-act="lnew">${icon('plus', 14)}New label</button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ldone">${icon('check', 14)}Apply</button></div>` : `
@@ -656,7 +666,7 @@ export async function renderWorkbench(root, host, fileId) {
         sheet.querySelector(`[data-act="open"][data-id="${i.id}"]`)?.classList.toggle('has', !!md.trim());
       } });
       if (drawerId !== i.id || !el.isConnected) { ed.destroy(); return; }
-      notesEd = ed; if (!instant) ed.focus();
+      notesEd = ed; if (!instant && !isPhone()) ed.focus();   // on a phone, opening is for reading: the keyboard comes up on a tap
     } catch (e) { el.textContent = 'The editor didn’t load: ' + e.message; }
   }
   const DRAWER_KEY = 'benchroom.drawerWidth';
@@ -987,20 +997,10 @@ export async function renderWorkbench(root, host, fileId) {
       case 'sel': { t.checked ? sel.add(id) : sel.delete(id); syncSel(); break; }
       case 'selall': { const on = t.checked; g.items.filter(matches).forEach(i => (on ? sel.add(i.id) : sel.delete(i.id))); syncSel(); break; }
       case 'bulkclear': sel.clear(); syncSel(); break;
-      case 'done': {
-        const { i } = findItem(id), d = doneId(S); if (!i || !d) break;
-        change(i.id, { status: i.status === d ? null : d }); render(); refreshDrawer(); break;
-      }
       case 'bulkdel': {
         const n = sel.size, removed = [];
         S.groups.forEach(gg => { gg.items.forEach((item, idx) => { if (sel.has(item.id)) removed.push({ gid: gg.id, idx, item }); }); gg.items = gg.items.filter(i => !sel.has(i.id)); });
         sel.clear(); save(); render(); toast(`Deleted ${n} ${n === 1 ? 'task' : 'tasks'}`, { label: 'Undo', run: () => restoreItems(removed) }); break;
-      }
-      case 'bulkdone': {
-        const d = doneId(S); if (!d) break;
-        const undo = S.groups.every(gg => gg.items.every(i => !sel.has(i.id) || i.status === d));   // all done already: untick them
-        S.groups.forEach(gg => gg.items.forEach(i => { if (sel.has(i.id)) { i.status = undo ? null : d; touch(i); } }));
-        sel.clear(); save(); render(); break;
       }
       case 'collapse': g.collapsed = !g.collapsed; save(); render(); break;
       case 'addtask': { if (g.collapsed) { g.collapsed = false; save(); } render(() => addBox(g.id)); break; }
@@ -1129,7 +1129,7 @@ export async function renderWorkbench(root, host, fileId) {
     else if (['name', 'gname', 'title'].includes(t.dataset.field)) t.blur();
   }
 
-  const reposition = () => { if (pop?.anchor.isConnected) place($('.pop'), pop.anchor); };
+  const reposition = () => { if (pop?.anchor.isConnected) place($('.pop'), pop.anchor); placeColor(); };
   const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
 
   // Clicks outside the shadow root (the title bar) also close the picker.
@@ -1159,7 +1159,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   const cleanup = () => {
     document.removeEventListener('click', onDocClick);
-    document.removeEventListener('pointerdown', onDocDown, true);
+    document.removeEventListener('pointerdown', onDocDown, true); document.removeEventListener('pointerdown', onColorOutside, true); document.removeEventListener('keydown', onColorKey, true);
     document.removeEventListener('visibilitychange', onHide);
     removeEventListener('resize', reposition);
     closeAi();
