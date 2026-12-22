@@ -21,6 +21,7 @@ export function cleanData(raw) {
     at: { i: Math.max(0, Math.min(5e6, Number(n.at?.i) | 0)) },
     text: s(n.text, 2000),
     diagram: !!n.diagram,
+    ...(s(n.runId, 60) ? { runId: s(n.runId, 60) } : {}), // the request that made it, for the Inspector
     replies: (Array.isArray(n.replies) ? n.replies : []).filter(x => x && (x.who === 'me' || x.who === 'ai') && s(x.text, 1)).slice(0, 30).map(x => ({ who: x.who, text: s(x.text, 2000) })),
   }));
   return { notes };
@@ -108,18 +109,25 @@ export function parseReply(reply) {
 }
 
 // ---------- the prompt ----------
-export const RULES = `You write short notes in the margin of the page a person is writing, about the words they selected. The thinking stays theirs: do not rewrite their text or finish their idea unless they ask.
-- Plain words, the language of the page, speaking to the writer ("you"). No greetings, no headings, no praise for its own sake.
-- A small diagram is allowed when seeing the structure of THEIR OWN idea would help. Put it after your note in a fenced block labelled diagram that holds JSON only:
+export const RULES = `You write short notes in the margin of a page someone is writing.
+- Plain words, the language of the page, speaking to the writer ("you"). No greetings, no headings, no praise.
+- Add something they don't have yet. Never just repeat or restate what they wrote.`;
+
+// Only sent when the writer asks for a drawing: a small model that sees the example draws it, whatever was asked.
+export const DIAGRAM_RULES = `They asked for a drawing. Say one sentence, then put it in a fenced block labelled diagram that holds JSON only:
 \`\`\`diagram
-{"title":"One short sentence","nodes":[{"id":"a","label":"Two words","tag":"optional caption above","sub":"optional note below"},{"id":"b","label":"?"}],"edges":[{"from":"a","to":"b","label":"optional"}]}
+{"title":"One short sentence","nodes":[{"id":"a","label":"Two words","tag":"optional caption above","sub":"optional note below"},{"id":"b","label":"Two words"}],"edges":[{"from":"a","to":"b","label":"optional"}]}
 \`\`\`
-  At most 9 nodes, labels under four words, edges point the way things flow. Never draw just to draw.`;
+At most 9 nodes, labels under four words. Connect them with edges, pointing the way things flow.`;
+export const wantsDiagram = text => /\b(diagrams?|draw(ing)?|flow ?charts?|mind ?maps?|chart|sketch|visuali[sz]e|map (it|this|that) out)\b/i.test(String(text || ''));
 
 const TASK = {
   question: 'Ask the one question about the selected words that exposes a hidden assumption or something they missed. One or two sentences.',
   explain: 'Explain the selected words briefly and clearly: what they mean and why it matters here. A short paragraph at most.',
-  reply: 'Answer what the writer says about the selected words, directly and briefly.',
+  reply: `Do what the writer asks about the selected words.
+- Asked for ideas, options or examples: give 4 new, specific ones as a list, one short line each, each different from the others.
+- Asked to write or rewrite something: write it.
+- Otherwise: answer directly, in a few sentences.`,
 };
 
 /** Build the text sent to the model. `kind`: 'question' | 'explain' | 'reply'. */
@@ -130,5 +138,6 @@ export function buildPrompt({ kind = 'question', doc = '', focus = '', question 
   if (focus.trim()) parts.push(`The selected words:\n"""\n${focus.trim().slice(0, 1500)}\n"""`);
   if (thread.length) parts.push(`The conversation in the margin so far:\n${thread.map(x => `${x.who === 'me' ? 'Writer' : 'You'}: ${x.text}`).join('\n')}`);
   if (question.trim()) parts.push(`The writer says: ${question.trim()}`);
+  if (wantsDiagram(question)) parts.push(DIAGRAM_RULES);
   return parts.join('\n\n');
 }

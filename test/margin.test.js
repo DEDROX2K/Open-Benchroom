@@ -76,3 +76,10 @@ test('prompts carry the page, the selected words and the job asked for', () => {
   assert.match(buildPrompt({ kind: 'question', focus: 'x' }), /hidden assumption/);
   assert.match(buildPrompt({ kind: 'reply', focus: 'x', question: 'why though' }), /why though/);
 });
+
+test('a drawing is offered only when one is asked for, and ideas means new ones', () => {
+  assert.ok(!buildPrompt({ kind: 'reply', focus: 'x', question: 'Ok give me ideas' }).includes('```diagram'));
+  assert.ok(!buildPrompt({ kind: 'explain', focus: 'x' }).includes('```diagram'));
+  assert.match(buildPrompt({ kind: 'reply', focus: 'x', question: 'Ok give me ideas' }), /4 new, specific ones/);
+  assert.match(buildPrompt({ kind: 'reply', focus: 'x', question: 'draw how it works' }), /```diagram/);
+});

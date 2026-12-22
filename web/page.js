@@ -17,11 +17,13 @@ import { pageToMarkdown, driveUrl, driveIdOf, wordStats } from './doc-model.js';
 import { confirmDialog, promptDialog } from './dialog.js';
 import { createSaver, readDraft, draftKey } from './page-store.js';
 import { createSuggest } from './suggest.js';
+import { createInspector } from './inspect.js';
 import { createFind, showOutline, download } from './page-tools.js';
 import { normalizePage } from './page-model.js';
 import { simplifyToolbar } from './editor.js';
 import { mountPreviews } from './linkpreview.js';
 import { Margin } from './margin.js';
+import { PhoneNotes } from './notes-phone.js';
 import { splitSidecar, joinSidecar, flatten, findQuote, quoteOf } from './margin-model.js';
 
 const MAX_IMAGE = 15 * 1024 * 1024;
@@ -147,7 +149,7 @@ export async function renderPage(root, host, fileId) {
   titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mount.querySelector('.ProseMirror')?.focus(); } });
 
   const F = Crepe.Feature || {};
-  let margin = null, previews = null, find = null, suggest = null;
+  let margin = null, previews = null, find = null, suggest = null, inspector = null;
   const crepe = new Crepe({
     root: mount,
     defaultValue: text,
@@ -180,13 +182,17 @@ export async function renderPage(root, host, fileId) {
     v.dispatch(v.state.tr.insert(Math.min(pos ?? size, size), parseMd(`![${alt}](${driveUrl(f.id)})`).content));
   }
   let panel = null, quotedAt = 0;
-  if (!isPhone()) margin = new Margin({ host, stage: cols, column: sheet, view, getDoc: () => md, data, onChange: changed, placeDiagram, chatOpen: () => !!panel });
+  if (!isPhone()) inspector = createInspector({ host, dock, screen, closeChat: () => closeChat(), onResize: () => { margin?.layout(); suggest?.reset(); } });
+  if (isPhone()) { margin = new PhoneNotes({ stage: cols, view, data }); margin.layout(); } // phones can't reach the model: notes are read only
+  else margin = new Margin({ host, stage: cols, column: sheet, view, getDoc: () => md, data, onChange: changed, placeDiagram, chatOpen: () => !dock.hidden, inspector });
   find = createFind({ host: screen, view });
-  if (!isPhone()) { suggest = createSuggest({ host, stage: cols, view, title: () => title }); bar.insertBefore(suggest.button, moreBtn); }
+  if (!isPhone()) { suggest = createSuggest({ host, stage: cols, view, title: () => title }); bar.insertBefore(suggest.button, moreBtn); bar.insertBefore(inspector.button, moreBtn); }
   const selected = () => { try { const v = view(), { from, to } = v.state.selection; return from === to ? '' : quoteOf(flatten(v.state.doc), from, to).trim(); } catch { return ''; } };
   const closeChat = () => { panel?.destroy(); panel = null; dock.hidden = true; screen.classList.remove('chat-open'); margin?.layout(); };
+  inspector?.restore(); // left open last time (it closes the chat, so only after closeChat exists)
   function openChat() {
     if (!panel) {
+      inspector?.close();
       panel = new ChatPanel({ host, side: 'right', tab: 'Chat', hint: 'Ask a question about this page. Select words first to quote them.', getDoc: () => md, onClose: closeChat,
         onInsert: t => insertBelow(t), onReplace: (t, excerpt) => replaceQuote(t, excerpt) });
       dock.replaceChildren(panel.el); dock.hidden = false; screen.classList.add('chat-open');
@@ -360,7 +366,7 @@ export async function renderPage(root, host, fileId) {
   const cleanup = () => {
     sync(); flush();
     gone = true;
-    previews?.destroy(); find?.destroy(); suggest?.destroy(); margin?.destroy(); panel?.destroy(); titleRo.disconnect(); closePreview();
+    previews?.destroy(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); panel?.destroy(); titleRo.disconnect(); closePreview();
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
     document.removeEventListener('visibilitychange', onVisibility); removeEventListener('pagehide', onPageHide);
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);

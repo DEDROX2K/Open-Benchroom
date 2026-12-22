@@ -1,0 +1,61 @@
+/* The Tasks page's own look, drawn from its mock-up. These shapes are on purpose outside the design system (docs/DECISIONS.md), */
+/* so the corner-radius test skips this file. Loaded after workbench.css. */
+
+/* header: title and Collapse all on the left, Filter and List/Calendar on the right */
+.wb-head .wb-title { flex: 0 1 auto; }
+.wb-head .wb-tools { flex: 0 0 auto; margin-left: auto; }
+/* desktop list: the header is as wide as the table, and starts where its checkboxes do */
+@media (min-width: 701px) {
+  .sheet:has(> .group) { width: max-content; min-width: min(760px, 100%); max-width: 100%; margin-inline: auto; }
+  .sheet:has(> .group) > .wb-head { padding-left: 54px; }
+}
+
+/* section bar: title box, the column button as a diamond beside it, the long bar, the AI button */
+.group .row--ghead { display: flex; align-items: center; gap: 8px; }
+.group__chev { flex: none; margin-left: 61px; }
+.group__titlebox { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; height: 46px; padding: 0 20px; background: #E5E5E7; border-radius: 4px; }
+.group .group__name { flex: none; field-sizing: content; width: auto; min-width: 3ch; max-width: 420px; }
+.group .group__plus { flex: none; position: relative; isolation: isolate; width: 46px; height: 46px; background: none; }
+.group .group__plus::before { content: ''; position: absolute; inset: 7px; z-index: -1; background: #E5E5E7; border-radius: 9px; rotate: 45deg; }
+.group .group__plus:hover::before, .group .group__plus[aria-expanded="true"]::before { background: #D8D8DD; }
+.group .group__bar { flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; padding: 0 16px; }
+.group .group__del { position: static; transform: none; }
+.group__count { white-space: nowrap; }
+.group .group__ai { flex: none; }
+
+/* task names: round on the right */
+.group .name { border-radius: 4px 999px 999px 4px; }
+
+/* each column has its own empty shape */
+.group .lbl--priority.is-empty { width: 27px; min-width: 0; height: 27px; padding: 0; align-self: center; justify-self: center; margin: auto; border-radius: 50%; }
+.group .datecell { justify-content: center; }
+.group .date, .group .datecell .date { flex: none; width: 120px; margin: 0 auto; border-radius: 999px; }
+.group .date.is-empty, .group .datecell .date.is-empty { width: 86px; border-radius: 999px; }
+.group .date.is-late { box-shadow: inset 0 0 0 1px #E5372F; }
+.group .numwrap.is-empty:not(:focus-within) { width: 39px; padding: 0; justify-content: center; }
+
+/* the cost tile: the pointed shape from the mock-up. The two ends keep their shape and the middle stretches with the figure. */
+.group .col-cost .numwrap:not(.is-empty), .group .col-cost .numwrap:focus-within { position: relative; isolation: isolate; min-width: 80px; justify-content: center; padding: 0 22px; background: none; box-shadow: none !important; }
+.group .col-cost .numwrap:not(.is-empty)::before, .group .col-cost .numwrap:focus-within::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #FAFAFA; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 37 50.31' preserveAspectRatio='none'%3E%3Cpath d='M2.93496 30.1924C-0.978057 27.6399 -0.978056 22.6648 2.93496 20.1123L31.7189 1.33645C33.0462 0.47061 34.6777 0.000735958 36.3569 0.000700641L64.2582 0.000137407C65.9492 0.000100554 67.5916 0.476563 68.9236 1.3536L97.441 20.13C101.318 22.6827 101.318 27.622 97.441 30.1746L68.9236 48.9511C67.5916 49.8281 65.9492 50.3046 64.2582 50.3045L36.3569 50.304C34.6777 50.304 33.0462 49.8341 31.7189 48.9682L2.93496 30.1924Z'/%3E%3C/svg%3E") left center / 29px 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='63.4 0 37 50.31' preserveAspectRatio='none'%3E%3Cpath d='M2.93496 30.1924C-0.978057 27.6399 -0.978056 22.6648 2.93496 20.1123L31.7189 1.33645C33.0462 0.47061 34.6777 0.000735958 36.3569 0.000700641L64.2582 0.000137407C65.9492 0.000100554 67.5916 0.476563 68.9236 1.3536L97.441 20.13C101.318 22.6827 101.318 27.622 97.441 30.1746L68.9236 48.9511C67.5916 49.8281 65.9492 50.3046 64.2582 50.3045L36.3569 50.304C34.6777 50.304 33.0462 49.8341 31.7189 48.9682L2.93496 30.1924Z'/%3E%3C/svg%3E") right center / 29px 100% no-repeat, linear-gradient(#000 0 0) center / calc(100% - 56px) 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 37 50.31' preserveAspectRatio='none'%3E%3Cpath d='M2.93496 30.1924C-0.978057 27.6399 -0.978056 22.6648 2.93496 20.1123L31.7189 1.33645C33.0462 0.47061 34.6777 0.000735958 36.3569 0.000700641L64.2582 0.000137407C65.9492 0.000100554 67.5916 0.476563 68.9236 1.3536L97.441 20.13C101.318 22.6827 101.318 27.622 97.441 30.1746L68.9236 48.9511C67.5916 49.8281 65.9492 50.3046 64.2582 50.3045L36.3569 50.304C34.6777 50.304 33.0462 49.8341 31.7189 48.9682L2.93496 30.1924Z'/%3E%3C/svg%3E") left center / 29px 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='63.4 0 37 50.31' preserveAspectRatio='none'%3E%3Cpath d='M2.93496 30.1924C-0.978057 27.6399 -0.978056 22.6648 2.93496 20.1123L31.7189 1.33645C33.0462 0.47061 34.6777 0.000735958 36.3569 0.000700641L64.2582 0.000137407C65.9492 0.000100554 67.5916 0.476563 68.9236 1.3536L97.441 20.13C101.318 22.6827 101.318 27.622 97.441 30.1746L68.9236 48.9511C67.5916 49.8281 65.9492 50.3046 64.2582 50.3045L36.3569 50.304C34.6777 50.304 33.0462 49.8341 31.7189 48.9682L2.93496 30.1924Z'/%3E%3C/svg%3E") right center / 29px 100% no-repeat, linear-gradient(#000 0 0) center / calc(100% - 56px) 100% no-repeat; }
+.group .col-cost .numwrap:focus-within::before { background: #fff; }
+.group .col-cost .numwrap:focus-within { filter: drop-shadow(1.5px 0 0 #C9C9C9) drop-shadow(-1.5px 0 0 #C9C9C9) drop-shadow(0 1.5px 0 #C9C9C9) drop-shadow(0 -1.5px 0 #C9C9C9); }
+
+/* the bar for the selected tasks */
+.bulk { flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); }
+.bulk__acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; }
+.bulk .bulk__num { width: 88px; height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: rgba(255,255,255,.14); color: inherit; font: 12px var(--mono); }
+.bulk .bulk__num::placeholder { color: inherit; opacity: .7; }
+
+@media (max-width: 700px) {
+  .group__chev { margin-left: 0; }
+  /* title on its own line, then Collapse on the left and Filter and the views on the right */
+  .wb-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .wb-head .wb-title { flex: 1 0 100%; }
+  .wb-head .wb-tools { width: auto; flex-wrap: nowrap !important; gap: 4px; }
+  .wb-head .tbtn, .wb-head .flt-btn, .wb-head .seg button { padding: 0 6px; font-size: 12px; }
+  .wb-head .flt-btn > svg:last-child, .wb-head .seg svg { display: none; }
+  .group .row--ghead { gap: 6px; }
+  .group__titlebox { max-width: 55%; padding: 0 12px; }
+  .group .group__name { max-width: 100%; min-width: 0; flex: 0 1 auto; }
+  .group .group__bar { padding: 0 8px; }
+}

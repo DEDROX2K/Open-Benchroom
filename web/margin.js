@@ -15,7 +15,7 @@ const SHAPE = '<svg class="ai-shape" width="150" height="132" viewBox="0 0 150 1
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 export class Margin {
-  /** opts: { host, stage, column, view(), getDoc(), data, onChange(), placeDiagram(img, pos), chatOpen() } */
+  /** opts: { host, stage, column, view(), getDoc(), data, onChange(), placeDiagram(img, pos), chatOpen(), inspector } */
   constructor(opts) {
     Object.assign(this, opts);
     this.gone = false; this.frame = 0; this.selT = 0; this.down = false; this.openId = null;
@@ -95,11 +95,13 @@ export class Margin {
       const earlier = note.replies.slice(0, -1), opener = note.kind === 'reply' && earlier[0]?.who === 'me' ? 1 : 0;
       const thread = followUp ? [...earlier.slice(0, opener), { who: 'ai', text: note.text }, ...earlier.slice(opener)] : [];
       const prompt = buildPrompt({ kind: followUp ? 'reply' : note.kind, doc: this.getDoc(), focus: note.quote, question, thread });
-      const reply = await new AiThread(this.host, 'Margin').ask(prompt, { signal: ctl.signal });
+      const asked = question || ACTIONS.find(a => a[0] === note.kind)?.[1] || 'Asked';
+      const reply = await new AiThread(this.host, 'Margin').ask(prompt, { signal: ctl.signal, inspect: !!this.inspector?.on(),
+        onRun: id => { note.runId = id; this.inspector?.follow(id, asked); } });
       if (this.gone) return;
       const r = parseReply(reply);
       const img = r.diagram ? diagramSvg(r.diagram) : null;
-      const text = r.note || (img ? 'Here is how I see it.' : '');
+      const text = r.note || (img ? 'Only a drawing came back, no words.' : '');
       if (!text) throw new Error('The model sent back nothing.');
       if (followUp) note.replies.push({ who: 'ai', text });
       else { note.text = text; this.temp.delete(note.id); this.data.notes.push(note); }
@@ -148,7 +150,8 @@ export class Margin {
       if (q && !n.busy) { n.draft = ''; this.ask(n, q); }
     });
     const reply = () => { box.hidden = !box.hidden; if (!box.hidden) box.focus(); this.layout(); };
-    return h('div.mg-note', { 'data-id': n.id },
+    // with the Inspector open, clicking a note shows how it was made
+    return h('div.mg-note', { 'data-id': n.id, on: { click: e => { if (n.runId && !e.target.closest('button, textarea, a')) this.inspector?.show(n.runId, n.replies.findLast(r => r.who === 'me')?.text || ACTIONS.find(a => a[0] === n.kind)?.[1]); } } },
       h('button.mg-x', { type: 'button', title: 'Remove this note', 'aria-label': 'Remove this note', html: icon('x', 12), on: { click: () => this.dismiss(n) } }),
       h('div.mg-body',
         n.replies.slice(0, opener).map(turn),

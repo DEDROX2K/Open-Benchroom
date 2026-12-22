@@ -4,3 +4,6 @@ node_modules/
 *.tmp
 local.json
 legacy/data/
+
+# too big for Cloudflare Pages (25 MiB a file); not used by the app
+web/fonts/Google_Sans.zip

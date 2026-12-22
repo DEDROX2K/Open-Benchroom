@@ -25,7 +25,7 @@ test('it asks the model once, briefly, and asks nothing for an empty page', asyn
     post: async body => { seen.push(body); return { json: { choices: [{ message: { content: 'a plan\na list\na note' } }] } }; },
   };
   assert.deepEqual(await suggest(gateway, { before: 'We need ', title: 'Release' }), { suggestions: ['a plan', 'a list', 'a note'] });
-  assert.equal(seen[0].maxTokens, 80); assert.match(seen[0].messages[1].content, /Release/);
+  assert.equal(seen[0].maxTokens, 60); assert.match(seen[0].messages[0].content, /Release/); assert.equal(seen[0].messages.at(-1).content, 'We need');
   assert.deepEqual(await suggest(gateway, { before: '   ' }), { suggestions: [] });
   assert.equal(seen.length, 1);
 });

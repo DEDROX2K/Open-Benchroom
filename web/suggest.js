@@ -6,9 +6,14 @@ import { h, icon, api, toast } from './ui.js';
 const KEY = 'benchroom.suggest';
 const PAUSE = 450;
 const ROW = 36, REACH = 56; // how far apart the three sit, and how far from the cursor
+let told = false; // a problem is said once, not once per page or per pause
+
+/** What to tell the writer when asking failed. */
+export const whySuggestFailed = e => e?.status === 404 ? 'Suggestions need a newer Open Benchroom. Quit it and start it again.'
+  : 'No suggestions: check that Open Benchroom is running and a model is loaded.';
 
 export function createSuggest({ host, stage, view, title }) {
-  let on = localStorage.getItem(KEY) === '1', timer = 0, asked = '', shown = [], told = false, ctl = null, gone = false;
+  let on = localStorage.getItem(KEY) === '1', timer = 0, asked = '', shown = [], ctl = null, gone = false;
   const button = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': String(on), title: 'Suggest the next few words while you write. Tab takes the middle one.', on: { pointerdown: e => e.preventDefault(), click: () => toggle() } },
     h('span', { html: icon('sparkles', 14) }), h('span', 'Suggest'), h('i.sg-led'));
   const layer = h('div.sg-layer', { role: 'listbox', 'aria-label': 'Suggested next words', hidden: true });
@@ -45,10 +50,10 @@ export function createSuggest({ host, stage, view, title }) {
       if (mine !== ctl || spot()?.key !== s.key) return;
       told = false;
       show(s, r.suggestions || []);
-    } catch {
+    } catch (e) {
       if (mine !== ctl || gone) return;
       asked = ''; // try again at the next pause
-      if (!told) { told = true; toast('No suggestions: start Open Benchroom and load a model, then keep writing.'); }
+      if (!told) { told = true; toast(whySuggestFailed(e)); }
     }
   }
 

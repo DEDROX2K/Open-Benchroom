@@ -103,7 +103,7 @@ export class Gateway {
   // ---------- requests ----------
   // The exact body from the spec (section 4.1). Thinking stays off with reasoning_effort "none";
   // only when the user turns thinking on is the field left out.
-  buildBody({ messages, model, temperature, maxTokens, thinking = false, stream = false }) {
+  buildBody({ messages, model, temperature, maxTokens, thinking = false, stream = false, inspect = false }) {
     const body = {
       model: model || this.cfg.model,
       messages: messages.map(m => ({ role: m.role, content: m.content })),
@@ -112,6 +112,8 @@ export class Gateway {
       stream,
     };
     if (!thinking) body.reasoning_effort = 'none';
+    // the page Inspector: watch the reply being written, and keep the words it weighed
+    if (inspect) Object.assign(body, { stream: true, stream_options: { include_usage: true }, logprobs: true, top_logprobs: 4 });
     return body;
   }
 
@@ -123,7 +125,7 @@ export class Gateway {
   }
 
   // POST /v1/chat/completions with retries on 500/503. Returns { json, status, attempts }.
-  async post(body, { requestId, signal } = {}) {
+  async post(body, { requestId, signal, onDelta } = {}) {
     const s = this.settings();
     const backoff = s.retry?.backoffMs || [1000, 2000, 4000, 8000, 16000];
     const maxAttempts = Math.max(1, s.retry?.maxAttempts || 5);
@@ -155,7 +157,7 @@ export class Gateway {
         attempt.status = res.status;
         if (res.ok) {
           let json;
-          try { json = await res.json(); }
+          try { json = /event-stream/.test(res.headers?.get('content-type') || '') ? await readStream(res, onDelta) : await res.json(); }
           catch (e) {
             if (ctl.signal.aborted) throw new GatewayError('cancelled', 'Cancelled', { attempts });
             throw new GatewayError('bad-response', 'LM Studio sent a reply that isn’t JSON.', { attempts });
@@ -180,6 +182,39 @@ export class Gateway {
     }
   }
 }
+
+// A streamed reply, gathered back into the shape of an ordinary one. onDelta({ text, thinking }) hears it grow.
+export async function readStream(res, onDelta) {
+  let buffer = '', text = '', thinking = '', finish = null, usage = null;
+  const logprobs = [], decoder = new TextDecoder();
+  const line = l => {
+    const data = l.startsWith('data:') ? l.slice(5).trim() : '';
+    if (!data || data === '[DONE]') return;
+    const j = JSON.parse(data);
+    if (j.error) throw new Error(j.error.message || String(j.error));
+    if (j.usage) usage = j.usage;
+    const c = j.choices?.[0];
+    if (!c) return;
+    text += c.delta?.content || '';
+    thinking += c.delta?.reasoning_content || c.delta?.reasoning || '';
+    if (c.logprobs?.content) logprobs.push(...c.logprobs.content);
+    finish = c.finish_reason || finish;
+  };
+  for await (const chunk of res.body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    const lines = buffer.split('\n'); buffer = lines.pop();
+    lines.forEach(line);
+    onDelta?.({ text, thinking });
+  }
+  if (buffer) line(buffer);
+  return { choices: [{ message: { content: text, reasoning_content: thinking || null }, logprobs: logprobs.length ? { content: logprobs } : null, finish_reason: finish }], usage };
+}
+
+/** The words of a reply with how likely each was, and what else was in the running: [[word, odds, [[other, odds]]]]. */
+export const weighedWords = logprobs => (logprobs?.content || []).slice(0, 1200).map(t => {
+  const odds = x => Math.round(Math.exp(x.logprob) * 1000) / 1000;
+  return [t.token, odds(t), (t.top_logprobs || []).filter(x => x.token !== t.token).slice(0, 3).map(x => [x.token, odds(x)])];
+});
 
 // 4 characters per token, shown with "~" until LM Studio reports the real count.
 export const estimateTokens = text => Math.ceil(String(text || '').length / 4);

@@ -3,7 +3,7 @@
 // with the full request body; resume() sends it, with the user's edited messages.
 import { performance } from 'node:perf_hooks';
 import { newId } from './canvasStore.js';
-import { estimateTokens, estimateMessages, GatewayError } from './gateway.js';
+import { estimateTokens, estimateMessages, GatewayError, weighedWords } from './gateway.js';
 
 export const STAGES = ['input', 'resolve', 'scope', 'compact', 'buildPrompt', 'budget', 'queue', 'send', 'receive', 'postProcess', 'write', 'hooks'];
 const KEEP_RUNS = 200;
@@ -182,7 +182,7 @@ export class Pipeline {
 
   requestBody(ctx) {
     const t = ctx.target;
-    return this.gateway.buildBody({ messages: ctx.messages, model: t.model, temperature: t.temperature, maxTokens: t.maxTokens, thinking: t.thinking });
+    return this.gateway.buildBody({ messages: ctx.messages, model: t.model, temperature: t.temperature, maxTokens: ctx.request.inspect ? Math.max(t.maxTokens, 2400) : t.maxTokens, thinking: t.thinking, inspect: ctx.request.inspect }); // thinking needs room of its own
   }
 
   async writeRequestLog(ctx, error = null) {
@@ -224,7 +224,7 @@ async function stInput(ctx, st) {
     sink: r.sink || 'canvas', canvasId: r.canvasId || null, parentId: r.parentId || null, chatId: r.chatId || null,
     voice: r.voice || null, lens: r.lens || null, mode: r.mode || null, tweaks: r.tweaks || null,
     model: r.model || null, temperature: r.temperature, maxTokens: r.maxTokens, thinking: r.thinking,
-    private: !!r.private, position: r.position || null,
+    private: !!r.private, position: r.position || null, inspect: !!r.inspect,
     memory: typeof r.memory === 'string' ? r.memory.trim().slice(0, 6000) : '', // the user's memory file, sent by the page
   };
   ctx.rec.label = clip(text, 80);
@@ -252,7 +252,7 @@ async function stResolve(ctx, st) {
   const d = s.defaults || {};
   let tweaks = q.tweaks || null;
   if (this.providers.tweaks) tweaks = await this.providers.tweaks(ctx, tweaks);
-  const thinking = q.thinking ?? tweaks?.thinking ?? d.thinking ?? false;
+  const thinking = q.inspect || (q.thinking ?? tweaks?.thinking ?? d.thinking ?? false); // inspecting: there has to be thinking to show
   ctx.target = {
     ...base, voice, lens, tweaks,
     mode: q.mode || base.mode || 'free',
@@ -358,7 +358,8 @@ async function stSend(ctx, st) {
   await ctx.sink.sending?.(ctx);
   const t0 = performance.now();
   try {
-    const out = await this.gateway.post(ctx.requestBody, { requestId: ctx.requestId, signal: ctx.abort.signal });
+    const onDelta = d => { if (ctx.rec) ctx.rec.live = d; }; // read by GET /api/runs/:id while it is written
+    const out = await this.gateway.post(ctx.requestBody, { requestId: ctx.requestId, signal: ctx.abort.signal, onDelta });
     ctx.http = out; ctx.attempts = out.attempts;
   } catch (e) {
     ctx.attempts = e.attempts;
@@ -382,6 +383,7 @@ async function stReceive(ctx, st) {
   ctx.timing = { queuedMs: ctx.queuedMs ?? 0, firstTokenMs: ctx.sendMs, totalMs: ctx.sendMs };
   ctx.release?.(); ctx.release = null;
   if (ctx.rec) ctx.rec.response = { status: ctx.http.status, finishReason: ctx.finishReason, usage: ctx.usage, timing: ctx.timing, text: ctx.rawText, thinking: ctx.thinkingText };
+  if (ctx.rec) { delete ctx.rec.live; if (choice.logprobs) ctx.rec.response.words = weighedWords(choice.logprobs); }
   const est = ctx.tokenEstimate, real = ctx.usage?.prompt_tokens;
   st.input = { status: ctx.http.status };
   st.output = { chars: ctx.rawText.length, finishReason: ctx.finishReason, usage: ctx.usage, timing: ctx.timing,

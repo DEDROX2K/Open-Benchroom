@@ -20,14 +20,15 @@ export class AiThread {
   }
 
   /** Send `text` (with an optional quoted `excerpt`). Resolves with the reply text; onUpdate(text) fires while it is written. */
-  async ask(text, { excerpt = '', onUpdate, signal } = {}) {
+  async ask(text, { excerpt = '', onUpdate, signal, inspect = false, onRun } = {}) {
     if (this.host.state.serverless && !(await this.host.connectRelay())) throw new Error('Couldn’t reach the Open Benchroom app on this computer. Start it (with LM Studio) and try again.');
     const prompt = newNode({ type: 'prompt', text, status: 'done', w: 380, h: 90, x: 0, y: this.canvas.nodes.length * 220 });
     this.canvas.nodes.push(prompt);
     if (this.last) this.canvas.edges.push(newEdge(this.last, prompt.id));
     await api('/api/scratch', { method: 'POST', body: { canvas: this.canvas } });
-    const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.canvas.id, parentId: prompt.id, text, excerpt: excerpt || undefined, memory: await memoryText() } } });
+    const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.canvas.id, parentId: prompt.id, text, excerpt: excerpt || undefined, memory: await memoryText(), inspect: inspect || undefined } } });
     this.runId = r.runId;
+    if (r.runId) onRun?.(r.runId);
     const stop = () => { if (this.runId) api(`/api/runs/${this.runId}/cancel`, { method: 'POST' }).catch(() => {}); };
     signal?.addEventListener('abort', stop);
     const until = Date.now() + 4 * 60 * 1000;

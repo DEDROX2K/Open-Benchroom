@@ -65,6 +65,64 @@ body .doc-editor .milkdown .ProseMirror h3 { font-size: 24px; }
 .sg-chip[aria-selected="true"] { color: #55555B; }
 .sg-chip:hover { background: #D2D2D6; color: var(--doc-ink); }
 
+/* ---- the Inspector: how a note was made ---- */
+.screen .pg-dock > .in-panel { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; border: 1px solid var(--doc-rule); border-radius: 4px; background: #fff; color: var(--doc-ink); font: 400 12px/1.5 var(--mono); letter-spacing: 0; text-transform: none; }
+.in-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--doc-rule); }
+.in-tabs { display: flex; gap: 4px; }
+.in-tabs button { height: 28px; padding: 0 12px; border: 0; border-radius: 3px; background: none; color: var(--doc-mute); font: 400 12px var(--mono); cursor: var(--cur-pointer, pointer); }
+.in-tabs button[aria-selected="true"] { background: #E4E4E8; color: var(--doc-ink); }
+.in-asked { padding: 8px 12px 0; color: var(--doc-mute); overflow-wrap: anywhere; }
+.in-asked:empty { display: none; }
+.in-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 16px; overflow-wrap: anywhere; }
+.in-note { margin: 8px 0; color: var(--doc-mute); }
+.in-label { display: block; margin-bottom: 4px; font-size: 11px; color: var(--doc-mute); }
+.in-meta { margin-bottom: 8px; color: var(--doc-mute); }
+.in-tree, .in-tree ul { margin: 0; padding: 0; list-style: none; }
+.in-tree ul { margin-left: 4px; padding-left: 12px; border-left: 1px solid var(--doc-rule); }
+.in-tree li { position: relative; margin: 4px 0; }
+.in-tree ul > li::before { content: ''; position: absolute; left: -12px; top: 9px; width: 8px; border-top: 1px solid var(--doc-rule); }
+.in-node { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.in-node { cursor: var(--cur-pointer, pointer); }
+.in-tree > li > .in-node { font-size: 14px; }
+.in-more { color: var(--doc-soft); }
+.in-answer { margin-top: 16px; padding: 8px 12px; border-radius: 3px; background: #EEEEF0; white-space: pre-wrap; }
+.in-words { margin: 8px 0 12px; font-size: 14px; line-height: 2; white-space: pre-wrap; }
+.in-words span { cursor: var(--cur-pointer, pointer); }
+.in-words .in-maybe { text-decoration: underline dotted #8E8E94; text-underline-offset: 4px; }
+.in-words .in-toss { text-decoration: underline; text-decoration-color: var(--blue, #000DC0); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.in-words .in-on { background: #D5D8F3; }
+.in-alts { position: sticky; bottom: -16px; padding: 8px 0; border-top: 1px solid var(--doc-rule); background: #fff; }
+.in-alt { display: grid; grid-template-columns: minmax(0, 1fr) 96px 40px; gap: 8px; align-items: center; color: var(--doc-mute); }
+.in-alt.in-said { color: var(--doc-ink); }
+.in-w { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.in-bar { height: 8px; background: #EEEEF0; }
+.in-bar i { display: block; height: 100%; background: #B9B9BE; }
+.in-said .in-bar i { background: var(--blue, #000DC0); }
+.in-p { text-align: right; }
+.in-part { margin-bottom: 12px; }
+.in-text { white-space: pre-wrap; }
+
+/* ---- notes on a phone: underlined words, a pill, and a sheet from the bottom ---- */
+.pn-pill { position: fixed; z-index: 45; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); height: 44px; padding: 0 16px; border: 0; border-radius: 4px; background: var(--doc-ink); color: #fff; font: 400 14px var(--mono); letter-spacing: 0; }
+.pn-pill[hidden], .pn-sheet[hidden] { display: none; }
+.pn-sheet { position: fixed; z-index: 70; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: 56vh; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--doc-rule); background: #fff; color: var(--doc-ink); font: 400 14px/1.5 var(--mono); letter-spacing: 0; text-transform: none; }
+.pn-head { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 16px; border-bottom: 1px solid var(--doc-rule); touch-action: none; }
+.pn-kind { font-size: 14px; }
+.pn-count { flex: 1; margin-left: 8px; font-size: 12px; color: var(--doc-mute); }
+.pn-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--doc-ink); }
+.pn-btn:disabled { color: var(--doc-rule); }
+.pn-body { overflow: auto; overscroll-behavior: contain; padding: 12px 16px 16px; overflow-wrap: anywhere; }
+.pn-quote { margin: 0 0 12px; padding-left: 12px; border-left: 3px solid var(--doc-rule); color: var(--doc-mute); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pn-ai p, .pn-ai ul, .pn-ai ol { margin: 0 0 8px; }
+.pn-ai ul, .pn-ai ol { padding-left: 24px; }
+.pn-me { margin: 12px 0 8px; color: var(--doc-mute); }
+.pn-me::before { content: '> '; }
+.pn-meta { margin: 0 0 8px; font-size: 12px; color: var(--doc-mute); }
+.pn-copy { height: 44px; margin-top: 8px; padding: 0 16px; border: 1px solid var(--doc-rule); border-radius: 4px; background: none; color: var(--doc-ink); font: 400 14px var(--mono); }
+.screen.doc.pn-open .doc-sheet { padding-bottom: 70vh; } /* room to bring the last lines above the sheet */
+::highlight(phone-note) { text-decoration: underline; text-decoration-color: #8E8E94; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+::highlight(phone-note-on) { background-color: #D5D8F3; text-decoration: underline; text-decoration-color: var(--blue, #000DC0); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
 /* ---- the menu on selected words ---- */
 .ai-menu { position: absolute; z-index: 30; width: 150px; height: 132px; pointer-events: none; }
 .ai-menu[hidden] { display: none; }
@@ -149,7 +207,7 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 
 /* ---- printing: the writing only ---- */
 @media print {
-  .chrome, .pg-bar, .pg-dock, .pg-find, .mg-layer, .sg-layer, .pg-preview, .focus-hint, .nv, #toast { display: none !important; }
+  .chrome, .pg-bar, .pg-dock, .pg-find, .mg-layer, .sg-layer, .pn-pill, .pn-sheet, .pg-preview, .focus-hint, .nv, #toast { display: none !important; }
   .view, .screen.doc { position: static !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
   html, body, #app { height: auto !important; overflow: visible !important; position: static !important; }
   .doc-sheet { max-width: none; padding: 0; }

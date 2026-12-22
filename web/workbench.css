@@ -777,7 +777,13 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 .donebtn { position: absolute; left: 6px; top: 50%; translate: 0 -50%; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: #8A8B95; cursor: var(--cur-pointer); }
 .donebtn:hover, .donebtn.is-done { color: var(--blue, #000DC0); }
 .donebtn:focus-visible { outline: 2px solid var(--blue, #000DC0); outline-offset: 2px; }
-.row--item.is-done .name { color: #8A8B95; text-decoration: line-through; text-decoration-color: #B9B9C0; }
+/* a done task: no tick on the name, a soft thick bar struck through it and past both ends */
+.donebtn.is-done { opacity: 0; pointer-events: none; }   /* still there for the keyboard */
+.donebtn.is-done:focus-visible { opacity: 1; }
+.strike { position: absolute; left: 28px; top: 50%; height: 0; max-width: calc(100% - 44px); color: transparent; font: 400 16px var(--mono); white-space: nowrap; pointer-events: none; user-select: none; }
+.strike::before { content: ''; position: absolute; left: -18px; right: -10px; top: -2px; height: 4px; background: rgba(205, 205, 210, .6); }
+.namecell:focus-within .strike { display: none; }
+.group .row--item.is-sub .strike { left: 62px; font-size: 14px; }
 .row--item.is-new .name { animation: addFlash 1.4s ease-out; }
 @keyframes addFlash { from { background-color: #CDF5C6; } }
 @media (prefers-reduced-motion: reduce) { .row--item.is-new .name { animation: none; } }
@@ -852,7 +858,7 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 
 /* ---------- the badge sits in the middle of its row; moving rows has a handle that stays in sight ---------- */
 .group .lbl--priority.is-badge .pb { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
-.grip { opacity: .4; }
+@media (hover: none) { .grip { opacity: .4; } }   /* no pointer to hover with: keep the handle findable */
 .row--item:hover .grip, .grip:focus-visible { opacity: 1; }
 .wb-title, .drawer__name { font-family: var(--head, "Inter", system-ui, sans-serif); }
 
