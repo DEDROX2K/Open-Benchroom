@@ -32,8 +32,8 @@ export function createAskLine({ stage, view, onAsk }) {
     if (e.key === 'Escape') { kept = s.line; hint.hidden = true; e.preventDefault(); e.stopPropagation(); return; }
     if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     e.preventDefault(); e.stopPropagation();
-    const { v, $from, question } = s, before = $from.before(), prev = v.state.doc.resolve(before).nodeBefore;
-    if (onAsk({ question, near: prev?.textContent.trim().slice(-1200) || '' }) === false) return;
+    const { v, $from, question } = s, above = v.state.doc.textBetween(0, $from.before(), '\n').trim();
+    if (onAsk({ question, near: above.slice(-1200) }) === false) return;
     // the line empties and the cursor stays on it, ready for the next sentence
     v.dispatch(v.state.tr.delete($from.start(), $from.end()));
     hint.hidden = true;

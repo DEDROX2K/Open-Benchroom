@@ -15,7 +15,7 @@ export function readDraft(storage, id) {
  * opts: { io (drive.js), fileId, text, title, hash, storage, delay?, onState('saving'|'saved'|'error', error?),
  *         onCopy(name), onSaved(text) }
  */
-export function createSaver({ io, fileId, text, title, hash, storage, delay = 800, onState = () => {}, onCopy = () => {}, onSaved = () => {} }) {
+export function createSaver({ io, fileId, text, title, hash, storage, delay = 800, onState = () => {}, onCopy = () => {}, onSaved = () => {}, beforeWrite = null }) {
   const saved = { text, title };
   const want = { text, title };
   let base = hash || '', timer = 0, fails = 0, stopped = false, chain = Promise.resolve();
@@ -34,6 +34,7 @@ export function createSaver({ io, fileId, text, title, hash, storage, delay = 80
     try {
       const body = want.text, name = cleanTitle(want.title);
       if (body !== saved.text) {
+        if (beforeWrite) { await beforeWrite(); beforeWrite = null; } // e.g. keep the page as it was before the new editor
         const now = await io.contentHash(fileId);
         if (now && base && now !== base) {
           const theirs = await io.readText(fileId);

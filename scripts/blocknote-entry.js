@@ -1,7 +1,11 @@
 // The source of web/vendor/blocknote/: BlockNote wrapped in one function, so no React reaches the app's own code.
 // Bundled by scripts/vendor-blocknote.js. Columns, AI and the exporters are GPL or paid packages and are not used.
-import { createElement as h, useState } from 'react';
+import { createElement as h, useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createPortal } from 'react-dom';
+import { BlockNoteEditor } from '@blocknote/core';
+import { en } from '@blocknote/core/locales';
+import { SuggestionMenu } from '@blocknote/core/extensions';
 import { BlockNoteSchema, defaultBlockSpecs, defaultStyleSpecs } from '@blocknote/core';
 import { insertOrUpdateBlockForSlashMenu, filterSuggestionItems } from '@blocknote/core/extensions';
 import { useCreateBlockNote, createReactBlockSpec, FormattingToolbar, SuggestionMenuController, getDefaultReactSlashMenuItems } from '@blocknote/react';
@@ -35,8 +39,8 @@ const insert = (editor, block) => { editor.focus(); return insertOrUpdateBlockFo
 const TABLE = { type: 'table', content: { type: 'tableContent', headerRows: 1, columnWidths: [250, 250, 250], rows: [{ cells: ['', '', ''] }, { cells: ['', '', ''] }, { cells: ['', '', ''] }] } };
 const CODE = { type: 'codeBlock' };
 const INSERTS = [
-  ['Code', CODE], ['Tabs', TABS], ['Table', TABLE], ['Picture', { type: 'image' }], ['Checklist', { type: 'checkListItem' }],
-  ['Panel', { type: 'panel' }], ['Divider', { type: 'divider' }],
+  ['Code block', 'block-code', CODE], ['Tabs', 'block-tabs', TABS], ['Table', 'block-table', TABLE], ['Picture', 'image', { type: 'image' }], ['Checklist', 'checklist', { type: 'checkListItem' }],
+  ['Panel', 'block-panel', { type: 'panel' }], ['Divider', 'block-divider', { type: 'divider' }],
 ];
 
 // A table that gains a column is squeezed back to the page's width instead of running off the side.
@@ -54,34 +58,49 @@ function fit(editor, seen) {
   }
 }
 
-function Editor({ initial, onChange, ready }) {
-  const editor = useCreateBlockNote({ schema, initialContent: initial, uploadFile: readAsUrl, extensions: [highlighting(), shortcuts], tables: { splitCells: true, cellBackgroundColor: true, cellTextColor: true, headers: true } });
+// Reading and writing Markdown without an editor on screen.
+let headless = null;
+const reader = () => (headless ||= BlockNoteEditor.create({ schema }));
+export const parse = md => reader().tryParseMarkdownToBlocks(String(md ?? ''));
+export const toMarkdown = blocks => reader().blocksToMarkdownLossy(blocks);
+
+function Editor({ initial, onChange, ready, upload, resolve, barHost, placeholder, slashItems, icons = {} }) {
+  const editor = useCreateBlockNote({ schema, initialContent: initial, uploadFile: upload || readAsUrl, resolveFileUrl: resolve,
+    ...(placeholder ? { dictionary: { ...en, placeholders: { ...en.placeholders, emptyDocument: placeholder, default: placeholder } } } : {}), extensions: [highlighting(), shortcuts], tables: { splitCells: true, cellBackgroundColor: true, cellTextColor: true, headers: true } });
   ready(editor);
+  useEffect(() => { ready(editor, true); }, []);
   const [seen] = useState(() => counts(editor));
-  const button = (label, run) => h('button', { key: label, type: 'button', className: 'trial-tool', onMouseDown: e => e.preventDefault(), onClick: run }, label);
-  return h(BlockNoteView, { editor, theme: 'light', formattingToolbar: false, slashMenu: false, emojiPicker: false, onChange: () => { fit(editor, seen); onChange?.(editor); } },
-    h('div', { className: 'trial-bar' },
+  // An icon with the name as its hover text; the word itself when no icon was given.
+  const button = (label, icon, run) => h('button', { key: label, type: 'button', className: 'trial-tool', title: label, 'aria-label': label, onMouseDown: e => e.preventDefault(), onClick: run,
+    ...(icons[icon] ? { dangerouslySetInnerHTML: { __html: icons[icon] } } : { children: label }) });
+  const bar = h('div', { className: 'trial-bar' },
       h(FormattingToolbar),
-      h(FormatMenu, { editor }),
+      h(FormatMenu, { editor, icon: icons.format }),
       h('div', { className: 'trial-inserts' },
-        ...INSERTS.map(([label, block]) => button(label, () => insert(editor, block))),
-        button('Undo', () => editor.undo()), button('Redo', () => editor.redo()))),
+        ...INSERTS.map(([label, icon, block]) => button(label, icon, () => insert(editor, block))),
+        button('Undo', 'undo', () => editor.undo()), button('Redo', 'redo', () => editor.redo())));
+  return h(BlockNoteView, { editor, theme: 'light', formattingToolbar: false, slashMenu: false, emojiPicker: false, onChange: () => { fit(editor, seen); onChange?.(editor); } },
+    barHost ? createPortal(bar, barHost) : bar,
     h(SuggestionMenuController, {
       triggerCharacter: '/',
       getItems: async q => {
+        // "/ " followed by words is a question for the model (ask-line.js), not a search for a block.
+        if (q.startsWith(' ')) { queueMicrotask(() => editor.getExtension(SuggestionMenu).closeMenu()); return []; }
         const items = getDefaultReactSlashMenuItems(editor).filter(i => i.key !== 'emoji');
         // Beside the other basic blocks: the menu's groups have to stay together.
         items.splice(items.findLastIndex(i => i.group === 'Basic blocks') + 1, 0,
           { title: 'Panel', group: 'Basic blocks', aliases: ['callout', 'warning', 'info'], subtext: 'A coloured box', icon: h('span', null, '⚠️'), onItemClick: () => insert(editor, { type: 'panel' }) },
           { title: 'Tabs', group: 'Basic blocks', aliases: ['tab'], subtext: 'Switch between several views', icon: h('span', null, '▭'), onItemClick: () => insert(editor, TABS) });
+        for (const item of slashItems || []) items.push({ group: 'AI', icon: h('span', null, '✦'), ...item });
         return filterSuggestionItems(items, q);
       },
     }));
 }
 
-export function mount(el, { initial, onChange } = {}) {
+export function mount(el, options = {}) {
   const root = createRoot(el);
-  let editor;
-  root.render(h(Editor, { initial, onChange, ready: e => { editor = e; } }));
-  return { get editor() { return editor; }, destroy: () => root.unmount() };
+  let editor, mounted;
+  const ready = new Promise(done => { mounted = done; });
+  root.render(h(Editor, { ...options, ready: (e, shown) => { editor = e; if (shown) mounted(e); } }));
+  return { ready, get editor() { return editor; }, destroy: () => root.unmount() };
 }

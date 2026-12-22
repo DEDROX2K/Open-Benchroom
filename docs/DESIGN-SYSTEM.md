@@ -22,3 +22,16 @@ Live reference: `#/styleguide` (needs no sign-in). Tokens and components: `web/d
 4. A new shadow root must adopt `ds.css`.
 
 **Not done yet (next passes):** snapping the ~170 hex colours down to the colour roles; replacing the remaining one-off control heights in older screens (home, canvas, margin) with `--ds-h-*`; using `.ds-btn` markup in JS instead of the legacy `.btn`, `.tbtn`, `.tg` classes.
+
+## Moving things (lift and drag)
+
+Every reorder or move in the app looks and behaves like this. The reference code is the task-row drag in `web/workbench.js` (`startRowDrag` and what follows it).
+
+1. **Handle.** A grip of six dots (`icon('grip')`), hidden until its row or bar is hovered, faint where there is no hover. A small item with no room for a grip (a calendar chip) is its own handle.
+2. **Lift.** After 4px of movement, not on press. A copy lifts off with a soft shadow and a blue hairline, scaled 1.015 and tilted .35deg, and follows the pointer.
+3. **Gap.** The original stays in the list as a tinted, outlined placeholder that shows where it will land.
+4. **Make room.** The others slide out of the way (FLIP, 190ms). The page scrolls when the pointer nears an edge.
+5. **Drop.** The copy settles into the gap (200ms), then the change is saved.
+6. **Cancel.** Esc puts it back where it was.
+
+The lift, slide and drop are the one smooth motion in the app, on purpose. Everything else stays stepped.

@@ -18,31 +18,20 @@
 }
 .screen.doc .doc-title::placeholder { color: var(--doc-soft); }
 
-.doc-editor .milkdown {
-  --crepe-color-background: transparent; --crepe-color-on-background: var(--doc-ink); --crepe-color-surface: #fff; --crepe-color-surface-low: #F2F2F4;
-  --crepe-color-on-surface: var(--doc-ink); --crepe-color-on-surface-variant: var(--doc-mute); --crepe-color-outline: var(--doc-rule); --crepe-color-primary: var(--blue, #000DC0);
-  --crepe-color-secondary: #E6E6EA; --crepe-color-on-secondary: var(--doc-ink); --crepe-color-inverse: var(--doc-ink); --crepe-color-on-inverse: #fff;
-  --crepe-color-hover: #F2F2F4; --crepe-color-selected: #E6E6EA; --crepe-color-inline-area: #E4E4E8; --crepe-color-inline-code: var(--doc-ink);
-  --crepe-font-title: var(--doc-head); --crepe-font-default: var(--doc-sans); --crepe-font-code: var(--mono);
-  --crepe-shadow-1: none; --crepe-shadow-2: none; background: transparent;
-}
-.doc-editor .milkdown * { border-radius: 0; }
-body .doc-editor .milkdown .ProseMirror { padding: 0; font-size: 16px; line-height: 1.7; letter-spacing: -.005em; color: var(--doc-ink); }
-body .doc-editor .milkdown .ProseMirror, body .doc-editor .milkdown .ProseMirror :not(code):not(pre):not(pre *) { font-family: var(--doc-sans); }
-body .doc-editor .milkdown .ProseMirror code, body .doc-editor .milkdown .ProseMirror pre, body .doc-editor .milkdown .ProseMirror pre * { font-family: var(--mono); }
-body .doc-editor .milkdown .ProseMirror :is(h1, h2, h3):not(pre):not(pre *):not(code), body .doc-editor .milkdown .ProseMirror :is(h1, h2, h3) :not(code):not(pre):not(pre *) { font-family: var(--doc-head); }
+/* the editor, in the page's own type */
+.doc-editor .bn-container { --bn-font-family: var(--doc-sans); --bn-colors-editor-background: transparent; --bn-colors-editor-text: var(--doc-ink); }
+.screen.doc .doc-editor .bn-editor { padding: 0; font-size: 16px; line-height: 1.7; letter-spacing: -.005em; color: var(--doc-ink); }
+.screen.doc .doc-editor .bn-editor, .screen.doc .doc-editor .bn-inline-content { font-family: var(--doc-sans); }
+.screen.doc .doc-editor .bn-editor [data-content-type="heading"], .screen.doc .doc-editor .bn-editor [data-content-type="heading"] .bn-inline-content { font-family: var(--doc-head); font-weight: 400; letter-spacing: -.01em; line-height: 1.25; }
+.screen.doc .doc-editor .bn-editor :is(code, pre, pre *) { font-family: var(--mono); }
+.screen.doc .doc-editor [data-content-type="heading"] { --level: 32px; }
+.screen.doc .doc-editor [data-content-type="heading"][data-level="2"] { --level: 28px; }
+.screen.doc .doc-editor [data-content-type="heading"][data-level="3"] { --level: 24px; }
+.screen.doc .doc-editor [data-content-type="heading"] { scroll-margin-top: 96px; }
 .screen.doc .doc-editor ::selection, .screen.doc .doc-title::selection { background: #D5D8F3; color: var(--doc-ink); }
-body .doc-editor .milkdown .ProseMirror :is(h1, h2, h3) { font-weight: 400; letter-spacing: -.01em; line-height: 1.2; margin: 1.4em 0 .5em; scroll-margin-top: 64px; }
-body .doc-editor .milkdown .ProseMirror h1 { font-size: 32px; }
-body .doc-editor .milkdown .ProseMirror h2 { font-size: 28px; }
-body .doc-editor .milkdown .ProseMirror h3 { font-size: 24px; }
-.doc-editor .milkdown .ProseMirror > :first-child { margin-top: 0; }
-.doc-editor .milkdown .ProseMirror p { margin: 0 0 .9em; }
-.doc-editor .milkdown .ProseMirror li { margin: .25em 0; }
-.doc-editor .milkdown .ProseMirror li p { margin: 0; }
-.doc-editor .milkdown .ProseMirror strong { font-weight: 600; }
-.doc-editor .milkdown .ProseMirror a { color: var(--blue, #000DC0); text-decoration-color: var(--blue, #000DC0); }
-.doc-editor .milkdown .ProseMirror blockquote { padding-left: 16px; border-left: 3px solid var(--doc-rule); color: var(--doc-mute); }
+.doc-editor .bn-editor strong { font-weight: 600; }
+.doc-editor .bn-editor a { color: var(--blue, #000DC0); text-decoration-color: var(--blue, #000DC0); }
+.doc-editor .bn-editor th { background: #F2F2F4; font-weight: 600; }
 
 /* ---- the top of a page: where it is, then the formatting bar ---- */
 .pg-top { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #E4E4E8; }
@@ -55,19 +44,11 @@ body .doc-editor .milkdown .ProseMirror h3 { font-size: 24px; }
 .pg-status, .pg-edited { font: 400 12px var(--mono); letter-spacing: 0; color: var(--doc-mute); white-space: nowrap; }
 .pg-status.hot { color: var(--ds-danger, #B3261E); }
 .pg-avatar { display: inline-grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--blue, #000DC0); color: #fff; font: 400 11px var(--mono); }
-.pg-tools { display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
-.pg-tools > :first-child { margin-left: auto; }
-.pg-tools > :nth-last-child(2) { margin-right: auto; } /* centred, and still scrollable when narrow */
-.screen.doc .tb-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 3px; background: none; color: var(--doc-ink); font: 400 14px var(--doc-sans); letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: var(--cur-pointer, pointer); }
+.pg-tools { min-height: 44px; }
+.pg-tools .trial-bar { order: 0; position: static; border: 0; }
+.screen.doc .tb-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 3px; background: none; color: var(--doc-ink); font: 400 14px var(--doc-sans); letter-spacing: -.005em; cursor: var(--cur-pointer, pointer); }
 .screen.doc .tb-btn:hover { background: #F2F2F4; }
-.screen.doc .tb-btn[aria-pressed="true"] { background: #D5D8F3; color: var(--blue, #000DC0); }
 .screen.doc .tb-btn > span { display: inline-flex; }
-.screen.doc .tb-style { justify-content: space-between; width: 128px; padding: 0 8px; }
-.screen.doc .tb-b { font-weight: 600; }
-.screen.doc .tb-i { font-style: italic; }
-.screen.doc .tb-s { text-decoration: line-through; }
-.screen.doc .tb-q { font-size: 20px; }
-.tb-sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: #E4E4E8; }
 
 /* ---- above and below the title ---- */
 .pg-acts { display: flex; gap: 8px; height: 28px; margin: 0 0 8px -6px; opacity: 0; transition: opacity .18s steps(3, end); }
@@ -79,23 +60,6 @@ body .doc-editor .milkdown .ProseMirror h3 { font-size: 24px; }
 .pg-by > span { display: inline-flex; }
 .screen.doc .pg-listen { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: var(--cur-pointer, pointer); }
 .screen.doc .pg-listen:hover { color: var(--blue, #000DC0); }
-
-/* ---- panels, tables and dividers in the writing ---- */
-.doc-editor .milkdown .ProseMirror blockquote[data-callout] { margin: 0 0 .9em; padding: 12px 16px; border: 0; border-radius: 3px; color: var(--doc-ink); }
-.doc-editor .milkdown .ProseMirror blockquote[data-callout]::before { display: none; }
-.doc-editor .milkdown .ProseMirror blockquote[data-callout] p:last-child { margin-bottom: 0; }
-.doc-editor .milkdown .ProseMirror blockquote[data-callout="info"] { background: #E9EAFA; }
-.doc-editor .milkdown .ProseMirror blockquote[data-callout="warning"] { background: #FFF5CC; }
-.doc-editor .milkdown .ProseMirror blockquote[data-callout="success"] { background: #E3F5E6; }
-.doc-editor .milkdown .ProseMirror hr { height: 1px; margin: 24px 0; padding: 0; border: 0; background: var(--doc-rule); }
-.doc-editor .milkdown .ProseMirror table { border-collapse: collapse; }
-.doc-editor .milkdown .ProseMirror :is(th, td) { padding: 8px 12px; border: 1px solid var(--doc-rule); }
-.doc-editor .milkdown .ProseMirror :is(th, td) p { margin: 0; }
-.doc-editor .milkdown .milkdown-table-block { margin: .9em 0; }
-.doc-editor .milkdown .milkdown-list-item-block > .list-item { gap: 8px; align-items: flex-start; }
-.doc-editor .milkdown .milkdown-list-item-block li .label-wrapper { height: 32px; color: var(--doc-ink); }
-.doc-editor .milkdown .milkdown-list-item-block .label-wrapper .label { color: var(--doc-ink); }
-.doc-editor .milkdown .ProseMirror th, .doc-editor .milkdown .ProseMirror tr[data-is-header] td { background: #F2F2F4; font-weight: 600; }
 
 .menu.pg-menu { max-height: calc(100vh - 120px); }
 

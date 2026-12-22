@@ -46,7 +46,7 @@ export function createFind({ host, view }) {
 /** A menu of the page's headings; picking one scrolls to it. */
 export function showOutline(anchor, view) {
   const heads = [];
-  view.state.doc.forEach((node, pos) => { if (node.type.name === 'heading' && node.textContent.trim()) heads.push({ pos, level: node.attrs.level || 1, text: node.textContent.trim() }); });
+  view.state.doc.descendants((node, pos) => { if (node.type.name === 'heading' && node.textContent.trim()) heads.push({ pos, level: node.attrs.level || 1, text: node.textContent.trim() }); });
   menu(anchor, heads.length ? [{ head: 'Outline' }, ...heads.map(x => ({ label: `${'   '.repeat(x.level - 1)}${x.text}`, run: () => view.nodeDOM(x.pos)?.scrollIntoView({ block: 'start' }) }))]
     : [{ head: 'Outline' }, { label: 'No headings yet', disabled: true }]);
 }

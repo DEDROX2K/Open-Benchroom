@@ -1,5 +1,8 @@
 // The editor trial (/trial.html): BlockNote on its own page, so it can be judged before it replaces anything.
 import { mount } from './vendor/blocknote/blocknote.js';
+import { toolbarIcons } from './toolbar-icons.js';
+import { installTooltips } from './tooltip.js';
+installTooltips();
 
 const KEY = 'benchroom.trial';
 const cells = (...t) => ({ cells: t });
@@ -32,7 +35,7 @@ const save = editor => {
     catch { state.textContent = 'Too large to keep in this browser (try a smaller picture)'; }
   }, 300);
 };
-const start = () => { view = mount(document.getElementById('editor'), { initial: load(), onChange: save }); };
+const start = () => { view = mount(document.getElementById('editor'), { initial: load(), onChange: save, icons: toolbarIcons() }); };
 
 document.getElementById('reset').addEventListener('click', () => {
   clearTimeout(timer); view.destroy(); localStorage.removeItem(KEY);

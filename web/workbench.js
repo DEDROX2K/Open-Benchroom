@@ -29,6 +29,7 @@ const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'workb
 export async function renderWorkbench(root, host, fileId) {
   const screen = document.createElement('div');
   screen.className = 'screen';
+  screen.style.scrollbarGutter = 'stable both-edges';   // room for the scrollbar is always kept, so the page doesn't step sideways when it comes and goes
   root.append(screen);
 
   let S, meta;
@@ -55,7 +56,6 @@ export async function renderWorkbench(root, host, fileId) {
   let fltOpen = false;               // the Filter dropdown
   const flt = new Set();             // active label filters, like 'status:st_work' or 'priority:none'
   const now0 = new Date(); let cal = { y: now0.getFullYear(), m: now0.getMonth() };
-  let dragId = null, dragCol = null;
   let ai = null, aiDock = null, aiGid = null;   // the AI planner panel and the section it adds to
   let pop = null;          // { col, itemId, edit, anchor }
   let drawerId = null, notesEd = null, editorStyled = false;
@@ -342,6 +342,8 @@ export async function renderWorkbench(root, host, fileId) {
     for (const el of els) if (!fresh.includes(el)) applyDims(el, S.groups.find(x => x.id === el.dataset.g));
   }
 
+  const onWide = () => render();
+  wide.addEventListener('change', onWide);
   const addBox = gid => sheet.querySelector(`${wide.matches ? '.row--sum ' : '.row--add '}.add-input[data-g="${gid}"]`);
   // After a redraw: bars grow or shrink to their new shares, and totals count to their new figure.
   function easeSummaries() {
@@ -737,7 +739,7 @@ export async function renderWorkbench(root, host, fileId) {
     const items = S.groups.flatMap(g => g.items).filter(matches);
     const by = new Map();
     for (const i of items) if (i.date) (by.get(i.date) || by.set(i.date, []).get(i.date)).push(i);
-    const chip = i => { const st = label('status', i.status); return `<button class="cal-chip${isLate(S, i) ? ' is-late' : ''}" draggable="true" data-drag="${i.id}" data-act="open" data-id="${i.id}" style="--c:${st ? st.color : 'var(--ink-2)'}" title="${esc(i.name)}">${esc(i.name || 'Untitled')}</button>`; };
+    const chip = i => { const st = label('status', i.status); return `<button class="cal-chip${isLate(S, i) ? ' is-late' : ''}" data-drag="${i.id}" data-act="open" data-id="${i.id}" style="--c:${st ? st.color : 'var(--ink-2)'}" title="${esc(i.name)}">${esc(i.name || 'Untitled')}</button>`; };
     let cells = '';
     for (let n = 0; n < rows * 7; n++) {
       const d = n - off + 1;
@@ -756,7 +758,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   // ---------- dragging a task by its grip ----------
   // The row lifts off and follows the pointer; the other rows slide out of the way as you move, so the gap always shows
-  // where it will land. Dropping settles it into the gap. Escape puts it back. (Columns and calendar chips still use the browser's drag.)
+  // where it will land. Dropping settles it into the gap. Escape puts it back.
   let rowDrag = null;
   const EASE = 'cubic-bezier(.2, 0, 0, 1)';
   function flipRows(row, change) {
@@ -926,6 +928,105 @@ export async function renderWorkbench(root, host, fileId) {
     ghost.animate([{ transform: ghost.style.transform }, { transform: `translate3d(${land.left}px, ${land.top}px, 0)` }], { duration: 200, easing: EASE }).finished.then(done, done);
   }
 
+  // ---------- moving a task to another day in the calendar: the same lift as a row ----------
+  let chipDrag = null;
+  const chips = () => [...sheet.querySelectorAll('.cal-chip')];
+  function flipChips(change) {
+    const els = chips().filter(x => x !== chipDrag?.chip), first = new Map(els.map(x => [x, x.getBoundingClientRect()]));
+    els.forEach(x => x.getAnimations().forEach(a => a.cancel()));
+    change();
+    for (const x of els) { const a = first.get(x), b = x.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) >= .5 || Math.abs(dy) >= .5) x.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 190, easing: EASE }); }
+  }
+  function startChipDrag(e, chip) {
+    if (chipDrag) return;
+    e.preventDefault();
+    const r = chip.getBoundingClientRect();
+    chipDrag = { chip, id: chip.dataset.drag, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, home: { parent: chip.parentNode, next: chip.nextSibling }, lifted: false, ghost: null, raf: 0 };
+    addEventListener('pointermove', onChipMove, true); addEventListener('pointerup', onChipUp, true);
+    addEventListener('pointercancel', onChipUp, true); addEventListener('keydown', onChipKey, true);
+  }
+  function liftChip() {
+    const d = chipDrag, ghost = d.chip.cloneNode(true);
+    ghost.removeAttribute('data-act'); ghost.classList.add('wb-chipghost'); ghost.style.width = `${d.w}px`;
+    wb.append(ghost);
+    d.ghost = ghost; d.lifted = true;
+    d.chip.classList.add('is-placeholder'); wb.classList.add('is-dragging-row');
+    const tick = () => { if (!chipDrag) return; autoScroll(d); d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.y - d.dy}px, 0) scale(1.015) rotate(.35deg)`; overDay(); d.raf = requestAnimationFrame(tick); };
+    d.raf = requestAnimationFrame(tick);
+  }
+  // the day (or the No date shelf) under the pointer takes the placeholder
+  function overDay() {
+    const d = chipDrag, hit = shadow.elementsFromPoint(d.x, d.y).find(n => n.matches?.('.cal-day[data-date], .cal-undated'));
+    if (!hit) return;
+    const box = hit.matches('.cal-undated') ? hit.querySelector(':scope > div') : hit;
+    if (box === d.chip.parentNode) return;
+    flipChips(() => box.append(d.chip));
+  }
+  function onChipMove(e) {
+    const d = chipDrag; if (!d) return;
+    d.x = e.clientX; d.y = e.clientY;
+    if (!d.lifted && Math.hypot(d.x - d.sx, d.y - d.sy) > 4) liftChip();
+    if (d.lifted) e.preventDefault();
+  }
+  const onChipUp = e => endChipDrag(e.type !== 'pointercancel');
+  const onChipKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endChipDrag(false); } };
+  function endChipDrag(commit) {
+    const d = chipDrag; if (!d) return;
+    chipDrag = null; cancelAnimationFrame(d.raf);
+    removeEventListener('pointermove', onChipMove, true); removeEventListener('pointerup', onChipUp, true);
+    removeEventListener('pointercancel', onChipUp, true); removeEventListener('keydown', onChipKey, true);
+    if (!d.lifted) return;                       // a plain tap: the click opens the task
+    const swallow = e => { e.stopPropagation(); e.preventDefault(); };   // the release of a drag is not a tap
+    shadow.addEventListener('click', swallow, true); setTimeout(() => shadow.removeEventListener('click', swallow, true), 0);
+    const { chip, ghost } = d;
+    if (!commit && d.home.parent.isConnected) d.home.parent.insertBefore(chip, d.home.next);
+    const land = chip.getBoundingClientRect(), to = chip.closest('.cal-day')?.dataset.date || null;
+    const done = () => {
+      ghost.remove(); wb.classList.remove('is-dragging-row'); chip.classList.remove('is-placeholder');
+      const { i } = findItem(d.id);
+      if (commit && i && (i.date || null) !== to) { i.date = to; if (!to || (i.start && i.start >= to)) i.start = null; touch(i); save(); render(); }
+    };
+    ghost.animate([{ transform: ghost.style.transform }, { transform: `translate3d(${land.left}px, ${land.top}px, 0)` }], { duration: 200, easing: EASE }).finished.then(done, done);
+  }
+  shadow.addEventListener('pointerdown', e => {
+    const chip = e.composedPath()[0]?.closest?.('.cal-chip[data-drag]');
+    if (chip && e.button === 0) startChipDrag(e, chip);
+  });
+
+  // ---------- opening and closing a section: in steps, one row after another ----------
+  let foldRun = 0;
+  const STEP = 'steps(3, end)';
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const groupEl = id => sheet.querySelector(`.group[data-g="${id}"]`);
+  const bodyRows = el => [...el.querySelectorAll('.tbl > :not(.row--ghead)')].filter(r => r.offsetHeight);
+  const headHeight = el => el.querySelector('.row--ghead').offsetHeight;
+  // Rows come in from the top (or leave from the bottom) a beat apart, and the section's height follows in the same jerks.
+  function playFold(el, open) {
+    const rows = bodyRows(el); if (!rows.length) return 0;
+    const gap = Math.min(45, 320 / rows.length), each = 150, total = Math.round(each + gap * (rows.length - 1));
+    const from = [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }];
+    rows.forEach((r, n) => r.animate(open ? from : [...from].reverse(), { duration: each, delay: gap * (open ? n : rows.length - 1 - n), easing: STEP, fill: 'both' }));
+    const full = el.offsetHeight, shut = headHeight(el), heights = [{ height: `${shut}px`, overflow: 'hidden' }, { height: `${full}px`, overflow: 'hidden' }];
+    el.animate(open ? heights : heights.reverse(), { duration: total, easing: `steps(${Math.max(3, Math.min(10, rows.length))}, end)`, fill: open ? 'none' : 'forwards' });
+    return total;
+  }
+  function setFold(groups, collapsed) {
+    const changing = groups.filter(g => g.collapsed !== collapsed);
+    for (const g of changing) g.collapsed = collapsed;
+    if (!changing.length) return;
+    save();
+    const run = ++foldRun;
+    if (still.matches || query) { render(); return; }
+    if (!collapsed) { render(); changing.forEach(g => { const el = groupEl(g.id); if (el) playFold(el, true); }); return; }
+    let wait = 0;
+    for (const g of changing) {
+      const el = groupEl(g.id); if (!el) continue;
+      el.querySelector('.group__chev').innerHTML = icon('chevron-right', 18);
+      wait = Math.max(wait, playFold(el, false));
+    }
+    setTimeout(() => { if (run === foldRun) render(); }, wait);
+  }
+
   // ---------- dragging a column by its handle: the same lift as a task ----------
   // The whole column lifts off (this section's header, cells and total) and follows the pointer sideways; the other columns
   // slide out of its way as it passes them, so the gap always shows where it will land. Every section changes together.
@@ -1002,63 +1103,6 @@ export async function renderWorkbench(root, host, fileId) {
     if (ch) startColDrag(e, ch);
   });
 
-  // ---------- drag: calendar chips onto a day ----------
-  function clearDrag() { dragId = null; dragCol = null; $$('.is-dragging,.drop-before,.drop-after,.drop-into,.is-over').forEach(e => e.classList.remove('is-dragging', 'drop-before', 'drop-after', 'drop-into', 'is-over')); }
-  const colOf = e => { const n = e.composedPath().find(x => x.classList && ALL_COLS.some(c => x.classList.contains('col-' + c))); return n ? { el: n, col: ALL_COLS.find(c => n.classList.contains('col-' + c)) } : null; };
-  function onDragStart(e) {
-    const ch = e.composedPath()[0]?.closest?.('.ch[data-col]');
-    if (ch) { dragCol = ch.dataset.col; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'col:' + dragCol); $$(`.ch[data-col="${dragCol}"]`).forEach(x => x.classList.add('is-dragging')); return; }
-    const el = e.composedPath()[0]?.closest?.('[data-drag], .grip, .ggrip');
-    if (!el) return;
-    dragId = el.dataset.drag || el.dataset.id;
-    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId);
-    (el.closest('.row--item') || el).classList.add('is-dragging');
-  }
-  function dropTarget(e) {
-    const p = e.composedPath();
-    const day = p.find(n => n.classList?.contains('cal-day') && n.dataset.date); if (day) return { kind: 'day', el: day, date: day.dataset.date };
-    const row = p.find(n => n.classList?.contains('row--item')); const grp = p.find(n => n.classList?.contains('group'));
-    if (row && row.dataset.id !== dragId) { const r = row.getBoundingClientRect(); return { kind: 'row', el: row, id: row.dataset.id, after: e.clientY > r.top + r.height / 2 }; }
-    if (grp && !row) return { kind: 'group', el: grp, gid: grp.dataset.g };
-    return null;
-  }
-  function onDragOver(e) {
-    if (dragCol) {
-      const c = colOf(e); if (!c || c.col === dragCol) return;
-      e.preventDefault(); e.dataTransfer.dropEffect = 'move';
-      const r = c.el.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
-      $$('.ch.drop-before,.ch.drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
-      $$(`.ch[data-col="${c.col}"]`).forEach(x => x.classList.add(after ? 'drop-after' : 'drop-before'));
-      return;
-    }
-    if (!dragId) return;
-    const t = dropTarget(e); if (!t) return;
-    e.preventDefault(); e.dataTransfer.dropEffect = 'move';
-    $$('.drop-before,.drop-after,.drop-into,.is-over').forEach(x => x.classList.remove('drop-before', 'drop-after', 'drop-into', 'is-over'));
-    t.el.classList.add(t.kind === 'row' ? (t.after ? 'drop-after' : 'drop-before') : t.kind === 'group' ? 'drop-into' : 'is-over');
-  }
-  function onDrop(e) {
-    if (dragCol) {
-      const c = colOf(e), moving = dragCol, r = c?.el.getBoundingClientRect(), after = !!(c && r && e.clientX > r.left + r.width / 2);
-      clearDrag();
-      if (!c || c.col === moving) return;
-      e.preventDefault();
-      const o = S.colOrder.filter(x => x !== moving), at = o.indexOf(c.col) + (after ? 1 : 0);
-      o.splice(at, 0, moving); S.colOrder = o; save(); render(); return;
-    }
-    if (!dragId) return;
-    const t = dropTarget(e); const id = dragId; clearDrag();
-    if (!t) return;
-    e.preventDefault();
-    const { g: from, i } = findItem(id); if (!i) return;
-    if (t.kind === 'day') { i.date = t.date; if (i.start && i.start >= i.date) i.start = null; touch(i); save(); render(); return; }
-    from.items = from.items.filter(x => x !== i);
-    let to, idx;
-    if (t.kind === 'row') { to = findItem(t.id).g; idx = to.items.findIndex(x => x.id === t.id) + (t.after ? 1 : 0); }
-    else { to = S.groups.find(x => x.id === t.gid); idx = to.items.length; }
-    to.items.splice(idx, 0, i); touch(i); save(); render();
-  }
-
   function onClick(e) {
     const t = e.target.closest?.('[data-act]');
     if (pop && !e.target.closest?.('.pop, .cpop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu'))) closePop();
@@ -1112,9 +1156,9 @@ export async function renderWorkbench(root, host, fileId) {
         S.groups.forEach(gg => { gg.items.forEach((item, idx) => { if (sel.has(item.id)) removed.push({ gid: gg.id, idx, item }); }); gg.items = gg.items.filter(i => !sel.has(i.id)); });
         sel.clear(); save(); render(); toast(`Deleted ${n} ${n === 1 ? 'task' : 'tasks'}`, { label: 'Undo', run: () => restoreItems(removed) }); break;
       }
-      case 'collapse': g.collapsed = !g.collapsed; save(); render(); break;
+      case 'collapse': setFold([g], !g.collapsed); break;
       case 'addtask': { if (g.collapsed) { g.collapsed = false; save(); } render(() => addBox(g.id)); break; }
-      case 'collapseall': { const open = S.groups.some(x => !x.collapsed); S.groups.forEach(x => { x.collapsed = open; }); save(); render(); break; }
+      case 'collapseall': setFold(S.groups, S.groups.some(x => !x.collapsed)); break;
       case 'view': view = t.dataset.v; render(); break;
       case 'flt': { const k = t.dataset.k; flt.has(k) ? flt.delete(k) : flt.add(k); render(); break; }
       case 'fltclear': flt.clear(); render(); break;
@@ -1247,10 +1291,6 @@ export async function renderWorkbench(root, host, fileId) {
   // Clicks outside the shadow root (the title bar) also close the picker.
   const onDocClick = e => { if (pop && !e.composedPath().includes(screen)) closePop(); };
 
-  shadow.addEventListener('dragstart', onDragStart);
-  shadow.addEventListener('dragover', onDragOver);
-  shadow.addEventListener('drop', onDrop);
-  shadow.addEventListener('dragend', clearDrag);
   shadow.addEventListener('mouseover', e => {
     if (pop?.kind !== 'date') return;
     const day = e.target.closest?.('.dp-day'), d = day ? day.dataset.d : null;
@@ -1274,7 +1314,8 @@ export async function renderWorkbench(root, host, fileId) {
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('pointerdown', onDocDown, true); document.removeEventListener('pointerdown', onColorOutside, true); document.removeEventListener('keydown', onColorKey, true);
     document.removeEventListener('visibilitychange', onHide);
-    removeEventListener('resize', reposition); removeEventListener('keydown', onFindKey, true);
+    removeEventListener('resize', reposition);
+    wide.removeEventListener('change', onWide); removeEventListener('keydown', onFindKey, true);
     closeAi();
     flush(); // best effort: the write continues after this screen is gone
   };

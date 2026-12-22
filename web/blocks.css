@@ -1,0 +1,63 @@
+/* BlockNote's blocks and toolbar, shared by Pages and the trial: panels, code, tabs, menus. */
+.trial-tool { height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: transparent; color: #16171F; font: 12px/1 "Chivo Mono", monospace; white-space: nowrap; cursor: pointer; }
+.trial-tool:hover { background: #ECECF1; }
+.trial-bar .trial-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 4px; min-width: 28px; }
+.trial-bar { order: -1; position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; padding: 6px 12px; background: #fff; border-bottom: 1px solid #E4E4E9; }
+.trial-bar .bn-toolbar { box-shadow: none; border: 0; min-width: 470px; max-width: 100%; justify-content: center; flex-wrap: wrap; } /* fixed room, so the buttons beside it stay put */
+.trial-inserts { display: flex; flex-wrap: wrap; gap: 2px; }
+
+
+.bn-container { display: flex; flex-direction: column; }
+.bk-panel { flex: 1; display: flex; gap: 8px; width: 100%; padding: 12px 16px; border-radius: 4px; }
+.bk-panel[data-kind="info"] { background: #E9EAFA; }
+.bk-panel[data-kind="warning"] { background: #FFF4CC; }
+.bk-panel[data-kind="success"] { background: #E3F5E8; }
+.bk-panel-icon { flex: none; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.bk-panel-text { flex: 1; min-width: 0; }
+
+/* Pictures come from this computer only: the Embed tab would fetch from any web address. */
+.bn-panel [role="tablist"] { display: none; }
+
+/* menus: format, tab options, languages */
+.bk-menu { position: absolute; z-index: 40; display: flex; flex-direction: column; padding: 4px; background: #fff; border: 1px solid #E4E4E9; border-radius: 4px; box-shadow: 0 8px 24px rgba(22, 23, 31, .14); }
+.bk-menu[hidden] { display: none; }
+.bk-menu button { display: flex; align-items: center; gap: 12px; flex: none; height: 36px; padding: 0 8px; border: 0; border-radius: 3px; background: none; color: #16171F; font: 14px/1 "Inter", sans-serif; text-align: left; white-space: nowrap; cursor: pointer; }
+.bk-menu button:hover, .bk-menu button[aria-checked="true"] { background: #ECECF1; }
+.bk-format { position: relative; }
+.bk-format .bk-menu { top: 32px; right: 0; width: 280px; }
+.bk-ico { width: 20px; text-align: center; }
+.bk-name { flex: 1; }
+.bk-menu kbd { padding: 4px; border-radius: 3px; background: #E4E4E9; font: 12px/1 "Inter", sans-serif; }
+
+/* code snippets */
+.bk-code { width: 100%; border: 1px solid #E4E4E9; border-radius: 4px; background: #F7F7F9; }
+.bk-code-bar { position: relative; display: flex; justify-content: space-between; padding: 4px; border-bottom: 1px solid #E4E4E9; user-select: none; }
+.bk-code-bar > button, .bk-tabs-head button { height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: none; color: #6C6D78; font: 12px/1 "Chivo Mono", monospace; cursor: pointer; white-space: nowrap; }
+.bk-code-bar > button:hover, .bk-tabs-tools button:hover, .bk-add:hover { background: #ECECF1; color: #16171F; }
+.bk-code-list { top: 32px; left: 4px; max-height: 260px; overflow: auto; }
+.bn-editor .bk-code pre { margin: 0; padding: 12px 16px; overflow-x: auto; color: #24292E; font: 14px/1.6 "Chivo Mono", monospace; white-space: pre; }
+.bn-editor [data-content-type="codeBlock"] { background: none; color: inherit; }
+
+/* tabs */
+.bk-tabs { position: relative; width: 100%; margin: 4px 0; border: 1px solid #E4E4E9; border-radius: 4px; }
+.bk-tabs-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 12px 4px; user-select: none; }
+.bk-pills { position: relative; flex: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bk-tabs-head[data-align="center"] .bk-pills { justify-content: center; }
+.bk-pill { display: inline-flex; align-items: center; border: 1px solid #D8D8DD; border-radius: 4px; }
+.bk-pill[data-on="true"] { border-color: #000DC0; background: #E9EAFA; }
+.bk-tabs-head .bk-pill button { color: #16171F; font-size: 14px; }
+.bk-tabs-head .bk-pill[data-on="true"] button { color: #000DC0; }
+.bk-pill input { width: 120px; height: 28px; padding: 0 8px; border: 0; background: none; font: 14px/1 "Chivo Mono", monospace; }
+.bk-pills .bk-menu { top: 36px; left: 0; }
+.bk-tabs::before { content: "Tabs"; position: absolute; top: -8px; right: 16px; padding: 0 8px; background: #fff; color: #6C6D78; font: 12px/16px "Inter", sans-serif; }
+.bk-tabs-tools { position: absolute; top: calc(100% - 16px); left: 50%; z-index: 30; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; background: #fff; border: 1px solid #E4E4E9; border-radius: 4px; box-shadow: 0 8px 24px rgba(22, 23, 31, .14); opacity: 0; pointer-events: none; }
+.bk-tabs:hover .bk-tabs-tools, .bk-tabs:focus-within .bk-tabs-tools { opacity: 1; pointer-events: auto; }
+.bk-tabs > [data-frame-slot] { padding: 4px 12px 12px; }
+
+@media (max-width: 700px) {
+  .bk-tabs-tools { opacity: 1; pointer-events: auto; }
+  .bk-format .bk-menu { position: fixed; top: 96px; right: 8px; }
+  .trial-bar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .trial-bar .bn-toolbar { flex: none; flex-wrap: nowrap; min-width: 0; max-width: none; overflow: visible; }
+  .trial-inserts { flex: none; flex-wrap: nowrap; }
+}

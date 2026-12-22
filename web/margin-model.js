@@ -24,7 +24,9 @@ export function cleanData(raw) {
     ...(s(n.runId, 60) ? { runId: s(n.runId, 60) } : {}), // the request that made it, for the Inspector
     replies: (Array.isArray(n.replies) ? n.replies : []).filter(x => x && (x.who === 'me' || x.who === 'ai') && s(x.text, 1)).slice(0, 30).map(x => ({ who: x.who, text: s(x.text, 2000) })),
   }));
-  return { notes };
+  // the page's blocks, and which Markdown they belong to (page-doc.js)
+  const blocks = Array.isArray(r.blocks) && r.blocks.length && s(r.from, 20) ? { blocks: r.blocks, from: r.from } : {};
+  return { notes, ...blocks };
 }
 
 // ---------- tying a note to words in the editor ----------
@@ -77,7 +79,7 @@ export function splitSidecar(text) {
 /** The reverse. With nothing to keep, the text is returned untouched. */
 export function joinSidecar(body, data) {
   const d = cleanData(data), b = String(body ?? '');
-  if (!d.notes.length) return b;
+  if (!d.notes.length && !d.blocks) return b;
   const json = JSON.stringify(d).replace(/--/g, '-\\u002d').replace(/</g, '\\u003c');
   return `${b.replace(/\s+$/, '')}\n\n<!--${TAG}:${json}-->\n`;
 }

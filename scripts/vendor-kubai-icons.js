@@ -15,7 +15,10 @@ if (!SRC || !fs.existsSync(path.join(SRC, 'dist', 'line', 'icons', 'plus.js'))) 
 const MAP = {
   back: 'arrow-left', graph: 'network', inspector: 'panel-right', sound: 'volume-2', frame: 'frame', fit: 'maximize', plus: 'plus', minus: 'minus',
   reply: 'reply', lens: 'aperture', ask: 'message-circle-question', pin: 'pin', star: 'star', more: 'more-horizontal', send: 'send', stop: 'square',
-  retry: 'rotate-cw', x: 'x', settings: 'settings', journal: 'notebook', chat: 'message-square', folder: 'folder', 'folder-open': 'folder-open',
+  retry: 'rotate-cw', x: 'x', settings: 'settings', journal: 'notebook', chat: 'message-square',
+  // the editor's toolbar
+  'block-code': 'square-code', 'block-tabs': 'tab-group', 'block-table': 'table', 'block-panel': 'message-square-warning', 'block-divider': 'separator-horizontal',
+  checklist: 'list-todo', undo: 'undo-2', redo: 'redo-2', format: 'type', folder: 'folder', 'folder-open': 'folder-open',
   lock: 'lock', copy: 'copy', trash: 'trash', edit: 'pencil', collapse: 'shrink', expand: 'expand', right: 'arrow-right', step: 'skip-forward',
   dry: 'test-tube', home: 'home', search: 'search', canvas: 'layout-dashboard', sidebar: 'sidebar', file: 'file-text', clock: 'clock',
   calendar: 'calendar', sparkles: 'sparkles', 'chat-new': 'message-square-plus', up: 'arrow-up', bell: 'bell', check: 'check', task: 'list-checks',
