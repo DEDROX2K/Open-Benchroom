@@ -35,3 +35,9 @@ Every reorder or move in the app looks and behaves like this. The reference code
 6. **Cancel.** Esc puts it back where it was.
 
 The lift, slide and drop are the one smooth motion in the app, on purpose. Everything else stays stepped.
+
+## Scrolling
+
+- **A scrollbar never moves the layout.** Anything that scrolls and can change height while open sets `scrollbar-gutter: stable` (`stable both-edges` for a page with centred content). Add new scrolling containers to the list in `web/ds.css`.
+- **Never the system scrollbar.** The bar is the one in `web/ds.css`: slim, no arrows, no track. Don't set `scrollbar-width: thin` or `scrollbar-color` on an element: in Chrome either one throws the custom bar away. To recolour it (a dark panel), set `--scroll` and `--scroll-hover`. `scrollbar-width: none` is fine where the bar should be hidden.
+- Opening, closing, filtering or loading content must not move what is already on screen sideways.

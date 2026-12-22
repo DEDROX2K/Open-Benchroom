@@ -70,6 +70,7 @@ export function normalizeWorkbench(raw) {
       id: str(i.id) || uid(), name: str(i.name), sub: !!i.sub,
       status: has('status', i.status) ? i.status : null, priority: has('priority', i.priority) ? i.priority : null,
       date: day(i.date), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
+      ...(typeof i.doneAt === 'string' && i.doneAt ? { doneAt: i.doneAt } : {}), // when it was finished (absent for tasks done before this was recorded)
       ...(i.source && typeof i.source === 'object' && str(i.source.canvasId) ? { source: { canvasId: str(i.source.canvasId), nodeId: str(i.source.nodeId), title: str(i.source.title) } } : {}),
     })),
   }));
@@ -93,6 +94,15 @@ export function groupProgress(items, done) {
   return { n, of, pct: of ? Math.round(100 * n / of) : 0 };
 }
 export const doneId = S => S.labels.status.find(l => /done/i.test(l.name))?.id;
+/** Note when a task gets finished. `seen` holds the ids already done, so only a change counts. */
+export function stampDone(S, seen, now = new Date().toISOString()) {
+  const done = doneId(S);
+  for (const i of S.groups.flatMap(g => g.items)) {
+    if (i.status !== done) { seen.delete(i.id); delete i.doneAt; }
+    else if (!seen.has(i.id)) { seen.add(i.id); i.doneAt ||= now; }
+  }
+}
+export const doneSet = S => new Set(S.groups.flatMap(g => g.items).filter(i => i.status === doneId(S)).map(i => i.id));
 export const isLate = (S, i) => !!(i.date && i.date < ymd(new Date()) && i.status !== doneId(S));
 export const fmtDate = v => (v ? new Date(`${v}T00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '');
 export function dateRange(g) {

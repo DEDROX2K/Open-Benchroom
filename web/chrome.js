@@ -254,7 +254,7 @@ export function mountChrome(host) {
     const item = (iconName, label, run, { on = false, meta = '', cls = '' } = {}) => h('button.nv-item' + (on ? '.on' : '') + cls, { type: 'button', on: { click: go(run) } },
       h('span.nv-ic', { html: iconName ? icon(iconName, 16) : '' }), h('span.grow', label), meta ? h('span.nv-meta', meta) : null);
     const base = baseItems(), pick = l => base.find(i => i.label === l);
-    const nav1 = [['home', 'Home', '', !here && !route], ['journal', 'Daily notes'], ['chat', 'Quick chat'], ['model', 'Model'], ['settings', 'Settings']]
+    const nav1 = [['home', 'Home', '', !here && !route], ['calendar', 'Calendar', '', route === 'calendar'], ['journal', 'Daily notes'], ['chat', 'Quick chat'], ['model', 'Model'], ['settings', 'Settings']]
       .map(([ic, label, , isOn]) => { const it = pick(label); return it ? item(KNOWN_ICON[ic] || null, label, it.run, { on: !!isOn || (label === 'Settings' && route === 'settings') || (label === 'Model' && route === 'model') }) : null; }).filter(Boolean);
     const news = base.filter(i => i.tag === 'New').map(i => item('plus', i.label, i.run, { cls: '.new' }));
     const favBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
@@ -298,7 +298,7 @@ export function mountChrome(host) {
     drive.listFiles().then(fs => { navFiles = fs; if (nav) paintFiles(); })
       .catch(() => { if (nav && !navFiles) { favBox.replaceChildren(); fileBox.replaceChildren(h('div.nv-empty', 'Couldn’t load your files.')); } });
   }
-  const KNOWN_ICON = { home: 'home', file: 'file', journal: 'journal', chat: 'chat', model: 'sparkles', settings: 'settings' };
+  const KNOWN_ICON = { home: 'home', file: 'file', journal: 'journal', chat: 'chat', model: 'sparkles', settings: 'settings', calendar: 'calendar' };
   // A docked panel stays as you move between screens (and refreshes what is open); a panel over the page closes.
   host.on('routed', () => { if (!nav) return; if (navDocked) fillNav(); else closeNav(); });
   narrow.addEventListener('change', () => { if (nav && navDocked && overlayNav()) closeNav(true); });
@@ -317,6 +317,7 @@ export function mountChrome(host) {
     const go = hash => () => host.navigate(hash);
     return [
       { tag: 'Go', label: 'Home', run: go('#/') },
+      { tag: 'Go', label: 'Calendar', run: go('#/calendar') },
       isPhone() ? null : { tag: 'New', label: 'New board', run: () => make('canvas') },
       { tag: 'New', label: 'New page', run: () => make('page') },
       { tag: 'New', label: 'New tasks', run: () => make('workbench') },

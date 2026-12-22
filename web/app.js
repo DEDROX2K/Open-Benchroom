@@ -21,6 +21,8 @@ import { applyLook } from './look.js';
 import { showBoot } from './boot.js';
 import { installSound } from './sound.js';
 import { installNotifications } from './notify.js';
+import { renderCalendar } from './calendar.js';
+import { installCalendarReminders } from './calendar-store.js';
 import { installTextCursor, installSelectionPaint } from './textfx.js';
 import { installTooltips } from './tooltip.js';
 import { setupInstall } from './install.js';
@@ -185,6 +187,7 @@ async function route() {
     else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(box, host, parts[1]);
     else if (parts[0] === 'canvas' && parts[1] && isPhone()) { box.append(h('div.screen', h('div.settings', h('h1', 'Boards are for the web and desktop app'), h('p', 'Open this board on a computer. Pages and tasks work here.'), h('a', { href: '#/' }, 'Go home')))); }
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(box, host, parts[1]);
+    else if (parts[0] === 'calendar') cleanup = await renderCalendar(box, host);
     else if (parts[0] === 'styleguide') cleanup = renderStyleguide(box);
     else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(box, host);
     else if (parts[0] === 'settings') cleanup = await renderSettings(box, host);
@@ -243,5 +246,6 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   installSound(host);
   installTextCursor(); installSelectionPaint(); installTooltips(); setupInstall();
   installNotifications(host);
+  installCalendarReminders();
   await route();
 })();

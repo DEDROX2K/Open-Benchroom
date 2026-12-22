@@ -18,8 +18,7 @@ import { isPhone } from './device.js';
 import { ChatPanel } from './doc-chat.js';
 import { mountEditor, editorSheets } from './editor.js';
 import {
-  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv,
-} from './workbench-model.js';
+  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
 
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
@@ -29,7 +28,6 @@ const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'workb
 export async function renderWorkbench(root, host, fileId) {
   const screen = document.createElement('div');
   screen.className = 'screen';
-  screen.style.scrollbarGutter = 'stable both-edges';   // room for the scrollbar is always kept, so the page doesn't step sideways when it comes and goes
   root.append(screen);
 
   let S, meta;
@@ -42,6 +40,7 @@ export async function renderWorkbench(root, host, fileId) {
     return;
   }
   document.title = `${S.title || 'Untitled'} — Open Benchroom`;
+  const finished = doneSet(S); // so a task's finish time is noted when it becomes done, not for old ones
 
   const shadow = screen.attachShadow({ mode: 'open' });
   shadow.adoptedStyleSheets = [await sheetCss()];
@@ -77,6 +76,7 @@ export async function renderWorkbench(root, host, fileId) {
     clearTimeout(saveT);
     if (!dirty || gone) return writing;
     dirty = false;
+    stampDone(S, finished);
     const snapshot = JSON.stringify(S);
     const title = cleanTitle(S.title);
     writing = writing.then(async () => {

@@ -105,3 +105,10 @@
 .cal-chip { cursor: var(--cur-grab); touch-action: none; }
 .cal-chip.wb-chipghost { position: fixed; left: 0; top: 0; z-index: 120; margin: 0; pointer-events: none; background: #fff; border-radius: 4px; box-shadow: 0 16px 36px rgba(22, 23, 31, .24), 0 2px 8px rgba(22, 23, 31, .14), 0 0 0 1px rgba(0, 13, 192, .22); will-change: transform; }
 .cal-chip.is-placeholder { background: rgba(0, 13, 192, .07); border-color: transparent; color: transparent; text-decoration: none; box-shadow: inset 0 0 0 2px rgba(0, 13, 192, .26); }
+
+/* the add buttons show only in the section being pointed at (or typed in), so there isn't a plus under every one */
+@media (hover: hover) {
+  .group .addbtn, .group .row--add > .addplus, .group .row--add > .add-input:placeholder-shown { opacity: 0; }
+  .group:hover .addbtn, .group:hover .row--add > .addplus, .group:hover .row--add > .add-input,
+  .group:focus-within .addbtn, .group:focus-within .row--add > .addplus, .group .row--add > .add-input:focus, .group .row--sum.is-adding .addbtn { opacity: 1; }
+}

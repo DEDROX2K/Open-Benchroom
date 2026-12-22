@@ -112,12 +112,18 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
 .ds-menu button { display: flex; align-items: center; gap: var(--ds-s2); width: 100%; height: var(--ds-h-sm); padding: 0 var(--ds-s3); border: 0; border-radius: var(--ds-r1); background: none; color: inherit; font: 400 var(--ds-fs-sm)/1 var(--mono); text-align: left; }
 .ds-menu button:hover { background: var(--ds-surface); }
 
-/* ---------- Scrollbars: thin, square, the same in the page and inside the task list ---------- */
-* { scrollbar-width: thin; scrollbar-color: var(--ds-line) transparent; }
+/* ---------- Scrollbars: a slim bar with no arrows or track, the same in the page and inside the task list ---------- */
+/* Only where the webkit rules don't exist: setting these in Chrome switches them off and brings back the Windows bar and its arrows. */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--scroll, var(--ds-line)) transparent; } }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-::-webkit-scrollbar-thumb { border-radius: 0; background: var(--ds-line); border: 2px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background: var(--ds-ink-2); background-clip: content-box; }
+::-webkit-scrollbar-thumb { min-height: 36px; border: 3px solid transparent; border-radius: 4px; background: var(--scroll, var(--ds-line)); background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-hover, var(--ds-ink-2)); }
+
+/* A scrollbar coming or going never moves anything: whatever scrolls keeps its place for it. Pages keep it on both sides, to stay centred. */
+.screen:not(.cal) { scrollbar-gutter: stable both-edges; }
+.drawer__body, .cp-log, .brief-chat, .home-win .opts, .insp-body, .qp-body, .in-body, .nv-body, .tree { scrollbar-gutter: stable; }
 ::selection { background: var(--ds-accent); color: #fff; }
 
 /* ---------- Motion: transitions use --ds-step; the global steps(3) rule lives in blue.css (page) and workbench.css (task list) ---------- */
