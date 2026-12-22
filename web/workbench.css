@@ -859,7 +859,7 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 
 /* the columns menu lists every column; the task cards are always on */
 .colopt.is-locked { opacity: .55; cursor: default; pointer-events: none; }
-.group__plus:has(svg) { color: #16171F; }
+.group__plus:has(svg) { color: #c0c0c0; }
 
 /* ---------- the app's stepped motion (3 frames) inside the task list too; the priority badges keep their smooth gears ---------- */
 *, *::before, *::after { transition-timing-function: steps(3, end) !important; animation-timing-function: steps(3, end) !important; }
