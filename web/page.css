@@ -46,6 +46,11 @@
 .pg-avatar { display: inline-grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--blue, #000DC0); color: #fff; font: 400 11px var(--mono); }
 .pg-tools { min-height: 44px; }
 .pg-tools .trial-bar { order: 0; position: static; border: 0; }
+.screen.doc .pg-tools.pg-float { position: fixed; z-index: 65; min-height: 0; width: max-content; max-width: calc(100vw - 16px); visibility: hidden; border: 1px solid #C9C9D0; border-radius: 4px; background: #fff; box-shadow: 0 8px 24px rgba(22, 23, 31, .14); }
+.screen.doc .pg-tools.pg-float.on { visibility: visible; }
+.pg-float .trial-bar { flex-wrap: nowrap; padding: 4px; border-radius: 4px; }
+.pg-float .trial-bar .bn-toolbar { min-width: 0; flex-wrap: nowrap; }
+.pg-float .trial-inserts { display: none; }
 .screen.doc .tb-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 3px; background: none; color: var(--doc-ink); font: 400 14px var(--doc-sans); letter-spacing: -.005em; cursor: var(--cur-pointer, pointer); }
 .screen.doc .tb-btn:hover { background: #F2F2F4; }
 .screen.doc .tb-btn > span { display: inline-flex; }
@@ -219,7 +224,7 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 .pg-preview-a { display: flex; gap: 8px; }
 
 /* ---- find bar ---- */
-.pg-find { position: fixed; z-index: 70; top: calc(var(--chrome-h, 44px) + 96px); right: 64px; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border: 1px solid var(--doc-rule); border-radius: 4px; background: #fff; }
+.pg-find { position: fixed; z-index: 70; top: calc(var(--chrome-h, 44px) + 52px); right: 64px; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border: 1px solid var(--doc-rule); border-radius: 4px; background: #fff; }
 .pg-find[hidden] { display: none; }
 .pg-find-in { width: min(220px, 40vw); border: 0; outline: 0; background: transparent; font: 400 14px var(--mono); color: var(--doc-ink); }
 .pg-find-n { min-width: 48px; font: 400 12px var(--mono); color: var(--doc-mute); }
@@ -227,7 +232,7 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 ::highlight(page-find-now) { background: #FFC93C; }
 
 /* ---- chat, on the right; the sheet makes room and the notes move left ---- */
-.pg-dock { position: fixed; z-index: 60; top: calc(var(--chrome-h, 44px) + 96px); right: 8px; bottom: 8px; width: 340px; max-width: calc(100vw - 16px) !important; }
+.pg-dock { position: fixed; z-index: 60; top: calc(var(--chrome-h, 44px) + 52px); right: 8px; bottom: 8px; width: 340px; max-width: calc(100vw - 16px) !important; }
 .pg-dock[hidden] { display: none; }
 .screen .pg-dock > .cp.win { height: calc(100% - 28px); margin: 28px 0 0; box-sizing: border-box; } /* 28px for the tab above the window */
 .pg-dock.is-resizing { user-select: none; }
@@ -237,6 +242,7 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 
 @media (max-width: 700px) {
   .doc-sheet { padding-top: 16px; }
+  .pg-find, .pg-dock { top: calc(var(--chrome-h, 44px) + 96px); }
   .pg-edited, .pg-crumbs a, .pg-crumbs a + span { display: none; }
   .pg-acts { display: none; }
   .screen.doc .doc-title { font-size: 32px; }
@@ -252,7 +258,7 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 
 /* ---- printing: the writing only ---- */
 @media print {
-  .chrome, .pg-top, .pg-acts, .pg-listen, .pg-dock, .cd-pill, .pg-find, .mg-layer, .sg-layer, .al-hint, .pn-pill, .pn-sheet, .pg-preview, .focus-hint, .nv, #toast { display: none !important; }
+  .chrome, .pg-top, .pg-float, .pg-acts, .pg-listen, .pg-dock, .cd-pill, .pg-find, .mg-layer, .sg-layer, .al-hint, .pn-pill, .pn-sheet, .pg-preview, .focus-hint, .nv, #toast { display: none !important; }
   .view, .screen { position: static !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
   html, body, #app { height: auto !important; overflow: visible !important; position: static !important; }
   .doc-sheet { max-width: none; padding: 0; }

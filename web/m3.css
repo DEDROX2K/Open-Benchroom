@@ -225,13 +225,13 @@ h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .section h2 { font-f
 @media (prefers-reduced-motion: reduce) { .veil-bar::after { animation: none; } .veil.out, .veil-blue.out { animation: none; display: none; } }
 
 /* ---------- the brand block: toggle and logo on one blue block that becomes the top of the docked panel ---------- */
-.chrome .bar-brand { flex: none; align-self: flex-start; margin-top: -6px; height: var(--bar-h); box-sizing: border-box; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 14px; background: var(--blue); border-radius: 0 0 4px 0; color: #fff; transition: width .22s steps(3, end); }
+.chrome .bar-brand { flex: none; align-self: flex-start; height: var(--bar-h); box-sizing: border-box; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 14px; background: none; border-radius: 0; color: #fff; transition: width .22s steps(3, end); }
 .chrome .bar-brand .bar-mark { align-self: center; height: auto; margin: 0; padding: 0; background: none; border-radius: 0; }
 .chrome .bar-brand .bar-mark:hover, .chrome .bar-brand .bar-mark[aria-expanded="true"] { background: none; }
-.chrome .bar-brand .nav-toggle, .chrome .bar-brand .nav-toggle.on { margin: 0; color: #fff; background: none; }
-.chrome .bar-brand .nav-toggle:hover, .chrome .bar-brand .nav-toggle.on { background: rgba(255, 255, 255, .16); color: #fff; }
-.chrome .bar-brand .nav-toggle:focus-visible { outline-color: #fff; }
-body.nv-docked .chrome .bar-brand { width: var(--nv-w); justify-content: space-between; border-radius: 0; padding: 0 22px 0 14px; }
+.chrome .bar-brand .nav-toggle, .chrome .bar-brand .nav-toggle.on { margin: 0; color: var(--ink); background: none; }
+.chrome .bar-brand .nav-toggle:hover, .chrome .bar-brand .nav-toggle.on { background: rgba(22, 23, 31, .08); color: var(--ink); }
+.chrome .bar-brand .nav-toggle:focus-visible { outline-color: var(--blue); }
+body.nv-docked .chrome .bar-brand { width: var(--nv-w); justify-content: space-between; border-radius: 0; padding: 0 22px 0 14px; background: #F5F5F6; border-right: 1px solid #E2E2E7; }
 @media (max-width: 700px) { .chrome .bar-brand { padding: 0 14px 0 8px; gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { .chrome .bar-brand { transition: none; } }
 

@@ -55,7 +55,7 @@ body .opts > button:focus-visible { outline: 2px solid var(--blue); outline-offs
 body .field, body .cmd-input, body .tg, body .chip, body .stamp{ border-radius: 4px; }
 
 /* ---- notifications: quiet rows, no strike-through, no blue flood on hover, readable sizes ---- */
-.notif { box-shadow: 0 4px 16px rgba(22, 23, 31, .12); animation: none; }
+.notif, .win.notif { margin-top: 0; border: 1px solid #C9C9D0; box-shadow: 0 12px 32px rgba(22, 23, 31, .18); animation: none; }
 .nhead { padding: 12px 16px 4px; font: 500 12px/16px var(--sans); color: var(--ink-2); }
 .nrow { padding: 8px 16px; font: 400 14px/20px var(--sans); transition: background-color .15s var(--bench-ease); }
 .nrow:hover, .nrow:focus-visible { background: var(--bench-surface-hover); color: var(--ink); }

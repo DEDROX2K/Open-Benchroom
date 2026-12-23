@@ -25,7 +25,7 @@ Live reference: `#/styleguide` (needs no sign-in). Tokens and components: `web/d
 
 ## Blocks and rows (the page look)
 
-The Tasks page is the reference (user, 2026-12-23). Classes are in `ds.css`, prefix `tk-`; Calendar is built on them. **Home, Settings and the side panel are the exception** (quiet front-page style; Settings keeps the `tk-` class names and restyles them in `web/settings.css`). Home: it is a front page, not a file (white ground, wide margins, previews of the latest three files, plain hairline lists, no blocks or pills; `web/home.css`).
+The Tasks page is the reference (user, 2026-12-23). Classes are in `ds.css`, prefix `tk-`; **Home, Settings, Calendar, the side panel and the top bar use the quiet front-page style instead** ( Settings keeps the `tk-` class names and restyles them in `web/settings.css`). Home: it is a front page, not a file (white ground, wide margins, previews of the latest three files, plain hairline lists, no blocks or pills; `web/home.css`).
 
 - **Ground**: flat `#EDEDEF`, one centred column (`.tk-col`, 900px). No white cards or windows around sections.
 - **Header**: `.tk-head`, the page title with its actions at the right.

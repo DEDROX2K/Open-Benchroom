@@ -29,7 +29,7 @@ async function openTasks() {
 }
 
 export async function renderCalendar(root, host) {
-  const screen = h('div.screen.tk-page.cal', h('div.cal-note', 'Opening…'));
+  const screen = h('div.screen.cal', h('div.cal-note', 'Opening…'));
   root.append(screen);
   let EC, events;
   try { [EC, events] = await Promise.all([load(), loadCalendar()]); }
@@ -37,15 +37,15 @@ export async function renderCalendar(root, host) {
 
   let ec = null, tasks = [], sel = null, gone = false, drag = null, range = { from: new Date(), to: new Date() };
   const byId = id => events.find(e => e.id === id);
-  const title = h('h1.cal-title'), status = h('span.cal-status.tk-note', { role: 'status' }), grid = h('div.cal-grid'), side = h('aside.cal-side');
+  const title = h('h1.cal-title'), status = h('span.cal-status', { role: 'status' }), grid = h('div.cal-grid'), side = h('aside.cal-side');
   onCalendarState(text => { status.textContent = text; });
   const nav = (label, ic, run) => h('button.btn.sm' + (ic ? '.cal-ic' : ''), { type: 'button', title: label, 'aria-label': label, on: { click: run } }, ic ? h('span', { html: icon(ic, 16) }) : label);
   let view = localStorage.getItem('benchroom.calView') || (isPhone() ? 'timeGridDay' : 'timeGridWeek');
-  const views = h('div.cal-seg', { role: 'group', 'aria-label': 'View' }, VIEWS.map(([v, label]) => h('button.btn.sm', { type: 'button', 'data-view': v, on: { click: () => { view = v; localStorage.setItem('benchroom.calView', v); ec.setOption('view', v); paintViews(); } } }, label)));
+  const views = h('div.cal-seg', { role: 'group', 'aria-label': 'View' }, VIEWS.map(([v, label]) => h('button.cal-tab', { type: 'button', 'data-view': v, on: { click: () => { view = v; localStorage.setItem('benchroom.calView', v); ec.setOption('view', v); paintViews(); } } }, label)));
   const paintViews = () => views.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.view === view); b.setAttribute('aria-pressed', String(b.dataset.view === view)); });
   paintViews();
   screen.replaceChildren(
-    h('header.tk-head', title, nav('Earlier', 'chevron-left', () => ec.prev()), nav('Today', null, () => ec.setOption('date', new Date())), nav('Later', 'chevron-right', () => ec.next()), status, views,
+    h('header.cal-head', title, nav('Earlier', 'chevron-left', () => ec.prev()), nav('Today', null, () => ec.setOption('date', new Date())), nav('Later', 'chevron-right', () => ec.next()), status, views,
       h('button.btn.sm.primary', { type: 'button', on: { click: () => { const s = new Date(); s.setMinutes(Math.ceil(s.getMinutes() / 30) * 30, 0, 0); add(s, new Date(+s + HOUR)); } } }, 'New block')),
     h('div.cal-main', grid, side));
 
@@ -124,7 +124,7 @@ export async function renderCalendar(root, host) {
       ec.setOption('date', d);
     };
     return [
-      h('div.cal-side-head', h('h2.tk-title', repeats ? `Block · ${new Date(`${sel.day}T00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}` : 'Block'), nav('Close', 'x', () => { sel = null; refresh(); })),
+      h('div.cal-side-head', h('h2.cal-h', repeats ? `Block · ${new Date(`${sel.day}T00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}` : 'Block'), nav('Close', 'x', () => { sel = null; refresh(); })),
       field('Title', ev.title, v => set({ title: v.trim() }), { placeholder: 'What is this time for?' }),
       field(repeats ? 'First day' : 'Date', dayOf(start), redate),
       ev.allDay ? null : h('div.cal-two', field('Starts', clock(start), (v, i) => retime('start', v, i)), field('Ends', clock(end), (v, i) => retime('end', v, i))),
@@ -159,14 +159,14 @@ export async function renderCalendar(root, host) {
     const s = summary(events, monday, next), most = Math.max(3600, ...s.days.map(d => Math.max(d.planned, d.tracked)));
     const planned = new Set(occurrences(events, new Date(), new Date(Date.now() + 60 * 86400000)).map(o => o.ev.ref?.id).filter(Boolean));
     const week = [
-      h('div.cal-side-head.cal-week', h('h2.tk-title', `Week of ${monday.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`)),
+      h('div.cal-side-head.cal-week', h('h2.cal-h', `Week of ${monday.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`)),
       h('div.cal-stats', h('div', h('b', duration(s.planned)), h('span', 'planned')), h('div', h('b', duration(s.tracked)), h('span', 'spent')), h('div', h('b', `${s.done}/${s.blocks}`), h('span', 'done'))),
       h('div.cal-days', s.days.map(d => h('div', { title: `Planned ${duration(d.planned)}, spent ${duration(d.tracked)}` },
         h('div.cal-bars', h('i', { style: { height: `${(d.planned / most) * 100}%` } }), h('i.spent', { style: { height: `${(d.tracked / most) * 100}%` } })),
         h('span', new Date(`${d.day}T00:00`).toLocaleDateString(undefined, { weekday: 'narrow' }))))),
     ];
     return [
-      h('div.cal-side-head', h('h2.tk-title', 'To schedule')),
+      h('div.cal-side-head', h('h2.cal-h', 'To schedule')),
       h('p.cal-mute', isPhone() ? 'Tap a task to give it an hour.' : 'Drag a task onto a time.'),
       h('div.cal-tasks', tasks.filter(t => !planned.has(t.id)).slice(0, 60).map(t => h('button.cal-task', { type: 'button', 'data-task': t.id, on: { pointerdown: e => lift(e, t) } },
         h('span.cal-grip', { html: icon('grip', 14) }), h('span.cal-task-name', t.name), h('small', t.date ? `${t.list} · due ${new Date(`${t.date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : t.list)))),
@@ -214,6 +214,7 @@ export async function renderCalendar(root, host) {
     view, firstDay: 1, height: '100%', nowIndicator: true, editable: true, selectable: true, dayMaxEvents: true, scrollTime: '08:00:00', slotDuration: '00:30:00',
     headerToolbar: { start: '', center: '', end: '' }, allDayContent: 'all day', events: [],
     ...(isPhone() ? { dayHeaderFormat: d => `${d.toLocaleDateString(undefined, { weekday: 'narrow' })} ${d.getDate()}` } : {}),
+    ...(isPhone() ? { views: { dayGridMonth: { dayHeaderFormat: { weekday: 'narrow' } } } } : {}),
     datesSet: () => queueMicrotask(() => {
       if (gone || !ec) return;
       const v = ec.getView();

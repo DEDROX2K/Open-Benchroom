@@ -117,8 +117,9 @@ export async function renderPage(root, host, fileId) {
   paintWidth();
   edgeResize(dock, { edge: 'left', key: 'benchroom.dockW', min: 280, max: 520, onChange: w => screen.style.setProperty('--dock-w', `${w}px`) });
   const tools = h('div.pg-tools.bn-root.bn-container.bn-mantine', { 'data-color-scheme': 'light', 'data-mantine-color-scheme': 'light' });
-  top.append(tools);
-  screen.replaceChildren(top, cols, dock, h('div.focus-hint', 'Esc leaves focus mode'));
+  // one header row: the editor's bar floats over the selected words (a phone has no "/" key or Ctrl+Z, so it keeps the bar in place)
+  if (isPhone()) top.append(tools); else tools.classList.add('pg-float');
+  screen.replaceChildren(top, cols, dock, h('div.focus-hint', 'Esc leaves focus mode'), ...(isPhone() ? [] : [tools]));
   const titleRo = new ResizeObserver(fitTitle); titleRo.observe(sheet);
 
   let lib;
@@ -373,6 +374,29 @@ export async function renderPage(root, host, fileId) {
   const onLeave = e => { sync(); if (saver.pending()) { flush(); e.preventDefault(); e.returnValue = ''; } };
   const onOnline = () => flush();
   addEventListener('keydown', onKey);
+
+  // ---------- the formatting bar, over the selection ----------
+  let dragging = false;
+  const placeTools = () => {
+    if (isPhone() || gone) return;
+    const v = view(), { from, to, empty } = v.state.selection, at = document.activeElement;
+    // the bar's own menus open outside it, so only leaving for another field or panel puts it away
+    const inside = !at || at === document.body || mount.contains(at) || tools.contains(at) || at.closest('.bn-root');
+    const show = !empty && !dragging && onScreen() && inside;
+    tools.classList.toggle('on', !!show);
+    if (!show) return;
+    const a = v.coordsAtPos(from), b = v.coordsAtPos(to), w = tools.offsetWidth, hgt = tools.offsetHeight;
+    const roof = top.getBoundingClientRect().bottom + 8, mid = Math.abs(a.top - b.top) < 4 ? (a.left + b.left) / 2 : a.left + w / 2;
+    // under the words, because the model's Question / Explain menu opens above them (below them only near the top: then go under that too)
+    const menu = margin?.menu, under = menu && !menu.hidden && menu.classList.contains('below') ? menu.getBoundingClientRect().bottom + 8 : Math.max(a.bottom, b.bottom) + 8;
+    tools.style.left = `${Math.max(8, Math.min(mid - w / 2, innerWidth - w - 8))}px`;
+    tools.style.top = `${Math.max(roof, under + hgt + 8 <= innerHeight ? under : Math.min(a.top, b.top) - hgt - 8)}px`;
+  };
+  const later = () => setTimeout(placeTools, 60); // after the menu has placed itself
+  const toolsDown = e => { if (!tools.contains(e.target) && mount.contains(e.target)) { dragging = true; later(); } };
+  const toolsUp = () => { dragging = false; later(); };
+  const watched = [['selectionchange', later], ['pointerdown', toolsDown], ['pointerup', toolsUp], ['focusin', later], ['scroll', later]];
+  for (const [type, fn] of watched) document.addEventListener(type, fn, true);
   document.addEventListener('visibilitychange', onVisibility);
   addEventListener('pagehide', onPageHide);
   addEventListener('beforeunload', onLeave);
@@ -383,6 +407,7 @@ export async function renderPage(root, host, fileId) {
     gone = true;
     previews?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); chats?.destroy(); titleRo.disconnect(); closePreview();
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
+    for (const [type, fn] of watched) document.removeEventListener(type, fn, true);
     document.removeEventListener('visibilitychange', onVisibility); removeEventListener('pagehide', onPageHide);
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);
     box.destroy();

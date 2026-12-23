@@ -36,7 +36,7 @@ export function mountChrome(host) {
   const navBtn = h('button.nav-toggle', { type: 'button', 'aria-label': 'Expand sidebar', 'aria-expanded': 'false', 'aria-controls': 'nv', on: { click: () => toggleNav() } },
     h('span.nav-ic', { html: icon('panel-open', 20) }));
   const wordmark = h('button.bar-mark', { type: 'button', title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } },
-    h('span.bar-logo', { html: logoSvg({ height: 24 }) }));
+    h('span.bar-logo', { html: logoSvg({ height: 24, fill: 'var(--blue)', line: '#fff' }) }));
 
   const win = window.benchroomWindow;
   const G = name => icon(name, 14);                       // the window buttons use the same icon pack as everything else
@@ -289,7 +289,7 @@ export function mountChrome(host) {
     if (host.state.serverless) { const on = !!host.state.relay; dot.className = 'dot' + (on ? ' ok' : ''); stateText.textContent = on ? 'AI on' : 'AI off'; }
     else { const mi = modelInfo(host.state.status); dot.innerHTML = modelGlyph(mi.state); dot.title = mi.title; stateText.textContent = mi.text; stateText.title = mi.title; }
     nav.replaceChildren(...[
-      navDocked || navPeek ? null : h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22 }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: () => closeNav() } })),
+      navDocked || navPeek ? null : h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22, fill: 'var(--blue)', line: '#fff' }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: () => closeNav() } })),
       h('div.nv-body', newBtn, h('div.nv-group', ...links), starSec, tree),
       installBtn(),
       h('div.nv-foot', settings, h('div.nv-status', isPhone() ? null : dot, isPhone() ? null : stateText, soundBtn()))].filter(Boolean));
@@ -326,9 +326,7 @@ export function mountChrome(host) {
       { tag: 'New', label: 'New tasks', run: () => make('workbench') },
       host.has('journal') ? { tag: 'Go', label: 'Daily notes', run: go('#/journal') } : null,
       host.openQuick ? { tag: 'Go', label: 'Quick chat', run: () => host.toggleQuick() } : null,
-      host.state.serverless ? null : { tag: 'Go', label: 'Model', run: go('#/settings/ai') },
       { tag: 'Go', label: 'Settings', run: go('#/settings') },
-      { tag: 'Go', label: 'Styleguide', run: go('#/styleguide') },
     ].filter(Boolean);
   }
   // The switch for sound effects, at the bottom of the left panel.
@@ -361,7 +359,7 @@ export function mountChrome(host) {
       else if (e.key === 'Escape') closeCmd();
     });
     cmd = h('div.cmd', { on: { pointerdown: e => { if (e.target === cmd) closeCmd(); } } },
-      h('div.win.cmd-win.in', h('span.win-tab', 'Options'), h('div.win-title', 'Go to…'), h('div.cmd-find', input), list));
+      h('div.win.cmd-win.in', h('div.win-title', 'Go to…'), h('div.cmd-find', input), list));
     document.body.append(cmd); paint(); input.focus();
     setTimeout(() => cmd?.querySelector('.cmd-win')?.classList.remove('in'), 700); // the intro plays once, not on every repaint of the list
     drive.listFiles().then(fs => {

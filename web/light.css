@@ -81,7 +81,7 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 .poster, .win-title, .win-tab, .section h2, .settings h1{ text-transform: none; }
 
 /* ---------- top bar: a blue rail with a notched logo tab, light below it ---------- */
-.chrome, .chrome:root { height: var(--bar-h); gap: 8px; padding: 0 0 0 0; border-top: 6px solid var(--blue); border-bottom: 0; background: var(--bg); }
+.chrome, .chrome:root { height: var(--bar-h); gap: 8px; padding: 0 8px 0 0; border: 0; border-bottom: 1px solid #E2E2E7; background: #fff; }
 .chrome .bar-mark { align-self: flex-start; height: calc(var(--bar-h) - 0px); margin-top: -6px; padding: 0 20px 0 14px; background: var(--blue); border-radius: 0 0 4px 0; display: flex; align-items: center; color: #fff; }
 .chrome .bar-mark img { height: 22px; width: auto; transform: none; }
 .chrome .bar-mark:hover { background: #0010E8; }
@@ -105,10 +105,7 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 .tab .tx:hover { background: var(--ink); color: #fff; border-radius: 3px; opacity: 1; }
 .tab-new { border: 0; margin: 7px 0 0; width: 33px; height: 33px; align-self: flex-start; border-radius: 4px; color: var(--ink-2); }
 .tab-new:hover { background: #fff; color: var(--ink); }
-/* three blocks at the right end of the rail (desktop app: the window buttons take that place) */
-body:not(.frameless) .chrome { padding-right: 132px; }
-body:not(.frameless) .chrome::after { content: ''; position: absolute; top: -6px; right: 0; width: 132px; height: var(--bar-h);
-  background: linear-gradient(90deg, #BDC0EA 0 33.33%, #7F83DC 33.33% 66.66%, var(--blue) 66.66%); }
+
 
 /* ---------- screens that painted themselves blue ---------- */
 .login { background: var(--bg); }
@@ -415,8 +412,6 @@ body.nv-open { overflow: hidden; }
 
 /* ---------- Phone top bar: the logo (its menu lists your files), settings and notifications, nothing else ---------- */
 @media (max-width: 700px) {
-  body:not(.frameless) .chrome { padding-right: 8px; }
-  body:not(.frameless) .chrome::after { display: none; }
   .chrome .bar-tabs > *, .chrome .tab-new, .chrome .stamp { display: none; }
   .chrome .bar-tabs { flex: 1; }
   .chrome .gear { margin-left: auto; }
@@ -579,7 +574,6 @@ body.nv-open { overflow: hidden; }
 .cv .tools .icon-btn:hover { background: #EDEDEF; color: var(--ink); }
 .cv .tools .icon-btn.on { background: rgba(13, 153, 255, .14); color: #0D99FF; }
 .icon-btn { border: 0; }
-.chrome, .chrome:root { background: #fff; }  /* white bar so the grey (#EDEDEF) file tabs read as chips, like Figma's */
 
 /* ---- composer, as designed: no notch or stem under the box (the edge draws its own pointer once you send), stacked answer-length cards ---- */
 .hub .hub-panel::after, .hub .hub-panel::before, .hub.reply .hub-panel::after, .hub.reply .hub-panel::before { content: none; display: none; }
@@ -647,12 +641,11 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 .qt-sizes { left: 56px; }
 
 /* ---- top bar: #EDEDEF, easing softly into the canvas below ---- */
-.chrome, .chrome:root { background: #EDEDEF; position: fixed; }
-.chrome::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 20px; background: linear-gradient(to bottom, #EDEDEF 0%, rgba(237, 237, 239, .6) 35%, rgba(237, 237, 239, .22) 70%, rgba(237, 237, 239, 0) 100%); pointer-events: none; z-index: 1; }
-.chrome .tab { background: #E2E2E6; }
-.chrome .tab:hover { background: #D9D9DE; }
-.chrome .tab.on { background: #fff; }
-.chrome .tab-new:hover { background: #E2E2E6; }
+.chrome, .chrome:root { position: fixed; }
+.chrome .tab { background: transparent; }
+.chrome .tab:hover { background: #F5F5F6; }
+.chrome .tab.on { background: #EDEDF0; }
+.chrome .tab-new:hover { background: #F5F5F6; }
 
 /* ---- reply box: who you answer, then the quote, then the text box with its length cards beside it ---- */
 .hub .hub-panel .hub-len { position: absolute; left: calc(100% + 12px); top: 0; }
