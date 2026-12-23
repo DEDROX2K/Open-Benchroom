@@ -8,7 +8,7 @@ import { en } from '@blocknote/core/locales';
 import { SuggestionMenu } from '@blocknote/core/extensions';
 import { BlockNoteSchema, defaultBlockSpecs, defaultStyleSpecs } from '@blocknote/core';
 import { insertOrUpdateBlockForSlashMenu, filterSuggestionItems } from '@blocknote/core/extensions';
-import { useCreateBlockNote, createReactBlockSpec, FormattingToolbar, getFormattingToolbarItems, SuggestionMenuController, getDefaultReactSlashMenuItems } from '@blocknote/react';
+import { useCreateBlockNote, createReactBlockSpec, FormattingToolbar, getFormattingToolbarItems, SuggestionMenuController, SideMenuController, getDefaultReactSlashMenuItems } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import { codeBlock, highlighting, codeIcons } from './blocknote-code.js';
 import { styleSpecs, shortcuts, FormatMenu } from './blocknote-marks.js';
@@ -65,6 +65,21 @@ function fit(editor, seen) {
   }
 }
 
+// The + and grip sit level with the middle of a block's first line, whatever its size. (The stock offsets assume the
+// stock heading sizes.) Tabs are centred on their row of pills.
+const firstLine = {
+  name: 'firstLine',
+  fn({ y, elements }) {
+    const block = elements.reference.contextElement || elements.reference;
+    const target = block.querySelector?.('.bk-pills') || block.querySelector?.('.bn-inline-content');
+    if (!target) return { y: y + 12 }; // a picture or an empty file box
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    const line = (!target.matches('.bk-pills') && range.getClientRects()[0]) || target.getBoundingClientRect();
+    return { y: y + line.top + line.height / 2 - elements.reference.getBoundingClientRect().top - elements.floating.offsetHeight / 2 };
+  },
+};
+
 // Reading and writing Markdown without an editor on screen.
 let headless = null;
 const reader = () => (headless ||= BlockNoteEditor.create({ schema }));
@@ -92,8 +107,9 @@ function Editor({ initial, onChange, ready, upload, resolve, barHost, placeholde
           ? e => pickTable(e.currentTarget, (cols, rows) => insert(editor, sized(editor, cols, rows)))
           : () => insert(editor, block))),
         button('Undo', 'undo', () => editor.undo()), button('Redo', 'redo', () => editor.redo())));
-  return h(BlockNoteView, { editor, theme: 'light', formattingToolbar: false, slashMenu: false, emojiPicker: false, onChange: () => { fit(editor, seen); onChange?.(editor); } },
+  return h(BlockNoteView, { editor, theme: 'light', formattingToolbar: false, sideMenu: false, slashMenu: false, emojiPicker: false, onChange: () => { fit(editor, seen); onChange?.(editor); } },
     barHost ? createPortal(bar, barHost) : bar,
+    h(SideMenuController, { floatingUIOptions: { useFloatingOptions: { middleware: [firstLine] } } }),
     h(SuggestionMenuController, {
       triggerCharacter: '/',
       getItems: async q => {
