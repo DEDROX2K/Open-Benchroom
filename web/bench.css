@@ -9,18 +9,15 @@
   --bench-surface-hover: #F1F1F5;
 }
 html, body { letter-spacing: 0; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
-.mono, .stamp, .hm-status, .hm-count, .opts .kind, .opts .when, time { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.mono, .stamp, .opts .kind, .opts .when, time { font-variant-numeric: tabular-nums; letter-spacing: 0; }
 
 /* ---- sign-in and page posters: a name, one line, one note ---- */
 .poster { display: grid; gap: 8px; justify-items: center; }
 .poster .poster-name { font: 500 32px/40px var(--sans); letter-spacing: 0; color: var(--ink); }
-.poster .poster-line { font: 400 16px/24px var(--sans); color: var(--ink-2); }
+
 .poster .poster-note { font: 400 12px/20px var(--sans); color: var(--ink-3); max-width: 36ch; }
 .login { gap: 24px; }
 .login .poster { margin-bottom: 8px; }
-.set-poster { justify-items: start; text-align: left; gap: 4px; }
-.set-poster > div:first-child { font: 500 28px/36px var(--sans); }
-.hm-strike { font: 400 14px/24px var(--sans); color: var(--ink-2); }
 
 /* ---- window labels: quiet text above the card instead of a tinted pill ---- */
 body .win-tab {
@@ -29,10 +26,10 @@ body .win-tab {
 }
 
 /* ---- buttons and list rows: one control radius ---- */
-body .btn, body .win .btn, body .sset .btn, body .set-win .btn, body .cp .btn, body .brief .btn { border-radius: var(--bench-r-ctl); letter-spacing: 0; padding: 0 16px; }
-body .btn:active, body .win .btn:active, body .sset .btn:active, body .set-win .btn:active, body .cp .btn:active, body .brief .btn:active { border-radius: var(--bench-r-ctl); transform: scale(.98); }
+body .btn, body .win .btn, body .cp .btn{ border-radius: var(--bench-r-ctl); letter-spacing: 0; padding: 0 16px; }
+body .btn:active, body .win .btn:active, body .cp .btn:active{ border-radius: var(--bench-r-ctl); transform: scale(.98); }
 body .btn, body .opts > button, body .opts > li { transition: background-color .15s var(--bench-ease), color .15s var(--bench-ease), transform .15s var(--bench-ease); }
-body .opts > li, body .opts > button, body .home .opts > li, body .home .opts > button { border-radius: var(--bench-r-row); min-height: 40px; }
+body .opts > li, body .opts > button{ border-radius: var(--bench-r-row); min-height: 40px; }
 body .opts > .on, body .opts > button:hover, body .opts > button:focus-visible { background: var(--bench-surface-hover); color: var(--ink); box-shadow: inset 0 0 0 1px var(--bench-hair); }
 body .opts > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; box-shadow: none; }
 
@@ -42,13 +39,10 @@ body .opts > button:focus-visible { outline: 2px solid var(--blue); outline-offs
 /* ---- page ---- */
 
 /* ---- settings ---- */
-.set-win .set-row > label, .set-body .frow > label { letter-spacing: 0; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
 
 /* Home keeps its left-aligned masthead */
-body .poster.hm-id { justify-items: start; text-align: left; gap: 4px; }
-body .hm-id .poster-stamps { justify-content: flex-start; }
 
 /* ---- weights: 400 and 500, 600 for titles only ---- */
 
@@ -57,8 +51,8 @@ body .hm-id .poster-stamps { justify-content: flex-start; }
 .tw-h { font-weight: 600; letter-spacing: 0; }
 
 /* ---- sharp corners everywhere: 4px ---- */
-.win, .sset, .menu, #toast, .notif, body .win, body .set-win, body .menu, body .home .menu { border-radius: 4px; }
-body .field, body .cmd-input, body .home .cmd-input, body .home .field, body .tg, body .chip, body .stamp, body .home .stamp, body .home .chip { border-radius: 4px; }
+.win, .menu, #toast, .notif, body .win, body .menu{ border-radius: 4px; }
+body .field, body .cmd-input, body .tg, body .chip, body .stamp{ border-radius: 4px; }
 
 /* ---- notifications: quiet rows, no strike-through, no blue flood on hover, readable sizes ---- */
 .notif { box-shadow: 0 4px 16px rgba(22, 23, 31, .12); animation: none; }
@@ -71,5 +65,4 @@ body .field, body .cmd-input, body .home .cmd-input, body .home .field, body .tg
 .nempty { padding: 24px 16px; font: 400 14px/20px var(--sans); color: var(--ink-2); }
 .nfoot { padding: 8px 16px 12px; border-top: 1px solid var(--bench-hair); }
 .notif > .win-tab { position: static; display: block; height: auto; padding: 12px 16px 0; font: 500 14px/20px var(--sans); color: var(--ink); }
-body .look-swatch { border-radius: 4px; }
-body .look-swatch:active { border-radius: 4px; }
+

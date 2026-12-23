@@ -1,36 +1,204 @@
-// Home: a poster and one OPTIONS window. The window lists "new" entries and every file in the Drive app folder,
-// newest first. Type to filter, ↑/↓ to move the red bar, Enter opens, F2 renames, Delete removes (after a confirm).
+// Home: your latest three files shown as they really look inside, what needs you today, then every file, newest first.
+// Type to filter; ↑/↓ move between rows, Enter opens, F2 renames, Delete removes (after a confirm).
 import { h, ago, toast, markdown, icon } from './ui.js';
 import { confirmDialog } from './dialog.js';
 import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
 import { AiThread } from './aichat.js';
 import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-import.js';
 import { art } from './pixelart.js';
+import { pageToMarkdown } from './doc-model.js';
 import { isPhone } from './device.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
+import { dueNow, onNotify, noteWorkbench, forgetWorkbench, scanAll } from './notify.js';
+import { normalizeWorkbench, doneId } from './workbench-model.js';
+import { loadCalendar, saveCalendar } from './calendar-store.js';
+import { occurrences, startTimer, stopTimers, dayOf, duration } from './calendar-model.js';
+import { localDay, addDays } from './due.js';
 
-
-const clock = () => new Date().toTimeString().slice(0, 5);
+const clock = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const shortDate = v => (v === localDay() ? 'Today' : v === addDays(new Date(), -1) ? 'Yesterday' : new Date(`${v}T00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+const FILTERS = [['', 'All'], ['fav', 'Starred'], ['page', 'Pages'], ['workbench', 'Tasks'], ['canvas', 'Boards']];
 
 export async function renderHome(root, host) {
-  const me = auth.getProfile();
-  const first = (me?.name || '').split(' ')[0];
-  let files = null, q = '', sel = 0;
+  const phone = isPhone();   // no boards and no model on a phone
+  let files = null, events = [], q = '', only = '', gone = false;
 
-  const count = h('span.hm-count', 'Loading…'), synced = h('span', 'Syncing…');
-  const poster = h('div.poster.hm-id',
-    h('div.hm-title', 'Benchroom’', String(new Date().getFullYear()).slice(2)),
-    h('div.hm-strike', 'Boards, pages and tasks in one place'),
-    h('div.hm-status', h('span', first || 'you'), h('i', '·'), synced, h('i', '·'), count),
-    h('div.poster-stamps', h('span.stamp', 'Drive'), isPhone() ? null : h('span.stamp.dim', host.state.serverless ? (host.state.relay ? 'AI on' : 'AI off') : 'Local AI')));
+  const open = (id, kind) => host.navigate(`#/${kind}/${encodeURIComponent(id)}`);
+  const make = kind => async () => {
+    try { const f = await createNew(kind); toast(`New ${KINDS[kind].label.toLowerCase()} created`); open(f.id, kind); }
+    catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
+  };
+  const btn = (label, run, cls = '') => h(`button.btn.sm${cls}`, { type: 'button', on: { click: run } }, label);
 
-  const find = h('input.cmd-input', { placeholder: 'Find a file', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
-  const list = h('div.opts', { role: 'listbox' });
-  // Bring in files made elsewhere: .workbench and .canvas files (JSON) and Markdown documents.
+  // ---------- header ----------
+  const find = h('input.tk-input.home-find', { placeholder: 'Find a file', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
+  const newBtn = (kind, label, cls = '') => h(`button.btn${cls}`, { type: 'button', on: { click: make(kind) } }, label);
+  const head = h('header.home-head',
+    h('div.home-title', h('h1', './home'), h('p', new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))),
+    find, newBtn('page', 'New page', '.primary'), newBtn('workbench', 'New tasks'), phone ? null : newBtn('canvas', 'New board'));
+
+  // ---------- the day in one line, with the AI summary behind it ----------
+  const line = h('span.home-line', ' ');
+  const sumBtn = phone ? null : h('button.home-link', { type: 'button', on: { click: () => runBrief() } }, 'Summarize my day');
+  const briefBody = h('div.brief-text');
+  const briefNote = h('span.tk-note');
+  const chatLog = h('div.home-chat');
+  const chatIn = h('input', { placeholder: 'Ask about your day', 'aria-label': 'Ask about the summary', autocomplete: 'off' });
+  let briefCtl = null, chatThread = null, chatBusy = false, lastBrief = '';
+  const chatBar = h('div.home-ask', chatIn, btn('Ask', () => askBrief(chatIn.value), '.primary'));
+  const copyBtn = btn('Copy', () => navigator.clipboard.writeText(lastBrief).then(() => toast('Copied')));
+  const againBtn = btn('Refresh', () => runBrief());
+  const briefBox = h('div.home-brief', { hidden: true }, briefBody,
+    h('div.home-brief-foot', briefNote, copyBtn, againBtn, btn('Hide', () => { briefBox.hidden = true; sumBtn.textContent = 'Show summary'; })),
+    chatLog, chatBar);
+
+  async function askBrief(question) {
+    if (chatBusy || !question.trim()) return;
+    chatBusy = true; chatIn.value = '';
+    const reply = h('div.bc-ai.is-wait', 'Thinking…');
+    chatLog.append(h('div.bc-me', question), reply); chatLog.scrollTop = chatLog.scrollHeight;
+    try {
+      let text = question;
+      if (!chatThread) { chatThread = new AiThread(host, 'Briefing chat'); text = `My briefing for today:\n${lastBrief}\n\nNotes it was made from:\n${await gather(files || [])}\n\nAnswer briefly in Markdown. My question: ${question}`; }
+      const ans = await chatThread.ask(text, { onUpdate: t => { reply.classList.remove('is-wait'); reply.innerHTML = markdown(t); chatLog.scrollTop = chatLog.scrollHeight; } });
+      reply.classList.remove('is-wait'); reply.innerHTML = markdown(unfence(ans));
+    } catch (e) { reply.classList.remove('is-wait'); reply.textContent = `Couldn’t answer: ${e.message}`; }
+    chatBusy = false; chatLog.scrollTop = chatLog.scrollHeight;
+  }
+  chatIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); askBrief(chatIn.value); } e.stopPropagation(); });
+
+  const ready = on => { for (const el of [copyBtn, againBtn, chatBar]) el.hidden = !on; };
+  const showBrief = b => {
+    lastBrief = unfence(b.text);
+    briefBody.innerHTML = markdown(lastBrief);
+    briefNote.textContent = `Updated ${clock(new Date(b.at))}`;
+    briefBox.hidden = false; ready(true); sumBtn.textContent = 'Summarize again';
+  };
+  async function runBrief() {
+    if (briefCtl) return;
+    if (briefBox.hidden && lastBrief && sumBtn.textContent === 'Show summary') { briefBox.hidden = false; sumBtn.textContent = 'Summarize again'; return; }
+    briefCtl = new AbortController();
+    chatThread = null; chatLog.replaceChildren();
+    briefBox.hidden = false; ready(false); briefNote.textContent = '';
+    briefBody.textContent = 'Reading your tasks and recent work…';
+    try { showBrief(await makeBriefing(host, files || [], { signal: briefCtl.signal, onUpdate: t => { briefBody.innerHTML = markdown(t); } })); }
+    catch (e) { if (!briefCtl?.signal.aborted) { briefBody.textContent = `Couldn’t make it: ${e.message}`; againBtn.hidden = false; } }
+    finally { briefCtl = null; }
+  }
+
+  // ---------- today: overdue and due tasks, then the calendar's blocks ----------
+  const latest = h('section.home-latest'), todaySec = h('section.home-sec'), list = h('div.home-rows');
+  const bar = (title, ...right) => h('div.home-bar', h('h2', title), ...right);
+  const nameBtn = (label, run) => h('button.home-name', { type: 'button', on: { click: run } }, h('span.tk-text', label));
+
+  async function finish(t, box) {
+    box.disabled = true;
+    try {
+      host.dropView('workbench', t.wb);   // an open copy of this list must not save over the change
+      const S = normalizeWorkbench(await drive.readFile(t.wb)), done = doneId(S);
+      const item = S.groups.flatMap(g => g.items).find(i => i.id === t.id);
+      if (!item || !done) throw new Error(item ? 'This list has no Done status.' : 'The task is gone.');
+      const was = { status: item.status, doneAt: item.doneAt };
+      const stamp = new Date().toISOString();
+      Object.assign(item, { status: done, doneAt: stamp, updatedAt: stamp });
+      await drive.writeFile(t.wb, S); noteWorkbench(t.wb, S); peeks.delete(t.wb); paintLatest();
+      toast(`Done: ${t.name || 'Untitled'}`, { label: 'Undo', run: async () => {
+        try {
+          host.dropView('workbench', t.wb);
+          const now = normalizeWorkbench(await drive.readFile(t.wb)), it = now.groups.flatMap(g => g.items).find(i => i.id === t.id);
+          if (!it) return;
+          it.status = was.status; if (was.doneAt) it.doneAt = was.doneAt; else delete it.doneAt;
+          await drive.writeFile(t.wb, now); noteWorkbench(t.wb, now);
+        } catch (e) { toast(`Couldn’t undo it: ${e.message}`); }
+      } });
+    } catch (e) { box.checked = false; box.disabled = false; if (!(e instanceof auth.AuthError)) toast(`Couldn’t mark it done: ${e.message}`); }
+  }
+
+  const taskRow = t => {
+    const box = h('input', { type: 'checkbox', 'aria-label': `Mark ${t.name || 'Untitled'} done` });
+    box.addEventListener('change', () => finish(t, box));
+    return h('div.home-row', h('label.home-lead', box), nameBtn(t.name || 'Untitled', () => open(t.wb, 'workbench')),
+      h('span.home-meta', [t.wbTitle, t.label?.name].filter(Boolean).join(' · ')),
+      h('span.home-when' + (t.date < localDay() ? '.is-late' : ''), shortDate(t.date)));
+  };
+
+  const todayBlocks = () => { const from = new Date(); from.setHours(0, 0, 0, 0); return occurrences(events, from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1)); };
+  const blockRow = o => {
+    const running = !!o.state.runningSince, done = !!o.state.doneAt;
+    const toggle = () => { running ? stopTimers(events) : startTimer(events, o.ev, o.day); saveCalendar(); paintToday(); };
+    return h('div.home-row', h('span.home-lead', o.ev.allDay ? 'Day' : o.start.toTimeString().slice(0, 5)), nameBtn(o.ev.title || 'Untitled', () => host.navigate('#/calendar')),
+      h('span.home-meta', o.ev.allDay ? 'All day' : duration((o.end - o.start) / 1000)),
+      done ? h('span.home-when', 'Done') : h('button.home-link.home-when', { type: 'button', on: { click: toggle } }, running ? 'Stop timer' : 'Start timer'));
+  };
+
+  function paintToday() {
+    const due = dueNow(), tasks = [...due.overdue, ...due.today], blocks = todayBlocks();
+    const next = blocks.find(o => !o.ev.allDay && !o.state.doneAt && o.end > new Date());
+    const parts = [due.today.length ? `${due.today.length} due today` : '', due.overdue.length ? `${due.overdue.length} overdue` : ''].filter(Boolean);
+    line.textContent = [parts.length ? `${parts.join(', ')}.` : 'Nothing is due.', next ? (next.start > new Date() ? `Next block at ${clock(next.start)}.` : `On now: ${next.ev.title || 'Untitled'}.`) : ''].filter(Boolean).join(' ');
+    const rows = [...tasks.slice(0, 8).map(taskRow), ...blocks.map(blockRow)];
+    todaySec.replaceChildren(bar('Today', tasks.length > 8 ? h('span.home-meta', `${tasks.length - 8} more in their lists`) : null, h('button.home-link', { type: 'button', on: { click: () => host.navigate('#/calendar') } }, 'Open calendar')),
+      ...(rows.length ? rows : [h('p.home-empty', 'Nothing on for today.')]));
+    todaySec.hidden = !!q;
+  }
+
+  // ---------- files ----------
+  const shown = () => (files || []).filter(f => drive.kindOf(f.name) && !(phone && drive.kindOf(f.name) === 'canvas'))
+    .sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''));
+
+  const fileRow = f => {
+    const kind = drive.kindOf(f.name), title = drive.titleOf(f.name), fav = drive.isFavourite(f);
+    const name = nameBtn(title, () => open(f.id, kind));
+    const row = h('div.home-row', { 'data-id': f.id },
+      h('span.home-lead', { title: KINDS[kind].label, html: icon(KINDS[kind].icon, 16) }),
+      name,
+      h('span.home-meta', drive.tagsOf(f).map(t => `#${t}`).join(' ')),
+      h('button.home-act', { type: 'button', title: 'Delete', 'aria-label': `Delete ${title}`, html: icon('x', 14), on: { click: () => remove(f) } }),
+      h('button.home-act.home-star' + (fav ? '.on' : ''), { type: 'button', title: fav ? 'Remove star' : 'Star', 'aria-label': `Star ${title}`, 'aria-pressed': String(fav), html: icon('star', 16), on: { click: () => star(f) } }),
+      h('span.home-when', ago(f.modifiedTime)));
+    name.addEventListener('keydown', e => {
+      if (e.key === 'F2') { e.preventDefault(); rename(f, name); }
+      else if (e.key === 'Delete') { e.preventDefault(); remove(f); }
+    });
+    return row;
+  };
+
+  // ---------- the three latest, showing what is really in them ----------
+  const peeks = new Map();   // id -> { at, nodes }: read once, again only when the file changes
+  const plain = t => String(t || '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, ' ').replace(/^\s*(#{1,6}|>|[-*+]|\d+\.)\s+/, '').replace(/[*_`~]/g, '').trim();
+  async function peek(f) {
+    const kind = drive.kindOf(f.name);
+    if (kind === 'page') {
+      const text = await drive.readText(f.id);
+      const md = drive.isMarkdown(f.name) ? text : pageToMarkdown(JSON.parse(text));
+      const lines = md.split('\n').map(plain).filter((l, i) => l && !(i === 0 && l === drive.titleOf(f.name))).slice(0, 7);
+      return lines.length ? lines.map(l => h('p', l)) : [h('p.home-meta', 'Empty page')];
+    }
+    if (kind === 'workbench') {
+      const S = normalizeWorkbench(await drive.readFile(f.id)), done = doneId(S), items = S.groups.flatMap(g => g.items);
+      const left = items.filter(i => i.status !== done);
+      return left.length ? left.slice(0, 6).map(i => h('p.home-todo', i.name || 'Untitled')) : [h('p.home-meta', items.length ? 'All done' : 'No tasks yet')];
+    }
+    const notes = ((await drive.readFile(f.id)).nodes || []).filter(n => n.text).slice(-3);
+    return notes.length ? notes.map(n => h('p.home-note', plain(n.text).slice(0, 80))) : [h('p.home-meta', 'Empty board')];
+  }
+  function paintLatest() {
+    const three = shown().filter(f => f.name !== 'Memory.md').slice(0, 3);
+    latest.hidden = !!q || !three.length;
+    latest.replaceChildren(...three.map(f => {
+      const kind = drive.kindOf(f.name), body = h('span.home-peek');
+      let hit = peeks.get(f.id);
+      if (!hit || hit.at !== f.modifiedTime) peeks.set(f.id, hit = { at: f.modifiedTime, nodes: peek(f).catch(() => [h('p.home-meta', 'No preview')]) });
+      hit.nodes.then(nodes => body.replaceChildren(...nodes));
+      return h('button.home-card', { type: 'button', on: { click: () => open(f.id, kind) } }, body,
+        h('span.home-card-name', h('span.tk-text', drive.titleOf(f.name))), h('span.home-meta', `${KINDS[kind].label} · ${ago(f.modifiedTime)}`));
+    }));
+  }
+
+  // Bring in files made elsewhere: .workbench and .canvas files (JSON), Markdown documents and Monday.com sheets.
   const picker = h('input', { type: 'file', multiple: true, accept: '.workbench,.canvas,.md,.json,.xlsx', hidden: true });
-  const importBar = h('div.import-bar', picker, h('button.btn.ghost.sm', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, 'Import files…'));
   picker.addEventListener('change', async () => {
     let ok = 0, bad = 0, lastErr = ''; const sheets = [];
     for (const f of [...picker.files]) {
@@ -51,146 +219,92 @@ export async function renderHome(root, host) {
     }
     picker.value = ''; toast(`Imported ${ok} ${ok === 1 ? 'file' : 'files'}${bad ? `, ${bad} skipped (${lastErr})` : ''}`); load();
   });
-  const win = h('div.win.home-win', h('span.win-tab', 'Files'), h('div.win-title', 'Files'), h('div.cmd-find', find), list, importBar);
-  // ---------- AI briefing: tasks, what's coming, and where you left off ----------
-  const briefBody = h('div.brief-body');
-  // Ask about the summary: the first question carries the briefing and today's notes, later ones continue the same thread.
-  const chatLog = h('div.brief-chat');
-  const chatIn = h('input.cmd-input', { placeholder: 'Ask about your day', 'aria-label': 'Ask about the briefing', autocomplete: 'off' });
-  let chatThread = null, chatBusy = false, lastBrief = '';
-  async function askBrief(q) {
-    if (chatBusy || !q.trim()) return;
-    chatBusy = true; chatIn.value = '';
-    const you = h('div.bc-me', q), reply = h('div.bc-ai.is-wait', 'Thinking…');
-    chatLog.append(you, reply); chatLog.scrollTop = chatLog.scrollHeight;
-    try {
-      let text = q;
-      if (!chatThread) { chatThread = new AiThread(host, 'Briefing chat'); text = `My briefing for today:\n${lastBrief}\n\nNotes it was made from:\n${await gather(files || [])}\n\nAnswer briefly in Markdown. My question: ${q}`; }
-      const ans = await chatThread.ask(text, { onUpdate: t => { reply.classList.remove('is-wait'); reply.innerHTML = markdown(t); chatLog.scrollTop = chatLog.scrollHeight; } });
-      reply.classList.remove('is-wait'); reply.innerHTML = markdown(unfence(ans));
-    } catch (e) { reply.classList.remove('is-wait'); reply.textContent = `Couldn’t answer: ${e.message}`; }
-    chatBusy = false; chatLog.scrollTop = chatLog.scrollHeight;
-  }
-  chatIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); askBrief(chatIn.value); } e.stopPropagation(); });
-  const chatBar = h('div.brief-ask', { hidden: true }, chatIn, h('button.btn.sm.primary', { type: 'button', on: { click: () => askBrief(chatIn.value) } }, 'Ask'));
-  const brief = h('div.win.brief', h('span.win-tab', 'Briefing'), briefBody, chatLog, chatBar);
-  let briefCtl = null;
-  const showBrief = b => {
-    lastBrief = unfence(b.text); chatBar.hidden = false;
-    briefBody.replaceChildren(h('div.brief-text', { html: markdown(unfence(b.text)) }),
-      h('div.brief-foot', h('span.meta', `Updated ${new Date(b.at).toTimeString().slice(0, 5)}`), h('span.grow'),
-        h('button.btn.sm', { type: 'button', on: { click: () => navigator.clipboard.writeText(b.text).then(() => toast('Copied')) } }, 'Copy'),
-        h('button.btn.sm', { type: 'button', on: { click: () => runBrief() } }, 'Refresh')));
-  };
-  const showBriefStart = msg => briefBody.replaceChildren(h('div.brief-start', h('span', msg || 'A short summary of your tasks and recent work.'),
-    h('button.btn.primary.sm', { type: 'button', on: { click: () => runBrief() } }, 'Summarize my day')));
-  async function runBrief() {
-    if (briefCtl) return;
-    briefCtl = new AbortController();
-    chatThread = null; chatLog.replaceChildren(); chatBar.hidden = true;
-    briefBody.replaceChildren(h('div.brief-wait', 'Reading your tasks and recent work…'));
-    try {
-      const b = await makeBriefing(host, files || [], { signal: briefCtl.signal, onUpdate: t => { briefBody.replaceChildren(h('div.brief-text', { html: markdown(t) })); } });
-      showBrief(b);
-    } catch (e) { if (!briefCtl?.signal.aborted) showBriefStart(`Couldn’t make it: ${e.message}`); }
-    finally { briefCtl = null; }
-  }
-  const out = h('div.home-foot', h('button.btn.ghost.sm', { on: { click: () => auth.signOut() } }, `Sign out${me?.email ? ' · ' + me.email : ''}`));
-  const side = h('div.hm-side', poster, isPhone() ? null : brief, out);
-  const screen = h('div.screen.home', h('div.home-wrap.hm', side, win));
-  root.append(screen);
 
-  const make = kind => async () => {
-    try { const f = await createNew(kind); toast(`New ${KINDS[kind].label.toLowerCase()} created`); open(f, kind); }
-    catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
-  };
-  const open = (f, kind) => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`);
+  const synced = h('span', 'Syncing…');
+  const chips = FILTERS.filter(([k]) => !(phone && k === 'canvas')).map(([kind, label]) => h('button.home-tab', { type: 'button', 'data-kind': kind, on: { click: () => { only = kind; paintFiles(); } } }, label));
+  synced.className = 'home-meta';
+  const filesBar = bar('All files', ...chips, h('span.home-gap'), synced,
+    h('button.home-link', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, 'Import'), picker);
 
-  // The rows currently shown: new entries first, then files (filtered by what was typed).
-  const rows = () => {
-    const phone = isPhone(); // no canvases on a phone
-    const news = Object.entries(KINDS).filter(([kind]) => !(phone && kind === 'canvas')).map(([kind, k]) => ({ news: true, tag: 'New', label: `New ${k.label.toLowerCase()}`, run: make(kind) }));
-    const fs = (files || []).filter(f => drive.kindOf(f.name) && !(phone && drive.kindOf(f.name) === 'canvas'))
-      .sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))
-      .filter(f => !q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q)))
-      .map(f => ({ file: f, kind: drive.kindOf(f.name), tag: KINDS[drive.kindOf(f.name)].tag, label: drive.titleOf(f.name), meta: [...drive.tagsOf(f).map(t => `#${t}`), ago(f.modifiedTime)].join('  '), run: () => open(f, drive.kindOf(f.name)) }));
-    return q ? fs : [...news, ...fs];
-  };
-
-  function paint() {
-    count.textContent = files ? `${files.filter(f => drive.kindOf(f.name)).length} files` : 'loading…';
-    const rs = rows(); sel = Math.min(sel, Math.max(0, rs.length - 1));
-    const els = rs.map((r, i) => {
-      // (a line goes between the three "New" entries and the files: see below)
-      const nameEl = h('span.grow', r.label);
-      const el = h('button' + (i === sel ? '.on' : '') + (r.news ? '.is-new' : ''), { role: 'option', on: {
-        click: e => { if (e.target.closest('.row-del, input')) return; sel = i; r.run(); },
-        mousemove: () => { if (sel !== i) { list.querySelector('.on')?.classList.remove('on'); sel = i; el.classList.add('on'); } },
-        dblclick: e => { if (r.file && e.target === nameEl) { e.preventDefault(); rename(r, nameEl); } },
-      } }, h('span.tag', r.tag), nameEl, r.meta ? h('span.meta', r.meta) : null,
-        r.file ? h('span.row-del', { role: 'button', title: 'Delete', 'aria-label': `Delete ${r.label}`, on: { click: e => { e.stopPropagation(); remove(r.file); } }, html: icon('x', 14) }) : null);
-      return el;
-    });
-    const pix = (n, t) => h('li.pix', { html: `${art(n, 5)}<span>${t}</span>` });
-    const firstFile = rs.findIndex(r => r.file);
-    if (firstFile > 0) els.splice(firstFile, 0, h('div.opts-sep', { role: 'separator' })); // the line between what you can make and what you already have
-    if (!els.length) els.push(files ? pix('search', 'Nothing matches') : h('li', 'Loading your files…'));
-    else if (files && !q && !rs.some(r => r.file)) els.push(pix('folder', 'Nothing here yet. Pick one above and begin.'));
-    list.replaceChildren(...els);
-    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  function paintFiles() {
+    for (const c of chips) { const on = c.dataset.kind === only; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }
+    const rows = shown().filter(f => (!only || (only === 'fav' ? drive.isFavourite(f) : drive.kindOf(f.name) === only)) && (!q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q))));
+    const empty = (pic, text) => h('p.home-empty', { html: `${art(pic, 5)}<span>${text}</span>` });
+    list.replaceChildren(...(rows.length ? rows.map(fileRow) : [!files ? h('p.home-empty', 'Loading your files…') : q || only ? empty('search', 'Nothing matches') : empty('folder', 'Nothing here yet. Make a page, tasks or a board above.')]));
+    paintLatest();
   }
 
-  async function load() {
-    paint();
-    try { files = await drive.listFiles(); synced.textContent = `Synced ${clock()}`; paint(); }
-    catch (e) {
-      if (e instanceof auth.AuthError) return;
-      list.replaceChildren(h('li', `Couldn’t load your files: ${e.message}`), h('button', { on: { click: load } }, h('span.tag', 'Retry'), h('span.grow', 'Try again')));
-    }
+  async function star(f) {
+    const on = !drive.isFavourite(f);
+    f.appProperties = { ...(f.appProperties || {}) };
+    if (on) f.appProperties.fav = '1'; else delete f.appProperties.fav;
+    paintFiles();
+    try { await drive.setFavourite(f.id, on); } catch (e) { if (!(e instanceof auth.AuthError)) toast('Couldn’t save the favourite'); }
   }
 
-  function rename(r, nameEl) {
-    const f = r.file, kind = r.kind, old = drive.titleOf(f.name);
+  function rename(f, nameEl) {
+    const kind = drive.kindOf(f.name), old = drive.titleOf(f.name);
     const input = h('input.rename', { value: old, 'aria-label': 'Name' });
+    const holder = h('span.home-name', input);
     let done = false;
-    const finish = async save => {
+    const finishRename = async save => {
       if (done) return; done = true;
       const next = cleanTitle(input.value);
-      input.replaceWith(nameEl);
-      find.focus();
+      holder.replaceWith(nameEl); nameEl.focus();
       if (!save || next === old) return;
-      nameEl.textContent = next;
-      try { const res = await drive.renameFile(f.id, fileName(next, kind)); f.name = res.name; f.modifiedTime = res.modifiedTime; paint(); }
-      catch (e) { nameEl.textContent = old; if (!(e instanceof auth.AuthError)) toast(`Couldn’t rename it: ${e.message}`); }
+      nameEl.firstChild.textContent = next;
+      try { const res = await drive.renameFile(f.id, fileName(next, kind)); f.name = res.name; f.modifiedTime = res.modifiedTime; paintFiles(); }
+      catch (e) { nameEl.firstChild.textContent = old; if (!(e instanceof auth.AuthError)) toast(`Couldn’t rename it: ${e.message}`); }
     };
-    input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
-    input.addEventListener('blur', () => finish(true));
-    input.addEventListener('click', e => e.stopPropagation());
-    nameEl.replaceWith(input); input.focus(); input.select();
+    input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') finishRename(true); else if (e.key === 'Escape') finishRename(false); });
+    input.addEventListener('blur', () => finishRename(true));
+    nameEl.replaceWith(holder); input.focus(); input.select();
   }
 
   async function remove(f) {
     if (!(await confirmDialog({ title: `Delete “${drive.titleOf(f.name)}”?`, message: 'It is removed from your Drive for good. This can’t be undone.', confirm: 'Delete', danger: true }))) return;
-    try { await drive.deleteFile(f.id); files = files.filter(x => x.id !== f.id); host.emit('file.deleted', { kind: drive.kindOf(f.name), id: f.id }); paint(); }
-    catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t delete it: ${e.message}`); }
+    try {
+      await drive.deleteFile(f.id); files = files.filter(x => x.id !== f.id);
+      if (drive.kindOf(f.name) === 'workbench') forgetWorkbench(f.id);
+      host.emit('file.deleted', { kind: drive.kindOf(f.name), id: f.id }); paintFiles();
+    } catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t delete it: ${e.message}`); }
   }
 
-  find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); sel = 0; paint(); });
+  async function load() {
+    paintFiles();
+    try { files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); }
+    catch (e) {
+      if (e instanceof auth.AuthError) return;
+      synced.textContent = 'Not synced';
+      list.replaceChildren(h('p.home-empty', `Couldn’t load your files: ${e.message}`), h('div', btn('Try again', load)));
+    }
+  }
+
+  // ---------- put it together ----------
+  root.append(h('div.screen.tk-page.home-page', h('div.tk-col', head,
+    h('section.home-day', h('div.home-bar', line, sumBtn), briefBox),
+    latest, todaySec, h('section.home-sec', filesBar, list))));
+
+  find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); paintToday(); paintFiles(); });
   const onKey = e => {
-    if (e.target.closest?.('input.rename') || document.querySelector('.cmd') || e.ctrlKey || e.metaKey || e.altKey) return;
-    const rs = rows(), cur = rs[sel];
-    if (e.key === 'ArrowDown') { sel = (sel + 1) % Math.max(1, rs.length); paint(); e.preventDefault(); }
-    else if (e.key === 'ArrowUp') { sel = (sel + rs.length - 1) % Math.max(1, rs.length); paint(); e.preventDefault(); }
-    else if (e.key === 'Enter' && cur && e.target.tagName !== 'BUTTON') { cur.run(); e.preventDefault(); }
-    else if (e.key === 'F2' && cur?.file) { const n = list.querySelector('.on .grow'); if (n) rename(cur, n); e.preventDefault(); }
-    else if (e.key === 'Delete' && cur?.file && e.target !== find) { remove(cur.file); }
-    else if (e.key.length === 1 && e.target !== find && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) find.focus();
+    if (e.target.closest?.('input.rename') || document.querySelector('.cmd, .dlg-scrim') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const names = [...root.querySelectorAll('.home-page button.home-name')].filter(b => b.offsetParent);
+      if (!names.length || (e.target !== find && e.target !== document.body && !names.includes(e.target))) return;
+      const i = names.indexOf(e.target), step = e.key === 'ArrowDown' ? 1 : -1;
+      names[i < 0 ? 0 : (i + step + names.length) % names.length].focus(); e.preventDefault();
+    } else if (e.key === 'Enter' && e.target === find) { list.querySelector('button.home-name')?.click(); e.preventDefault(); }
+    else if (e.key.length === 1 && e.key !== ' ' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) find.focus();
   };
   addEventListener('keydown', onKey);
-  find.focus();
-  const cached = cachedBriefing();
-  cached ? showBrief(cached) : showBriefStart();
+  const unsubscribe = onNotify(paintToday);
+  if (!phone) find.focus();
+  paintToday();
+  const cached = phone ? null : cachedBriefing();
+  if (cached) { showBrief(cached); if (!briefingAuto()) { briefBox.hidden = true; sumBtn.textContent = 'Show summary'; } }   // folded away unless asked for every day
+  loadCalendar().then(ev => { if (!gone) { events = ev; paintToday(); } }).catch(() => {});   // offline: Today shows tasks only
   await load();
-  if (!cached && briefingAuto() && files && !isPhone()) runBrief();
-  return () => { removeEventListener('keydown', onKey); briefCtl?.abort(); };
+  scanAll().catch(() => {});
+  if (!cached && briefingAuto() && files && !phone) runBrief();
+  return () => { gone = true; removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
 }

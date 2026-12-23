@@ -31,7 +31,7 @@ export function modelInfo(status) {
 export function mountChrome(host) {
   const titleEl = h('span.bar-title', 'Home');
   const dot = h('span.dot'), stampText = h('span.stamp-name', '…');
-  const stamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => host.navigate(host.state.serverless ? '#/settings' : '#/model') } }, dot, stampText);
+  const stamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => host.navigate('#/settings/ai') } }, dot, stampText);
   // Top left, like Confluence and Jira: a button for the left panel, then the logo, which goes straight home.
   const navBtn = h('button.nav-toggle', { type: 'button', 'aria-label': 'Expand sidebar', 'aria-expanded': 'false', 'aria-controls': 'nv', on: { click: () => toggleNav() } },
     h('span.nav-ic', { html: icon('panel-open', 20) }));
@@ -180,7 +180,7 @@ export function mountChrome(host) {
   // On a wide screen the button docks the panel and the page moves over to make room; it stays that way next time.
   // On a phone the panel slides over the page instead, with a scrim, and closes when you pick something.
   const NAV_PIN = 'benchroom.navPinned';
-  let nav = null, navScrim = null, navDocked = false, navPeek = false, navFiles = null, navFetched = 0, typeIx = -1;
+  let nav = null, navScrim = null, navDocked = false, navPeek = false, navFiles = null, navFetched = 0, navOpenKinds = null;
   const narrow = matchMedia('(max-width: 700px)');
   const overlayNav = () => isPhone() || narrow.matches;
   const settle = () => setTimeout(() => dispatchEvent(new Event('resize')), 260);   // screens that measure themselves redraw at the new width
@@ -251,52 +251,55 @@ export function mountChrome(host) {
     const keep = nav.querySelector('.nv-body')?.scrollTop || 0;
     const here = hereOf(), route = location.hash.replace(/^#\/?/, '').split('/')[0];
     const go = fn => () => { if (!navDocked) closeNav(); fn(); };   // a panel over the page (hover or phone) closes when you pick something
-    const item = (iconName, label, run, { on = false, meta = '', cls = '' } = {}) => h('button.nv-item' + (on ? '.on' : '') + cls, { type: 'button', on: { click: go(run) } },
+    const item = (iconName, label, run, { on = false, meta = '', cls = '' } = {}) => h('button.nv-item' + (on ? '.on' : '') + cls, { type: 'button', 'aria-current': on ? 'page' : null, on: { click: go(run) } },
       h('span.nv-ic', { html: iconName ? icon(iconName, 16) : '' }), h('span.grow', label), meta ? h('span.nv-meta', meta) : null);
     const base = baseItems(), pick = l => base.find(i => i.label === l);
-    const nav1 = [['home', 'Home', '', !here && !route], ['calendar', 'Calendar', '', route === 'calendar'], ['journal', 'Daily notes'], ['chat', 'Quick chat'], ['model', 'Model'], ['settings', 'Settings']]
-      .map(([ic, label, , isOn]) => { const it = pick(label); return it ? item(KNOWN_ICON[ic] || null, label, it.run, { on: !!isOn || (label === 'Settings' && route === 'settings') || (label === 'Model' && route === 'model') }) : null; }).filter(Boolean);
-    const news = base.filter(i => i.tag === 'New').map(i => item('plus', i.label, i.run, { cls: '.new' }));
-    const favBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
-    const fileBox = h('div.nv-list', h('div.nv-empty', 'Loading…'));
-    const TYPES = [['workbench', 'Tasks', 'list'], ['canvas', 'Boards', 'canvas'], ['page', 'Pages', 'file']].filter(t => !(isPhone() && t[0] === 'canvas'));
-    if (typeIx < 0) typeIx = Math.max(0, TYPES.findIndex(t => t[0] === localStorage.getItem('benchroom.navType')));
-    typeIx = Math.min(typeIx, TYPES.length - 1);
-    const typeBar = h('div.nv-types', { role: 'group', 'aria-label': 'Kind of file' });
-    const fileRow = f => {
+    const link = (ic, label, on) => { const it = pick(label); return it ? item(KNOWN_ICON[ic], label, it.run, { on }) : null; };
+    const links = [link('home', 'Home', !here && !route), link('calendar', 'Calendar', route === 'calendar'), link('journal', 'Daily notes', route === 'journal'), link('chat', 'Quick chat', false)].filter(Boolean);
+    const settings = link('settings', 'Settings', route === 'settings');
+    const newBtn = h('button.nv-new', { type: 'button', title: 'New page, tasks or board', html: `${icon('plus', 16)}<span>New</span>`, on: { click: go(openCmd) } });
+    const starSec = h('div.nv-group'), tree = h('div.nv-group', h('div.nv-empty', 'Loading…'));
+    const TYPES = [['page', 'Pages', 'file'], ['workbench', 'Tasks', 'list'], ['canvas', 'Boards', 'canvas']].filter(t => !(isPhone() && t[0] === 'canvas'));
+    if (!navOpenKinds) { try { navOpenKinds = new Set(JSON.parse(localStorage.getItem('benchroom.navOpen')) || ['workbench']); } catch { navOpenKinds = new Set(['workbench']); } }
+    if (here) navOpenKinds.add(here.k);   // the file you are on is never hidden in a closed group
+    const fileRow = (f, child = false) => {
       const kind = drive.kindOf(f.name), fav = drive.isFavourite(f), here2 = !!here && here.id === f.id;
-      const star = h('span.nv-star' + (fav ? '.on' : ''), { role: 'button', tabindex: 0, title: fav ? 'Remove from favourites' : 'Add to favourites', 'aria-label': fav ? 'Remove from favourites' : 'Add to favourites', html: icon('star', 16),
-        on: { click: async e => { e.stopPropagation(); e.preventDefault(); f.appProperties = { ...(f.appProperties || {}) }; if (fav) delete f.appProperties.fav; else f.appProperties.fav = '1'; paintFiles(); try { await drive.setFavourite(f.id, !fav); } catch { toast('Couldn’t save the favourite'); } },
+      const star = h('span.nv-star' + (fav ? '.on' : ''), { role: 'button', tabindex: 0, title: fav ? 'Remove star' : 'Star', 'aria-label': fav ? 'Remove star' : 'Star', html: icon('star', 14),
+        on: { click: async e => { e.stopPropagation(); e.preventDefault(); f.appProperties = { ...(f.appProperties || {}) }; if (fav) delete f.appProperties.fav; else f.appProperties.fav = '1'; paintFiles(); try { await drive.setFavourite(f.id, !fav); } catch { toast('Couldn’t save the star'); } },
           keydown: e => { if (e.key === 'Enter' || e.key === ' ') e.target.click(); } } });
-      const row = item(KIND_ICON[kind], drive.titleOf(f.name), () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`), { on: here2 });
-      row.classList.add('has-star'); row.append(star); return row;
+      const row = item(child ? null : KIND_ICON[kind], drive.titleOf(f.name), () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`), { on: here2, cls: child ? '.has-star.child' : '.has-star' });
+      row.append(star); return row;
     };
     function paintFiles() {
       if (!navFiles) return;
       const ok = navFiles.filter(f => drive.kindOf(f.name) && !(isPhone() && drive.kindOf(f.name) === 'canvas'));
-      const [kind, label] = TYPES[typeIx], mine = ok.filter(f => drive.kindOf(f.name) === kind), favs = ok.filter(drive.isFavourite);
-      typeBar.replaceChildren(...TYPES.map(([k, lab, ic], i) => {
-        const n = ok.filter(f => drive.kindOf(f.name) === k).length, on = i === typeIx;
-        return h('button.nv-type' + (on ? '.on' : ''), { type: 'button', title: lab, 'aria-label': lab, 'aria-pressed': String(on), on: { click: () => { typeIx = i; localStorage.setItem('benchroom.navType', k); paintFiles(); } } },
-          h('span.nv-ic', { html: icon(ic, 16) }), on ? h('span.grow', `${n} ${n === 1 ? lab.slice(0, -1) : lab}`) : null);
+      const favs = ok.filter(drive.isFavourite);
+      starSec.hidden = !favs.length;
+      starSec.replaceChildren(h('div.nv-sec', 'Starred'), ...favs.map(f => fileRow(f)));
+      tree.replaceChildren(h('div.nv-sec', 'Files'), ...TYPES.flatMap(([kind, label]) => {
+        const mine = ok.filter(f => drive.kindOf(f.name) === kind), open = navOpenKinds.has(kind);
+        const head = h('button.nv-item.nv-folder', { type: 'button', 'aria-expanded': String(open), on: { click: () => {
+          open ? navOpenKinds.delete(kind) : navOpenKinds.add(kind);
+          localStorage.setItem('benchroom.navOpen', JSON.stringify([...navOpenKinds])); paintFiles();
+        } } }, h('span.nv-ic', { html: icon(open ? 'chevron-down' : 'chevron-right', 14) }), h('span.grow', label), h('span.nv-meta', String(mine.length)));
+        return open ? [head, h('div.nv-kids', ...(mine.length ? mine.map(f => fileRow(f, true)) : [h('div.nv-empty', `No ${label.toLowerCase()} yet.`)]))] : [head];
       }));
-      fileBox.replaceChildren(...(mine.length ? mine.map(fileRow) : [h('div.nv-empty', `No ${label.toLowerCase()} yet.`)]));
-      favBox.replaceChildren(...(favs.length ? favs.map(fileRow) : [h('div.nv-empty', 'Hover a file and press the star to keep it here.')]));
     }
     const dot = h('span.mg'), stateText = h('span.grow.nv-model');
     if (host.state.serverless) { const on = !!host.state.relay; dot.className = 'dot' + (on ? ' ok' : ''); stateText.textContent = on ? 'AI on' : 'AI off'; }
     else { const mi = modelInfo(host.state.status); dot.innerHTML = modelGlyph(mi.state); dot.title = mi.title; stateText.textContent = mi.text; stateText.title = mi.title; }
     nav.replaceChildren(...[
       navDocked || navPeek ? null : h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22 }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: () => closeNav() } })),
-      h('div.nv-body', h('div.nv-sec', 'Go to'), ...nav1, h('div.nv-sec', 'New'), ...news, h('div.nv-sec', 'Favourites'), favBox, h('div.nv-sec', 'Files'), typeBar, fileBox),
+      h('div.nv-body', newBtn, h('div.nv-group', ...links), starSec, tree),
       installBtn(),
-      h('div.nv-foot', isPhone() ? null : dot, isPhone() ? null : stateText, soundBtn())].filter(Boolean));
+      h('div.nv-foot', settings, h('div.nv-status', isPhone() ? null : dot, isPhone() ? null : stateText, soundBtn()))].filter(Boolean));
+    starSec.hidden = true;
     nav.querySelector('.nv-body').scrollTop = keep;
     paintFiles();                                      // what we already know, at once; the list is refreshed below
     if (Date.now() - navFetched < 4000 && navFiles) return;
     navFetched = Date.now();
     drive.listFiles().then(fs => { navFiles = fs; if (nav) paintFiles(); })
-      .catch(() => { if (nav && !navFiles) { favBox.replaceChildren(); fileBox.replaceChildren(h('div.nv-empty', 'Couldn’t load your files.')); } });
+      .catch(() => { if (nav && !navFiles) { tree.replaceChildren(h('div.nv-empty', 'Couldn’t load your files.')); } });
   }
   const KNOWN_ICON = { home: 'home', file: 'file', journal: 'journal', chat: 'chat', model: 'sparkles', settings: 'settings', calendar: 'calendar' };
   // A docked panel stays as you move between screens (and refreshes what is open); a panel over the page closes.
@@ -323,7 +326,7 @@ export function mountChrome(host) {
       { tag: 'New', label: 'New tasks', run: () => make('workbench') },
       host.has('journal') ? { tag: 'Go', label: 'Daily notes', run: go('#/journal') } : null,
       host.openQuick ? { tag: 'Go', label: 'Quick chat', run: () => host.toggleQuick() } : null,
-      host.state.serverless ? null : { tag: 'Go', label: 'Model', run: go('#/model') },
+      host.state.serverless ? null : { tag: 'Go', label: 'Model', run: go('#/settings/ai') },
       { tag: 'Go', label: 'Settings', run: go('#/settings') },
       { tag: 'Go', label: 'Styleguide', run: go('#/styleguide') },
     ].filter(Boolean);

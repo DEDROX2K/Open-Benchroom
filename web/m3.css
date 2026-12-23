@@ -16,10 +16,7 @@
 /* ---- buttons: full pills, 40px, sentence case. Default is filled tonal, primary is filled, ghost is a text button ---- */
 body .btn,
 body .win .btn,
-body .sset .btn,
-body .set-win .btn,
-body .cp .btn,
-body .brief .btn {
+body .cp .btn{
   height: 40px; padding: 0 24px; border: 0; border-radius: var(--m3-full);
   background: var(--m3-secondary-container); color: var(--m3-on-secondary-container);
   font: 500 14px/20px var(--sans); letter-spacing: .01em; text-transform: none;
@@ -27,56 +24,30 @@ body .brief .btn {
 }
 body .btn.sm,
 body .win .btn.sm,
-body .sset .btn.sm,
-body .set-win .btn.sm,
-body .cp .btn.sm,
-body .brief .btn.sm { height: 32px; padding: 0 16px; font-size: 12px; }
+body .cp .btn.sm{ height: 32px; padding: 0 16px; font-size: 12px; }
 body .btn:hover,
 body .win .btn:hover,
-body .sset .btn:hover,
-body .set-win .btn:hover,
-body .cp .btn:hover,
-body .brief .btn:hover { background: color-mix(in srgb, var(--m3-secondary-container) 88%, #000); color: var(--m3-on-secondary-container); box-shadow: var(--m3-shadow-2); border: 0; }
+body .cp .btn:hover{ background: color-mix(in srgb, var(--m3-secondary-container) 88%, #000); color: var(--m3-on-secondary-container); box-shadow: var(--m3-shadow-2); border: 0; }
 body .btn:active,
 body .win .btn:active,
-body .sset .btn:active,
-body .set-win .btn:active,
-body .cp .btn:active,
-body .brief .btn:active { border-radius: var(--m3-md); box-shadow: none; }
+body .cp .btn:active{ border-radius: var(--m3-md); box-shadow: none; }
 body .btn.primary,
 body .win .btn.primary,
-body .sset .btn.primary,
-body .set-win .btn.primary,
-body .cp .btn.primary,
-body .brief .btn.primary { background: var(--m3-primary); color: var(--m3-on-primary); border: 0; }
+body .cp .btn.primary{ background: var(--m3-primary); color: var(--m3-on-primary); border: 0; }
 body .btn.primary:hover,
 body .win .btn.primary:hover,
-body .sset .btn.primary:hover,
-body .set-win .btn.primary:hover,
-body .cp .btn.primary:hover,
-body .brief .btn.primary:hover { background: color-mix(in srgb, var(--m3-primary) 92%, #fff); color: var(--m3-on-primary); border: 0; }
+body .cp .btn.primary:hover{ background: color-mix(in srgb, var(--m3-primary) 92%, #fff); color: var(--m3-on-primary); border: 0; }
 body .btn.ghost,
 body .win .btn.ghost,
-body .sset .btn.ghost,
-body .set-win .btn.ghost,
-body .cp .btn.ghost,
-body .brief .btn.ghost { background: transparent; color: var(--m3-primary); box-shadow: none; padding: 0 12px; }
+body .cp .btn.ghost{ background: transparent; color: var(--m3-primary); box-shadow: none; padding: 0 12px; }
 body .btn.ghost:hover,
 body .win .btn.ghost:hover,
-body .sset .btn.ghost:hover,
-body .set-win .btn.ghost:hover,
-body .cp .btn.ghost:hover,
-body .brief .btn.ghost:hover { background: color-mix(in srgb, var(--m3-primary) 8%, transparent); color: var(--m3-primary); box-shadow: none; }
+body .cp .btn.ghost:hover{ background: color-mix(in srgb, var(--m3-primary) 8%, transparent); color: var(--m3-primary); box-shadow: none; }
 body .btn.danger:hover,
 body .win .btn.danger:hover,
-body .sset .btn.danger:hover,
-body .set-win .btn.danger:hover,
-body .cp .btn.danger:hover,
-body .brief .btn.danger:hover { background: #BA1A1A; color: #fff; }
+body .cp .btn.danger:hover{ background: #BA1A1A; color: #fff; }
 body .btn:focus-visible, body .opts > button:focus-visible { outline: 2px solid var(--m3-primary); outline-offset: 2px; }
-body .brief-start, body .brief-start *, body .brief-wait, body .brief-foot { font-family: var(--sans); text-transform: none; font-size: 14px; line-height: 20px; }
-body .brief-start { color: var(--m3-on-surface-variant); padding: 4px 8px; }
-body .brief-foot { border-top: 1px solid var(--m3-outline); }
+
 body .win .btn.sm.ghost { padding: 0 12px; }
 
 /* ---- surfaces: windows become 28px containers; their little tab becomes a tonal label ---- */
@@ -98,7 +69,7 @@ body .opts > button::before, body .menu button::before { display: none; }
 body .opts > .on, body .opts > button:hover, body .opts > button:focus-visible { background: var(--m3-primary-container); color: var(--m3-on-primary-container); }
 body .opts .tag { min-width: 72px; font: 500 12px/16px var(--sans); letter-spacing: .04em; text-transform: none; opacity: .7; }
 body .opts .meta { font: 400 12px/16px var(--sans); }
-body .home-win .opts { padding-left: 12px; }
+
 body .cmd-win .opts { padding-left: 12px; }
 body .opts > .sep { background: var(--m3-outline); height: 1px; margin: 8px 16px; opacity: 1; border-radius: 0; }
 
@@ -129,37 +100,24 @@ body .dlg, body .dlg-card { border: 0; border-radius: var(--m3-xl); background: 
 /* ---- Home: a plain title in the display size, the tagline kept (it is the product's joke), chips below ---- */
 body .poster { font: 400 16px/24px var(--sans); text-transform: none; letter-spacing: 0; color: var(--m3-on-surface-variant); }
 body .poster > :first-child { color: var(--m3-on-surface); font: 500 32px/40px var(--sans); letter-spacing: -.01em; }
-body .poster-stamps { gap: 8px; margin-top: 20px; }
-body .home-wrap { max-width: 720px; }
 
 /* ---- Pages: a 28px sheet on the tonal ground, pill actions, a title in the headline size ---- */
 
 /* ---- Settings: containers and the label column in sentence case ---- */
-body .sset, body .set-win { border: 0; border-radius: var(--m3-xl); background: var(--m3-surface); color: var(--m3-on-surface); }
-body .sset { padding: 20px 24px; }
-body .sset h2 { font: 500 16px/24px var(--sans); text-transform: none; letter-spacing: 0; }
-body .set-row > label, body .set-body .frow > label { font: 500 12px/20px var(--sans); text-transform: none; letter-spacing: .01em; }
-body .set-row { border-top: 1px solid var(--m3-outline); border-top-color: color-mix(in srgb, var(--m3-outline) 60%, transparent); }
-body .set-row:first-child { border-top: 0; }
-body .set-win .btn, body .sset .btn { border: 0; color: var(--m3-on-secondary-container); }
-body .set-win .btn:hover, body .sset .btn:hover { background: color-mix(in srgb, var(--m3-secondary-container) 88%, #000); color: var(--m3-on-secondary-container); }
-body .sset .btn.primary, body .set-win .btn.primary { background: var(--m3-primary); color: var(--m3-on-primary); }
 
 /* ---- fields ---- */
 body input.field, body textarea.field, body select.field { border: 0; border-radius: var(--m3-md); background: var(--m3-surface-high); color: var(--m3-on-surface); }
 body input.field:focus, body textarea.field:focus, body select.field:focus { outline: 2px solid var(--m3-primary); background: var(--m3-surface-low); }
 
 /* ---- rhythm and type details found on review ---- */
-body .home-wrap .win { margin-top: 56px; }
+
 body .bar-tabs, body .bar-tabs * { font-family: var(--sans); letter-spacing: 0; text-transform: none; }
 body .bar-tabs .tab, body .bar-tabs [role="tab"] { font-weight: 500; font-size: 12px; }
 body .banter, body .banter * { font-family: var(--sans); text-transform: none; letter-spacing: 0; }
 body .banter { border-radius: var(--m3-xl); }
 body .bar-tabs .tab, body .bar-tabs .tab * { font-family: var(--sans) !important; letter-spacing: 0 !important; text-transform: none !important; }
 body .bar-tabs .tab { font-size: 12px; font-weight: 500; }
-body .look-swatch { border: 0; border-radius: var(--m3-md); width: 40px; height: 40px; transition: border-radius .2s var(--m3-ease), transform .2s var(--m3-ease); }
-body .look-swatch:active { border-radius: var(--m3-full); }
-body .look-swatch[aria-pressed="true"], body .look-swatch.on, body .look-swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--m3-surface), 0 0 0 5px var(--m3-on-surface); }
+
 body .tg { height: 32px; padding: 0 16px; border: 0; border-radius: var(--m3-full); background: var(--m3-surface-high); color: var(--m3-on-surface-variant); font: 500 12px/16px var(--sans); text-transform: none; }
 body .tg[aria-checked="true"] { background: var(--m3-primary); color: var(--m3-on-primary); }
 
@@ -208,35 +166,15 @@ body .chrome .tab { flex: 0 1 auto; min-width: 72px; max-width: var(--tab-max, 2
 
 /* ---------- sizes that follow their content ---------- */
 .is-sliding { text-overflow: clip !important; }
-.chrome .tab .tt, .home-win .opts .grow, .bar-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chrome .tab .tt, .bar-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 body .dlg { width: max-content; min-width: min(320px, 100%); max-width: min(560px, 100%); }
 body .banter { width: max-content; min-width: 220px; max-width: 360px; }
 .stamp-name { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 960px) { .chrome .stamp .stamp-name { display: none; } .chrome .stamp { padding-left: 8px; padding-right: 8px; } }
-body .set-row, body .set-body .frow { grid-template-columns: var(--lblw, 210px) minmax(0, 1fr); }
-@media (max-width: 640px) { body .set-row, body .set-body .frow { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- left panel: favourites, and all files by kind ---------- */
 /* files in the left panel use the same flat rows as the rest of the panel (square corners, white when current) */
-.nv-list { display: grid; gap: 2px; }
-.nv-list .nv-item.has-star { position: relative; padding-right: 38px; }
-.nv-list .nv-item.has-star .nv-ic { opacity: .85; }
-.nv-star { position: absolute; right: 4px; top: 50%; margin-top: -14px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 3px; color: #C9CEFF; opacity: 0; cursor: pointer; transition: opacity .15s, background-color .15s, color .15s; }
-.nv-item.has-star:hover .nv-star, .nv-item.has-star:focus-within .nv-star, .nv-star:focus-visible, .nv-star.on { opacity: 1; }
-.nv-star:hover { background: rgba(255, 255, 255, .16); color: #fff; }
-.nv-item.on .nv-star { color: var(--blue); } .nv-item.on .nv-star:hover { background: rgba(0, 13, 192, .1); }
-.nv-star.on { color: #FFD25A; }
-.nv-item.on .nv-star.on { color: #E8A100; }
-.nv-star svg { fill: none; }
-.nv-star.on svg, .nv-star.on svg path { fill: currentColor; }
-@media (hover: none) { .nv-star { opacity: 1; } }
 /* the kind switch: three flat tabs, the chosen one white with its count */
-.nv-types { display: flex; gap: 2px; margin: 0 0 6px; }
-.nv-type { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 34px; min-width: 38px; padding: 0 10px; border: 0; border-radius: 3px; background: rgba(255, 255, 255, .1); color: #E9EBFF; font: 14px var(--sans); letter-spacing: -.01em; cursor: var(--cur-pointer); transition: background-color .15s, color .15s; }
-.nv-type:hover { background: rgba(255, 255, 255, .2); color: #fff; }
-.nv-type .nv-ic { display: grid; place-items: center; width: 18px; }
-.nv-type .grow { flex: 1; min-width: 0; text-align: left; white-space: nowrap; }
-.nv-type.on { flex: 1; justify-content: flex-start; background: #fff; color: var(--blue); }
 
 /* ---------- top left: sidebar button + logo (home); the panel docks and the page makes room ---------- */
 :root { --nv-w: 280px; }
@@ -248,8 +186,6 @@ body .set-row, body .set-body .frow { grid-template-columns: var(--lblw, 210px) 
 .chrome .nav-toggle .nav-ic svg { width: 20px; height: 20px; }
 .chrome .bar-mark { margin-left: 4px; }
 
-.nv.docked { top: var(--chrome-h, 44px); width: var(--nv-w); z-index: 60; box-shadow: none; }
-.nv.docked .nv-body { padding-top: 12px; }
 #app { transition: left .22s cubic-bezier(.2, 0, 0, 1); }
 body.nv-docked #app { left: var(--nv-w); }
 body.nv-instant #app, body.nv-instant .nv { transition: none !important; }
@@ -257,12 +193,10 @@ body.nv-instant #app, body.nv-instant .nv { transition: none !important; }
 @media (max-width: 700px) { .chrome .nav-toggle { margin-left: 6px; } .nav-tip { display: none; } }
 
 /* hovering the button shows the panel over the page; clicking it docks it */
-.nv.peek { top: var(--chrome-h, 44px); width: var(--nv-w); z-index: 80; box-shadow: 6px 0 28px rgba(22, 23, 31, .22); }
-.nv.peek .nv-body { padding-top: 12px; }
 
 /* ---------- type: the whole app is mono except headings; hints are our own bubble ---------- */
 :root:root:root:root { --sf: var(--mono); --head: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; --sans: var(--mono); --display: var(--head); }
-h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .home h1, .sset h2, .section h2 { font-family: var(--head); }
+h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .section h2 { font-family: var(--head); }
 .ob-tip { position: fixed; z-index: 100000; left: 0; top: 0; max-width: 280px; padding: 6px 9px; border-radius: 4px; background: #16171F; color: #fff; font: 12px/1.35 var(--mono); letter-spacing: 0; text-transform: none; pointer-events: none; opacity: 0; transform: scale(.96); transition: opacity .12s, transform .12s; box-shadow: 0 6px 18px rgba(22, 23, 31, .28); }
 .ob-tip.on { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .ob-tip { transition: none; } }
@@ -298,13 +232,10 @@ h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .home h1, .sset h2, 
 .chrome .bar-brand .nav-toggle:hover, .chrome .bar-brand .nav-toggle.on { background: rgba(255, 255, 255, .16); color: #fff; }
 .chrome .bar-brand .nav-toggle:focus-visible { outline-color: #fff; }
 body.nv-docked .chrome .bar-brand { width: var(--nv-w); justify-content: space-between; border-radius: 0; padding: 0 22px 0 14px; }
-.nv.docked { background: var(--blue); }
 @media (max-width: 700px) { .chrome .bar-brand { padding: 0 14px 0 8px; gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { .chrome .bar-brand { transition: none; } }
 
 /* ---------- install button in the side panel ---------- */
-.nv-install { display: flex; align-items: center; gap: 10px; margin: 0 10px 8px; padding: 0 12px; height: 38px; border: 0; border-radius: 3px; background: rgba(255, 255, 255, .14); color: #fff; font: 14px var(--mono); cursor: pointer; }
-.nv-install:hover { background: rgba(255, 255, 255, .24); }
 body { padding-bottom: env(safe-area-inset-bottom); }
 
 /* ---------- sign-in: the designed poster on black, the real button in its place ---------- */

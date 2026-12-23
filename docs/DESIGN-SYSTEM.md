@@ -6,7 +6,7 @@ Live reference: `#/styleguide` (needs no sign-in). Tokens and components: `web/d
 
 | Thing | Scale |
 |---|---|
-| Corners | `0`, `3px` (`--ds-r1`: chips, checkboxes, keys, buttons), `4px` (`--ds-r2`: cards, menus, windows, popups). `50%` only for true circles (dots, avatars). No pills. |
+| Corners | `0`, `3px` (`--ds-r1`: chips, checkboxes, keys, buttons), `4px` (`--ds-r2`: cards, menus, windows, popups). `50%` only for true circles (dots, avatars). The one round end is `--ds-pill`: a row's name and its date, nowhere else. |
 | Control heights | `28px` sm, `36px` md (default), `44px` lg |
 | Type | `11, 12, 14, 16, 20, 24, 28, 32` px. Everything mono (`--mono`) except headings (`--head`) and the Pages writing area: its headings are `--doc-head` (old-style serif), its text `--doc-sans`. The model's notes there stay mono. Pages titles are 56px, and the selection menu's rows are 23px, both from the user's design. |
 | Spacing | 4px grid: `4, 8, 12, 16, 24, 32` (`--ds-s1`..`--ds-s6`) |
@@ -22,6 +22,18 @@ Live reference: `#/styleguide` (needs no sign-in). Tokens and components: `web/d
 4. A new shadow root must adopt `ds.css`.
 
 **Not done yet (next passes):** snapping the ~170 hex colours down to the colour roles; replacing the remaining one-off control heights in older screens (home, canvas, margin) with `--ds-h-*`; using `.ds-btn` markup in JS instead of the legacy `.btn`, `.tbtn`, `.tg` classes.
+
+## Blocks and rows (the page look)
+
+The Tasks page is the reference (user, 2026-12-23). Classes are in `ds.css`, prefix `tk-`; Calendar is built on them. **Home, Settings and the side panel are the exception** (quiet front-page style; Settings keeps the `tk-` class names and restyles them in `web/settings.css`). Home: it is a front page, not a file (white ground, wide margins, previews of the latest three files, plain hairline lists, no blocks or pills; `web/home.css`).
+
+- **Ground**: flat `#EDEDEF`, one centred column (`.tk-col`, 900px). No white cards or windows around sections.
+- **Header**: `.tk-head`, the page title with its actions at the right.
+- **Section**: `.tk-sec` with `.tk-bar` = a title block (`.tk-title`) and a long bar (`.tk-long`) that holds the section's actions.
+- **Row**: `.tk-row` = square cell (`.tk-cell`: checkbox, star, time), round-ended name (`.tk-name`), gap, note, solid colour block (`.tk-block`), date (`.tk-date`).
+- **Kind colours**: `--ds-kind-page`, `--ds-kind-workbench`, `--ds-kind-canvas`.
+
+Not moved over yet: the sidebar and tabs, the Pages and Board chrome.
 
 ## Moving things (lift and drag)
 

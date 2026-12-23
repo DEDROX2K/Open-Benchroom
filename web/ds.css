@@ -35,7 +35,7 @@
 }
 
 /* ---------- Button: one component, four looks, three sizes ---------- */
-body .btn, body .win .btn, body .sset .btn, body .set-win .btn, body .cp .btn, body .brief .btn, body .dlg .btn,
+body .btn, body .win .btn, body .cp .btn, body .dlg .btn,
 .ds-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-s2);
   height: var(--ds-h-md); min-width: var(--ds-h-md); padding: 0 var(--ds-s4); box-sizing: border-box;
@@ -44,15 +44,15 @@ body .btn, body .win .btn, body .sset .btn, body .set-win .btn, body .cp .btn, b
   cursor: var(--cur-pointer, pointer); user-select: none;
   transition: background-color var(--ds-dur) var(--ds-step), color var(--ds-dur) var(--ds-step), border-color var(--ds-dur) var(--ds-step), transform var(--ds-dur) var(--ds-step);
 }
-body .btn:hover, body .win .btn:hover, body .sset .btn:hover, body .set-win .btn:hover, body .cp .btn:hover, body .brief .btn:hover, body .dlg .btn:hover, .ds-btn:hover { background: var(--ds-surface-hi); color: var(--ds-ink); border-color: transparent; }
-body .btn:active, body .win .btn:active, body .sset .btn:active, body .set-win .btn:active, body .cp .btn:active, body .brief .btn:active, body .dlg .btn:active, .ds-btn:active { border-radius: var(--ds-r1); transform: translateY(1px); }
-body .btn.primary, body .win .btn.primary, body .sset .btn.primary, body .set-win .btn.primary, body .cp .btn.primary, body .brief .btn.primary, body .dlg .btn.primary, .ds-btn.primary { background: var(--ds-accent); color: var(--ds-on-accent); border-color: transparent; font-weight: 500; }
-body .btn.primary:hover, body .win .btn.primary:hover, body .sset .btn.primary:hover, body .set-win .btn.primary:hover, body .cp .btn.primary:hover, body .brief .btn.primary:hover, body .dlg .btn.primary:hover, .ds-btn.primary:hover { background: color-mix(in srgb, var(--ds-accent) 84%, #000); color: var(--ds-on-accent); }
-body .btn.ghost, body .win .btn.ghost, body .sset .btn.ghost, body .set-win .btn.ghost, body .cp .btn.ghost, body .brief .btn.ghost, body .dlg .btn.ghost, .ds-btn.ghost { background: transparent; color: var(--ds-ink-2); border-color: transparent; }
-body .btn.ghost:hover, body .win .btn.ghost:hover, body .sset .btn.ghost:hover, body .set-win .btn.ghost:hover, body .cp .btn.ghost:hover, body .brief .btn.ghost:hover, body .dlg .btn.ghost:hover, .ds-btn.ghost:hover { background: var(--ds-surface); color: var(--ds-ink); }
+body .btn:hover, body .win .btn:hover, body .cp .btn:hover, body .dlg .btn:hover, .ds-btn:hover { background: var(--ds-surface-hi); color: var(--ds-ink); border-color: transparent; }
+body .btn:active, body .win .btn:active, body .cp .btn:active, body .dlg .btn:active, .ds-btn:active { border-radius: var(--ds-r1); transform: translateY(1px); }
+body .btn.primary, body .win .btn.primary, body .cp .btn.primary, body .dlg .btn.primary, .ds-btn.primary { background: var(--ds-accent); color: var(--ds-on-accent); border-color: transparent; font-weight: 500; }
+body .btn.primary:hover, body .win .btn.primary:hover, body .cp .btn.primary:hover, body .dlg .btn.primary:hover, .ds-btn.primary:hover { background: color-mix(in srgb, var(--ds-accent) 84%, #000); color: var(--ds-on-accent); }
+body .btn.ghost, body .win .btn.ghost, body .cp .btn.ghost, body .dlg .btn.ghost, .ds-btn.ghost { background: transparent; color: var(--ds-ink-2); border-color: transparent; }
+body .btn.ghost:hover, body .win .btn.ghost:hover, body .cp .btn.ghost:hover, body .dlg .btn.ghost:hover, .ds-btn.ghost:hover { background: var(--ds-surface); color: var(--ds-ink); }
 body .btn.outline, .ds-btn.outline { background: transparent; border-color: var(--ds-line); }
 body .btn.danger:hover, body .win .btn.danger:hover, body .dlg .btn.danger:hover, .ds-btn.danger:hover { background: var(--ds-danger); color: #fff; }
-body .btn.sm, body .win .btn.sm, body .sset .btn.sm, body .set-win .btn.sm, body .cp .btn.sm, body .brief .btn.sm, .ds-btn.sm { height: var(--ds-h-sm); min-width: var(--ds-h-sm); padding: 0 var(--ds-s3); font-size: var(--ds-fs-sm); }
+body .btn.sm, body .win .btn.sm, body .cp .btn.sm, .ds-btn.sm { height: var(--ds-h-sm); min-width: var(--ds-h-sm); padding: 0 var(--ds-s3); font-size: var(--ds-fs-sm); }
 body .btn.big, body .btn.lg, .ds-btn.lg { height: var(--ds-h-lg); padding: 0 var(--ds-s5); font-size: var(--ds-fs-lg); }
 body .btn:disabled, .ds-btn:disabled { opacity: .45; pointer-events: none; }
 body .icon-btn, .ds-icon-btn {
@@ -123,7 +123,7 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
 
 /* A scrollbar coming or going never moves anything: whatever scrolls keeps its place for it. Pages keep it on both sides, to stay centred. */
 .screen:not(.cal) { scrollbar-gutter: stable both-edges; }
-.drawer__body, .cp-log, .brief-chat, .home-win .opts, .insp-body, .qp-body, .in-body, .nv-body, .tree { scrollbar-gutter: stable; }
+.drawer__body, .cp-log, .insp-body, .qp-body, .in-body, .nv-body, .tree { scrollbar-gutter: stable; }
 ::selection { background: var(--ds-accent); color: #fff; }
 
 /* ---------- Motion: transitions use --ds-step; the global steps(3) rule lives in blue.css (page) and workbench.css (task list) ---------- */
@@ -143,3 +143,51 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
 .dsg-type { display: grid; gap: 2px; margin-bottom: var(--ds-s3); }
 .dsg-opt { display: inline-flex; align-items: center; gap: var(--ds-s2); font-size: var(--ds-fs-md); }
 .dsg-hop:hover { transform: translate(2px, -2px); }
+
+/* ==========================================================================
+   Blocks and rows: the Tasks look, shared by every page (class prefix tk-). A page is a flat grey ground with one
+   centred column; a section is a title block beside a long bar; a thing is a row: square cell, round-ended name,
+   solid colour block, date. No white cards or windows.
+   ========================================================================== */
+:root {
+  --ds-block: #E5E5E7;          /* title blocks, bars, square cells */
+  --ds-block-hi: #D8D8DD;
+  --ds-block-ink: #4E4F58;      /* text on a block */
+  --ds-pill: 999px;             /* only the round end of a row's name, and dates */
+  --ds-kind-page: #C9A0EE; --ds-kind-workbench: #8FBBFF; --ds-kind-canvas: #FF9A70;
+}
+.screen.tk-page { overflow-y: auto; padding: var(--ds-s6) var(--ds-s6) 64px; background: #EDEDEF; color: var(--ds-ink); }
+.tk-input { height: var(--ds-h-md); box-sizing: border-box; padding: 0 var(--ds-s3); border: 1px solid transparent; border-radius: var(--ds-r1); background: var(--ds-surface-lo); color: var(--ds-ink); font: 400 var(--ds-fs-md)/1 var(--mono); }
+button.tk-input { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--ds-s2); cursor: var(--cur-pointer, pointer); }
+.tk-page .tk-head .btn:not(.primary):not(.on), .tk-page .tk-long .btn:not(.primary):not(.on) { background: var(--ds-surface-lo); }
+.tk-page .tk-head .btn:not(.primary):not(.on):hover, .tk-page .tk-long .btn:not(.primary):not(.on):hover { background: #fff; }
+.tk-page .btn.on { background: var(--ds-ink); color: #fff; }
+@media (max-width: 700px) { .screen.tk-page { padding: var(--ds-s4) var(--ds-s3) 48px; } .tk-head h1 { flex-basis: 100%; } }
+.tk-col { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--ds-s5); }
+.tk-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-s2); }
+.tk-head h1 { flex: 1 1 auto; margin: 0; font: 500 var(--ds-fs-2xl)/40px var(--head); letter-spacing: -.02em; color: var(--ds-ink); }
+.tk-sec { display: flex; flex-direction: column; gap: var(--ds-s1); }
+.tk-bar { display: flex; gap: var(--ds-s2); margin-bottom: var(--ds-s1); }
+.tk-title { flex: none; display: flex; align-items: center; min-height: var(--ds-h-lg); margin: 0; padding: 0 20px; background: var(--ds-block); border-radius: var(--ds-r2); font: 400 var(--ds-fs-xl)/28px var(--mono); color: var(--ds-block-ink); }
+.tk-long { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ds-s2); min-height: var(--ds-h-lg); padding: var(--ds-s1) var(--ds-s2) var(--ds-s1) var(--ds-s4); box-sizing: border-box; background: var(--ds-block); border-radius: var(--ds-r2); font: 400 var(--ds-fs-sm)/16px var(--mono); color: var(--ds-block-ink); }
+.tk-row { display: flex; align-items: center; gap: var(--ds-s2); min-height: var(--ds-h-lg); }
+.tk-cell { flex: none; width: var(--ds-h-lg); height: var(--ds-h-lg); display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--ds-r2); background: var(--ds-block); color: var(--ds-block-ink); font: 400 var(--ds-fs-xs)/1 var(--mono); }
+button.tk-cell:hover { background: var(--ds-block-hi); color: var(--ds-ink); }
+.tk-name { flex: 0 1 auto; min-width: 0; height: var(--ds-h-lg); display: flex; align-items: center; padding: 0 var(--ds-s5); border: 0; background: var(--ds-surface-lo); border-radius: var(--ds-r2) var(--ds-pill) var(--ds-pill) var(--ds-r2); font: 400 var(--ds-fs-md)/20px var(--mono); color: var(--ds-ink); text-align: left; cursor: var(--cur-pointer, pointer); }
+.tk-name:hover { background: #fff; }
+.tk-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tk-gap { flex: 1; }
+.tk-note { flex: none; font: 400 var(--ds-fs-sm)/16px var(--mono); color: var(--ds-block-ink); white-space: nowrap; }
+.tk-block { flex: none; width: 136px; height: var(--ds-h-lg); display: flex; align-items: center; justify-content: center; gap: var(--ds-s1); padding: 0 var(--ds-s2); box-sizing: border-box; border: 0; border-radius: var(--ds-r2); background: var(--ds-block); color: var(--ds-ink); font: 400 var(--ds-fs-sm)/1 var(--mono); white-space: nowrap; overflow: hidden; }
+.tk-date { flex: none; width: 112px; height: var(--ds-h-sm); display: flex; align-items: center; justify-content: center; border-radius: var(--ds-pill); background: var(--ds-surface-lo); font: 400 var(--ds-fs-sm)/1 var(--mono); color: var(--ds-ink); white-space: nowrap; }
+.tk-date.is-late { box-shadow: inset 0 0 0 1px var(--ds-danger); }
+.tk-empty { margin: 0; padding: var(--ds-s3) 0; font: 400 var(--ds-fs-md)/20px var(--mono); color: var(--ds-block-ink); }
+@media (max-width: 700px) {
+  .tk-title { font-size: var(--ds-fs-lg); padding: 0 var(--ds-s3); }
+  .tk-bar { align-items: flex-start; }
+  .tk-name { flex: 1 1 0; padding: 0 var(--ds-s3); }
+  .tk-note, .tk-gap { display: none; }
+  span.tk-block { width: 8px; padding: 0; font-size: 0; }   /* the name needs the room: the colour alone says which */
+  button.tk-block { width: 72px; white-space: normal; line-height: 14px; }
+  .tk-date { width: 72px; font-size: var(--ds-fs-xs); }
+}

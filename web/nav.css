@@ -1,0 +1,44 @@
+/* The left panel: light and quiet, so the page stays the thing you look at. A short list of places, then your files as a
+   tree by kind. Cobalt marks only where you are. */
+.nv { position: fixed; z-index: 80; top: 0; left: 0; bottom: 0; width: min(280px, 86vw); display: flex; flex-direction: column; background: #F5F5F6; color: #16171F; border-right: 1px solid #E2E2E7; font: 400 12px var(--mono); overflow: hidden; transform: translateX(-100%); transition: transform .2s; }
+.nv.open { transform: none; }
+.nv.docked { top: var(--chrome-h, 44px); width: var(--nv-w); z-index: 60; }
+.nv.peek { top: var(--chrome-h, 44px); width: var(--nv-w); box-shadow: 8px 0 24px rgba(22, 23, 31, .14); }
+.nv-scrim { position: fixed; inset: 0; z-index: 78; background: rgba(22, 23, 31, .22); opacity: 0; transition: opacity .18s; }
+.nv-scrim.open { opacity: 1; }
+body.nv-open { overflow: hidden; }
+.nv-head { display: flex; align-items: center; gap: 8px; height: 52px; flex: none; padding: 0 12px 0 20px; background: var(--blue); color: #fff; }
+.nv-head .grow { flex: 1; }
+.nv-x { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 4px; background: none; color: inherit; }
+.nv-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 24px; padding: 16px 12px 24px; }
+.nv-body > * { flex: none; }
+.nv-body > [hidden] { display: none; }
+.nv-group { display: flex; flex-direction: column; gap: 4px; }
+.nv-sec { padding: 0 8px; margin-bottom: 4px; color: #6C6D78; font-size: 11px; }
+.nv-new { display: flex; align-items: center; justify-content: center; gap: 8px; height: 36px; border: 1px solid #D4D4DA; border-radius: 4px; background: #fff; color: inherit; font: 400 12px var(--mono); cursor: pointer; }
+.nv-new:hover { border-color: var(--blue); color: var(--blue); }
+.nv-item { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; flex: none; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: inherit; font: 400 12px var(--mono); text-align: left; cursor: pointer; }
+.nv-item:hover, .nv-item:focus-visible { background: #EAEAEE; }
+.nv-item.on { background: #E2E3F4; color: var(--blue); }
+.nv-item .grow { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nv-ic { flex: none; display: grid; place-items: center; width: 16px; color: #6C6D78; }
+.nv-item.on .nv-ic { color: var(--blue); }
+.nv-meta { flex: none; color: #6C6D78; font-size: 11px; }
+.nv-kids { display: flex; flex-direction: column; gap: 4px; margin-left: 16px; padding-left: 8px; border-left: 1px solid #D4D4DA; }
+.nv-item.child .nv-ic { display: none; }
+.nv-item.has-star { padding-right: 32px; }
+.nv-star { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; color: #6C6D78; opacity: 0; cursor: pointer; }
+.nv-item.has-star:hover .nv-star, .nv-item.has-star:focus-within .nv-star, .nv-star.on { opacity: 1; }
+.nv-star.on { color: var(--blue); }
+.nv-star.on svg path { fill: currentColor; }
+.nv-empty { margin: 4px 8px; color: #6C6D78; font-size: 11px; }
+.nv-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid #E2E2E7; }
+.nv-status { display: flex; align-items: center; gap: 8px; padding: 0 8px; color: #6C6D78; font-size: 11px; }
+.nv-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #A8A8B0; }
+.nv-status .dot.ok { background: var(--blue); }
+.nv-status .mg { display: inline-flex; flex: none; }
+.nv-model { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nv-snd { margin-left: auto; flex: none; height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: none; color: inherit; font: 400 11px var(--mono); cursor: var(--cur-pointer); }
+.nv-snd:hover { background: #EAEAEE; color: #16171F; }
+.nv-install { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 0 12px; height: 36px; border: 1px solid #D4D4DA; border-radius: 4px; background: #fff; color: inherit; font: 400 12px var(--mono); cursor: pointer; }
+@media (hover: none) { .nv-star { opacity: 1; } }

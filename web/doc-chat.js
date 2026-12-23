@@ -21,7 +21,7 @@ export class ChatPanel {
     this.sendBtn = h('button.btn.primary.sm', { type: 'button', on: { click: () => (this.ctl ? this.ctl.abort() : this.send()) } }, 'Send');
     this.history = []; this.messages = [];
     this.meter = new ContextMeter({ host: this.host, getDoc: () => this.getDoc?.() || '', getThread: () => this.history, getVoice: () => this.voice.style, getUsage: () => this.thread.usage,
-      openSettings: () => this.host.navigate('#/settings') });
+      openSettings: () => this.host.navigate('#/settings/ai') });
     this.el = h('aside.cp.win', { 'aria-label': 'Chat with the model' },
       h('span.win-tab', opts.tab || 'Ask'),
       h('div.cp-head', this.titleEl = h('span.grow', opts.title || 'Talking about this page'),

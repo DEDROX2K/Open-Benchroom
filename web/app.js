@@ -5,7 +5,6 @@ const { api, h, toast, $ } = ui;
 import { renderHome } from './home.js';
 import { renderSettings } from './settings.js';
 import { renderCanvas } from './canvas/canvas.js';
-import { renderModel } from './model.js';
 import { mountChrome } from './chrome.js';
 import * as auth from './auth.js';
 import { renderLogin, renderHandoff } from './login.js';
@@ -190,8 +189,8 @@ async function route() {
     else if (parts[0] === 'calendar') cleanup = await renderCalendar(box, host);
     else if (parts[0] === 'styleguide') cleanup = renderStyleguide(box);
     else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(box, host);
-    else if (parts[0] === 'settings') cleanup = await renderSettings(box, host);
-    else if (parts[0] === 'model') cleanup = await renderModel(box, host);
+    else if (parts[0] === 'settings') cleanup = await renderSettings(box, host, parts[1]);
+    else if (parts[0] === 'model') location.replace('#/settings/ai'); // the old Model screen lives in Settings now
     else if (host.screens.has(parts[0])) cleanup = await host.screens.get(parts[0])(box, parts.slice(1), host);
     else { box.append(h('div.screen', h('div.empty', 'Nothing here. ', h('a', { href: '#/' }, 'Go home')))); }
   } catch (e) {

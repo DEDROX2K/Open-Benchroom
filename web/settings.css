@@ -1,0 +1,77 @@
+/* Settings, in the same quiet style as Home: white ground, plain lines with a hairline between them, one accent.
+   It keeps the tk- class names and takes the blocks and pills off them. */
+.set-page [hidden] { display: none; }
+.set-tabs { display: flex; flex-wrap: wrap; gap: var(--ds-s2); }
+.set-pane { display: flex; flex-direction: column; gap: var(--ds-s5); }
+.set-row { flex-wrap: wrap; }
+.set-row .tk-name { cursor: auto; }
+.set-q { flex: none; width: var(--ds-h-sm); height: var(--ds-h-sm); padding: 0; border: 0; border-radius: var(--ds-r1); background: transparent; color: var(--ds-block-ink); font: 400 var(--ds-fs-sm)/1 var(--mono); }
+.set-q:hover, .set-q[aria-expanded="true"] { background: var(--ds-block); color: var(--ds-ink); }
+.set-help, .set-fine { margin: var(--ds-s1) 0 var(--ds-s2); max-width: 70ch; font: 400 var(--ds-fs-sm)/20px var(--mono); color: var(--ds-block-ink); }
+button.set-toggle, button.set-act { cursor: var(--cur-pointer, pointer); }
+.set-toggle[aria-checked="true"] { background: var(--ds-accent); color: var(--ds-on-accent); }
+button.set-act { background: var(--ds-surface-lo); }
+button.set-act:hover { background: #fff; }
+button.set-act.danger:hover { background: var(--ds-danger); color: #fff; }
+.set-page .tk-block:disabled { opacity: .45; }
+.set-page .tk-input { width: 320px; max-width: 100%; }
+.set-page .tk-input.num { width: 136px; }
+.set-page textarea.tk-input { width: 100%; height: auto; padding: var(--ds-s2) var(--ds-s3); line-height: 20px; resize: vertical; }
+.set-form { display: flex; flex-direction: column; gap: var(--ds-s2); align-items: flex-start; }
+.set-clip { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.set-bad { color: var(--ds-danger); white-space: normal; }
+.set-error { margin: 0; padding: var(--ds-s3) var(--ds-s4); border-radius: var(--ds-r2); background: var(--ds-surface-lo); color: var(--ds-danger); font: 400 var(--ds-fs-md)/20px var(--mono); }
+.set-swatches { display: flex; flex-wrap: wrap; gap: var(--ds-s2); }
+.set-swatch { width: var(--ds-h-lg); height: var(--ds-h-lg); padding: 0; border: 3px solid transparent; border-radius: var(--ds-r2); }
+.set-swatch.on { border-color: var(--ds-ink); }
+.set-range { width: 240px; max-width: 100%; }
+.set-bar { height: 8px; background: var(--ds-block); border-radius: var(--ds-r1); overflow: hidden; }
+.set-bar i { display: block; height: 100%; width: 0; background: var(--ds-accent); }
+.set-bar.busy i { width: 30%; animation: set-busy 1.2s steps(6, end) infinite; }
+@keyframes set-busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.set-jobfoot { display: flex; align-items: center; gap: var(--ds-s2); }
+.set-log { max-height: 280px; overflow: auto; scrollbar-gutter: stable; margin: 0; padding: var(--ds-s3); border-radius: var(--ds-r2); background: var(--ds-surface-lo); font: 400 var(--ds-fs-sm)/20px var(--mono); white-space: pre-wrap; }
+@media (max-width: 700px) {
+  .set-row { padding-bottom: var(--ds-s1); }
+  .set-row .tk-name { flex: 1 1 0; }
+  .set-row .set-swatches, .set-row .tk-input:not(.num) { width: 100%; }
+}
+
+/* ---------- the look: after the shared tk- rules, so more specific ---------- */
+.screen.tk-page.set-page { background: #fff; padding: 48px 48px 64px; }
+.screen.tk-page.set-page .tk-col { gap: var(--ds-s5); }
+.screen.tk-page.set-page .tk-head .tk-input { border-color: var(--ds-line); }
+.screen.tk-page.set-page .set-tabs { gap: var(--ds-s4); border-bottom: 1px solid var(--ds-line); }
+.screen.tk-page.set-page .set-tab { height: var(--ds-h-md); padding: 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ds-block-ink); font: 400 var(--ds-fs-sm)/16px var(--mono); cursor: pointer; }
+.screen.tk-page.set-page .set-tab:hover { color: var(--ds-ink); }
+.screen.tk-page.set-page .set-tab.on { color: var(--ds-ink); border-bottom-color: var(--ds-accent); }
+.screen.tk-page.set-page .set-pane { gap: 48px; }
+.screen.tk-page.set-page .tk-sec { gap: 0; }
+.screen.tk-page.set-page .tk-bar { margin: 0; align-items: center; gap: var(--ds-s3); border-bottom: 1px solid var(--ds-ink); padding-bottom: var(--ds-s2); }
+.screen.tk-page.set-page .tk-title { min-height: var(--ds-h-sm); padding: 0; border-radius: 0; background: none; color: var(--ds-ink); font: 500 var(--ds-fs-lg)/20px var(--head); }
+.screen.tk-page.set-page .tk-long { min-height: var(--ds-h-sm); padding: 0; background: none; border-radius: 0; }
+.screen.tk-page.set-page .set-item { border-bottom: 1px solid var(--ds-line); }
+.screen.tk-page.set-page .tk-row { min-height: 52px; }
+.screen.tk-page.set-page div.tk-row:not(.set-row) { border-bottom: 1px solid var(--ds-line); }
+.screen.tk-page.set-page .tk-name { height: auto; padding: 0; border-radius: 0; background: none; font: 400 var(--ds-fs-md)/20px var(--mono); }
+.screen.tk-page.set-page .tk-cell { width: var(--ds-h-md); height: var(--ds-h-md); background: none; }
+.screen.tk-page.set-page .tk-block { height: var(--ds-h-md); border-radius: var(--ds-r2); }
+.screen.tk-page.set-page .tk-date { width: 72px; justify-content: flex-end; background: none; border-radius: 0; }
+.screen.tk-page.set-page button.set-act { background: #fff; border: 1px solid var(--ds-line); }
+.screen.tk-page.set-page button.set-act:hover { border-color: var(--ds-accent); color: var(--ds-accent); }
+.screen.tk-page.set-page button.set-act.danger:hover { background: var(--ds-danger); border-color: var(--ds-danger); color: #fff; }
+.screen.tk-page.set-page button.set-toggle { width: 64px; border: 1px solid var(--ds-line); background: #fff; color: var(--ds-block-ink); }
+.screen.tk-page.set-page button.set-toggle[aria-checked="true"] { border-color: var(--ds-accent); background: var(--ds-accent); color: var(--ds-on-accent); }
+.screen.tk-page.set-page .tk-input { border-color: var(--ds-line); }
+.screen.tk-page.set-page .set-form { padding: var(--ds-s3) 0; }
+.screen.tk-page.set-page .set-fine { margin-top: var(--ds-s3); }
+@media (max-width: 700px) {
+  .screen.tk-page.set-page { padding: var(--ds-s5) var(--ds-s4) 48px; }
+  .screen.tk-page.set-page .set-pane { gap: var(--ds-s6); }
+  .screen.tk-page.set-page .tk-bar { align-items: flex-start; flex-wrap: wrap; }
+  .screen.tk-page.set-page .tk-long { justify-content: flex-start; flex-basis: 100%; }
+  .screen.tk-page.set-page span.tk-block { width: 8px; height: 8px; }
+}
+.screen.tk-page.set-page .tk-long:empty { display: none; }
+.screen.tk-page.set-page .tk-bar + * { margin-top: var(--ds-s3); }
+.screen.tk-page.set-page .tk-bar + .set-item { margin-top: 0; }

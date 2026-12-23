@@ -2,10 +2,13 @@
 // a guess at a due date from the words of a canvas node ("call Dana tomorrow", "ship by friday", "2027-01-05").
 const pad = n => String(n).padStart(2, '0');
 export const localDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return localDay(x); };
+export const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return localDay(x); };
 
 /** What a workbench contributes to reminders: its tasks that have a date and are not done. */
-export const digestOf = (S, done) => S.groups.flatMap(g => g.items).filter(i => i.date && i.status !== done).map(i => ({ id: i.id, name: i.name, date: i.date }));
+export const digestOf = (S, done) => S.groups.flatMap(g => g.items).filter(i => i.date && i.status !== done).map(i => {
+  const l = S.labels?.status.find(x => x.id === i.status);   // its status colour, for Home's Today rows
+  return { id: i.id, name: i.name, date: i.date, ...(l ? { label: { name: l.name, color: l.color } } : {}) };
+});
 
 /** From { workbenchId: { title, items } } to { overdue, today }, each sorted by date: [{ wb, wbTitle, id, name, date }]. */
 export function dueItems(digests, today = localDay()) {

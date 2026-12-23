@@ -94,7 +94,7 @@ export default function register(host) {
         if (host.state.serverless) parts.push(h('div.faint', 'This page talks to the model through the Open Benchroom app on your computer.'));
         parts.push(h('h5', 'Now'), kv('Model id', m.model), kv('Context window', m.contextLength ? `${m.contextLength} tokens` : null), kv('Token limit used', st?.contextTokenLimit || null), kv('Waiting in the queue', st?.queueDepth), kv('Answering now', st?.active), m.error ? kv('Problem', m.error) : null);
         if (m.available?.length) parts.push(h('h5', 'Other models LM Studio offers'), h('div.faint', m.available.filter(x => x !== m.model).join(', ') || '—'));
-        parts.push(h('div.row', { style: { marginTop: '10px' } }, h('button.btn.sm', { type: 'button', on: { click: () => host.navigate('#/model') } }, 'Open Model screen')));
+        parts.push(h('div.row', { style: { marginTop: '10px' } }, h('button.btn.sm', { type: 'button', on: { click: () => host.navigate('#/settings/ai') } }, 'Open model settings')));
         body.replaceChildren(...parts.flat().filter(Boolean));
         // speed of the latest answer: fetch the newest finished run (the list only carries summaries)
         const lastId = runs.find(x => x.status === 'done')?.runId;

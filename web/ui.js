@@ -194,7 +194,7 @@ export function edgeResize(el, { edge = 'left', key, min = 280, max = 720, onCha
 }
 
 // Text that is cut off with "…" slides along when you rest the pointer on it, then slides back (tabs, Home file names, the page title).
-const SLIDE_SEL = '.chrome .tab .tt, .home-win .opts .grow, .bar-title';
+const SLIDE_SEL = '.chrome .tab .tt, .home-page .tk-text, .bar-title';
 if (typeof document !== 'undefined') {
   const run = (el, to) => {
     cancelAnimationFrame(el._slide);
