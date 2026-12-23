@@ -40,6 +40,7 @@ export class Margin {
     document.addEventListener('pointerup', this.onUp, true);
     document.addEventListener('selectionchange', this.onSel);
     addEventListener('keydown', this.onKey, true);
+    document.addEventListener('scroll', this.onSel, true);
     this.layout();
   }
 
@@ -64,12 +65,15 @@ export class Margin {
     const a = v.coordsAtPos(sel.from), b = v.coordsAtPos(sel.to, -1), base = this.stage.getBoundingClientRect();
     const sameLine = Math.abs(a.top - b.top) < 4;
     const x = (sameLine ? (a.left + b.right) / 2 : a.left + 40) - base.left;
-    const chrome = parseFloat(getComputedStyle(this.stage.closest('.screen') || this.stage).paddingTop) || 0;
-    const below = a.top - 105 < this.stage.closest('.screen').getBoundingClientRect().top + chrome; // no room above: point upwards from below
+    // Keep the menu on screen: above the words, else below them, else (they fill the screen) just under the header.
+    const screen = this.stage.closest('.screen'), view = screen.getBoundingClientRect();
+    const roof = screen.querySelector('.pg-top')?.getBoundingClientRect().bottom ?? view.top;
+    if (b.bottom < roof || a.top > view.bottom) { this.menu.hidden = true; return; } // the selection is scrolled away
+    const above = a.top - 105 >= roof, below = !above && b.bottom + 105 <= view.bottom;
     this.menu.hidden = false;
     this.menu.classList.toggle('below', below);
     this.menu.style.left = `${Math.max(-18, Math.min(base.width - 132, x - 75))}px`;
-    this.menu.style.top = `${below ? b.bottom - base.top - 27 : a.top - base.top - 105}px`;
+    this.menu.style.top = `${(above ? a.top - 105 : below ? b.bottom - 27 : roof + 8) - base.top}px`;
   }
   act(kind) {
     const sel = this.selection();
@@ -254,6 +258,7 @@ export class Margin {
     document.removeEventListener('pointerup', this.onUp, true);
     document.removeEventListener('selectionchange', this.onSel);
     removeEventListener('keydown', this.onKey, true);
+    document.removeEventListener('scroll', this.onSel, true);
     this.layer.remove();
   }
 }

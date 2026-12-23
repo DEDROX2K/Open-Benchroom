@@ -51,6 +51,10 @@ async function migrate(meta) {
 // saving: a hand at work, then a thumbs up; the words stay for screen readers and the hover bubble
 const savedMark = label => `${clip(label === 'Saved' ? 'saved-thumbs-up' : 'saving', { size: 14, loop: label !== 'Saved' })}<span class="vh">${label}</span>`;
 
+/** The selection starts where a block starts and ends where one ends (or is everything). */
+const wholeBlocks = ({ empty, $from, $to }) => !empty
+  && (!$from.parent.isTextblock || $from.parentOffset === 0) && (!$to.parent.isTextblock || $to.parentOffset === $to.parent.content.size);
+
 export async function renderPage(root, host, fileId) {
   const screen = h('div.screen.doc.writing', h('div.doc-note', 'Opening…'));
   root.append(screen);
@@ -217,6 +221,8 @@ export async function renderPage(root, host, fileId) {
 
   // ---------- the model, beside and inside the page ----------
   const view = () => editor.prosemirrorView;
+  // Selecting whole blocks (triple-click, Ctrl+A) stays where you are reading: the editor would otherwise scroll to the last selected line.
+  view().setProps({ handleScrollToSelection: v => wholeBlocks(v.state.selection) });
   /** The id of the block that holds an editor position. */
   const blockAt = pos => {
     const $p = view().state.doc.resolve(Math.max(0, Math.min(pos, view().state.doc.content.size)));
