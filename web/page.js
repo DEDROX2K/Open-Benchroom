@@ -29,6 +29,7 @@ import { normalizePage } from './page-model.js';
 import { createPageAi } from './page-ai.js';
 import { createReview } from './page-review.js';
 import { pickTable } from './table-grid.js';
+import { pickColor } from './color-panel.js';
 import { stamp, storedBlocks, panelsIn, forMarkdown } from './page-doc.js';
 import { mountPreviews } from './linkpreview.js';
 import { Margin } from './margin.js';
@@ -205,7 +206,7 @@ export async function renderPage(root, host, fileId) {
   try {
     const kept = storedBlocks(text, data), initial = kept || (text.trim() ? parseMd(text) : undefined);
     box = lib.mount(mount, {
-      initial: initial?.length ? initial : undefined, barHost: tools, icons: toolbarIcons(), pickTable, upload, resolve: showUrl,
+      initial: initial?.length ? initial : undefined, barHost: tools, icons: toolbarIcons(), pickTable, pickColor, upload, resolve: showUrl,
       placeholder: isPhone() ? 'Start writing, or press / for blocks' : 'Start writing. / for blocks, "/ your question" to ask',
       onChange: () => { if (editor) edited_(); },
       slashItems: isPhone() ? [] : [

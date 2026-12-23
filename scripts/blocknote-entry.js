@@ -8,7 +8,7 @@ import { en } from '@blocknote/core/locales';
 import { SuggestionMenu } from '@blocknote/core/extensions';
 import { BlockNoteSchema, defaultBlockSpecs, defaultStyleSpecs } from '@blocknote/core';
 import { insertOrUpdateBlockForSlashMenu, filterSuggestionItems } from '@blocknote/core/extensions';
-import { useCreateBlockNote, createReactBlockSpec, FormattingToolbar, SuggestionMenuController, getDefaultReactSlashMenuItems } from '@blocknote/react';
+import { useCreateBlockNote, createReactBlockSpec, FormattingToolbar, getFormattingToolbarItems, SuggestionMenuController, getDefaultReactSlashMenuItems } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import { codeBlock, highlighting, codeIcons } from './blocknote-code.js';
 import { styleSpecs, shortcuts, FormatMenu } from './blocknote-marks.js';
@@ -71,7 +71,7 @@ const reader = () => (headless ||= BlockNoteEditor.create({ schema }));
 export const parse = md => reader().tryParseMarkdownToBlocks(String(md ?? ''));
 export const toMarkdown = blocks => reader().blocksToMarkdownLossy(blocks);
 
-function Editor({ initial, onChange, ready, upload, resolve, barHost, placeholder, slashItems, icons = {}, pickTable }) {
+function Editor({ initial, onChange, ready, upload, resolve, barHost, placeholder, slashItems, icons = {}, pickTable, pickColor }) {
   tabIcons(icons);
   codeIcons(icons);
   const editor = useCreateBlockNote({ schema, initialContent: initial, uploadFile: upload || readAsUrl, resolveFileUrl: resolve,
@@ -82,8 +82,10 @@ function Editor({ initial, onChange, ready, upload, resolve, barHost, placeholde
   // An icon with the name as its hover text; the word itself when no icon was given.
   const button = (label, icon, run) => h('button', { key: label, type: 'button', className: 'trial-tool', title: label, 'aria-label': label, onMouseDown: e => e.preventDefault(), onClick: run,
     ...(icons[icon] ? { dangerouslySetInnerHTML: { __html: icons[icon] } } : { children: label }) });
+  // Our own colour panel stands where the stock colour button was.
+  const colour = h('button', { key: 'colour', type: 'button', className: 'trial-tool bk-colour', title: 'Text colour', 'aria-label': 'Text colour', onMouseDown: e => e.preventDefault(), onClick: e => pickColor(e.currentTarget, editor) }, h('span', null, 'A'));
   const bar = h('div', { className: 'trial-bar' },
-      h(FormattingToolbar),
+      h(FormattingToolbar, null, ...getFormattingToolbarItems().map(item => (pickColor && item.key === 'colorStyleButton' ? colour : item))),
       h(FormatMenu, { editor, icon: icons.format }),
       h('div', { className: 'trial-inserts' },
         ...INSERTS.map(([label, icon, block]) => button(label, icon, block === TABLE && pickTable
