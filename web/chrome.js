@@ -69,7 +69,7 @@ export function mountChrome(host) {
       h('div.nfoot', h('button.btn.sm', { on: { click: async e => { e.currentTarget.disabled = true; try { await scanAll(true); } catch { /* offline */ } paint(); e.currentTarget.disabled = false; } } }, 'Check again'),
         h('button.btn.sm', { on: { click: () => { closePanel(); host.navigate('#/settings'); } } }, 'Reminder settings')));
     document.body.append(panel); paint();
-    setTimeout(() => addEventListener('pointerdown', function away(e) { if (!panel || panel.contains(e.target) || bell.contains(e.target)) { if (panel) addEventListener('pointerdown', away, { once: true }); return; } closePanel(); }, { once: true }), 0);
+    setTimeout(() => addEventListener('pointerdown', function away(e) { if (!panel || panel.contains(e.target) || bell.contains(e.target) || e.composedPath().some(n => n.dataset?.bell)) { if (panel) addEventListener('pointerdown', away, { once: true }); return; } closePanel(); }, { once: true }), 0);
   }
   bell.addEventListener('click', () => { sessionStorage.setItem('benchroom.seen', String(waiting())); bell.classList.remove('blink'); openPanel(); });
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen

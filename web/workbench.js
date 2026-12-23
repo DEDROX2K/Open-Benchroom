@@ -13,7 +13,7 @@ import { colorPicker } from './colorpicker.js';
 import { cleanTitle, fileName } from './files.js';
 import { openFileMenu, fileItems } from './file-menu.js';
 import { download } from './page-tools.js';
-import { noteWorkbench } from './notify.js';
+import { noteWorkbench, dueCount } from './notify.js';
 import { localDay } from './due.js';
 import { isPhone } from './device.js';
 import { ChatPanel } from './doc-chat.js';
@@ -45,6 +45,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   const shadow = screen.attachShadow({ mode: 'open' });
   shadow.adoptedStyleSheets = [await sheetCss()];
+  document.documentElement.classList.add('wb-bare');   // on a phone the Tasks header stands in for the top bar
   shadow.innerHTML = `<div class="wb-root"><div class="app"><main class="sheet" id="sheet"></main></div></div>`;
   const wb = shadow.querySelector('.wb-root');
   wb.classList.add('intro'); setTimeout(() => wb.classList.remove('intro'), 900); // entrance animation plays once, not on every redraw
@@ -320,7 +321,7 @@ export async function renderWorkbench(root, host, fileId) {
         ${isPhone() ? '' : `<span class="ggrip" title="Drag to move this section">${icon('grip', 16)}</span>`}
         <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!folded}" aria-label="Collapse group">${folded ? icon('chevron-right', 18) : icon('chevron-down', 18)}</button>
         <div class="group__titlebox"><input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" placeholder="Section name" aria-label="Section name"></div>
-        ${isPhone() ? '' : `<button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Show or hide columns" title="Columns">${icon('plus', 20)}</button>`}
+        <button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Show or hide columns" title="Columns">${icon('plus', 20)}</button>
         <div class="group__bar">
           <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('x', 14)}</button>
           <span class="group__count">${countText} ${n === 1 ? 'task' : 'tasks'}</span>
@@ -352,7 +353,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   const onWide = () => render();
   wide.addEventListener('change', onWide);
-  const addBox = gid => sheet.querySelector(`${wide.matches ? '.row--sum ' : '.row--add '}.add-input[data-g="${gid}"]`);
+  const addBox = gid => sheet.querySelector(`.row--sum .add-input[data-g="${gid}"]`);
   // After a redraw: bars grow or shrink to their new shares, and totals count to their new figure.
   function easeSummaries() {
     void sheet.offsetWidth;
@@ -370,7 +371,7 @@ export async function renderWorkbench(root, host, fileId) {
   function render(focus) {
     const scrollTop = screen.scrollTop;
     sheet.innerHTML = `
-    <header class="wb-head"><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name">${collapseHtml()}<span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? clip('saving', { size: 14, loop: true }) : ''}</span>${toolsHtml()}</header>
+    <header class="wb-head"><button class="wb-back" data-act="back" aria-label="Back to Home">${icon('chevron-left', 20)}</button><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name">${collapseHtml()}<span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? clip('saving', { size: 14, loop: true }) : ''}</span>${toolsHtml()}</header>
     ${view === 'cal' ? calHtml() : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
     <button class="add-group" data-act="addgroup"><span class="add-group__plus">${icon('plus', 20)}</span><span class="add-group__txt">Create Section</span></button>
   `;
@@ -735,6 +736,7 @@ export async function renderWorkbench(root, host, fileId) {
         ${fltOpen ? `<div class="flt-pop" role="dialog" aria-label="Filter tasks">${chips('status')}${chips('priority')}${flt.size ? '<button class="flt-clear" data-act="fltclear">Clear filters</button>' : ''}</div>` : ''}
       </div>
       <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" title="List" class="${view === 'list' ? 'on' : ''}">${icon('list', 16)}<span class="vh">List</span></button><button data-act="view" data-v="cal" title="Calendar" class="${view === 'cal' ? 'on' : ''}">${icon('calendar', 16)}<span class="vh">Calendar</span></button></div>
+      <button class="tbtn wb-bell" data-act="bell" data-bell="1" aria-label="Notifications" aria-haspopup="dialog" title="Notifications">${icon('bell', 16)}${dueCount() ? `<i class="wb-bell__n">${dueCount() > 9 ? '9+' : dueCount()}</i>` : ''}</button>
       <button class="tbtn wb-more" data-act="more" aria-haspopup="menu" aria-label="Page menu" title="Page menu">${icon('more', 20)}</button>
     </div>`;
   }
@@ -1215,6 +1217,8 @@ export async function renderWorkbench(root, host, fileId) {
       }
       case 'ai': openAi(gid); break;
       case 'more': openMenu(t); break;
+      case 'back': host.navigate('#/'); break;
+      case 'bell': document.querySelector('.chrome .bell')?.click(); break;   // the bar is hidden on a phone, its panel is not
       case 'cleardate': { change(id, { date: null, start: null }); render(); break; }
     }
   }
@@ -1320,6 +1324,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   const cleanup = () => {
     document.removeEventListener('click', onDocClick);
+    document.documentElement.classList.remove('wb-bare');
     document.removeEventListener('pointerdown', onDocDown, true); document.removeEventListener('pointerdown', onColorOutside, true); document.removeEventListener('keydown', onColorKey, true);
     document.removeEventListener('visibilitychange', onHide);
     removeEventListener('resize', reposition);

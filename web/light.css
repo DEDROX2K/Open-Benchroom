@@ -690,3 +690,10 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 /* ---- selected node: a plain 1px rectangle with 4px of air around the card. Nothing else. ---- */
 .cv .node.selected:not(.txt), .cv .node.card.selected, .cv .node.master.selected { filter: none !important; box-shadow: none !important; outline: calc(1px * var(--ui, 1)) solid #3A3A40 !important; outline-offset: calc(4px * var(--ui, 1)) !important; }
 .cv .node.selected:not(.txt)::before, .cv .node.selected:not(.txt)::after { content: none !important; }
+
+/* a task list on a phone has its own header (back, name, notifications, menu), so the top bar steps aside */
+@media (max-width: 700px) {
+  html.wb-bare { --bar-h: 0px; --chrome-h: 0px; }
+  html.wb-bare .chrome { display: none; }
+  html.wb-bare .notif { top: 48px; }
+}

@@ -594,10 +594,6 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
   .group .row:not(.row--add) { transition: grid-template-columns .45s cubic-bezier(.2, 0, 0, 1); }
   .sheet.nofit .group .row { transition: none; }
 }
-@media (max-width: 700px) {
-  .group .col-cost, .group .col-number, .group .col-progress, .group .sumpill.col-cost, .group .sumpill.col-number { display: none; }
-  .group__plus { display: none; }
-}
 @media (prefers-reduced-motion: reduce) { .group .row { transition: none !important; } }
 @media (min-width: 701px) { .sheet { max-width: 1560px; } }
 
