@@ -1,6 +1,7 @@
 // The model beside the writing. Select words and a small menu offers Question, Explain or Reply; the answer is a note in
 // the margin, joined to those words by a thin line. Nothing is sent until you pick one. The page owns the editor, this
 // owns the menu and the notes. Notes are saved with the page (see margin-model.js).
+import { improveMenu, IMPROVE } from './page-ai.js';
 import { h, icon, markdown, toast, autosize } from './ui.js';
 import { AiThread } from './aichat.js';
 import { play } from './sound.js';
@@ -28,6 +29,12 @@ export class Margin {
       h('div.ai-shape-wrap', { html: SHAPE }),
       h('div.ai-rows', ACTIONS.map(([kind, label, ic]) => h('button', { type: 'button', role: 'menuitem', on: { pointerdown: e => e.preventDefault(), click: () => this.act(kind) } },
         h('span', { html: icon(ic, 14) }), label))));
+    // Improve: rewrite the selected words, with the other ways of changing them behind the arrow
+    const improve = run => () => { const sel = this.selection(); this.menu.hidden = true; if (sel) run({ from: sel.from, to: sel.to }); };
+    const arrow = h('button.ai-more', { type: 'button', title: 'More ways to change it', 'aria-label': 'More ways to change it', 'aria-haspopup': 'menu', html: icon('chevron-down', 14) });
+    arrow.addEventListener('click', () => { const sel = this.selection(); if (!sel) return; const range = { from: sel.from, to: sel.to }, box = arrow.getBoundingClientRect(); improveMenu({ getBoundingClientRect: () => box }, task => this.onImprove(task, range)); this.menu.hidden = true; });
+    this.menu.append(h('div.ai-improve', { on: { pointerdown: e => e.preventDefault() } },
+      h('button', { type: 'button', on: { click: improve(range => this.onImprove(IMPROVE, range)) } }, h('span', { html: icon('sparkles', 14) }), 'Improve'), arrow));
     this.layer = h('div.mg-layer', { 'aria-label': 'Notes from the model' }, this.lines, this.menu);
     this.stage.append(this.layer);
     this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(this.stage); this.ro.observe(this.column);
@@ -58,6 +65,7 @@ export class Margin {
   }
   placeMenu() {
     if (!this.visible() || this.down) return;
+    if (document.querySelector('.menu')) { this.menu.hidden = true; return; } // its dropdown is open
     const sel = this.selection();
     let v; try { v = this.view(); } catch { return; }
     const s = sel && document.getSelection();

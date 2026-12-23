@@ -26,6 +26,9 @@ import { toolbarIcons } from './toolbar-icons.js';
 import { createAskLine } from './ask-line.js';
 import { createFind, showOutline, download } from './page-tools.js';
 import { normalizePage } from './page-model.js';
+import { createPageAi } from './page-ai.js';
+import { createReview } from './page-review.js';
+import { pickTable } from './table-grid.js';
 import { stamp, storedBlocks, panelsIn, forMarkdown } from './page-doc.js';
 import { mountPreviews } from './linkpreview.js';
 import { Margin } from './margin.js';
@@ -202,7 +205,7 @@ export async function renderPage(root, host, fileId) {
   try {
     const kept = storedBlocks(text, data), initial = kept || (text.trim() ? parseMd(text) : undefined);
     box = lib.mount(mount, {
-      initial: initial?.length ? initial : undefined, barHost: tools, icons: toolbarIcons(), upload, resolve: showUrl,
+      initial: initial?.length ? initial : undefined, barHost: tools, icons: toolbarIcons(), pickTable, upload, resolve: showUrl,
       placeholder: isPhone() ? 'Start writing, or press / for blocks' : 'Start writing. / for blocks, "/ your question" to ask',
       onChange: () => { if (editor) edited_(); },
       slashItems: isPhone() ? [] : [
@@ -239,15 +242,21 @@ export async function renderPage(root, host, fileId) {
   }
   // a click on the empty page under the writing puts the cursor at the end of it
   cols.addEventListener('click', e => { if (e.target !== cols && e.target !== sheet) return; const v = view(); if (e.clientY > v.dom.getBoundingClientRect().bottom) { v.focus(); document.getSelection().selectAllChildren(v.dom); document.getSelection().collapseToEnd(); } });
-  let chats = null, quotedAt = 0;
+  let chats = null, quotedAt = 0, pageAi = null, review = null;
+  if (!isPhone()) pageAi = createPageAi({ host, stage: cols, column: sheet, mount, editor, view, parseMd, toMd, replaceRange, thinking: think.on,
+    busy: on => set(on ? 'AI writing…' : saver.pending() ? 'Saving…' : 'Saved', on) });
   if (!isPhone()) inspector = createInspector({ host, dock, screen, closeChat: () => closeChat(), onResize: () => { margin?.layout(); suggest?.reset(); } });
   if (isPhone()) { margin = new PhoneNotes({ stage: cols, view, data }); margin.layout(); } // phones can't reach the model: notes are read only
-  else margin = new Margin({ host, stage: cols, column: sheet, view, getDoc: () => md, data, onChange: changed, placeDiagram, chatOpen: () => !dock.hidden, inspector, thinking: think.on });
+  else margin = new Margin({ host, stage: cols, column: sheet, view, getDoc: () => md, data, onChange: changed, placeDiagram, chatOpen: () => !dock.hidden, inspector, thinking: think.on, onImprove: (task, range) => pageAi.rewrite(task, range) });
   find = createFind({ host: screen, view });
   if (!isPhone()) { suggest = createSuggest({ host, stage: cols, view, title: () => title }); bar.insertBefore(suggest.button, moreBtn); bar.insertBefore(think.button, moreBtn); bar.insertBefore(inspector.button, moreBtn); askLine = createAskLine({ stage: cols, view, onAsk: askFromPage }); }
   const selected = () => { try { const v = view(), { from, to } = v.state.selection; return from === to ? '' : quoteOf(flatten(v.state.doc), from, to).trim(); } catch { return ''; } };
-  const closeChat = () => chats?.minimise();
-  if (!isPhone()) chats = createChatDock({ host, dock, screen, pageId: fileId, beforeOpen: () => inspector?.close(), onLayout: () => { margin?.layout(); suggest?.reset(); },
+  const closeChat = () => { chats?.minimise(); review?.close(); };
+  if (!isPhone()) {
+    review = createReview({ host, dock, screen, view, thinking: think.on, beforeOpen: () => { inspector?.close(); chats?.minimise(); }, onLayout: () => { margin?.layout(); suggest?.reset(); } });
+    tools.prepend(review.button);
+  }
+  if (!isPhone()) chats = createChatDock({ host, dock, screen, pageId: fileId, beforeOpen: () => { inspector?.close(); review?.close(); }, onLayout: () => { margin?.layout(); suggest?.reset(); },
     panel: { tab: 'Chat', hint: 'Ask a question about this page. Select words first to quote them.', getDoc: () => md, thinking: think.on, onInsert: t => insertBelow(t), onReplace: (t, excerpt) => replaceQuote(t, excerpt) } });
   if (chats) bar.insertBefore(chats.button, moreBtn);
   inspector?.restore(); // left open last time (it shares the side with the chats, so only after they exist)
@@ -404,7 +413,7 @@ export async function renderPage(root, host, fileId) {
   const cleanup = () => {
     sync(); flush();
     gone = true;
-    previews?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); chats?.destroy(); titleRo.disconnect(); closePreview();
+    previews?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); chats?.destroy(); pageAi?.destroy(); review?.destroy(); titleRo.disconnect(); closePreview();
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
     document.removeEventListener('visibilitychange', onVisibility); removeEventListener('pagehide', onPageHide);
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);

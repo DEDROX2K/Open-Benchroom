@@ -10,9 +10,9 @@ import { BlockNoteSchema, defaultBlockSpecs, defaultStyleSpecs } from '@blocknot
 import { insertOrUpdateBlockForSlashMenu, filterSuggestionItems } from '@blocknote/core/extensions';
 import { useCreateBlockNote, createReactBlockSpec, FormattingToolbar, SuggestionMenuController, getDefaultReactSlashMenuItems } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
-import { codeBlock, highlighting } from './blocknote-code.js';
+import { codeBlock, highlighting, codeIcons } from './blocknote-code.js';
 import { styleSpecs, shortcuts, FormatMenu } from './blocknote-marks.js';
-import { tabsSpecs, TABS } from './blocknote-tabs.js';
+import { tabsSpecs, TABS, tabIcons } from './blocknote-tabs.js';
 
 const PANELS = { info: 'ℹ️', warning: '⚠️', success: '✅' };
 const NEXT = { info: 'warning', warning: 'success', success: 'info' };
@@ -43,6 +43,13 @@ const INSERTS = [
   ['Panel', 'block-panel', { type: 'panel' }], ['Divider', 'block-divider', { type: 'divider' }],
 ];
 
+// A table of the size picked in the grid, its columns sharing the page's width.
+function sized(editor, cols, rows) {
+  const room = (editor.domElement?.querySelector('.bn-block-outer')?.clientWidth || 720) - 24;
+  const width = Math.max(60, Math.min(250, Math.floor(room / cols)));
+  return { type: 'table', content: { type: 'tableContent', headerRows: 1, columnWidths: Array(cols).fill(width), rows: Array.from({ length: rows }, () => ({ cells: Array(cols).fill('') })) } };
+}
+
 // A table that gains a column is squeezed back to the page's width instead of running off the side.
 const tables = list => list.flatMap(b => [...(b.type === 'table' ? [b] : []), ...tables(b.children || [])]);
 const counts = editor => new Map(tables(editor.document).map(b => [b.id, b.content.columnWidths.length]));
@@ -64,7 +71,9 @@ const reader = () => (headless ||= BlockNoteEditor.create({ schema }));
 export const parse = md => reader().tryParseMarkdownToBlocks(String(md ?? ''));
 export const toMarkdown = blocks => reader().blocksToMarkdownLossy(blocks);
 
-function Editor({ initial, onChange, ready, upload, resolve, barHost, placeholder, slashItems, icons = {} }) {
+function Editor({ initial, onChange, ready, upload, resolve, barHost, placeholder, slashItems, icons = {}, pickTable }) {
+  tabIcons(icons);
+  codeIcons(icons);
   const editor = useCreateBlockNote({ schema, initialContent: initial, uploadFile: upload || readAsUrl, resolveFileUrl: resolve,
     ...(placeholder ? { dictionary: { ...en, placeholders: { ...en.placeholders, emptyDocument: placeholder, default: placeholder } } } : {}), extensions: [highlighting(), shortcuts], tables: { splitCells: true, cellBackgroundColor: true, cellTextColor: true, headers: true } });
   ready(editor);
@@ -77,7 +86,9 @@ function Editor({ initial, onChange, ready, upload, resolve, barHost, placeholde
       h(FormattingToolbar),
       h(FormatMenu, { editor, icon: icons.format }),
       h('div', { className: 'trial-inserts' },
-        ...INSERTS.map(([label, icon, block]) => button(label, icon, () => insert(editor, block))),
+        ...INSERTS.map(([label, icon, block]) => button(label, icon, block === TABLE && pickTable
+          ? e => pickTable(e.currentTarget, (cols, rows) => insert(editor, sized(editor, cols, rows)))
+          : () => insert(editor, block))),
         button('Undo', 'undo', () => editor.undo()), button('Redo', 'redo', () => editor.redo())));
   return h(BlockNoteView, { editor, theme: 'light', formattingToolbar: false, slashMenu: false, emojiPicker: false, onChange: () => { fit(editor, seen); onChange?.(editor); } },
     barHost ? createPortal(bar, barHost) : bar,
