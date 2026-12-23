@@ -4,6 +4,7 @@
 // The exact blocks are kept beside the Markdown (page-doc.js). Older block-JSON pages ("Essay.page") are converted to
 // Markdown the first time they are opened. BlockNote is a vendored bundle (web/vendor/blocknote, made by
 // scripts/vendor-blocknote.js) and is only downloaded when a document is opened.
+import { clip } from './icon-life.js';
 import * as drive from './drive.js';
 import { suggestTitle, suggestTags } from './autotag.js';
 import * as auth from './auth.js';
@@ -46,6 +47,9 @@ async function migrate(meta) {
   await drive.renameFile(meta.id, `${title}.page.bak`);
   return created;
 }
+
+// saving: a hand at work, then a thumbs up; the words stay for screen readers and the hover bubble
+const savedMark = label => `${clip(label === 'Saved' ? 'saved-thumbs-up' : 'saving', { size: 14, loop: label !== 'Saved' })}<span class="vh">${label}</span>`;
 
 export async function renderPage(root, host, fileId) {
   const screen = h('div.screen.doc.writing', h('div.doc-note', 'Opening…'));
@@ -90,7 +94,7 @@ export async function renderPage(root, host, fileId) {
   let title = start.title, md = text, seen = '';
   document.title = `${title || 'Untitled'} — Open Benchroom`;
 
-  const status = h('span.pg-status', { role: 'status' }, 'Saved');
+  const status = h('span.pg-status', { role: 'status', title: 'Saved', html: savedMark('Saved') });
   const titleEl = h('textarea.doc-title', { rows: 1, value: title, placeholder: 'Untitled', 'aria-label': 'Title', spellcheck: false });
   const fitTitle = () => { titleEl.style.height = 'auto'; if (titleEl.scrollHeight) titleEl.style.height = `${titleEl.scrollHeight}px`; };
   const mount = h('div.doc-editor');
@@ -99,13 +103,13 @@ export async function renderPage(root, host, fileId) {
   const nameTitle = () => { const t = suggestTitle(md); if (!t) return toast('Write something first.'); titleTouched = true; title = t; titleEl.value = t; crumb.textContent = t; fitTitle(); document.title = `${t} — Open Benchroom`; saver.change({ title }); };
   const nextWidth = () => { width = WIDTHS[(WIDTHS.findIndex(w => w[0] === width) + 1) % WIDTHS.length][0]; localStorage.setItem('benchroom.pageWidth', width); paintWidth(); margin?.layout(); suggest?.reset(); toast(`Page width: ${width}`); };
   const pageActs = h('div.pg-acts',
-    h('button.tb-btn', { type: 'button', on: { click: () => nameTitle() } }, h('span', { html: icon('sparkles', 14) }), 'Suggest title'),
-    h('button.tb-btn', { type: 'button', title: 'Narrow, medium or wide', on: { click: () => nextWidth() } }, h('span', { html: icon('expand', 14) }), 'Width'));
+    h('button.tb-btn', { type: 'button', title: 'Suggest title', 'data-ai': '', on: { click: () => nameTitle() } }, h('span', { html: icon('sparkles', 14) }), h('span.vh', 'Suggest title')),
+    h('button.tb-btn', { type: 'button', title: 'Narrow, medium or wide', on: { click: () => nextWidth() } }, h('span', { html: icon('expand', 14) }), h('span.vh', 'Width')));
   const byline = createByline({ name: me, minutes: () => wordStats(md).minutes, text: () => `${title}. ${mount.querySelector('.ProseMirror')?.innerText || ''}` });
   const sheet = h('article.doc-sheet', pageActs, titleEl, byline.el, mount);
   const moreBtn = dotsButton(() => openMenu());
   const edited = meta.modifiedTime ? `Edited ${new Date(meta.modifiedTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
-  const bar = h('div.pg-bar', h('nav.pg-crumbs', { 'aria-label': 'Where this page is' }, h('a', { href: '#/' }, 'Home'), h('span', '/'), h('span', { html: icon('file', 16) }), crumb),
+  const bar = h('div.pg-bar', h('nav.pg-crumbs', { 'aria-label': 'Where this page is' }, h('a', { href: '#/', title: 'Home', 'aria-label': 'Home', html: icon('home', 14) }), h('span', '/'), h('span', { html: icon('file', 16) }), crumb),
     status, h('span.pg-edited', edited), moreBtn, avatar(me));
   const top = h('div.pg-top', bar);
   const dock = h('div.pg-dock', { hidden: true });
@@ -117,9 +121,16 @@ export async function renderPage(root, host, fileId) {
   paintWidth();
   edgeResize(dock, { edge: 'left', key: 'benchroom.dockW', min: 280, max: 520, onChange: w => screen.style.setProperty('--dock-w', `${w}px`) });
   const tools = h('div.pg-tools.bn-root.bn-container.bn-mantine', { 'data-color-scheme': 'light', 'data-mantine-color-scheme': 'light' });
-  // one header row: the editor's bar floats over the selected words (a phone has no "/" key or Ctrl+Z, so it keeps the bar in place)
-  if (isPhone()) top.append(tools); else tools.classList.add('pg-float');
-  screen.replaceChildren(top, cols, dock, h('div.focus-hint', 'Esc leaves focus mode'), ...(isPhone() ? [] : [tools]));
+  top.append(tools);
+  const OURS = { bold: 'fmt-bold', italic: 'fmt-italic', underline: 'fmt-underline', strike: 'fmt-strike', alignTextLeft: 'align-left', alignTextCenter: 'align-center', alignTextRight: 'align-right', colors: 'fmt-color', nestBlock: 'fmt-indent', unnestBlock: 'fmt-outdent', code: 'fmt-code', createLink: 'link' };
+  const dress = () => tools.querySelectorAll('.bn-toolbar button[data-test]').forEach(b => {
+    const name = OURS[b.dataset.test];
+    if (!name || b.querySelector('.ic')) return;
+    const old = b.querySelector('svg, .bn-color-icon');
+    old?.insertAdjacentHTML('afterend', icon(name, 14));
+  });
+  new MutationObserver(dress).observe(tools, { childList: true, subtree: true });
+  screen.replaceChildren(top, cols, dock, h('div.focus-hint', 'Esc leaves focus mode'));
   const titleRo = new ResizeObserver(fitTitle); titleRo.observe(sheet);
 
   let lib;
@@ -142,7 +153,11 @@ export async function renderPage(root, host, fileId) {
 
   // ---------- saving ----------
   let titleTouched = false, tagged = '', failed = false, gone = false;
-  const set = (label, hot = false) => { status.textContent = label; status.classList.toggle('hot', hot); };
+  const set = (label, hot = false) => {
+    if (status.title === label) return;
+    status.title = label; status.classList.toggle('hot', hot);
+    status.innerHTML = hot ? `${clip('error-facepalm')} ${label}` : savedMark(label);
+  };
   // A page last written by the old editor is copied aside, untouched, before the new one first writes over it.
   const original = !data.blocks && text.trim() ? start.text : null;
   const saver = createSaver({
@@ -375,28 +390,6 @@ export async function renderPage(root, host, fileId) {
   const onOnline = () => flush();
   addEventListener('keydown', onKey);
 
-  // ---------- the formatting bar, over the selection ----------
-  let dragging = false;
-  const placeTools = () => {
-    if (isPhone() || gone) return;
-    const v = view(), { from, to, empty } = v.state.selection, at = document.activeElement;
-    // the bar's own menus open outside it, so only leaving for another field or panel puts it away
-    const inside = !at || at === document.body || mount.contains(at) || tools.contains(at) || at.closest('.bn-root');
-    const show = !empty && !dragging && onScreen() && inside;
-    tools.classList.toggle('on', !!show);
-    if (!show) return;
-    const a = v.coordsAtPos(from), b = v.coordsAtPos(to), w = tools.offsetWidth, hgt = tools.offsetHeight;
-    const roof = top.getBoundingClientRect().bottom + 8, mid = Math.abs(a.top - b.top) < 4 ? (a.left + b.left) / 2 : a.left + w / 2;
-    // under the words, because the model's Question / Explain menu opens above them (below them only near the top: then go under that too)
-    const menu = margin?.menu, under = menu && !menu.hidden && menu.classList.contains('below') ? menu.getBoundingClientRect().bottom + 8 : Math.max(a.bottom, b.bottom) + 8;
-    tools.style.left = `${Math.max(8, Math.min(mid - w / 2, innerWidth - w - 8))}px`;
-    tools.style.top = `${Math.max(roof, under + hgt + 8 <= innerHeight ? under : Math.min(a.top, b.top) - hgt - 8)}px`;
-  };
-  const later = () => setTimeout(placeTools, 60); // after the menu has placed itself
-  const toolsDown = e => { if (!tools.contains(e.target) && mount.contains(e.target)) { dragging = true; later(); } };
-  const toolsUp = () => { dragging = false; later(); };
-  const watched = [['selectionchange', later], ['pointerdown', toolsDown], ['pointerup', toolsUp], ['focusin', later], ['scroll', later]];
-  for (const [type, fn] of watched) document.addEventListener(type, fn, true);
   document.addEventListener('visibilitychange', onVisibility);
   addEventListener('pagehide', onPageHide);
   addEventListener('beforeunload', onLeave);
@@ -407,7 +400,6 @@ export async function renderPage(root, host, fileId) {
     gone = true;
     previews?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); chats?.destroy(); titleRo.disconnect(); closePreview();
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
-    for (const [type, fn] of watched) document.removeEventListener(type, fn, true);
     document.removeEventListener('visibilitychange', onVisibility); removeEventListener('pagehide', onPageHide);
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);
     box.destroy();

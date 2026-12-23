@@ -1,4 +1,5 @@
 // Shell: router, live events from the server, and the host that module web files plug into.
+import { installIconLife } from './icon-life.js';
 import * as ui from './ui.js';
 import { confirmDialog } from './dialog.js';
 const { api, h, toast, $ } = ui;
@@ -102,6 +103,7 @@ window.benchroom = host; // handy in the console
 
 // ---------- live events ----------
 let es, downSince = 0;
+for (const state of ['started', 'done', 'error']) host.on(`request.${state}`, d => dispatchEvent(new CustomEvent('benchroom-run', { detail: { id: d?.requestId, state } })));
 function connect() {
   es?.close();
   es = new EventSource(`${relay.base}/api/events`);
@@ -243,7 +245,7 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   }
   mountChrome(host);
   installSound(host);
-  installTextCursor(); installSelectionPaint(); installTooltips(); setupInstall();
+  installTextCursor(); installSelectionPaint(); installTooltips(); setupInstall(); installIconLife();
   installNotifications(host);
   installCalendarReminders();
   await route();

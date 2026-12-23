@@ -12,6 +12,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["server/index.js", "--port=4318", "--vault=data/sandbox-vault"],
       "port": 4318
+    },
+    {
+      "name": "icon-test",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["data/icon-test/server/index.js", "--port=4319", "--vault=data/icon-test/vault"],
+      "port": 4319
     }
   ]
 }

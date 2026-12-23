@@ -1,0 +1,62 @@
+// The mouse pointer: the Pixel Icons cursors, drawn as a negative of whatever is under them.
+// The app's styles keep saying `cursor: var(--cur-grab)` and so on. While this runs, those values hide the system
+// pointer (cursors-native.css) and keep the keyword, which is read here to pick the shape. A style that still shows
+// a system cursor (a vendored editor, say) gets that one alone, so there are never two. If this script fails, or
+// there is no mouse, the system cursors stay.
+import { CURSORS } from './pixel-cursor-shapes.js';
+
+const CELLS = 16, CELL = 1.5; // size of one cursor pixel, rounded to whole screen pixels
+
+// What web/icon-life.js wants shown instead of the arrow or the pointing hand: a path on the 7x7 grid, or nothing.
+const POSE_CELL = 3; // screen pixels per grid square, so the picture is 21px
+let pose = null, redraw = () => {};
+export function setPose(d) { pose = d; redraw(); }
+
+function install() {
+  const root = document.documentElement, box = document.createElement('canvas'), ink = box.getContext('2d');
+  box.id = 'pixel-cursor'; box.hidden = true; box.setAttribute('aria-hidden', 'true');
+  root.classList.add('pixel-cursor');
+  let x = -1, y = -1, shown = '', ratio = 0, cell = 1, queued = false;
+  const hide = () => { box.hidden = true; };
+  const under = () => { let e = document.elementFromPoint(x, y); while (e?.shadowRoot) { const i = e.shadowRoot.elementFromPoint(x, y); if (!i || i === e) break; e = i; } return e; };
+  function update() {
+    queued = false;
+    const e = x < 0 ? null : under(); if (!e) return hide();
+    const ours = /^url\("data:image\/svg\+xml.*,\s*([a-z-]+)$/.exec(getComputedStyle(e).cursor);
+    if (!ours) return hide();
+    const name = CURSORS[ours[1]] ? ours[1] : 'default';
+    const home = e.closest('dialog:modal, :popover-open') || document.body; // open dialogs sit above everything else
+    if (box.parentNode !== home) home.append(box);
+    const dressed = pose && (name === 'default' || name === 'pointer'); // the typing bar and the drag hand stay themselves
+    const [rows, hx, hy] = dressed ? [null, 0, 0] : CURSORS[name];
+    if (dressed) {
+      ratio = devicePixelRatio; cell = Math.max(1, Math.round(POSE_CELL * ratio));
+      const key = pose + ratio;
+      if (shown !== key) {
+        shown = key;
+        box.width = box.height = 7 * cell; box.style.width = box.style.height = `${7 * cell / ratio}px`;
+        ink.setTransform(cell, 0, 0, cell, 0, 0); ink.fillStyle = '#fff'; ink.fill(new Path2D(pose));
+      }
+    } else if (shown !== name || ratio !== devicePixelRatio) {
+      shown = name; ratio = devicePixelRatio; cell = Math.max(1, Math.round(CELL * ratio));
+      box.width = box.height = CELLS * cell; box.style.width = box.style.height = `${CELLS * cell / ratio}px`;
+      ink.fillStyle = '#fff';
+      rows.forEach((r, j) => { for (let i = 0; i < CELLS; i++) if (r >> (CELLS - 1 - i) & 1) ink.fillRect(i * cell, j * cell, cell, cell); });
+    }
+    box.hidden = false;
+    box.style.transform = 'none';
+    const at = box.getBoundingClientRect(); // not 0,0 when a parent has a transform
+    const snap = (v, h) => Math.round(v * ratio - h * cell) / ratio; // land on a whole screen pixel
+    box.style.transform = `translate(${snap(x, hx) - at.left}px, ${snap(y, hy) - at.top}px)`;
+  }
+  redraw = update;
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  const move = e => { if (e.pointerType === 'touch') return hide(); x = e.clientX; y = e.clientY; update(); };
+  for (const t of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(t, move, { capture: true, passive: true });
+  for (const t of ['scroll', 'keyup', 'transitionend']) addEventListener(t, () => { if (!box.hidden) queue(); }, { capture: true, passive: true });
+  root.addEventListener('pointerleave', hide); addEventListener('blur', hide);
+  // a class or style change can change the cursor without the mouse moving
+  new MutationObserver(l => { if (!box.hidden && l.some(m => m.target !== box)) queue(); }).observe(root, { subtree: true, attributes: true, attributeFilter: ['class', 'style', 'disabled', 'open'] });
+}
+
+if (typeof matchMedia === 'function' && matchMedia('(any-pointer: fine)').matches) install();

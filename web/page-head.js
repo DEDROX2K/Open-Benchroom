@@ -23,7 +23,7 @@ export function createByline({ name, minutes, text }) {
     u.voice = voice; u.onend = u.onerror = () => { speaking = false; label.textContent = 'Listen'; };
     speech.cancel(); speech.speak(u); speaking = true; label.textContent = 'Stop';
   };
-  const el = h('div.pg-byline', avatar(name), h('span', name), h('span.pg-by', h('span', { html: icon('clock', 14) }), time),
+  const el = h('div.pg-byline', h('span.pg-by', h('span', { html: icon('clock', 14) }), time),
     speech && h('button.pg-by.pg-listen', { type: 'button', on: { click: listen } }, h('span', { html: icon('sound', 14) }), label));
   const update = () => { time.textContent = `${Math.max(1, minutes())} min read`; };
   update();

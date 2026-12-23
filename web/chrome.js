@@ -1,5 +1,6 @@
 // The shell: one thin bar (wordmark = home, current screen's title, a status stamp, MENU) and the command menu
 // The logo opens the blue left panel: Home, new files, open files, recent files, Settings. Window buttons only appear in the desktop app, which has no native title bar.
+import { clip } from './icon-life.js';
 import { h, toast } from './ui.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
@@ -15,9 +16,9 @@ import { soundOn, setSound, onSoundChange } from './sound.js';
 
 const SUFFIX = /\s*—\s*Open Benchroom$/;
 
-// The model's name and a small still icon for its state: a check = loaded and running, a hollow circle = not loaded,
-// a loader = loading, a cross = LM Studio is off. (No motion in the icon.)
-const GLYPH = { loaded: 'circle-check', loading: 'loading', unloaded: 'circle', offline: 'circle-x' };
+// The model's name and a small icon for its state: bouncing bars = loaded and running, an error badge = not loaded,
+// the two loaders taking turns = loading, an unplugged server = LM Studio is off.
+const GLYPH = { loaded: 'model-loaded', loading: 'loading', unloaded: 'model-unloaded', offline: 'model-offline' };
 export const modelGlyph = state => `<span class="mglyph">${icon(GLYPH[state] || GLYPH.unloaded, 16)}</span>`;
 /** { name, state, text, title } for the model the app is talking to (LM Studio). */
 export function modelInfo(status) {
@@ -48,9 +49,10 @@ export function mountChrome(host) {
 
   // ---------- notifications: the bell shows how many tasks are overdue or due today; its panel lists them ----------
   const badge = h('span.bell-n');
-  const bell = h('button.bell', { title: 'Notifications', 'aria-label': 'Notifications', 'aria-haspopup': 'dialog', html: icon('bell', 20) });
+  const bell = h('button.bell', { title: 'Notifications', 'aria-label': 'Notifications', 'aria-haspopup': 'dialog', html: icon('bell', 20) + icon('eye', 20) });
   bell.append(badge);
-  const paintBell = () => { const n = dueCount(); badge.textContent = n > 9 ? '9+' : String(n); badge.hidden = !n; bell.classList.toggle('has', !!n); };
+  const waiting = () => dueCount() + recentNotices().length;
+  const paintBell = () => { bell.classList.toggle('blink', waiting() > Number(sessionStorage.getItem('benchroom.seen') || 0)); const n = dueCount(); badge.textContent = n > 9 ? '9+' : String(n); badge.hidden = !n; bell.classList.toggle('has', !!n); };
   paintBell(); onNotify(paintBell);
   let panel = null;
   const closePanel = () => { panel?.remove(); panel = null; };
@@ -61,7 +63,7 @@ export function mountChrome(host) {
       const sect = (title, list) => list.length ? [h('div.nhead', title), ...list] : [];
       const recent = recentNotices().map(r => h('button.nrow', { on: { click: () => { closePanel(); if (r.href) host.navigate(r.href); } } }, h('span.tag', new Date(r.at).toTimeString().slice(0, 5)), h('span.grow', r.text)));
       const body = [...sect('Overdue', d.overdue.map(i => row(i, '.late'))), ...sect('Due today', d.today.map(i => row(i, ''))), ...sect('This session', recent)];
-      panel.querySelector('.nbody').replaceChildren(...(body.length ? body : [h('div.nempty', 'Nothing needs you right now.')]));
+      panel.querySelector('.nbody').replaceChildren(...(body.length ? body : [h('div.nempty', { html: `${clip('empty-shrug')}<span>Nothing needs you right now.</span>` })]));
     };
     panel = h('div.notif.win', h('span.win-tab', 'Notifications'), h('div.nbody'),
       h('div.nfoot', h('button.btn.sm', { on: { click: async e => { e.currentTarget.disabled = true; try { await scanAll(true); } catch { /* offline */ } paint(); e.currentTarget.disabled = false; } } }, 'Check again'),
@@ -69,7 +71,7 @@ export function mountChrome(host) {
     document.body.append(panel); paint();
     setTimeout(() => addEventListener('pointerdown', function away(e) { if (!panel || panel.contains(e.target) || bell.contains(e.target)) { if (panel) addEventListener('pointerdown', away, { once: true }); return; } closePanel(); }, { once: true }), 0);
   }
-  bell.addEventListener('click', openPanel);
+  bell.addEventListener('click', () => { sessionStorage.setItem('benchroom.seen', String(waiting())); bell.classList.remove('blink'); openPanel(); });
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
@@ -255,10 +257,10 @@ export function mountChrome(host) {
       h('span.nv-ic', { html: iconName ? icon(iconName, 16) : '' }), h('span.grow', label), meta ? h('span.nv-meta', meta) : null);
     const base = baseItems(), pick = l => base.find(i => i.label === l);
     const link = (ic, label, on) => { const it = pick(label); return it ? item(KNOWN_ICON[ic], label, it.run, { on }) : null; };
-    const links = [link('home', 'Home', !here && !route), link('calendar', 'Calendar', route === 'calendar'), link('journal', 'Daily notes', route === 'journal'), link('chat', 'Quick chat', false)].filter(Boolean);
+    const links = [link('home', 'Home', !here && !route), link('calendar', 'Calendar', route === 'calendar'), link('chat', 'Quick chat', false)].filter(Boolean);
     const settings = link('settings', 'Settings', route === 'settings');
     const newBtn = h('button.nv-new', { type: 'button', title: 'New page, tasks or board', html: `${icon('plus', 16)}<span>New</span>`, on: { click: go(openCmd) } });
-    const starSec = h('div.nv-group'), tree = h('div.nv-group', h('div.nv-empty', 'Loading…'));
+    const starSec = h('div.nv-group'), tree = h('div.nv-group', h('div.nv-empty', { html: `${clip('loading-walk', { loop: true })} Loading…` }));
     const TYPES = [['page', 'Pages', 'file'], ['workbench', 'Tasks', 'list'], ['canvas', 'Boards', 'canvas']].filter(t => !(isPhone() && t[0] === 'canvas'));
     if (!navOpenKinds) { try { navOpenKinds = new Set(JSON.parse(localStorage.getItem('benchroom.navOpen')) || ['workbench']); } catch { navOpenKinds = new Set(['workbench']); } }
     if (here) navOpenKinds.add(here.k);   // the file you are on is never hidden in a closed group
@@ -276,12 +278,12 @@ export function mountChrome(host) {
       const favs = ok.filter(drive.isFavourite);
       starSec.hidden = !favs.length;
       starSec.replaceChildren(h('div.nv-sec', 'Starred'), ...favs.map(f => fileRow(f)));
-      tree.replaceChildren(h('div.nv-sec', 'Files'), ...TYPES.flatMap(([kind, label]) => {
+      tree.replaceChildren(h('div.nv-sec', 'Files'), ...TYPES.flatMap(([kind, label, pic]) => {
         const mine = ok.filter(f => drive.kindOf(f.name) === kind), open = navOpenKinds.has(kind);
         const head = h('button.nv-item.nv-folder', { type: 'button', 'aria-expanded': String(open), on: { click: () => {
           open ? navOpenKinds.delete(kind) : navOpenKinds.add(kind);
           localStorage.setItem('benchroom.navOpen', JSON.stringify([...navOpenKinds])); paintFiles();
-        } } }, h('span.nv-ic', { html: icon(open ? 'chevron-down' : 'chevron-right', 14) }), h('span.grow', label), h('span.nv-meta', String(mine.length)));
+        } } }, h('span.nv-ic', { html: icon(open ? 'chevron-down' : 'chevron-right', 14) }), h('span.nv-ic', { html: icon(pic, 14) }), h('span.grow', label), h('span.nv-meta', String(mine.length)));
         return open ? [head, h('div.nv-kids', ...(mine.length ? mine.map(f => fileRow(f, true)) : [h('div.nv-empty', `No ${label.toLowerCase()} yet.`)]))] : [head];
       }));
     }
@@ -299,7 +301,7 @@ export function mountChrome(host) {
     if (Date.now() - navFetched < 4000 && navFiles) return;
     navFetched = Date.now();
     drive.listFiles().then(fs => { navFiles = fs; if (nav) paintFiles(); })
-      .catch(() => { if (nav && !navFiles) { tree.replaceChildren(h('div.nv-empty', 'Couldn’t load your files.')); } });
+      .catch(() => { if (nav && !navFiles) { tree.replaceChildren(h('div.nv-empty', { html: `${clip('error-facepalm')} Couldn’t load your files.` })); } });
   }
   const KNOWN_ICON = { home: 'home', file: 'file', journal: 'journal', chat: 'chat', model: 'sparkles', settings: 'settings', calendar: 'calendar' };
   // A docked panel stays as you move between screens (and refreshes what is open); a panel over the page closes.
@@ -324,7 +326,6 @@ export function mountChrome(host) {
       isPhone() ? null : { tag: 'New', label: 'New board', run: () => make('canvas') },
       { tag: 'New', label: 'New page', run: () => make('page') },
       { tag: 'New', label: 'New tasks', run: () => make('workbench') },
-      host.has('journal') ? { tag: 'Go', label: 'Daily notes', run: go('#/journal') } : null,
       host.openQuick ? { tag: 'Go', label: 'Quick chat', run: () => host.toggleQuick() } : null,
       { tag: 'Go', label: 'Settings', run: go('#/settings') },
     ].filter(Boolean);
@@ -332,7 +333,7 @@ export function mountChrome(host) {
   // The switch for sound effects, at the bottom of the left panel.
   function soundBtn() {
     const b = h('button.nv-snd', { type: 'button', on: { click: () => setSound(!soundOn()) } });
-    const paint = () => { b.textContent = soundOn() ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', String(soundOn())); b.title = soundOn() ? 'Turn sound effects off' : 'Turn sound effects on'; };
+    const paint = () => { b.innerHTML = icon(soundOn() ? 'sound' : 'mute', 14); b.setAttribute('aria-label', soundOn() ? 'Sound on' : 'Sound off'); b.setAttribute('aria-pressed', String(soundOn())); b.title = soundOn() ? 'Turn sound effects off' : 'Turn sound effects on'; };
     paint(); const off = onSoundChange(() => { if (b.isConnected) paint(); else off(); });
     return b;
   }
@@ -346,7 +347,7 @@ export function mountChrome(host) {
     const paint = () => {
       const v = visible(); sel = Math.min(sel, Math.max(0, v.length - 1));
       list.replaceChildren(...(v.length ? v.map((it, i) => h('button' + (i === sel ? '.on' : ''), { role: 'option', on: { click: () => pick(it), mousemove: () => { if (sel !== i) { sel = i; paint(); } } } },
-        h('span.tag', it.tag), h('span.grow', it.label), it.meta ? h('span.meta', it.meta) : null)) : [h('li', 'Nothing matches')]));
+        h('span.tag', it.tag), h('span.grow', it.label), it.meta ? h('span.meta', it.meta) : null)) : [h('li', { html: `${clip('empty-shrug')} Nothing matches` })]));
       list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
     };
     const pick = it => { closeCmd(); it.run(); };

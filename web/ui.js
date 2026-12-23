@@ -35,12 +35,13 @@ export function h(sel, props, ...kids) {
 export const $ = (s, root = document) => root.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ---------- icons: Kubai Icons, line style with a solid tint (web/icons.js, made by scripts/vendor-kubai-icons.js) ----------
+// ---------- icons: our Pixel Icons pack (web/icons.js, made by scripts/vendor-pixel-icons.js); what moves is in icon-life.js ----------
 export function icon(name, size = 18) {
   const svg = ICONS[name];
+  size = size <= 22 ? 14 : size <= 24 ? 21 : size <= 31 ? 28 : 35; // pixel drawings: only multiples of 7 are sharp
   if (!svg) return `<svg width="${size}" height="${size}" aria-hidden="true"></svg>`;
-  // the files carry a 24 px width and height: swap in the size asked for (the strokes scale with it)
-  return svg.replace(/<svg[^>]*>/, tag => tag.replace(/ (width|height)="[^"]*"/g, '').replace('<svg', `<svg class="ic" width="${size}" height="${size}"`));
+  // swap the size asked for into the file
+  return svg.replace(/<svg[^>]*>/, tag => tag.replace(/ (width|height)="[^"]*"/g, '').replace('<svg', `<svg class="ic px${size}" data-i="${name}" width="${size}" height="${size}"`));
 }
 // Material Symbols (Google Fonts, loaded in index.html). Hidden until the font is ready so the icon's name never shows as text.
 const GLYPH = { warning: 'stop', close: 'x', add: 'plus', delete: 'trash', edit: 'edit', expand_more: 'expand', check: 'task' };

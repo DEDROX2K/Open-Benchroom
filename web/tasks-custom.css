@@ -93,7 +93,7 @@
 .row--ghead:hover .ggrip { opacity: 1; }
 @media (hover: none) { .ggrip { opacity: .4; } }
 @media (max-width: 700px) { .ggrip { display: none; } }
-.is-dragging-sec, .is-dragging-sec * { cursor: grabbing !important; user-select: none; }
+.is-dragging-sec, .is-dragging-sec * { cursor: var(--cur-grabbing, grabbing) !important; user-select: none; }
 .is-dragging-sec .ggrip { opacity: 0; }
 .is-dragging-sec .sheet .group .tbl > :not(.row--ghead) { display: none !important; }
 .sheet .group.is-placeholder .row--ghead { background: rgba(0, 13, 192, .07); border-radius: 4px; box-shadow: inset 0 0 0 2px rgba(0, 13, 192, .26); }

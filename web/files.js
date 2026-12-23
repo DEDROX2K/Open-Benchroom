@@ -6,7 +6,7 @@ const now = () => new Date().toISOString();
 
 export const KINDS = {
   canvas: { label: 'Board', plural: 'Boards', tag: 'Board', icon: 'canvas', ms: 'dashboard' },
-  workbench: { label: 'Tasks', plural: 'Tasks', tag: 'Tasks', icon: 'grid', ms: 'table_rows' },
+  workbench: { label: 'Tasks', plural: 'Tasks', tag: 'Tasks', icon: 'list', ms: 'table_rows' },
   page: { label: 'Page', plural: 'Pages', tag: 'Page', icon: 'file', ms: 'article' },
 };
 

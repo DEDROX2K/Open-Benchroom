@@ -21,7 +21,7 @@ export function createChatDock({ host, dock, screen, pageId, panel, beforeOpen, 
     body);
   const pill = h('button.cd-pill', { type: 'button', hidden: true, on: { click: () => open() } });
   const button = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': 'false', title: 'Chat with the model beside this page', on: { click: () => (shown ? minimise() : open()) } },
-    h('span', { html: icon('sparkles', 14) }), h('span', 'Chat'), h('i.sg-led'));
+    h('span', { html: icon('explain', 14) }), h('span', 'Chat'), h('i.sg-led'));
   screen.append(pill);
 
   function setMenu(on) { menu = on; list.hidden = !on; addBtn.setAttribute('aria-expanded', String(on)); }

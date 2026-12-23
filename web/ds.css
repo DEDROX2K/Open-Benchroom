@@ -74,7 +74,7 @@ input[type="checkbox"], input[type="radio"], .ds-check {
   appearance: none; -webkit-appearance: none; flex: none; display: inline-grid; place-items: center; box-sizing: border-box;
   width: 20px; height: 20px; margin: 0; padding: 0; border: 0; background: none; color: var(--ds-ink-2); cursor: var(--cur-pointer, pointer);
 }
-input[type="checkbox"]::after, input[type="radio"]::after, .ds-check::after { content: ""; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--i-square) center / contain no-repeat; mask: var(--i-square) center / contain no-repeat; }
+input[type="checkbox"]::after, input[type="radio"]::after, .ds-check::after { content: ""; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--i-square) center / 14px no-repeat; mask: var(--i-square) center / 14px no-repeat; }
 input[type="radio"]::after { -webkit-mask-image: var(--i-circle); mask-image: var(--i-circle); }
 input[type="checkbox"]:hover, input[type="radio"]:hover, .ds-check:hover { color: var(--ds-ink); }
 input[type="checkbox"]:checked, input[type="radio"]:checked, .ds-check.on { color: var(--ds-accent); }
@@ -191,3 +191,20 @@ button.tk-cell:hover { background: var(--ds-block-hi); color: var(--ds-ink); }
   button.tk-block { width: 72px; white-space: normal; line-height: 14px; }
   .tk-date { width: 72px; font-size: var(--ds-fs-xs); }
 }
+
+/* Pixel icons stay on their grid whatever size a page's styles ask for, and their frames switch hard. */
+svg.ic.px14 { width: 14px !important; height: 14px !important; }
+svg.ic.px21 { width: 21px !important; height: 21px !important; }
+svg.ic.px28 { width: 28px !important; height: 28px !important; }
+svg.ic.px35 { width: 35px !important; height: 35px !important; }
+svg.ic * { animation-timing-function: step-end !important; }
+
+/* Moving icons (icon-life.js): the reaction above a press, and words kept for screen readers only. */
+.icon-burst { position: fixed; z-index: 2147483000; pointer-events: none; color: var(--ds-ink); line-height: 0; }
+.icon-burst.plate { padding: 4px; border: 1px solid var(--ds-line); border-radius: var(--ds-r1); background: var(--ds-surface); }
+svg.ic.nudge { animation: ic-nudge .48s steps(3, end); }
+@keyframes ic-nudge { 33% { transform: translateY(-3px); } 66% { transform: translateY(1px); } }
+.vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* everything answers a press, pictures or not (translate, so it composes with any transform) */
+:is(button, [role="button"]):active:not(:disabled) { translate: 0 1px; }

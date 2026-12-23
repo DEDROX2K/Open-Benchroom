@@ -8,6 +8,6 @@ export function createThink() {
   let on = localStorage.getItem(KEY) === '1';
   const button = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': String(on), title: 'Think before answering. Better answers, much slower.',
     on: { pointerdown: e => e.preventDefault(), click: () => { on = !on; localStorage.setItem(KEY, on ? '1' : '0'); button.setAttribute('aria-pressed', String(on)); } } },
-    h('span', { html: icon('clock', 14) }), h('span', 'Think'), h('i.sg-led'));
+    h('span', { html: icon('think', 14) }), h('span', 'Think'), h('i.sg-led'));
   return { button, on: () => on };
 }

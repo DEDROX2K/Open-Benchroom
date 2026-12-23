@@ -5,3 +5,26 @@
   --cur-not-allowed: not-allowed; --cur-col-resize: col-resize; --cur-row-resize: row-resize; --cur-ew-resize: ew-resize;
   --cur-ns-resize: ns-resize; --cur-nesw-resize: nesw-resize; --cur-nwse-resize: nwse-resize;
 }
+
+/* While pixel-cursor.js draws the pointer (it adds the class): the same names, with a blank picture over the system one. */
+html.pixel-cursor {
+  --cur-default: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), default;
+  --cur-pointer: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), pointer;
+  --cur-text: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), text;
+  --cur-grab: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), grab;
+  --cur-grabbing: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), grabbing;
+  --cur-move: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), move;
+  --cur-not-allowed: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), not-allowed;
+  --cur-col-resize: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), col-resize;
+  --cur-row-resize: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), row-resize;
+  --cur-ew-resize: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), ew-resize;
+  --cur-ns-resize: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), ns-resize;
+  --cur-nesw-resize: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), nesw-resize;
+  --cur-nwse-resize: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%2F%3E"), nwse-resize;
+  cursor: var(--cur-default);
+}
+:where(html.pixel-cursor) :where(a[href], button, select, summary, label, [role="button"], input) { cursor: var(--cur-pointer); }
+:where(html.pixel-cursor) :where(textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="number"], input[type="password"]) { cursor: var(--cur-text); }
+:where(html.pixel-cursor) :where(:disabled, [aria-disabled="true"]) { cursor: var(--cur-not-allowed); }
+#pixel-cursor { all: initial; position: fixed; inset: 0 auto auto 0; pointer-events: none; z-index: 2147483647; mix-blend-mode: difference; image-rendering: pixelated; display: block; }
+#pixel-cursor[hidden] { display: none; }

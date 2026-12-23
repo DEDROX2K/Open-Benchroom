@@ -53,3 +53,15 @@ The lift, slide and drop are the one smooth motion in the app, on purpose. Every
 - **A scrollbar never moves the layout.** Anything that scrolls and can change height while open sets `scrollbar-gutter: stable` (`stable both-edges` for a page with centred content). Add new scrolling containers to the list in `web/ds.css`.
 - **Never the system scrollbar.** The bar is the one in `web/ds.css`: slim, no arrows, no track. Don't set `scrollbar-width: thin` or `scrollbar-color` on an element: in Chrome either one throws the custom bar away. To recolour it (a dark panel), set `--scroll` and `--scroll-hover`. `scrollbar-width: none` is fine where the bar should be hidden.
 - Opening, closing, filtering or loading content must not move what is already on screen sideways.
+
+## Icons that move
+
+Icons say things, so they answer (`web/icon-life.js` is the one place that decides what moves).
+
+- **Loop only while something is happening, react once on a touch, stay still otherwise.**
+- Pointer on a button: its icon makes the pack's own small motion. A press plays `REACT`; an icon not listed repeats its motion or nudges.
+- Waiting: a hand beside the pointer (`WAIT`), then a thumbs up, or a facepalm if it failed.
+- Empty, loading and saved states use `<px-clip>` with a hand, not only words.
+- A button with a picture only keeps its words as a `title` (our bubble) and in a `.vh` span for screen readers. Keep the words on rare or risky actions.
+- Old operating system look: choppy, at most about 6 frames a second (160ms or more each), no tweening or fading.
+- Frames switch hard; `prefers-reduced-motion` turns all of it off.

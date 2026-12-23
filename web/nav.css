@@ -15,9 +15,9 @@ body.nv-open { overflow: hidden; }
 .nv-body > [hidden] { display: none; }
 .nv-group { display: flex; flex-direction: column; gap: 4px; }
 .nv-sec { padding: 0 8px; margin-bottom: 4px; color: #6C6D78; font-size: 11px; }
-.nv-new { display: flex; align-items: center; justify-content: center; gap: 8px; height: 36px; border: 1px solid #D4D4DA; border-radius: 4px; background: #fff; color: inherit; font: 400 12px var(--mono); cursor: pointer; }
+.nv-new { display: flex; align-items: center; justify-content: center; gap: 8px; height: 36px; border: 1px solid #D4D4DA; border-radius: 4px; background: #fff; color: inherit; font: 400 12px var(--mono); cursor: var(--cur-pointer, pointer); }
 .nv-new:hover { border-color: var(--blue); color: var(--blue); }
-.nv-item { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; flex: none; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: inherit; font: 400 12px var(--mono); text-align: left; cursor: pointer; }
+.nv-item { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; flex: none; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: inherit; font: 400 12px var(--mono); text-align: left; cursor: var(--cur-pointer, pointer); }
 .nv-item:hover, .nv-item:focus-visible { background: #EAEAEE; }
 .nv-item.on { background: #E2E3F4; color: var(--blue); }
 .nv-item .grow { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -27,7 +27,7 @@ body.nv-open { overflow: hidden; }
 .nv-kids { display: flex; flex-direction: column; gap: 4px; margin-left: 16px; padding-left: 8px; border-left: 1px solid #D4D4DA; }
 .nv-item.child .nv-ic { display: none; }
 .nv-item.has-star { padding-right: 32px; }
-.nv-star { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; color: #6C6D78; opacity: 0; cursor: pointer; }
+.nv-star { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; color: #6C6D78; opacity: 0; cursor: var(--cur-pointer, pointer); }
 .nv-item.has-star:hover .nv-star, .nv-item.has-star:focus-within .nv-star, .nv-star.on { opacity: 1; }
 .nv-star.on { color: var(--blue); }
 .nv-star.on svg path { fill: currentColor; }
@@ -40,5 +40,13 @@ body.nv-open { overflow: hidden; }
 .nv-model { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .nv-snd { margin-left: auto; flex: none; height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: none; color: inherit; font: 400 11px var(--mono); cursor: var(--cur-pointer); }
 .nv-snd:hover { background: #EAEAEE; color: #16171F; }
-.nv-install { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 0 12px; height: 36px; border: 1px solid #D4D4DA; border-radius: 4px; background: #fff; color: inherit; font: 400 12px var(--mono); cursor: pointer; }
+.nv-install { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 0 12px; height: 36px; border: 1px solid #D4D4DA; border-radius: 4px; background: #fff; color: inherit; font: 400 12px var(--mono); cursor: var(--cur-pointer, pointer); }
 @media (hover: none) { .nv-star { opacity: 1; } }
+
+/* the bell and an eye take turns while something new is waiting */
+.bell > svg[data-i="eye"] { position: absolute; left: calc(50% - 7px); top: calc(50% - 7px); visibility: hidden; }
+.bell.blink > svg[data-i="bell"] { animation: bell-off 1.4s infinite; animation-timing-function: step-end !important; }
+.bell.blink > svg[data-i="eye"] { animation: bell-on 1.4s infinite; animation-timing-function: step-end !important; }
+@keyframes bell-off { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes bell-on { 0% { visibility: hidden; } 50% { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .bell.blink > svg { animation: none !important; } }

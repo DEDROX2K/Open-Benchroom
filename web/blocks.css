@@ -1,5 +1,5 @@
 /* BlockNote's blocks and toolbar, shared by Pages and the trial: panels, code, tabs, menus. */
-.trial-tool { height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: transparent; color: #16171F; font: 12px/1 "Chivo Mono", monospace; white-space: nowrap; cursor: pointer; }
+.trial-tool { height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: transparent; color: #16171F; font: 12px/1 "Chivo Mono", monospace; white-space: nowrap; cursor: var(--cur-pointer, pointer); }
 .trial-tool:hover { background: #ECECF1; }
 .trial-bar .trial-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 4px; min-width: 28px; }
 .trial-bar { order: -1; position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; padding: 6px 12px; background: #fff; border-bottom: 1px solid #E4E4E9; }
@@ -12,7 +12,7 @@
 .bk-panel[data-kind="info"] { background: #E9EAFA; }
 .bk-panel[data-kind="warning"] { background: #FFF4CC; }
 .bk-panel[data-kind="success"] { background: #E3F5E8; }
-.bk-panel-icon { flex: none; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.bk-panel-icon { flex: none; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; cursor: var(--cur-pointer, pointer); }
 .bk-panel-text { flex: 1; min-width: 0; }
 
 /* Pictures come from this computer only: the Embed tab would fetch from any web address. */
@@ -21,7 +21,7 @@
 /* menus: format, tab options, languages */
 .bk-menu { position: absolute; z-index: 40; display: flex; flex-direction: column; padding: 4px; background: #fff; border: 1px solid #E4E4E9; border-radius: 4px; box-shadow: 0 8px 24px rgba(22, 23, 31, .14); }
 .bk-menu[hidden] { display: none; }
-.bk-menu button { display: flex; align-items: center; gap: 12px; flex: none; height: 36px; padding: 0 8px; border: 0; border-radius: 3px; background: none; color: #16171F; font: 14px/1 "Inter", sans-serif; text-align: left; white-space: nowrap; cursor: pointer; }
+.bk-menu button { display: flex; align-items: center; gap: 12px; flex: none; height: 36px; padding: 0 8px; border: 0; border-radius: 3px; background: none; color: #16171F; font: 14px/1 "Inter", sans-serif; text-align: left; white-space: nowrap; cursor: var(--cur-pointer, pointer); }
 .bk-menu button:hover, .bk-menu button[aria-checked="true"] { background: #ECECF1; }
 .bk-format { position: relative; }
 .bk-format .bk-menu { top: 32px; right: 0; width: 280px; }
@@ -32,7 +32,7 @@
 /* code snippets */
 .bk-code { width: 100%; border: 1px solid #E4E4E9; border-radius: 4px; background: #F7F7F9; }
 .bk-code-bar { position: relative; display: flex; justify-content: space-between; padding: 4px; border-bottom: 1px solid #E4E4E9; user-select: none; }
-.bk-code-bar > button, .bk-tabs-head button { height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: none; color: #6C6D78; font: 12px/1 "Chivo Mono", monospace; cursor: pointer; white-space: nowrap; }
+.bk-code-bar > button, .bk-tabs-head button { height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: none; color: #6C6D78; font: 12px/1 "Chivo Mono", monospace; cursor: var(--cur-pointer, pointer); white-space: nowrap; }
 .bk-code-bar > button:hover, .bk-tabs-tools button:hover, .bk-add:hover { background: #ECECF1; color: #16171F; }
 .bk-code-list { top: 32px; left: 4px; max-height: 260px; overflow: auto; }
 .bn-editor .bk-code pre { margin: 0; padding: 12px 16px; overflow-x: auto; color: #24292E; font: 14px/1.6 "Chivo Mono", monospace; white-space: pre; }

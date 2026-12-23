@@ -1,6 +1,7 @@
 // Workbench screen (#/workbench/<driveFileId>): groups of tasks with Status / Priority labels and a date.
 // Ported from the AirPaste prototype. It draws inside a shadow root with workbench.css so its class names can't
 // clash with the rest of the app. Saves to Drive 400 ms after the last change, and flushes when you leave.
+import { clip } from './icon-life.js';
 import * as drive from './drive.js';
 import { confirmDialog } from './dialog.js';
 import { art } from './pixelart.js';
@@ -63,7 +64,12 @@ export async function renderWorkbench(root, host, fileId) {
   let fileTitle = meta.name.replace(/\.workbench$/, '');
   const $ = s => shadow.querySelector(s);
   const $$ = s => shadow.querySelectorAll(s);
-  const setSaved = text => { const el = shadow.getElementById('saved'); if (el) { el.textContent = text; el.dataset.s = text; } };
+  const setSaved = text => {
+    const el = shadow.getElementById('saved'); if (!el || el.dataset.s === text) return;
+    el.dataset.s = el.title = text;
+    el.innerHTML = text === 'Saved' ? clip('saved-thumbs-up', { size: 14 }) : text === 'Saving…' ? clip('saving', { size: 14, loop: true }) : esc(text);
+    if (text === 'Saved') setTimeout(() => { if (el.dataset.s === 'Saved') el.innerHTML = ''; }, 1600);
+  };
 
   // ---------- saving ----------
   function save() {
@@ -114,11 +120,13 @@ export async function renderWorkbench(root, host, fileId) {
   let badgeIn = null;      // { id, col }: the task whose priority was just set, so its badge turns in
   const isBuiltin = (col, l) => col === 'priority' && !!l && builtinLevel(l.id) >= 0;   // the five levels have a drawn badge; other labels are coloured rectangles like Status
   const badgeOf = l => priorityBadge(builtinLevel(l.id));
+  const STATUS_ICON = { st_work: 'st-work', st_stuck: 'st-stuck', st_done: 'st-done' };
+  const stIcon = l => (STATUS_ICON[l?.id] ? icon(STATUS_ICON[l.id], 14) : '');
   function lblBtn(col, i) {
     const l = label(col, i[col]);
     const open = pop && pop.itemId === i.id && pop.col === col;
     const badge = isBuiltin(col, l);
-    const text = !l ? '' : badge ? badgeOf(l) : `<span class="lbl__t">${esc(l.name)}</span>`;
+    const text = !l ? '' : badge ? badgeOf(l) : `${stIcon(l)}<span class="lbl__t">${esc(l.name)}</span>`;
     const fresh = badge && badgeIn && badgeIn.id === i.id;
     const style = l ? `--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}` : '';
     return `<button class="lbl lbl--${col}${badge ? ' pb-host is-badge' : ''}${fresh ? ' pb-new' : ''}${l ? '' : ' is-empty'}${l && lum(l.color) < .25 ? ' is-solid' : ''}${open ? ' is-open' : ''}" style="${style}" title="${esc(l ? l.name : '')}" data-act="pick" data-col="${col}" data-id="${i.id}" aria-label="${COLS[col]}: ${esc(l ? l.name : 'none')}">${text}</button>`;
@@ -312,7 +320,7 @@ export async function renderWorkbench(root, host, fileId) {
         ${isPhone() ? '' : `<span class="ggrip" title="Drag to move this section">${icon('grip', 16)}</span>`}
         <button class="group__chev" data-act="collapse" data-g="${g.id}" aria-expanded="${!folded}" aria-label="Collapse group">${folded ? icon('chevron-right', 18) : icon('chevron-down', 18)}</button>
         <div class="group__titlebox"><input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" placeholder="Section name" aria-label="Section name"></div>
-        ${isPhone() ? '' : `<button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Show or hide columns" title="Columns">${icon('columns', 20)}</button>`}
+        ${isPhone() ? '' : `<button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Show or hide columns" title="Columns">${icon('plus', 20)}</button>`}
         <div class="group__bar">
           <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('x', 14)}</button>
           <span class="group__count">${countText} ${n === 1 ? 'task' : 'tasks'}</span>
@@ -362,7 +370,7 @@ export async function renderWorkbench(root, host, fileId) {
   function render(focus) {
     const scrollTop = screen.scrollTop;
     sheet.innerHTML = `
-    <header class="wb-head"><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name">${collapseHtml()}<span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? 'Saving…' : 'Saved'}</span>${toolsHtml()}</header>
+    <header class="wb-head"><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name">${collapseHtml()}<span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? clip('saving', { size: 14, loop: true }) : ''}</span>${toolsHtml()}</header>
     ${view === 'cal' ? calHtml() : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
     <button class="add-group" data-act="addgroup"><span class="add-group__plus">${icon('plus', 20)}</span><span class="add-group__txt">Create Section</span></button>
   `;
@@ -500,7 +508,7 @@ export async function renderWorkbench(root, host, fileId) {
     <div class="pop__list">
       ${ls.map(l => isBuiltin(col, l)
         ? `<button class="chip chip--pb pb-host${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color}" data-act="set" data-lid="${l.id}"><span class="chip__pb">${badgeOf(l)}</span>${esc(l.name)}</button>`
-        : `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="set" data-lid="${l.id}">${esc(l.name)}</button>`).join('')}
+        : `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="set" data-lid="${l.id}">${stIcon(l)}${esc(l.name)}</button>`).join('')}
       <button class="chip chip--blank${i && !i[col] ? ' is-on' : ''}" style="--c:var(--blank)" data-act="set" data-lid="" aria-label="No label"></button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ledit">${icon('edit', 14)}Edit labels</button></div>`;
@@ -723,15 +731,15 @@ export async function renderWorkbench(root, host, fileId) {
     return `<div class="wb-tools">
       ${findOpen ? `<input class="wb-find" data-field="find" value="${esc(query)}" placeholder="Find a task" aria-label="Find a task">` : ''}
       <div class="flt">
-        <button class="tbtn flt-btn${flt.size ? ' has-on' : ''}" data-act="fltmenu" aria-haspopup="true" aria-expanded="${fltOpen}">${icon('filter', 14)}<span>Filter${flt.size ? ' · ' + flt.size : ''}</span>${icon('chevron-down', 14)}</button>
+        <button class="tbtn flt-btn${flt.size ? ' has-on' : ''}" data-act="fltmenu" title="Filter" aria-haspopup="true" aria-expanded="${fltOpen}">${icon('filter', 14)}<span class="vh">Filter</span>${flt.size ? `<span>${flt.size}</span>` : ''}${icon('chevron-down', 14)}</button>
         ${fltOpen ? `<div class="flt-pop" role="dialog" aria-label="Filter tasks">${chips('status')}${chips('priority')}${flt.size ? '<button class="flt-clear" data-act="fltclear">Clear filters</button>' : ''}</div>` : ''}
       </div>
-      <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" class="${view === 'list' ? 'on' : ''}">${icon('list', 16)}List</button><button data-act="view" data-v="cal" class="${view === 'cal' ? 'on' : ''}">${icon('calendar', 16)}Calendar</button></div>
+      <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" title="List" class="${view === 'list' ? 'on' : ''}">${icon('list', 16)}<span class="vh">List</span></button><button data-act="view" data-v="cal" title="Calendar" class="${view === 'cal' ? 'on' : ''}">${icon('calendar', 16)}<span class="vh">Calendar</span></button></div>
       <button class="tbtn wb-more" data-act="more" aria-haspopup="menu" aria-label="Page menu" title="Page menu">${icon('more', 20)}</button>
     </div>`;
   }
 
-  const collapseHtml = () => (view === 'list' && S.groups.length ? `<button class="tbtn wb-collapse" data-act="collapseall">${S.groups.some(g => !g.collapsed) ? 'Collapse all' : 'Expand all'}</button>` : '');
+  const collapseHtml = () => (view === 'list' && S.groups.length ? `<button class="tbtn wb-collapse" data-act="collapseall" title="${S.groups.some(g => !g.collapsed) ? 'Collapse all' : 'Expand all'}">${S.groups.some(g => !g.collapsed) ? `${icon('collapse', 14)}<span class="vh">Collapse all</span>` : `${icon('expand', 14)}<span class="vh">Expand all</span>`}</button>` : '');
 
   function calHtml() {
     const { y, m } = cal, first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();

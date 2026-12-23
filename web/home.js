@@ -1,11 +1,11 @@
 // Home: your latest three files shown as they really look inside, what needs you today, then every file, newest first.
 // Type to filter; ↑/↓ move between rows, Enter opens, F2 renames, Delete removes (after a confirm).
+import { clip, finished } from './icon-life.js';
 import { h, ago, toast, markdown, icon } from './ui.js';
 import { confirmDialog } from './dialog.js';
 import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
 import { AiThread } from './aichat.js';
 import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-import.js';
-import { art } from './pixelart.js';
 import { pageToMarkdown } from './doc-model.js';
 import { isPhone } from './device.js';
 import * as drive from './drive.js';
@@ -27,27 +27,30 @@ export async function renderHome(root, host) {
 
   const open = (id, kind) => host.navigate(`#/${kind}/${encodeURIComponent(id)}`);
   const make = kind => async () => {
-    try { const f = await createNew(kind); toast(`New ${KINDS[kind].label.toLowerCase()} created`); open(f.id, kind); }
+    try { const f = await createNew(kind); toast(`New ${KINDS[kind].label.toLowerCase()} created`); finished(); open(f.id, kind); }
     catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
   };
   const btn = (label, run, cls = '') => h(`button.btn.sm${cls}`, { type: 'button', on: { click: run } }, label);
 
   // ---------- header ----------
   const find = h('input.tk-input.home-find', { placeholder: 'Find a file', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
-  const newBtn = (kind, label, cls = '') => h(`button.btn${cls}`, { type: 'button', on: { click: make(kind) } }, label);
+  const newBtn = (kind, label, cls = '') => h(`button.btn${cls}`, { type: 'button', 'data-make': '', on: { click: make(kind) } }, h('span.home-pic', { html: icon(`${kind === 'workbench' ? 'tasks' : kind === 'canvas' ? 'board' : 'page'}-new`, 14) }), label);
+  const findBox = h('span.home-search', { html: icon('search', 14) });
+  findBox.append(find);
   const head = h('header.home-head',
-    h('div.home-title', h('h1', './home'), h('p', new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))),
-    find, newBtn('page', 'New page', '.primary'), newBtn('workbench', 'New tasks'), phone ? null : newBtn('canvas', 'New board'));
+    h('div.home-title', h('h1', { html: './home' + hello() }), h('p', new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))),
+    findBox, newBtn('page', 'New page', '.primary'), newBtn('workbench', 'New tasks'), phone ? null : newBtn('canvas', 'New board'));
 
   // ---------- the day in one line, with the AI summary behind it ----------
   const line = h('span.home-line', ' ');
-  const sumBtn = phone ? null : h('button.home-link', { type: 'button', on: { click: () => runBrief() } }, 'Summarize my day');
+  const sumBtn = phone ? null : h('button.home-link', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } }, 'Summarize my day');
   const briefBody = h('div.brief-text');
   const briefNote = h('span.tk-note');
   const chatLog = h('div.home-chat');
   const chatIn = h('input', { placeholder: 'Ask about your day', 'aria-label': 'Ask about the summary', autocomplete: 'off' });
   let briefCtl = null, chatThread = null, chatBusy = false, lastBrief = '';
-  const chatBar = h('div.home-ask', chatIn, btn('Ask', () => askBrief(chatIn.value), '.primary'));
+  const ai = el => (el.setAttribute('data-ai', ''), el);
+  const chatBar = h('div.home-ask', chatIn, ai(btn('Ask', () => askBrief(chatIn.value), '.primary')));
   const copyBtn = btn('Copy', () => navigator.clipboard.writeText(lastBrief).then(() => toast('Copied')));
   const againBtn = btn('Refresh', () => runBrief());
   const briefBox = h('div.home-brief', { hidden: true }, briefBody,
@@ -140,7 +143,7 @@ export async function renderHome(root, host) {
     line.textContent = [parts.length ? `${parts.join(', ')}.` : 'Nothing is due.', next ? (next.start > new Date() ? `Next block at ${clock(next.start)}.` : `On now: ${next.ev.title || 'Untitled'}.`) : ''].filter(Boolean).join(' ');
     const rows = [...tasks.slice(0, 8).map(taskRow), ...blocks.map(blockRow)];
     todaySec.replaceChildren(bar('Today', tasks.length > 8 ? h('span.home-meta', `${tasks.length - 8} more in their lists`) : null, h('button.home-link', { type: 'button', on: { click: () => host.navigate('#/calendar') } }, 'Open calendar')),
-      ...(rows.length ? rows : [h('p.home-empty', 'Nothing on for today.')]));
+      ...(rows.length ? rows : [h('p.home-empty', { html: `${clip('empty-shrug')}<span>Nothing on for today.</span>` })]));
     todaySec.hidden = !!q;
   }
 
@@ -229,8 +232,8 @@ export async function renderHome(root, host) {
   function paintFiles() {
     for (const c of chips) { const on = c.dataset.kind === only; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }
     const rows = shown().filter(f => (!only || (only === 'fav' ? drive.isFavourite(f) : drive.kindOf(f.name) === only)) && (!q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q))));
-    const empty = (pic, text) => h('p.home-empty', { html: `${art(pic, 5)}<span>${text}</span>` });
-    list.replaceChildren(...(rows.length ? rows.map(fileRow) : [!files ? h('p.home-empty', 'Loading your files…') : q || only ? empty('search', 'Nothing matches') : empty('folder', 'Nothing here yet. Make a page, tasks or a board above.')]));
+    const empty = text => h('p.home-empty', { html: `${clip('empty-shrug', { size: 35 })}<span>${text}</span>` });
+    list.replaceChildren(...(rows.length ? rows.map(fileRow) : [!files ? h('p.home-empty', { html: `${clip('loading-walk', { size: 35, loop: true })}<span>Loading your files…</span>` }) : q || only ? empty('Nothing matches') : empty('Nothing here yet. Make a page, tasks or a board above.')]));
     paintLatest();
   }
 
@@ -307,4 +310,11 @@ export async function renderHome(root, host) {
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && !phone) runBrief();
   return () => { gone = true; removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
+}
+
+// a high five the first time Home opens in a sitting
+function hello() {
+  if (sessionStorage.getItem('benchroom.hello')) return '';
+  sessionStorage.setItem('benchroom.hello', '1');
+  return clip('welcome-high-five', { size: 28 });
 }

@@ -16,7 +16,7 @@ export const whySuggestFailed = e => e?.status === 404 ? 'Suggestions need a new
 export function createSuggest({ host, stage, view, title }) {
   let on = localStorage.getItem(KEY) === '1', timer = 0, asked = '', shown = [], ctl = null, gone = false;
   const button = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': String(on), title: 'Suggest the next few words while you write. Tab takes the middle one.', on: { pointerdown: e => e.preventDefault(), click: () => toggle() } },
-    h('span', { html: icon('sparkles', 14) }), h('span', 'Suggest'), h('i.sg-led'));
+    h('span', { html: icon('suggest', 14) }), h('span', 'Suggest'), h('i.sg-led'));
   const layer = h('div.sg-layer', { role: 'listbox', 'aria-label': 'Suggested next words', hidden: true });
   stage.append(layer);
 

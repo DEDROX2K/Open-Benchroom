@@ -1,5 +1,6 @@
 // Calendar screen (#/calendar): time blocks on EventCalendar (vendored, web/vendor/eventcalendar), tasks dragged in from
 // your task lists, a timer and "done" on each block, and how the week went. Saved by calendar-store.js.
+import { clip } from './icon-life.js';
 import { h, icon, toast } from './ui.js';
 import * as drive from './drive.js';
 import { isPhone } from './device.js';
@@ -38,7 +39,11 @@ export async function renderCalendar(root, host) {
   let ec = null, tasks = [], sel = null, gone = false, drag = null, range = { from: new Date(), to: new Date() };
   const byId = id => events.find(e => e.id === id);
   const title = h('h1.cal-title'), status = h('span.cal-status', { role: 'status' }), grid = h('div.cal-grid'), side = h('aside.cal-side');
-  onCalendarState(text => { status.textContent = text; });
+  onCalendarState(text => {
+    status.title = text;
+    status.innerHTML = text === 'Saved' ? clip('saved-thumbs-up', { size: 14 }) : text === 'Saving…' ? clip('saving', { size: 14, loop: true }) : '';
+    if (text !== 'Saved' && text !== 'Saving…') status.textContent = text;
+  });
   const nav = (label, ic, run) => h('button.btn.sm' + (ic ? '.cal-ic' : ''), { type: 'button', title: label, 'aria-label': label, on: { click: run } }, ic ? h('span', { html: icon(ic, 16) }) : label);
   let view = localStorage.getItem('benchroom.calView') || (isPhone() ? 'timeGridDay' : 'timeGridWeek');
   const views = h('div.cal-seg', { role: 'group', 'aria-label': 'View' }, VIEWS.map(([v, label]) => h('button.cal-tab', { type: 'button', 'data-view': v, on: { click: () => { view = v; localStorage.setItem('benchroom.calView', v); ec.setOption('view', v); paintViews(); } } }, label)));
