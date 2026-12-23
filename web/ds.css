@@ -204,6 +204,11 @@ svg.ic * { animation-timing-function: step-end !important; }
 .icon-burst.plate { padding: 4px; border: 1px solid var(--ds-line); border-radius: var(--ds-r1); background: var(--ds-surface); }
 svg.ic.nudge { animation: ic-nudge .48s steps(3, end); }
 @keyframes ic-nudge { 33% { transform: translateY(-3px); } 66% { transform: translateY(1px); } }
+/* on a phone the reaction is no bigger than the icon it answers */
+@media (max-width: 700px) {
+  .icon-burst px-clip, .icon-burst px-clip svg { width: 14px !important; height: 14px !important; }
+  .icon-burst.plate { padding: 2px; }
+}
 .vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* everything answers a press, pictures or not (translate, so it composes with any transform) */

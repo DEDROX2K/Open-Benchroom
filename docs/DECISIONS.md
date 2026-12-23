@@ -124,3 +124,5 @@ Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are impo
 - **The Pages toolbar row stays** (user, 2026-12-23): formatting, inserts and undo/redo sit in a row under the page header, on computer and phone. The floating bar that replaced it for a while is gone.
 
 - 2026-12-23: **Tasks on a phone is compact** (the user's design). The app's top bar is hidden there; the Tasks header is back, name, notifications and menu (List/Calendar, Filter and Collapse all are in the menu). Rows are 24px with 11px type and show every column side by side; the list swipes sideways. Sizes live in `web/tasks-custom.css`, so this is outside the design system.
+
+- 2026-12-23: **Tasks sizes and the phone's floating bar** (the user's asks). The page menu has Small, Medium and Large, remembered separately for phone and computer. A phone has a dark floating bar at the bottom (quick find, filter, collapse all) with 12px corners, from the user's wireframe. The browser's bar colour is #EDEDEF.

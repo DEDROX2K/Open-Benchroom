@@ -48,6 +48,12 @@ export async function renderWorkbench(root, host, fileId) {
   document.documentElement.classList.add('wb-bare');   // on a phone the Tasks header stands in for the top bar
   shadow.innerHTML = `<div class="wb-root"><div class="app"><main class="sheet" id="sheet"></main></div></div>`;
   const wb = shadow.querySelector('.wb-root');
+  const dock = document.createElement('div');
+  dock.className = 'wb-dock';
+  dock.innerHTML = `<label class="wb-dock__find"><span class="wb-dock__ic">${icon('search', 24)}</span><input type="search" data-field="dockfind" placeholder="Quick find" aria-label="Find a task" enterkeyhint="search" autocomplete="off"></label>
+    <button class="wb-dock__btn wb-dock__flt" data-act="fltmenu" aria-label="Filter" aria-haspopup="true">${icon('filter', 24)}</button>
+    <button class="wb-dock__btn wb-dock__fold" data-act="collapseall"></button>`;
+  wb.append(dock);
   wb.classList.add('intro'); setTimeout(() => wb.classList.remove('intro'), 900); // entrance animation plays once, not on every redraw
   const sheet = shadow.getElementById('sheet');
 
@@ -351,7 +357,7 @@ export async function renderWorkbench(root, host, fileId) {
     for (const el of els) if (!fresh.includes(el)) applyDims(el, S.groups.find(x => x.id === el.dataset.g));
   }
 
-  const onWide = () => render();
+  const onWide = () => { applySize(); render(); };
   wide.addEventListener('change', onWide);
   const addBox = gid => sheet.querySelector(`.row--sum .add-input[data-g="${gid}"]`);
   // After a redraw: bars grow or shrink to their new shares, and totals count to their new figure.
@@ -368,6 +374,13 @@ export async function renderWorkbench(root, host, fileId) {
     });
   }
 
+  function paintDock() {
+    applySize();
+    const b = dock.querySelector('.wb-dock__fold'), open = S.groups.some(g => !g.collapsed), label = open ? 'Collapse all' : 'Expand all';
+    b.innerHTML = icon(open ? 'collapse' : 'expand', 24); b.setAttribute('aria-label', label); b.title = label;
+    b.hidden = view !== 'list' || !S.groups.length;
+    dock.querySelector('.wb-dock__flt').classList.toggle('has-on', !!flt.size);
+  }
   function render(focus) {
     const scrollTop = screen.scrollTop;
     sheet.innerHTML = `
@@ -376,6 +389,7 @@ export async function renderWorkbench(root, host, fileId) {
     <button class="add-group" data-act="addgroup"><span class="add-group__plus">${icon('plus', 20)}</span><span class="add-group__txt">Create Section</span></button>
   `;
     screen.scrollTop = scrollTop;
+    paintDock();
     fitSections();
     easeSummaries();
     renderBulk();
@@ -693,7 +707,14 @@ export async function renderWorkbench(root, host, fileId) {
 
   // ---------- the page menu and finding ----------
   const focusFind = () => { const el = sheet.querySelector('.wb-find'); el?.focus({ preventScroll: true }); el?.setSelectionRange(el.value.length, el.value.length); };
-  const openFind = () => { findOpen = true; render(focusFind); };
+  // Small, Medium or Large rows: the phone and the computer each remember their own.
+  const SIZE_KEY = 'benchroom.taskSize';
+  const sizes = () => { try { return JSON.parse(localStorage.getItem(SIZE_KEY)) || {}; } catch { return {}; } };
+  const device = () => (wide.matches ? 'desktop' : 'phone');
+  const size = () => sizes()[device()] || (wide.matches ? 'm' : 's');
+  const applySize = () => { wb.dataset.size = size(); };
+  const setSize = v => { localStorage.setItem(SIZE_KEY, JSON.stringify({ ...sizes(), [device()]: v })); applySize(); render(); };
+  const openFind = () => { if (!wide.matches) { dock.querySelector('input').focus(); return; } findOpen = true; render(focusFind); };
   const closeFind = () => { findOpen = false; query = ''; render(); };
   const onFindKey = e => {
     if (!screen.getClientRects().length) return; // this tab is in the background
@@ -708,6 +729,8 @@ export async function renderWorkbench(root, host, fileId) {
       { label: 'Find a task (Ctrl+F)', icon: 'search', run: openFind },
       { label: 'Filter', icon: 'filter', run: () => { fltOpen = true; render(); } },
       !isPhone() && { label: 'Plan with AI', icon: 'ai-chat', run: () => openAi(S.groups[0]?.id) },
+      '-', { head: 'Size' },
+      ...[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map(([v, name]) => ({ label: `${name}${size() === v ? '  ✓' : ''}`, icon: `len-${{ s: 'short', m: 'medium', l: 'long' }[v]}`, run: () => setSize(v) })),
       '-', { head: 'View' },
       { label: `List${view === 'list' ? '  ✓' : ''}`, icon: 'list', run: () => { view = 'list'; render(); } },
       { label: `Calendar${view === 'cal' ? '  ✓' : ''}`, icon: 'calendar', run: () => { view = 'cal'; render(); } },
@@ -1071,6 +1094,7 @@ export async function renderWorkbench(root, host, fileId) {
     inner.style.cssText = `${d.gEl.style.cssText};position:absolute;left:${gR.left - L}px;top:${gR.top - T}px;width:${gR.width}px;`;
     const ghost = document.createElement('div');
     ghost.className = 'wb-colghost'; ghost.style.cssText = `width:${d.w}px;height:${d.h}px;`; ghost.append(inner); wb.append(ghost);
+    inner.querySelector('.scroll').scrollLeft = d.gEl.querySelector('.scroll').scrollLeft;   // a swiped table must show the column that was picked up
     d.ghost = ghost; d.lifted = true;
     cells.forEach(c => c.classList.add('is-colph')); wb.classList.add('is-dragging-col');
     document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
@@ -1116,7 +1140,7 @@ export async function renderWorkbench(root, host, fileId) {
   function onClick(e) {
     const t = e.target.closest?.('[data-act]');
     if (pop && !e.target.closest?.('.pop, .cpop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu'))) closePop();
-    if (fltOpen && !e.target.closest?.('.flt')) { fltOpen = false; render(); }
+    if (fltOpen && !e.target.closest?.('.flt, .wb-dock__flt')) { fltOpen = false; render(); }
     if (!t) return;
     const a = t.dataset.act, id = t.dataset.id, gid = t.dataset.g;
     const g = gid && S.groups.find(x => x.id === gid);
@@ -1227,6 +1251,7 @@ export async function renderWorkbench(root, host, fileId) {
     const t = e.target, f = t.dataset?.field;
     if (!f) return;
     if (f === 'find') { query = t.value; render(focusFind); return; }
+    if (f === 'dockfind') { query = t.value; render(); return; }
     if (f === 'title') {
       S.title = t.value; save();
       const c = sheet.querySelector('.wb-crumb b'); if (c) c.textContent = `${t.value || 'Untitled'}.workbench`;
@@ -1312,6 +1337,8 @@ export async function renderWorkbench(root, host, fileId) {
   shadow.addEventListener('click', onRowPick, true);
   shadow.addEventListener('click', onClick);
   shadow.addEventListener('input', onInput);
+  // the floating bar on a phone: made once, outside the part that is redrawn, so typing in it keeps its place
+  dock.querySelector('input').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = query = ''; e.target.blur(); render(); } else if (e.key === 'Enter') e.target.blur(); });
   shadow.addEventListener('change', onChange);
   shadow.addEventListener('keydown', onKey);
   document.addEventListener('click', onDocClick);

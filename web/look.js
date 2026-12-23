@@ -19,5 +19,5 @@ export function applyLook() {
   if (l.paper) root.dataset.look = 'paper'; else delete root.dataset.look;
   root.style.setProperty('--tab-max', Math.max(120, Math.min(480, Number(l.tabMax) || 240)) + 'px');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = l.paper ? '#F4F3EE' : '#000CB7';
+  if (meta) meta.content = l.paper ? '#F4F3EE' : '#EDEDEF';
 }
