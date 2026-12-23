@@ -25,7 +25,7 @@ body.nv-open { overflow: hidden; }
 .nv-item.on .nv-ic { color: var(--blue); }
 .nv-meta { flex: none; color: #6C6D78; font-size: 11px; }
 .nv-kids { display: flex; flex-direction: column; gap: 4px; margin-left: 16px; padding-left: 8px; border-left: 1px solid #D4D4DA; }
-.nv-item.child .nv-ic { display: none; }
+.nv-item.nv-folder .grow { font-weight: 600; color: var(--ds-ink); }
 .nv-item.has-star { padding-right: 32px; }
 .nv-star { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; color: #6C6D78; opacity: 0; cursor: var(--cur-pointer, pointer); }
 .nv-item.has-star:hover .nv-star, .nv-item.has-star:focus-within .nv-star, .nv-star.on { opacity: 1; }

@@ -58,7 +58,7 @@ export function normalizeWorkbench(raw) {
       if (seen.has(id)) continue;
       seen.add(id);
       const fixed = col === 'priority' && BUILTIN_PRIORITY.find(b => b.id === id);   // a built-in level always has its own colour
-      labels[col].push({ id, name: str(l.name, 'Label'), color: fixed ? fixed.color : hex(l.color, PALETTE[0]) });
+      labels[col].push({ id, name: str(l.name, 'Label'), color: fixed ? fixed.color : hex(l.color, PALETTE[0]), ...(typeof l.icon === 'string' && /^[a-z0-9-]{0,24}$/.test(l.icon) ? { icon: l.icon } : {}) });
     }
   }
   // every file has all five built-in levels, even ones saved before there were five

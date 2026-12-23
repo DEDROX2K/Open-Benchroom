@@ -1,90 +1,131 @@
-// The side panel's chats: several conversations with the model beside one page, each with its own chatbot (voice) and
-// memory. A tab per chat; new, minimise and delete. They are kept on this device, per page.
+// The app's chats: several conversations with the model, each with its own chatbot (voice) and memory, in one small
+// window that floats at the bottom right of every screen. Text you select anywhere is quoted into the chat in front.
+// What the screen offers as context comes from its `.screen` element (`screen.chatCtx`, set by a page).
 import { h, icon } from './ui.js';
 import { ChatPanel } from './doc-chat.js';
 import { DOC_VOICES } from './aichat.js';
-import { chatName, loadChats, saveChats } from './chat-model.js';
+import { chatsKey, loadChats, saveChats } from './chat-model.js';
 
-/** opts: { host, dock, screen, pageId, panel (ChatPanel options), beforeOpen(), onLayout() } */
-export function createChatDock({ host, dock, screen, pageId, panel, beforeOpen, onLayout }) {
-  const saved = loadChats(localStorage, pageId);
-  let chats = [], active = 0, shown = false, menu = false, asking = null; // asking = the tab whose × was pressed once
-  const voiceOf = c => c.voice?.name || 'Model';
+// the floating button's plate: a round drawn in square steps
+const PLATE = '<svg class="cd-plate" width="36" height="36" preserveAspectRatio="none" viewBox="0 0 64 65" aria-hidden="true"><path d="M47.1641 6.05859C47.1641 7.16316 48.0595 8.05859 49.1641 8.05859H54.2314C55.336 8.05859 56.2314 8.95402 56.2314 10.0586V13.1309C56.2314 14.2354 57.1269 15.1309 58.2314 15.1309H61.9248C63.0294 15.1309 63.9248 16.0263 63.9248 17.1309V47.5244C63.9248 48.629 63.0294 49.5244 61.9248 49.5244H58.2314C57.1269 49.5244 56.2314 50.4198 56.2314 51.5244V54.5967C56.2314 55.7012 55.336 56.5967 54.2314 56.5967H49.1641C48.0595 56.5967 47.1641 57.4921 47.1641 58.5967V62.6553C47.1641 63.7598 46.2686 64.6553 45.1641 64.6553H18.7607C17.6562 64.6553 16.7607 63.7598 16.7607 62.6553V58.5967C16.7607 57.4921 15.8653 56.5967 14.7607 56.5967H9.69336C8.58879 56.5967 7.69336 55.7012 7.69336 54.5967V51.5244C7.69336 50.4198 6.79793 49.5244 5.69336 49.5244H2C0.895431 49.5244 0 48.629 0 47.5244V17.1309C0 16.0263 0.895431 15.1309 2 15.1309H5.69336C6.79793 15.1309 7.69336 14.2354 7.69336 13.1309V10.0586C7.69336 8.95402 8.58879 8.05859 9.69336 8.05859H14.7607C15.8653 8.05859 16.7607 7.16316 16.7607 6.05859V2C16.7607 0.89543 17.6562 0 18.7607 0H45.1641C46.2686 0 47.1641 0.895431 47.1641 2V6.05859Z"/></svg>';
 
-  const tabs = h('div.cd-tabs', { role: 'tablist' });
-  const list = h('div.cd-menu', { hidden: true, role: 'menu' }, h('span.cd-label', 'New chat with'),
-    DOC_VOICES.map(v => h('button', { type: 'button', role: 'menuitem', on: { click: () => add(v.id) } }, h('b', v.name), h('span', v.style ? v.style.replace(/^Answer as an? /, '').replace(/:.*/, '') : 'no set style'))));
-  const addBtn = h('button.icon-btn', { type: 'button', title: 'New chat', 'aria-label': 'New chat', 'aria-expanded': 'false', on: { click: () => setMenu(!menu) } }, '+');
+let app = null;
+/** The one chat of the app (none on phones: they can't reach the model). */
+export const appChat = () => app;
+export function installAppChat(host) { app ||= createChatDock(host); return app; }
+
+const ID = 'app'; // where the chats are kept
+function createChatDock(host) {
+  const dock = h('div.app-chat', { hidden: true });
+  document.body.append(dock);
+  const here = () => [...document.querySelectorAll('#app > .view:not([hidden]) > *')].find(e => e.chatCtx) || [...document.querySelectorAll('#app > .view:not([hidden]) > .screen')].pop();
+  const ctx = () => here()?.chatCtx || {};
+  const panel = { tab: 'Chat', voiceList: [DOC_VOICES[0]], // one plain model, no characters 
+    getDoc: () => ctx().getDoc?.() || '', thinking: () => ctx().thinking?.(),
+    onInsert: t => (ctx().onInsert ? ctx().onInsert(t) : toast('Open a page to insert this.')),
+    onReplace: (t, excerpt) => (ctx().onReplace ? ctx().onReplace(t, excerpt) : toast('Open the page you quoted to replace it.')) };
+  // chats used to be kept page by page: bring those into the one list, once
+  if (!localStorage.getItem(chatsKey(ID))) {
+    const old = Object.keys(localStorage).filter(k => k.startsWith(chatsKey('')));
+    const chats = old.flatMap(k => loadChats(localStorage, k.slice(chatsKey('').length)).chats);
+    if (chats.length) { saveChats(localStorage, ID, { chats, active: 0, min: true }); if (localStorage.getItem(chatsKey(ID))) old.forEach(k => localStorage.removeItem(k)); }
+  }
+  const saved = loadChats(localStorage, ID);
+  let chats = [], shown = false, asking = null, closing = 0; // asking = the chat whose clear button was pressed once
+  const older = saved.chats.filter((_, i) => i !== Math.max(0, Math.min(saved.active, saved.chats.length - 1)));
+  
+  // no header (user): one conversation, and a button that wipes it (pressed twice, as it can't be undone)
+  const clear = h('button.cd-clear', { type: 'button', on: { click: () => wipe() } }, h('span', { html: icon('refresh', 14) }), h('span.cd-sure', 'Clear?'));
   const body = h('div.cd-body');
-  const el = h('section.cd', { 'aria-label': 'Chats' },
-    h('div.cd-head', tabs, addBtn, h('button.icon-btn', { type: 'button', title: 'Minimise (your chats are kept)', 'aria-label': 'Minimise', on: { click: () => minimise() } }, '–'), list),
-    body);
-  const pill = h('button.cd-pill', { type: 'button', hidden: true, on: { click: () => open() } });
-  const button = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': 'false', title: 'Chat with the model beside this page', on: { click: () => (shown ? minimise() : open()) } },
-    h('span', { html: icon('explain', 14) }), h('span', 'Chat'), h('i.sg-led'));
-  screen.append(pill);
-
-  function setMenu(on) { menu = on; list.hidden = !on; addBtn.setAttribute('aria-expanded', String(on)); }
+  const el = h('section.cd', { 'aria-label': 'Chat' }, body, clear);
+  const SIZE = 'benchroom.chatSize';
+  const size = (w, hgt) => { dock.style.width = `${Math.max(280, Math.min(720, w))}px`; dock.style.height = `${Math.max(240, Math.min(innerHeight - 140, hgt))}px`; };
+  const grips = ['top', 'left', 'corner'].map(side => h(`div.cd-size.${side}`, { 'aria-hidden': 'true', on: { pointerdown: e => {
+    e.preventDefault(); const g = e.currentTarget, from = dock.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+    const move = m => size(from.width + (side === 'top' ? 0 : x - m.clientX), from.height + (side === 'left' ? 0 : y - m.clientY));
+    const done = () => { g.removeEventListener('pointermove', move); localStorage.setItem(SIZE, JSON.stringify([parseInt(dock.style.width, 10) || from.width, parseInt(dock.style.height, 10) || from.height])); };
+    g.setPointerCapture(e.pointerId); g.addEventListener('pointermove', move); g.addEventListener('lostpointercapture', done, { once: true });
+  } } }));
+  try { const kept = JSON.parse(localStorage.getItem(SIZE)); if (kept) size(...kept); } catch { /* a size that no longer reads is dropped */ }
+  // always there, bottom right: press to open the chats, press again to put them away
+  const fab = h('button.cd-fab', { type: 'button', 'data-ai': '', title: 'Chat with the model', 'aria-label': 'Chat with the model', 'aria-expanded': 'false', html: PLATE, on: { pointerdown: e => e.preventDefault(), click: () => (shown ? minimise() : open()) } });
+  document.body.append(fab);
+  const face = on => { fab.querySelector('.ic:not(.cd-plate)')?.remove(); fab.insertAdjacentHTML('beforeend', icon(on ? 'chevron-down' : 'ai-bubble', 14)); };
+  face(false);
+  // a side panel (Inspector, AI review) has the right edge: step in beside it
+  const place = () => {
+    const screen = here(), side = screen?.querySelector('.pg-dock:not([hidden])');
+    if (screen) [screen, ...screen.children].forEach(x => ro.observe(x)); // a scrollbar comes and goes with the content
+    if (side) ro.observe(side);
+    // only a scrollbar that is showing pushes them in: an empty gutter would leave the right gap wider than the bottom one
+    const sides = screen && getComputedStyle(screen).scrollbarGutter.includes('both') ? 2 : 1;
+    const bar = screen && screen.scrollHeight > screen.clientHeight ? (screen.offsetWidth - screen.clientWidth) / sides : 0, w = side?.getBoundingClientRect().width;
+    document.body.style.setProperty('--chat-right', `${w ? Math.round(w) + 24 : 16 + bar}px`);
+  };
+  const ro = new ResizeObserver(place);
+  new MutationObserver(place).observe(document.querySelector('#app'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  host.on('routed', place); place();
 
   function make(data = {}) {
-    const chat = new ChatPanel({ ...panel, host, placeholder: 'Ask about this page…', side: 'right', saved: data, onChange: () => { paint(); save(); } });
+    const chat = new ChatPanel({ ...panel, host, placeholder: 'Send…', side: 'right', saved: data, onChange: () => { paint(); save(); } });
     chats.push(chat);
     return chat;
   }
-  function add(voiceId = 'model') {
-    setMenu(false);
-    make({ voice: voiceId });
-    active = chats.length - 1; paint(); save(); chats[active].focus();
+  function wipe() {
+    if (asking !== chats[0]) { asking = chats[0]; return paint(); }
+    asking = null; chats[0].destroy(); chats = []; make(); paint(); save(); chats[0].focus();
   }
-  function select(i) { active = i; asking = null; setMenu(false); paint(); save(); chats[active].focus(); }
-  function remove(i) {
-    const chat = chats[i];
-    if (chat.messages.length && asking !== chat) { asking = chat; return paint(); } // a talk is only deleted on the second press
-    asking = null; chat.destroy(); chats.splice(i, 1);
-    if (i < active || active >= chats.length) active = Math.max(0, active - 1);
-    if (!chats.length) { hide(); pill.hidden = true; }
-    else paint();
-    save();
-  }
-
   function paint() {
-    tabs.replaceChildren(...chats.map((c, i) => h('span.cd-tab', { 'data-on': String(i === active), 'data-busy': String(!!c.ctl) },
-      h('button', { type: 'button', role: 'tab', 'aria-selected': String(i === active), title: `${voiceOf(c)} · ${chatName(c.messages, voiceOf(c))}`, on: { click: () => select(i) } }, chatName(c.messages, voiceOf(c))),
-      h('button.cd-x' + (asking === c ? '.sure' : ''), { type: 'button', 'aria-label': asking === c ? 'Press again to delete this chat' : 'Delete chat', title: asking === c ? 'Press again to delete' : 'Delete chat', on: { click: () => remove(i) } }, asking === c ? 'Delete?' : '×'))));
-    const current = chats[active];
-    if (current && body.firstChild !== current.el) body.replaceChildren(current.el);
-    pill.replaceChildren(h('span', { html: icon('sparkles', 14) }), h('span', chats.length === 1 ? '1 chat' : `${chats.length} chats`));
-    pill.dataset.busy = String(chats.some(c => c.ctl));
-    button.setAttribute('aria-pressed', String(shown));
+    const front = chats[0];
+    if (front && body.firstChild !== front.el) body.replaceChildren(front.el);
+    const sure = !!asking && asking === front, words = sure ? 'Press again to clear this chat' : 'Clear the chat';
+    clear.hidden = !front?.messages.length; clear.classList.toggle('sure', sure); clear.title = words; clear.setAttribute('aria-label', words);
+    fab.dataset.busy = String(!!front?.ctl);
+    fab.setAttribute('aria-expanded', String(shown));
   }
 
-  const save = () => saveChats(localStorage, pageId, { chats: chats.map(c => c.serialise()), active, min: !shown });
+  // older conversations stay stored, though only the one in front is shown
+  const save = () => saveChats(localStorage, ID, { chats: [...chats.map(c => c.serialise()), ...older], active: 0, min: !shown });
 
   function hide() {
     if (!shown) return;
-    shown = false; asking = null; setMenu(false); el.remove(); dock.hidden = true; screen.classList.remove('chat-open');
-    pill.hidden = !chats.length; button.setAttribute('aria-pressed', 'false'); onLayout();
+    shown = false; asking = null; dock.classList.add('closing'); dock.inert = true;
+    closing = setTimeout(() => { el.remove(); dock.hidden = true; dock.classList.remove('closing'); dock.inert = false; }, 230);
+    fab.setAttribute('aria-expanded', 'false'); face(false);
   }
-  function minimise() { hide(); paint(); if (chats.length) save(); }
+  function minimise() { asking = null; hide(); paint(); if (chats.length) save(); }
   /** Show the panel, starting a chat if there is none. Returns the chat in front. */
   function open() {
-    if (!chats.length) { make({ voice: 'model' }); active = 0; }
+    if (!chats.length) make();
     if (!shown) {
-      beforeOpen();
-      shown = true; dock.replaceChildren(el); dock.hidden = false; screen.classList.add('chat-open'); pill.hidden = true; onLayout();
+      shown = true; clearTimeout(closing); dock.classList.remove('closing'); dock.inert = false;
+      dock.replaceChildren(el, ...grips); dock.hidden = false; face(true); place();
+      const words = selectionOf(); if (words) chats[0].setExcerpt(words);
     }
     paint(); save();
-    return chats[active];
+    return chats[0];
   }
 
-  saved.chats.forEach(make);
-  active = Math.max(0, Math.min(saved.active, chats.length - 1));
+  if (saved.chats.length) make(saved.chats[Math.max(0, Math.min(saved.active, saved.chats.length - 1))]);
   paint();
-  pill.hidden = !chats.length; // they come back minimised: the page is what you opened it for
+  // they come back minimised: the page is what you opened it for
 
-  return {
-    button, open, minimise,
-    get isOpen() { return shown; },
-    destroy() { chats.forEach(c => c.destroy()); chats = []; pill.remove(); el.remove(); },
-  };
+  // ---------- what you select, anywhere outside the chat, is quoted into the chat in front ----------
+  let from = document; // the root of the last click: a shadow root (the task list) has its own selection
+  function selectionOf() {
+    let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+    if (a && dock.contains(a)) return '';
+    if (/^(TEXTAREA|INPUT)$/.test(a?.tagName || '') && a.type !== 'password' && a.selectionStart !== a.selectionEnd) return a.value.slice(a.selectionStart, a.selectionEnd).trim();
+    const sel = from.getSelection?.() || getSelection();
+    if (!sel || sel.isCollapsed || !sel.anchorNode || dock.contains(sel.anchorNode)) return '';
+    return String(sel).trim();
+  }
+  function quote(e) {
+    if (e.composedPath().includes(dock) || e.composedPath().includes(fab)) return;
+    from = e.composedPath()[0]?.getRootNode?.() || document;
+    setTimeout(() => { const words = shown ? selectionOf() : ''; if (words) { ctx().onQuote?.(); chats[0]?.setExcerpt(words); } }, 0);
+  }
+  addEventListener('pointerup', quote); addEventListener('keyup', e => { if (e.shiftKey || e.key === 'Shift' || (e.ctrlKey && e.key.toLowerCase() === 'a')) quote(e); });
+
+  return { open, minimise, get isOpen() { return shown; } };
 }

@@ -1,5 +1,5 @@
 /* Home is a front page, not a file: white ground, wide margins, hairlines, one accent. No Tasks blocks or pills here. */
-.screen.tk-page.home-page { background: #fff; padding: 48px 48px 64px; }
+.screen.tk-page.home-page { background: #EDEDEF; padding: 48px 48px 64px; }
 .home-page .tk-col { display: flex; flex-direction: column; gap: 48px; }
 .home-page .tk-col > [hidden], .home-page [hidden] { display: none; }
 

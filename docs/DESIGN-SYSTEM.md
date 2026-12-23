@@ -59,8 +59,8 @@ The lift, slide and drop are the one smooth motion in the app, on purpose. Every
 Icons say things, so they answer (`web/icon-life.js` is the one place that decides what moves).
 
 - **Loop only while something is happening, react once on a touch, stay still otherwise.**
-- Pointer on a button: its icon makes the pack's own small motion. A press plays `REACT`; an icon not listed repeats its motion or nudges.
-- Waiting: a hand beside the pointer (`WAIT`), then a thumbs up, or a facepalm if it failed.
+- Pointer on a button: its icon makes the pack's own small motion. A press plays that motion in place, or nudges. Nothing pops up over the page.
+- The cursor itself turns into a picture (`CURSOR`): over an AI or create button (`data-ai`, `data-make`), and once when something ends. Never a second pointer beside it.
 - Empty, loading and saved states use `<px-clip>` with a hand, not only words.
 - A button with a picture only keeps its words as a `title` (our bubble) and in a `.vh` span for screen readers. Keep the words on rare or risky actions.
 - Old operating system look: choppy, at most about 6 frames a second (160ms or more each), no tweening or fading.

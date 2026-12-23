@@ -617,3 +617,8 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 /* reading width and dock widths, set from the page */
 
 .wb-ai.is-resizing { user-select: none; }
+
+/* Leaving: the opening motion, backwards. */
+@keyframes popup-out { to { transform: translateY(-8px); opacity: 0; } }
+.closing { animation: popup-out .24s steps(3, end) forwards !important; pointer-events: none; }
+.closing * { pointer-events: none !important; }

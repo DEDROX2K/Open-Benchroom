@@ -162,7 +162,7 @@ body .quick-input:focus-within, body .composer:focus-within, body .qp-box:focus-
 body .writing :focus, body .writing :focus-visible, body [contenteditable]:focus, body .composer textarea:focus { outline: 0 !important; }
 
 /* top tabs are as wide as their title, up to a limit */
-body .chrome .tab { flex: 0 1 auto; min-width: 72px; max-width: var(--tab-max, 240px); }
+body .chrome .tab { flex: 0 1 auto; min-width: 136px; max-width: var(--tab-max, 240px); }
 
 /* ---------- sizes that follow their content ---------- */
 .is-sliding { text-overflow: clip !important; }

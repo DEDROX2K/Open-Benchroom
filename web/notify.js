@@ -37,6 +37,13 @@ const notices = [];
 export const recentNotices = () => notices;
 export function addNotice(text, href = '') { notices.unshift({ at: Date.now(), text, href }); notices.length = Math.min(notices.length, 15); changed(); }
 
+// ---------- other things waiting (Compass's check-in) ----------
+const sources = new Set();
+/** A source returns [{ id, title, meta, run }]; it shows in the same panel and makes the bell blink. */
+export const addNoticeSource = fn => { sources.add(fn); changed(); };
+export const extraNotices = () => [...sources].flatMap(f => f());
+export const pokeNotify = () => changed();
+
 // ---------- desktop reminders ----------
 export const remindersOn = () => read(ON_KEY, false) && typeof Notification !== 'undefined' && Notification.permission === 'granted';
 /** Turn reminders on (asks the browser for permission; must run from a click) or off. Resolves with whether they are on. */

@@ -1,11 +1,11 @@
 // The size grid under the Table button in Pages: point at a cell to choose columns × rows, click to insert.
-import { h } from './ui.js';
+import { h, vanish } from './ui.js';
 
 const COLS = 10, ROWS = 5;
 
 export function pickTable(anchor, done) {
-  const open = document.querySelector('.tblg');
-  if (open) return open.remove(); // the button again closes it
+  const open = document.querySelector('.tblg:not([data-closing])');
+  if (open) return vanish(open); // the button again closes it
   let c = 1, r = 1;
   const label = h('div.tblg-size', { 'aria-live': 'polite' });
   const cells = Array.from({ length: COLS * ROWS }, (_, i) => h('button.tblg-cell', { type: 'button', tabindex: '-1',
@@ -17,7 +17,7 @@ export function pickTable(anchor, done) {
     cells.forEach((cell, i) => cell.setAttribute('aria-label', `${i % COLS + 1} columns by ${Math.floor(i / COLS) + 1} rows`));
     label.textContent = `${c} × ${r}`;
   }
-  function close() { el.remove(); removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onDown, true); removeEventListener('hashchange', close); }
+  function close() { vanish(el); removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onDown, true); removeEventListener('hashchange', close); }
   function take(cols, rows) { close(); done(cols, rows); }
   const STEP = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   function onKey(e) {

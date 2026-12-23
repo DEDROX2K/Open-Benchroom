@@ -38,7 +38,7 @@ button.set-act.danger:hover { background: var(--ds-danger); color: #fff; }
 }
 
 /* ---------- the look: after the shared tk- rules, so more specific ---------- */
-.screen.tk-page.set-page { background: #fff; padding: 48px 48px 64px; }
+.screen.tk-page.set-page { background: #EDEDEF; padding: 48px 48px 64px; }
 .screen.tk-page.set-page .tk-col { gap: var(--ds-s5); }
 .screen.tk-page.set-page .tk-head .tk-input { border-color: var(--ds-line); }
 .screen.tk-page.set-page .set-tabs { gap: var(--ds-s4); border-bottom: 1px solid var(--ds-line); }

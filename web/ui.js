@@ -62,10 +62,22 @@ export function toast(text, action) {
 }
 
 // ---------- menus ----------
-let openMenuEl = null;
-export function closeMenu() { openMenuEl?.remove(); openMenuEl = null; }
+// A popup leaves the way it came: it can't be touched while it goes, and is removed once gone.
+export function vanish(el) {
+  if (!el || el.dataset.closing) return;
+  el.dataset.closing = '1'; el.inert = true; el.classList.add('closing');
+  setTimeout(() => el.remove(), 230);
+}
+let openMenuEl = null, openAnchor = null, openOff = null;
+export function closeMenu() {
+  if (openOff) { document.removeEventListener('pointerdown', openOff, true); openOff = null; }
+  vanish(openMenuEl); openMenuEl = openAnchor = null;
+}
+/** Returns the menu, or null when the press was on the button of the open one: that closes it. */
 export function menu(anchor, items) {
+  const again = !!openMenuEl && openAnchor === anchor;
   closeMenu();
+  if (again) return null;
   const m = h('div.menu', { role: 'menu' });
   for (const it of items) {
     if (it === '-') { m.append(h('div.menu-sep')); continue; }
@@ -78,8 +90,12 @@ export function menu(anchor, items) {
   const mw = m.offsetWidth, mh = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.left)) + 'px';
   m.style.top = (r.bottom + mh + 8 > innerHeight ? Math.max(8, r.top - mh - 4) : r.bottom + 4) + 'px';
-  openMenuEl = m;
-  setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!m.contains(e.target)) { closeMenu(); document.removeEventListener('pointerdown', off, true); } }, true));
+  openMenuEl = m; openAnchor = anchor;
+  setTimeout(() => {
+    if (openMenuEl !== m) return;
+    openOff = e => { const path = e.composedPath(); if (!path.includes(m) && !path.includes(anchor)) closeMenu(); };
+    document.addEventListener('pointerdown', openOff, true);
+  });
   return m;
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
@@ -97,8 +113,8 @@ export function dropdown({ options = [], value = '', onChange, title = '', place
   el.setOptions = (next, v) => { opts = next; if (v !== undefined) val = v; paint(); };
   el.addEventListener('click', () => {
     if (!opts.length) return;
-    menu(el, opts.map(o => ({ label: o.label + (o.value === val ? '  ✓' : ''), run: () => { val = o.value; paint(); onChange?.(o.value); } })));
-    const m = document.querySelector('.menu'); if (m) m.style.minWidth = Math.max(220, el.offsetWidth) + 'px';
+    const m = menu(el, opts.map(o => ({ label: o.label + (o.value === val ? '  ✓' : ''), run: () => { val = o.value; paint(); onChange?.(o.value); } })));
+    if (m) m.style.minWidth = Math.max(220, el.offsetWidth) + 'px';
   });
   paint();
   return el;

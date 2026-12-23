@@ -1,0 +1,14 @@
+{
+  "id": "compass",
+  "name": "Compass",
+  "description": "A second side of the app for writing about your past, present and future, with a weekly check-in. Works without a model.",
+  "version": "0.1.0",
+  "requires": [],
+  "settings": [],
+  "commands": [],
+  "panels": [],
+  "nodeTypes": [],
+  "hooks": {},
+  "events": { "emits": [], "listens": [] },
+  "entry": "index.js"
+}

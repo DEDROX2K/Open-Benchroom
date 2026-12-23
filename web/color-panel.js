@@ -1,6 +1,6 @@
 // The colour panel under the "A" in the Pages toolbar: text colour, highlight colour, remove highlight.
 // The editor stores a colour as its hex value; the rules that paint it are added here.
-import { h, icon } from './ui.js';
+import { h, icon, vanish } from './ui.js';
 
 const HUES = ['Black', 'Blue', 'Teal', 'Green', 'Lime', 'Yellow', 'Orange', 'Red', 'Pink', 'Purple'];
 const TEXT = [
@@ -17,10 +17,10 @@ paint.textContent = [...TEXT.flat().map(c => `[data-style-type="textColor"][data
 document.head.append(paint);
 
 export function pickColor(anchor, editor) {
-  const open = document.querySelector('.clr');
-  if (open) return open.remove(); // the button again closes it
+  const open = document.querySelector('.clr:not([data-closing])');
+  if (open) return vanish(open); // the button again closes it
   const on = editor.getActiveStyles(), ink = on.textColor || DEFAULT;
-  function close() { el.remove(); removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onDown, true); removeEventListener('hashchange', close); }
+  function close() { vanish(el); removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onDown, true); removeEventListener('hashchange', close); }
   function set(key, value) {
     close();
     if (value) editor.addStyles({ [key]: value }); else editor.removeStyles({ [key]: on[key] || '' });

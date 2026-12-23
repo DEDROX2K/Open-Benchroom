@@ -7,7 +7,7 @@ import { confirmDialog } from './dialog.js';
 import { art } from './pixelart.js';
 import * as auth from './auth.js';
 import { look } from './look.js';
-import { esc, toast, icon, markdown, edgeResize } from './ui.js';
+import { esc, toast, icon, markdown, edgeResize, vanish } from './ui.js';
 import { priorityBadge } from './priority-badges.js';
 import { colorPicker } from './colorpicker.js';
 import { cleanTitle, fileName } from './files.js';
@@ -30,6 +30,7 @@ export async function renderWorkbench(root, host, fileId) {
   const screen = document.createElement('div');
   screen.className = 'screen';
   root.append(screen);
+  screen.chatCtx = { getDoc: () => `The task list "${S.title}", as CSV:\n${toCsv(S)}` };
 
   let S, meta;
   try {
@@ -128,7 +129,10 @@ export async function renderWorkbench(root, host, fileId) {
   const isBuiltin = (col, l) => col === 'priority' && !!l && builtinLevel(l.id) >= 0;   // the five levels have a drawn badge; other labels are coloured rectangles like Status
   const badgeOf = l => priorityBadge(builtinLevel(l.id));
   const STATUS_ICON = { st_work: 'st-work', st_stuck: 'st-stuck', st_done: 'st-done' };
-  const stIcon = l => (STATUS_ICON[l?.id] ? icon(STATUS_ICON[l.id], 14) : '');
+  // the icon on a label: the one you chose, else the status's own ('' = you chose none)
+  const iconName = l => l?.icon ?? STATUS_ICON[l?.id] ?? '';
+  const stIcon = l => (iconName(l) ? icon(iconName(l), 14) : '');
+  const LABEL_ICONS = ['', 'check', 'st-work', 'st-stuck', 'star', 'flag', 'pin', 'clock', 'calendar', 'bell', 'eye', 'think', 'suggest', 'warn', 'circle-check', 'circle-x', 'stop', 'retry', 'step', 'send', 'search', 'lock', 'edit', 'link', 'tag', 'image', 'file', 'list', 'chat', 'home', 'dry', 'progress', 'cost', 'hash', 'droplet'];
   function lblBtn(col, i) {
     const l = label(col, i[col]);
     const open = pop && pop.itemId === i.id && pop.col === col;
@@ -462,7 +466,7 @@ export async function renderWorkbench(root, host, fileId) {
   // ---------- label picker ----------
   // ---------- our colour picker, for a label's colour: every change shows at once in the table and the summary bars ----------
   let cpEl = null, cpFor = null, cpCol = null;
-  function closeColor() { cpEl?.remove(); cpEl = null; cpFor = null; }
+  function closeColor() { vanish(cpEl); cpEl = null; cpFor = null; }
   function repaintLabel(col, l) {
     const fg = lum(l.color) > .5 ? '#111' : '#fff';
     sheet.querySelectorAll(`.lbl--${col}`).forEach(b => {
@@ -485,7 +489,7 @@ export async function renderWorkbench(root, host, fileId) {
   }
   // to one side of the label list, level with its label, so the colour can be watched changing
   function placeColor() {
-    const list = $('.pop'); if (!cpEl || !list || !cpFor?.isConnected) return;
+    const list = $('.pop:not([data-closing])'); if (!cpEl || !list || !cpFor?.isConnected) return;
     const p = list.getBoundingClientRect(), r = cpFor.getBoundingClientRect(), w = cpEl.offsetWidth, h = cpEl.offsetHeight, gap = 16;
     let x = p.right + gap; if (x + w > innerWidth - 10) x = p.left - gap - w;
     if (x < 10) { place(cpEl, cpFor); return; }   // no room on either side (a phone)
@@ -495,11 +499,13 @@ export async function renderWorkbench(root, host, fileId) {
   const onColorKey = e => { if (cpEl && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = cpFor; closeColor(); b.focus(); } };
   document.addEventListener('pointerdown', onColorOutside, true);
   document.addEventListener('keydown', onColorKey, true);
-  function closePop() { closeColor(); $('.pop')?.remove(); const was = pop; pop = null; if (was) $$('.lbl.is-open').forEach(e => e.classList.remove('is-open')); }
+  // the filter leaves in place, without redrawing the page under whatever was pressed
+  function closeFlt() { fltOpen = false; vanish($('.flt-pop:not([data-closing])')); $$('[data-act="fltmenu"]').forEach(b => b.setAttribute('aria-expanded', 'false')); }
+  function closePop(instant) { closeColor(); const open = $('.pop:not([data-closing])'); if (instant) open?.remove(); else vanish(open); const was = pop; pop = null; if (was) $$('.lbl.is-open').forEach(e => e.classList.remove('is-open')); }
 
   function openPop(col, itemId, anchor, edit = false, fresh = null) {
-    const again = !!$('.pop');
-    closeColor(); $('.pop')?.remove();
+    const again = !!$('.pop:not([data-closing])');
+    closeColor(); $('.pop:not([data-closing])')?.remove();
     pop = { col, itemId, edit, anchor, fresh };
     $$('.lbl.is-open').forEach(e => e.classList.remove('is-open'));
     anchor.classList.add('is-open');
@@ -516,7 +522,7 @@ export async function renderWorkbench(root, host, fileId) {
     <div class="pop__list">
       ${ls.map(l => isBuiltin(col, l)
         ? `<div class="edit-row edit-row--built pb-host" data-lid="${l.id}"><span class="built-tag" title="Built in: its look and colour are fixed">${icon('lock', 12)}</span><span class="chip__pb">${badgeOf(l)}</span><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"></div>`
-        : `<div class="edit-row" data-lid="${l.id}" style="--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}"><button type="button" class="swbox" data-act="lcolor" data-lid="${l.id}" aria-label="Colour of ${esc(l.name)}" title="Change the colour">${icon('edit', 16)}</button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button class="more" data-act="lmore" aria-label="Label options" title="Options">${icon('more', 16)}</button><div class="lmenu"><button data-act="ldel" data-lid="${l.id}">${icon('trash', 14)}Delete label</button></div></div>`).join('')}
+        : `<div class="edit-row" data-lid="${l.id}" style="--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}"><button type="button" class="licon" data-act="licons" aria-label="Icon of ${esc(l.name)}" title="Choose an icon">${stIcon(l) || icon('plus', 14)}</button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button type="button" class="swbox" data-act="lcolor" data-lid="${l.id}" aria-label="Colour of ${esc(l.name)}" title="Change the colour"><i class="swdot"></i></button><button class="more" data-act="lmore" aria-label="Label options" title="Options">${icon('more', 16)}</button><div class="lmenu"><button data-act="ldel" data-lid="${l.id}">${icon('trash', 14)}Delete label</button></div><div class="licons">${LABEL_ICONS.map(n => `<button type="button" data-act="lpick" data-lid="${l.id}" data-icon="${n}" class="${iconName(l) === n ? 'on' : ''}" aria-label="${n || 'No icon'}">${n ? icon(n, 14) : '–'}</button>`).join('')}</div></div>`).join('')}
       <button class="pop__new" data-act="lnew">${icon('plus', 14)}New label</button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ldone">${icon('check', 14)}Apply</button></div>` : `
@@ -534,7 +540,7 @@ export async function renderWorkbench(root, host, fileId) {
 
   // ---------- the + button: add or take away the optional Cost and Number columns ----------
   function openColMenu(anchor, gid, keep = false) {
-    closePop();
+    closePop(keep);
     pop = { kind: 'cols', anchor, gid };
     const el = document.createElement('div');
     el.className = 'pop pop--cols' + (keep ? ' instant' : '');
@@ -566,7 +572,7 @@ export async function renderWorkbench(root, host, fileId) {
     else note.innerHTML = '<span>Pick a deadline</span>';
   }
   function openDatePop(itemId, anchor, ym, keep = false, a = null) {
-    $('.pop')?.remove();
+    $('.pop:not([data-closing])')?.remove();
     const { i } = findItem(itemId); if (!i) return;
     const base = ym || (i.date ? { y: +i.date.slice(0, 4), m: +i.date.slice(5, 7) - 1 } : { y: now0.getFullYear(), m: now0.getMonth() });
     pop = { kind: 'date', itemId, anchor, a, hover: null, ...base };
@@ -1139,8 +1145,8 @@ export async function renderWorkbench(root, host, fileId) {
 
   function onClick(e) {
     const t = e.target.closest?.('[data-act]');
-    if (pop && !e.target.closest?.('.pop, .cpop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu'))) closePop();
-    if (fltOpen && !e.target.closest?.('.flt, .wb-dock__flt')) { fltOpen = false; render(); }
+    if (pop && !e.target.closest?.('.pop, .cpop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu' || t.dataset.act === 'date'))) closePop();
+    if (fltOpen && !e.target.closest?.('.flt, .wb-dock__flt')) closeFlt();
     if (!t) return;
     const a = t.dataset.act, id = t.dataset.id, gid = t.dataset.g;
     const g = gid && S.groups.find(x => x.id === gid);
@@ -1170,6 +1176,16 @@ export async function renderWorkbench(root, host, fileId) {
         const ins = $$('.pop input'); ins[ins.length - 1]?.select(); break;
       }
       case 'lcolor': { if (cpEl && cpFor === t) { closeColor(); break; } openColor(t, S.labels[pop.col].find(x => x.id === t.dataset.lid), pop.col); break; }
+      case 'licons': { const row = t.closest('.edit-row'), was = row.classList.contains('is-icons'); row.parentElement.querySelectorAll('.edit-row').forEach(r => r.classList.remove('is-icons', 'is-menu')); if (!was) row.classList.add('is-icons'); break; }
+      case 'lpick': {
+        const col = pop.col, l = S.labels[col].find(x => x.id === t.dataset.lid), row = t.closest('.edit-row');
+        l.icon = t.dataset.icon; save();
+        row.querySelector('.licon').innerHTML = stIcon(l) || icon('plus', 14);
+        row.querySelectorAll('.licons button').forEach(b => b.classList.toggle('on', b === t));
+        row.classList.remove('is-icons');
+        sheet.querySelectorAll(`.lbl--${col}`).forEach(b => { if (findItem(b.dataset.id).i?.[col] === l.id) b.innerHTML = `${stIcon(l)}<span class="lbl__t">${esc(l.name)}</span>`; });
+        break;
+      }
       case 'lmore': { const row = t.closest('.edit-row'), was = row.classList.contains('is-menu'); row.parentElement.querySelectorAll('.edit-row.is-menu').forEach(r => r.classList.remove('is-menu')); if (!was) row.classList.add('is-menu'); break; }
       case 'ldel': {
         const col = pop.col, lid = t.dataset.lid, p = pop;
@@ -1196,7 +1212,7 @@ export async function renderWorkbench(root, host, fileId) {
       case 'view': view = t.dataset.v; render(); break;
       case 'flt': { const k = t.dataset.k; flt.has(k) ? flt.delete(k) : flt.add(k); render(); break; }
       case 'fltclear': flt.clear(); render(); break;
-      case 'fltmenu': fltOpen = !fltOpen; render(); break;
+      case 'fltmenu': if (fltOpen) closeFlt(); else { fltOpen = true; render(); } break;
       case 'calprev': cal = cal.m ? { y: cal.y, m: cal.m - 1 } : { y: cal.y - 1, m: 11 }; render(); break;
       case 'calnext': cal = cal.m < 11 ? { y: cal.y, m: cal.m + 1 } : { y: cal.y + 1, m: 0 }; render(); break;
       case 'caltoday': cal = { y: now0.getFullYear(), m: now0.getMonth() }; render(); break;
@@ -1215,7 +1231,7 @@ export async function renderWorkbench(root, host, fileId) {
       case 'open': openDrawer(id); break;
       case 'dclose': closeDrawer(); render(); break;
       case 'date': {
-        openDatePop(id, t); break;
+        if (pop?.kind === 'date' && pop.itemId === id) closePop(); else openDatePop(id, t); break;   // the same button again closes it
       }
       case 'dprev': case 'dnext': {
         const d = new Date(pop.y, pop.m + (a === 'dnext' ? 1 : -1), 1);
@@ -1296,7 +1312,7 @@ export async function renderWorkbench(root, host, fileId) {
     const t = e.composedPath()[0];
     if (e.key === 'Escape') {
       if (t?.matches?.('.add-input')) { t.value = ''; t.blur(); return; }
-      if (fltOpen) { fltOpen = false; render(); } else if (pop) { const a = pop.anchor; closePop(); a?.focus(); } else if (drawerId) { closeDrawer(); render(); } else if (sel.size) { sel.clear(); syncSel(); }
+      if (fltOpen) closeFlt(); else if (pop) { const a = pop.anchor; closePop(); a?.focus(); } else if (drawerId) { closeDrawer(); render(); } else if (sel.size) { sel.clear(); syncSel(); }
       return;
     }
     // Tab turns a task into a subtask of the one above it; Shift+Tab makes it an ordinary task again
@@ -1322,7 +1338,7 @@ export async function renderWorkbench(root, host, fileId) {
     else if (['name', 'gname', 'title'].includes(t.dataset.field)) t.blur();
   }
 
-  const reposition = () => { if (pop?.anchor.isConnected) place($('.pop'), pop.anchor); placeColor(); };
+  const reposition = () => { if (pop?.anchor.isConnected) place($('.pop:not([data-closing])'), pop.anchor); placeColor(); };
   const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
 
   // Clicks outside the shadow root (the title bar) also close the picker.

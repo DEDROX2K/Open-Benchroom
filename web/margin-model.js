@@ -21,6 +21,7 @@ export function cleanData(raw) {
     at: { i: Math.max(0, Math.min(5e6, Number(n.at?.i) | 0)) },
     text: s(n.text, 2000),
     diagram: !!n.diagram,
+    ...(Number(n.dx) || Number(n.dy) ? { dx: Math.max(-4000, Math.min(4000, Number(n.dx) | 0)), dy: Math.max(-4000, Math.min(4000, Number(n.dy) | 0)) } : {}),
     ...(s(n.runId, 60) ? { runId: s(n.runId, 60) } : {}), // the request that made it, for the Inspector
     replies: (Array.isArray(n.replies) ? n.replies : []).filter(x => x && (x.who === 'me' || x.who === 'ai') && s(x.text, 1)).slice(0, 30).map(x => ({ who: x.who, text: s(x.text, 2000) })),
   }));

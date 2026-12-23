@@ -86,7 +86,7 @@ export class Gateway {
         this.active++;
         let done = false;
         this.events?.emit('request.started', { requestId });
-        resolve(() => { if (done) return; done = true; this.active--; this.next(); });
+        resolve((ok = true) => { if (done) return; done = true; this.active--; this.events?.emit(ok ? 'request.done' : 'request.error', { requestId }); this.next(); });
       };
       if (this.active < max && !this.waiting.length) grant();
       else this.waiting.push(grant);

@@ -66,3 +66,13 @@ body .field, body .cmd-input, body .tg, body .chip, body .stamp{ border-radius: 
 .nfoot { padding: 8px 16px 12px; border-top: 1px solid var(--bench-hair); }
 .notif > .win-tab { position: static; display: block; height: auto; padding: 12px 16px 0; font: 500 14px/20px var(--sans); color: var(--ink); }
 
+/* Notifications: a header with its two actions, then one plain two-line row per task. */
+.notif > .nbar { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px; border-bottom: 1px solid #E2E2E7; }
+.notif > .nbar > .ntitle { flex: 1; font: 600 14px/20px var(--sans); }
+.notif > .nbar > .icon-btn { display: grid; place-items: center; width: 28px; height: 28px; }
+.notif .nrow { align-items: flex-start; gap: 12px; padding: 8px 16px; }
+.notif .nrow > .tag { flex: none; display: grid; place-items: center; min-width: 28px; width: 28px; height: 28px; border-radius: 4px; background: #EDEDF0; color: var(--ink); }
+.notif .nrow.late > .tag { color: #B3261E; }
+.notif .nrow > .grow { display: flex; flex-direction: column; min-width: 0; }
+.notif .nrow > .grow > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.notif .nrow > .grow > .meta { max-width: none; }

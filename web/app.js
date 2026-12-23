@@ -1,5 +1,5 @@
 // Shell: router, live events from the server, and the host that module web files plug into.
-import { installIconLife } from './icon-life.js';
+import { installIconLife, navigating } from './icon-life.js';
 import * as ui from './ui.js';
 import { confirmDialog } from './dialog.js';
 const { api, h, toast, $ } = ui;
@@ -16,7 +16,9 @@ import * as drive from './drive.js';
 import { newNode } from './canvas/canvas-ops.js';
 import { renderWorkbench } from './workbench.js';
 import { renderPage } from './page.js';
+import { installAppChat } from './chat-dock.js';
 import { renderStyleguide } from './styleguide.js';
+import { installCompass } from './compass/compass.js';
 import { applyLook } from './look.js';
 import { showBoot } from './boot.js';
 import { installSound } from './sound.js';
@@ -29,7 +31,7 @@ import { setupInstall } from './install.js';
 import { isPhone } from './device.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
-  'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry',
+  'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry', 'request.done', 'request.error',
   'telemetry.sample', 'sound.play', 'modules.changed', 'settings.changed', 'quick.open', 'model.start', 'app.quitting'];
 
 const listeners = new Map();
@@ -175,6 +177,7 @@ async function route() {
     host.emit('routed', parts);
     return;
   }
+  const arrived = navigating();
   const box = h('div.view'); root.append(box);
   // A file takes a moment to fetch and build; a cover hides the pieces arriving one by one and wipes away once it is all in place.
   const veil = (parts[0] === 'page' || parts[0] === 'workbench' || parts[0] === 'canvas') && parts[1] ? coverView(root, parts[0]) : null;
@@ -200,6 +203,7 @@ async function route() {
     box.replaceChildren(h('div.screen', h('div.settings', h('h1', 'Something went wrong'), h('p', e.message), h('a', { href: '#/' }, 'Go home'))));
   }
   mine.cleanup = cleanup;
+  arrived(!failed);
   if (token !== routeSeq) { veil?.drop(); // you moved on while this was still loading: put it away
     try { cleanup?.(); } catch (e) { console.error(e); }
     box.remove(); if (active === mine) active = null;
@@ -248,5 +252,8 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   installTextCursor(); installSelectionPaint(); installTooltips(); setupInstall(); installIconLife();
   installNotifications(host);
   installCalendarReminders();
+  if (!isPhone()) installAppChat(host);
   await route();
+  // Compass is part of the web app too. On a computer its module switch in Settings can turn it off.
+  if (host.state.serverless || host.has('compass')) installCompass(host);
 })();

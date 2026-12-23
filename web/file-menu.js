@@ -8,7 +8,7 @@ export const dotsButton = open => h('button.icon-btn', { type: 'button', title: 
 
 export function openFileMenu(anchor, items) {
   const list = menu(anchor, items.filter(Boolean));
-  list.classList.add('pg-menu');
+  list?.classList.add('pg-menu');
   return list;
 }
 

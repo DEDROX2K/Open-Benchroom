@@ -79,6 +79,7 @@ class CanvasScreen {
     const mm = h('canvas.minimap');
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Open Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     root.append(this.el);
+    this.el.chatCtx = { getDoc: () => this.c.nodes.filter(n => n.text).map(n => `[${n.type}] ${n.text}`).join('\n\n') };
 
     this.graph = new GraphView(this, graphEl);
     this.minimap = new Minimap(this, mm);

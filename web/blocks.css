@@ -2,8 +2,8 @@
 .trial-tool { height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: transparent; color: #16171F; font: 12px/1 "Chivo Mono", monospace; white-space: nowrap; cursor: var(--cur-pointer, pointer); }
 .trial-tool:hover { background: #ECECF1; }
 .trial-bar .trial-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 4px; min-width: 28px; }
-.trial-bar { order: -1; position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; padding: 6px 12px; background: #fff; border-bottom: 1px solid #E4E4E9; }
-.trial-bar .bn-toolbar { box-shadow: none; border: 0; min-width: 470px; max-width: 100%; justify-content: center; flex-wrap: wrap; } /* fixed room, so the buttons beside it stay put */
+.trial-bar { order: -1; position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; padding: 6px 12px; background: #EDEDEF; border-bottom: 1px solid #E4E4E9; }
+.trial-bar .bn-toolbar { background: transparent; box-shadow: none; border: 0; min-width: 470px; max-width: 100%; justify-content: center; flex-wrap: wrap; } /* fixed room, so the buttons beside it stay put */
 .trial-inserts { display: flex; flex-wrap: wrap; gap: 2px; }
 
 

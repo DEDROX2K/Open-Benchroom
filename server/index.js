@@ -125,7 +125,7 @@ const errStatus = e => e.status || ({ 'not-found': 404, 'bad-id': 400, 'read-onl
 
 const LOCAL_ORIGIN = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
 const WEB_ORIGINS = ['https://open-benchroom.pages.dev'];
-const RELAY_ROUTES = /^\/api\/(hello|status|events|scratch|run|suggest|m\/banter\/talk|preview|runs\/run_[\w-]+(\/cancel)?|canvases\/c_[\w-]+(\/ops)?)$/;
+const RELAY_ROUTES = /^\/api\/(hello|status|events|scratch|run|suggest|m\/banter\/talk|m\/compass\/(ask|cards)|preview|runs\/run_[\w-]+(\/cancel)?|canvases\/c_[\w-]+(\/ops)?)$/;
 
 async function handle(app, req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');

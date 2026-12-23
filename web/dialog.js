@@ -1,6 +1,6 @@
 // On-brand replacements for the browser's native confirm() and prompt(): a paper window with a dark title tab, square
 // buttons and the green accent. One at a time, Esc cancels, Tab stays inside, and focus goes back to where it was.
-import { h } from './ui.js';
+import { h, vanish } from './ui.js';
 
 let current = null;
 
@@ -11,7 +11,7 @@ export function mount(win, focusEl, resolve, cancelValue) {
   let done = false;
   const close = value => {
     if (done) return; done = true;
-    removeEventListener('keydown', onKey, true); scrim.remove(); current = null; back?.focus?.();
+    removeEventListener('keydown', onKey, true); vanish(scrim); current = null; back?.focus?.();
     resolve(value);
   };
   const onKey = e => {

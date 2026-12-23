@@ -65,7 +65,7 @@ export class Margin {
   }
   placeMenu() {
     if (!this.visible() || this.down) return;
-    if (document.querySelector('.menu')) { this.menu.hidden = true; return; } // its dropdown is open
+    if (document.querySelector('.menu:not([data-closing])')) { this.menu.hidden = true; return; } // its dropdown is open
     const sel = this.selection();
     let v; try { v = this.view(); } catch { return; }
     const s = sel && document.getSelection();
@@ -167,6 +167,7 @@ export class Margin {
     return h('div.mg-note', { 'data-id': n.id, on: { click: e => { if (n.runId && !e.target.closest('button, textarea, a')) this.inspector?.show(n.runId, n.replies.findLast(r => r.who === 'me')?.text || ACTIONS.find(a => a[0] === n.kind)?.[1]); } } },
       h('button.mg-x', { type: 'button', title: 'Remove this note', 'aria-label': 'Remove this note', html: icon('x', 12), on: { click: () => this.dismiss(n) } }),
       h('div.mg-body',
+        h('div.mg-head', { title: 'Drag to move', on: { pointerdown: e => this.drag(e, n) } }, ACTIONS.find(a => a[0] === n.kind)?.[1] || 'Note'),
         n.replies.slice(0, opener).map(turn),
         n.text ? h('div.mg-text', { html: markdown(n.text) }) : null,
         n.replies.slice(opener).map(turn),
@@ -176,6 +177,16 @@ export class Margin {
         box,
         h('div.mg-acts', n.busy ? h('button', { type: 'button', on: { click: () => n.busy?.abort() } }, 'Stop')
           : n.text ? h('button', { type: 'button', on: { click: reply } }, 'Reply') : null)));
+  }
+  /** Pick a note up by its heading and put it anywhere over the page; it stays that far from its words. */
+  drag(e, n) {
+    if (e.button) return;
+    e.preventDefault(); e.stopPropagation();
+    const head = e.currentTarget, x0 = e.clientX - (n.dx || 0), y0 = e.clientY - (n.dy || 0);
+    head.setPointerCapture(e.pointerId); head.classList.add('held');
+    const move = m => { n.dx = Math.round(m.clientX - x0); n.dy = Math.round(m.clientY - y0); this.layout(); };
+    const up = () => { head.classList.remove('held'); head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', up); if (this.data.notes.includes(n)) this.onChange(); };
+    head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
   }
   render() {
     if (this.gone) return;
@@ -233,15 +244,15 @@ export class Margin {
           on: { click: () => { this.openId = this.openId === n.id ? null : n.id; this.layout(); } } }));
         el.hidden = this.openId !== n.id;
         const w = Math.min(320, base.width - 16);
-        el.style.width = `${w}px`; el.style.left = `${Math.max(8, colR - w)}px`;
-        el.style.top = `${(b ? b.bottom - base.top : it.y) + 8}px`;
+        el.style.width = `${w}px`; el.style.left = `${Math.max(8, Math.min(base.width - w - 8, Math.max(8, colR - w) + (n.dx || 0)))}px`;
+        el.style.top = `${Math.max(0, (b ? b.bottom - base.top : it.y) + 8 + (n.dy || 0))}px`;
         continue;
       }
       const w = Math.min(NOTE_MAX, space - 80), gap = Math.max(48, Math.min(150, space - w - 32)); // leaves room for the x outside the note
-      const left = side === 'right' ? colR + gap : colL - gap - w;
-      const y = Math.max(it.y, floor[side]);
+      const home = side === 'right' ? colR + gap : colL - gap - w, rest = Math.max(it.y, floor[side]);
+      const left = Math.max(8, Math.min(base.width - w - 8, home + (n.dx || 0))), y = Math.max(0, rest + (n.dy || 0));
       el.style.width = `${w}px`; el.style.left = `${left}px`; el.style.top = `${y}px`;
-      floor[side] = y + el.offsetHeight + 24;
+      floor[side] = rest + el.offsetHeight + 24; // a moved note leaves its place to nobody else
       paths.push(pencil([[left + 1, y - 8], [left + 1, y + el.offsetHeight + 8]], seedOf(n.id) + 5)); // the rule beside it
       if (!a) continue;
       const dotX = side === 'right' ? left - 28 : left + w + 16, dotY = y + Math.min(40, el.offsetHeight / 2);

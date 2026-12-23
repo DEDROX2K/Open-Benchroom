@@ -163,7 +163,7 @@ export class Pipeline {
     rec.error = { code, message: e.message, stage: failed?.name ?? null, hint: e.hint };
     rec.result = { status: rec.status, nodeId: ctx.nodeId ?? null, text: ctx.text ?? null };
     rec.finishedAt = nowIso();
-    ctx.release?.(); ctx.release = null;
+    ctx.release?.(e?.code === 'cancelled'); ctx.release = null;
     if (ctx.sink && ctx.nodeId && code !== 'write') {
       try { await ctx.sink.fail?.(ctx, { status: code === 'cancelled' ? 'cancelled' : 'error', error: e.message, code }); }
       catch (err) { this.logger.log('Could not mark the reply as failed:', err); }

@@ -60,7 +60,7 @@ export class ChatPanel {
     this.quote.hidden = !this.excerpt;
     this.quote.replaceChildren(...(this.excerpt ? [h('span.cp-q', this.excerpt.length > 220 ? `${this.excerpt.slice(0, 220)}…` : this.excerpt),
       h('button', { type: 'button', title: 'Stop quoting', 'aria-label': 'Stop quoting', html: icon('x', 14), on: { click: () => this.setExcerpt('') } })] : []));
-    this.input.placeholder = this.excerpt ? 'Ask about the selection, or just press Send…' : 'Ask about this page…  (Enter sends)';
+    this.input.placeholder = this.excerpt ? 'Ask about the selection, or just press Send…' : (this.placeholder || 'Ask about this page…  (Enter sends)');
   }
 
   add(role, text) {
@@ -89,7 +89,7 @@ export class ChatPanel {
     const parts = [];
     if (this.voice.style) parts.push(this.voice.style);
     const doc = this.getDoc?.() || ''; // sent again whenever it has changed since the model last saw it
-    if (doc.trim() && doc !== this.sentDoc) parts.push(`The page I'm writing, as it is now (for context):\n"""\n${doc.length > 24000 ? `${doc.slice(0, 24000)}\n[cut here]` : doc}\n"""`);
+    if (doc.trim() && doc !== this.sentDoc) parts.push(`The whole file I have open, as it is now (for context):\n"""\n${doc.length > 24000 ? `${doc.slice(0, 24000)}\n[cut here]` : doc}\n"""`);
     if (near) parts.push(`I asked this right after writing:\n"""\n${near}\n"""`);
     parts.push(question);
     this.input.value = ''; autosize(this.input, 160);

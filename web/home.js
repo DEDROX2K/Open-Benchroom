@@ -52,7 +52,7 @@ export async function renderHome(root, host) {
   const ai = el => (el.setAttribute('data-ai', ''), el);
   const chatBar = h('div.home-ask', chatIn, ai(btn('Ask', () => askBrief(chatIn.value), '.primary')));
   const copyBtn = btn('Copy', () => navigator.clipboard.writeText(lastBrief).then(() => toast('Copied')));
-  const againBtn = btn('Refresh', () => runBrief());
+  const againBtn = h('button.icon-btn', { type: 'button', title: 'Refresh', 'aria-label': 'Refresh', html: icon('refresh', 14), on: { click: () => runBrief() } });
   const briefBox = h('div.home-brief', { hidden: true }, briefBody,
     h('div.home-brief-foot', briefNote, copyBtn, againBtn, btn('Hide', () => { briefBox.hidden = true; sumBtn.textContent = 'Show summary'; })),
     chatLog, chatBar);
@@ -188,7 +188,7 @@ export async function renderHome(root, host) {
     return notes.length ? notes.map(n => h('p.home-note', plain(n.text).slice(0, 80))) : [h('p.home-meta', 'Empty board')];
   }
   function paintLatest() {
-    const three = shown().filter(f => f.name !== 'Memory.md').slice(0, 3);
+    const three = shown().filter(f => f.name !== 'Memory.md' && !/^Compass (Past|Present|Future|Check-ins),/.test(f.name)).slice(0, 3); // what you write in Compass is never previewed
     latest.hidden = !!q || !three.length;
     latest.replaceChildren(...three.map(f => {
       const kind = drive.kindOf(f.name), body = h('span.home-peek');

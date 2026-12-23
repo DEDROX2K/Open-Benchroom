@@ -81,7 +81,7 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 .poster, .win-title, .win-tab, .section h2, .settings h1{ text-transform: none; }
 
 /* ---------- top bar: a blue rail with a notched logo tab, light below it ---------- */
-.chrome, .chrome:root { height: var(--bar-h); gap: 8px; padding: 0 8px 0 0; border: 0; border-bottom: 1px solid #E2E2E7; background: #fff; }
+.chrome, .chrome:root { height: var(--bar-h); gap: 8px; padding: 0 8px 0 0; border: 0; border-bottom: 1px solid #E2E2E7; background: #EDEDEF; }
 .chrome .bar-mark { align-self: flex-start; height: calc(var(--bar-h) - 0px); margin-top: -6px; padding: 0 20px 0 14px; background: var(--blue); border-radius: 0 0 4px 0; display: flex; align-items: center; color: #fff; }
 .chrome .bar-mark img { height: 22px; width: auto; transform: none; }
 .chrome .bar-mark:hover { background: #0010E8; }
@@ -559,7 +559,7 @@ body.nv-open { overflow: hidden; }
 .chrome .bar-mark { margin-right: 0; }
 .chrome .bar-tabs { align-items: center; align-self: center; gap: 4px; margin: 0; padding: 0; }
 .chrome .tab, .chrome .tab-new { align-self: center; margin: 0; height: 28px; border-radius: 4px; }
-.chrome .tab { flex: 0 1 auto; min-width: 72px; max-width: var(--tab-max, 240px); padding: 0 8px 0 8px; gap: 8px; background: #EDEDEF; color: var(--ink-2); font: 12px var(--sans); }
+.chrome .tab { flex: 0 1 auto; min-width: 136px; max-width: var(--tab-max, 240px); padding: 0 8px 0 8px; gap: 8px; background: #EDEDEF; color: var(--ink-2); font: 12px var(--sans); }
 .chrome .tab:hover { background: #E3E3E7; color: var(--ink); }
 .chrome .tab.on { background: #EDEDEF; color: var(--ink); box-shadow: none; }
 .chrome .tab .tx { margin-right: 0; width: 20px; height: 20px; }
@@ -643,9 +643,9 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 /* ---- top bar: #EDEDEF, easing softly into the canvas below ---- */
 .chrome, .chrome:root { position: fixed; }
 .chrome .tab { background: transparent; }
-.chrome .tab:hover { background: #F5F5F6; }
-.chrome .tab.on { background: #EDEDF0; }
-.chrome .tab-new:hover { background: #F5F5F6; }
+.chrome .tab:hover { background: #F7F7F8; }
+.chrome .tab.on { background: #fff; }
+.chrome .tab-new:hover { background: #F7F7F8; }
 
 /* ---- reply box: who you answer, then the quote, then the text box with its length cards beside it ---- */
 .hub .hub-panel .hub-len { position: absolute; left: calc(100% + 12px); top: 0; }

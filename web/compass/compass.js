@@ -1,0 +1,441 @@
+// Compass: the second side of the app. It slides in beside Benchroom under the same top bar, and keeps its own place,
+// so going back and forth loses nothing on either side.
+import { h, icon, dropdown, toast } from '../ui.js';
+import { confirmDialog } from '../dialog.js';
+import { addNoticeSource, pokeNotify, remindersOn } from '../notify.js';
+import * as auth from '../auth.js';
+import * as store from './store.js';
+import { aiReady, followUp, moreQuestions } from './ai.js';
+import { STAGES, STAGE_NAMES, STAGE_LINES, PERIODS, PERIOD_PARTS, REQUIRED, LIBRARY, CHECKIN_REQUIRED, CHECKIN_OPTIONAL } from './questions.js';
+import { newCycle, currentCycle, cycleEnd, nextStartOf, phaseOf, weekStates, dueCheckin, nextCheckin, wordCount, ymd, fromYmd, addDays } from './model.js';
+import { crisisCount, hasCrisis, crisisLine } from './safety.js';
+import { startDrag } from './drag.js';
+
+const SIDE = 'benchroom.side', VIEW = 'benchroom.compass.view', HOLD = 'benchroom.compass.hold', REMINDED = 'benchroom.compass.reminded';
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const S = store.state;
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const day = s => fromYmd(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const when = d => `${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+export function installCompass(host) {
+  let view = { screen: 'home', cycle: '', week: '', library: false, ...read(VIEW, {}) };
+  let open = false, started = false, renderSeq = 0;
+  const scrolls = {}, seen = new Map(), timers = new Map(), openPeriods = new Set([1]), proposals = { list: [], busy: false };
+
+  const status = h('span.cm-status');
+  const nav = h('nav.cm-nav', { 'aria-label': 'Compass screens' });
+  const pauseBtn = h('button.btn.sm.ghost', { type: 'button', on: { click: () => { S.data.paused = !S.data.paused; store.saveSettings(); pokeNotify(); render(); } } });
+  const body = h('div.cm-body');
+  const scroller = h('div.cm-scroll', h('div.cm-col',
+    h('header.cm-head',
+      h('button.btn.sm.ghost', { type: 'button', title: 'Back to Benchroom', on: { click: () => close() } }, h('span', { html: icon('chevron-left', 14) }), 'Back'),
+      h('h1', 'Compass'), status, pauseBtn),
+    nav, body));
+  const drawer = h('aside.cm-lib', { 'aria-label': 'Card library', hidden: true });
+  const safety = h('div.cm-safety', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Compass is paused', hidden: true });
+  const side = h('div.cm-side', { inert: true }, scroller, drawer, safety);
+  document.body.append(side);
+  const toggle = h('button.cm-toggle', { type: 'button', on: { click: () => (open ? close() : show()) } });
+  document.querySelector('header.chrome .bell')?.before(toggle);
+
+  const saveView = () => localStorage.setItem(VIEW, JSON.stringify(view));
+  const paintToggle = () => { toggle.innerHTML = `${icon(open ? 'chevron-left' : 'flag', 14)}<span>${open ? 'Benchroom' : 'Compass'}</span>`; toggle.title = open ? 'Back to Benchroom' : 'Open Compass'; toggle.setAttribute('aria-pressed', String(open)); };
+  const paintStatus = () => { status.textContent = S.status; };
+
+  async function show() {
+    open = true; localStorage.setItem(SIDE, 'compass');
+    document.body.classList.add('compass-open'); side.inert = false; document.getElementById('app').inert = true; paintToggle();
+    store.refreshDocs(); render();
+    if (!started) { started = true; try { await store.load(); } catch (e) { if (!(e instanceof auth.AuthError)) toast(`Compass couldn’t load: ${e.message}`); } }
+  }
+  function close() {
+    if (!open) return;
+    open = false; localStorage.setItem(SIDE, 'app');
+    document.body.classList.remove('compass-open'); side.inert = true; document.getElementById('app').inert = false; paintToggle();
+    store.flush();
+  }
+  function go(screen, more = {}) {
+    scrolls[view.screen] = scroller.scrollTop;
+    view = { ...view, library: false, ...more, screen }; saveView(); proposals.list = [];
+    render();
+    scroller.scrollTop = scrolls[screen] || 0;
+  }
+
+  // The cycle on screen: the current one, or an earlier one picked from the history.
+  const shown = () => S.data.cycles.find(c => c.id === view.cycle) || currentCycle(S.data);
+  const changed = c => { store.save(c); pokeNotify(); };
+
+  // ---------- safety ----------
+  function showSafety() {
+    const line = crisisLine(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language);
+    localStorage.setItem(HOLD, '1');
+    safety.replaceChildren(h('div.cm-safety-box',
+      h('h2', 'Let’s stop here for a moment.'),
+      h('p', 'What you have written is saved. Nothing is lost.'),
+      h('p', 'If you are thinking about hurting yourself or about not going on, please talk to a person now.'),
+      h('p.cm-line', h('b', line.name), h('span', line.number)),
+      h('p', 'If you are in immediate danger, call your local emergency number.'),
+      h('div.cm-acts',
+        h('button.btn', { type: 'button', on: { click: () => close() } }, 'Leave Compass'),
+        h('button.btn.ghost', { type: 'button', on: { click: () => { localStorage.removeItem(HOLD); safety.hidden = true; } } }, 'I want to carry on'))));
+    safety.hidden = false;
+  }
+  function watch(key, text) {
+    clearTimeout(timers.get(key));
+    timers.set(key, setTimeout(() => { const n = crisisCount(text), before = seen.get(key) || 0; seen.set(key, n); if (n > before) { showSafety(); render(); } }, 700));
+  }
+
+  // ---------- a writing box ----------
+  const grow = ta => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight + 2}px`; };
+  function box(c, kind, d, heading, label, { rows = 3, onText } = {}) {
+    const ta = h('textarea.field.cm-text', { rows, 'aria-label': label, placeholder: 'Write here', disabled: !d.doc });
+    ta.value = store.answer(d, heading);
+    const key = `${c.id}/${kind}/${heading}`;
+    if (d.doc && !seen.has(key)) seen.set(key, crisisCount(ta.value));
+    ta.addEventListener('input', () => { grow(ta); const page = c.docs[kind]; if (page && !location.hash.includes(encodeURIComponent(page))) host.dropView('page', page); /* an open copy in Pages is read again */ store.write(c, kind, d, heading, ta.value.trim() ? ta.value : ''); watch(key, ta.value); onText?.(); });
+    requestAnimationFrame(() => grow(ta));
+    return ta;
+  }
+
+  // ---------- cards ----------
+  const cardsOf = (c, stage) => (c.cards[stage] ||= { picked: [], order: [], aside: [], follow: {} });
+  const allQuestions = () => [...STAGES.flatMap(s => [...REQUIRED[s], ...LIBRARY[s]]), ...(S.data.own || [])];
+  const stageCards = (c, stage) => {
+    const k = cardsOf(c, stage), by = new Map(allQuestions().map(q => [q.id, q]));
+    const ids = [...REQUIRED[stage].map(q => q.id), ...k.picked].filter(id => by.has(id));
+    return [...k.order.filter(id => ids.includes(id)), ...ids.filter(id => !k.order.includes(id))].map(id => by.get(id));
+  };
+  const headingsFor = (c, stage) => [...allQuestions().map(q => q.text), 'Reflection',
+    ...Array.from({ length: PERIODS }, (_, i) => [['name', 'Name'], ...PERIOD_PARTS].map(([, l]) => `Period ${i + 1}: ${l}`)).flat(),
+    ...Object.values(cardsOf(c, stage).follow).flat().map(q => `Follow-up: ${q}`)];
+  const headingsOfCard = (c, stage, q) => [
+    ...(q.id === 'past.life' ? Array.from({ length: PERIODS }, (_, i) => PERIOD_PARTS.map(([, l]) => `Period ${i + 1}: ${l}`)).flat() : [q.text]),
+    ...(cardsOf(c, stage).follow[q.id] || []).map(f => `Follow-up: ${f}`)];
+
+  function pick(c, stage, id, index) {
+    const k = cardsOf(c, stage);
+    if (!REQUIRED[stage].some(q => q.id === id) && !k.picked.includes(id)) k.picked.push(id);
+    k.aside = k.aside.filter(x => x !== id);
+    if (index != null) {
+      const order = stageCards(c, stage).map(q => q.id).filter(x => x !== id), live = order.filter(x => !k.aside.includes(x));
+      const before = live[index];
+      order.splice(before ? order.indexOf(before) : order.length, 0, id);
+      k.order = order;
+    }
+    changed(c); render();
+  }
+
+  function periods(c, stage, d, onText) {
+    return Array.from({ length: PERIODS }, (_, i) => {
+      const n = i + 1, has = PERIOD_PARTS.some(([, l]) => store.answer(d, `Period ${n}: ${l}`));
+      const name = h('input.field.cm-pname', { type: 'text', 'aria-label': `Name of period ${n}`, placeholder: 'Name it (optional)', value: store.answer(d, `Period ${n}: Name`), disabled: !d.doc });
+      name.addEventListener('input', () => { store.write(c, stage, d, `Period ${n}: Name`, name.value); watch(`${c.id}/p${n}`, name.value); });
+      const open_ = openPeriods.has(n);
+      return h('div.cm-period',
+        h('div.cm-period-head',
+          h('button.cm-fold', { type: 'button', 'aria-expanded': String(open_), on: { click: () => { open_ ? openPeriods.delete(n) : openPeriods.add(n); render(); } } },
+            h('span', { html: icon(open_ ? 'chevron-down' : 'chevron-right', 14) }), `Period ${n}`, has ? h('span.cm-mark', { title: 'Has writing', html: icon('check', 14) }) : null),
+          name),
+        open_ ? PERIOD_PARTS.map(([, label]) => h('label.cm-field', h('span', label), box(c, stage, d, `Period ${n}: ${label}`, `Period ${n}: ${label}`, { rows: 2, onText }))) : null);
+    });
+  }
+
+  function card(c, stage, d, q, list, onText) {
+    const k = cardsOf(c, stage), required = REQUIRED[stage].some(x => x.id === q.id), aside = k.aside.includes(q.id);
+    const el = h('article.cm-card', { 'data-card': q.id });
+    const act = (label, run, title) => h('button.btn.sm.ghost', { type: 'button', title, on: { click: run } }, label);
+    const tools = h('div.cm-card-tools',
+      aside ? act('Bring back', () => { k.aside = k.aside.filter(x => x !== q.id); changed(c); render(); }, 'Put it back with the others')
+        : act('Set aside', () => { k.aside.push(q.id); changed(c); render(); }, 'Come back to it later'),
+      required ? null : act('Put down', () => { k.picked = k.picked.filter(x => x !== q.id); k.aside = k.aside.filter(x => x !== q.id); changed(c); render(); }, 'Take it off the desk. Anything written stays in the page.'));
+    const head = h('div.cm-card-head',
+      aside ? null : h('button.cm-grip', { type: 'button', title: 'Drag to move', 'aria-label': 'Move this card', html: icon('grip', 14), on: { pointerdown: e => startDrag(e, { item: el, list, scroller, host: side, onDrop: index => pick(c, stage, q.id, index) }) } }),
+      h('h3', q.text), tools);
+    el.append(head);
+    if (aside) return el;
+    el.append(...(q.id === 'past.life' ? periods(c, stage, d, onText) : [box(c, stage, d, q.text, q.text, { onText })]));
+
+    const follows = k.follow[q.id] || [];
+    for (const f of follows) {
+      el.append(h('div.cm-follow',
+        h('p', f), h('small', 'Asked by the AI model on this computer. It is software, not a person.'),
+        box(c, stage, d, `Follow-up: ${f}`, f, { rows: 2, onText: () => { onText?.(); paintAsk(); } }),
+        store.answer(d, `Follow-up: ${f}`) ? null : act('Discard question', () => { k.follow[q.id] = follows.filter(x => x !== f); changed(c); render(); })));
+    }
+    // one follow-up at a time, only once something is written, never on a text that mentions self-harm
+    const askSlot = h('div.cm-ask');
+    function paintAsk() {
+      const written = headingsOfCard(c, stage, q).map(x => store.answer(d, x)).join('\n');
+      const waiting = (k.follow[q.id] || []).some(f => !store.answer(d, `Follow-up: ${f}`));
+      if (!aiReady(host) || S.data.paused || waiting || !written.trim() || hasCrisis(written)) return askSlot.replaceChildren();
+      if (askSlot.firstChild) return;
+      const b = h('button.btn.sm', { type: 'button', 'data-ai': true }, h('span', { html: icon('sparkles', 14) }), 'Ask me a follow-up');
+      b.addEventListener('click', async () => {
+        b.disabled = true; b.lastChild.textContent = 'Thinking…';
+        try {
+          const now = headingsOfCard(c, stage, q).map(x => store.answer(d, x)).filter(Boolean).join('\n\n');
+          const f = await followUp(q.text, now);
+          if (f) { (k.follow[q.id] ||= []).push(f); d.known.add(`Follow-up: ${f}`); changed(c); render(); return; }
+          toast('The model had no question this time.');
+        } catch (e) { toast(`The model couldn’t answer: ${e.message}`); }
+        b.disabled = false; b.lastChild.textContent = 'Ask me a follow-up';
+      });
+      askSlot.append(b);
+    }
+    el.addEventListener('input', () => { clearTimeout(el._ask); el._ask = setTimeout(paintAsk, 800); });
+    paintAsk();
+    el.append(askSlot);
+    return el;
+  }
+
+  // ---------- screens ----------
+  async function stageScreen(c, stage, seq) {
+    const d = store.openDoc(c, stage, headingsFor(c, stage));
+    const paint = () => {
+      const k = cardsOf(c, stage), cards = stageCards(c, stage), live = cards.filter(q => !k.aside.includes(q.id)), aside = cards.filter(q => k.aside.includes(q.id));
+      const progress = h('p.cm-quiet');
+      const count = () => {
+        const texts = cards.map(q => headingsOfCard(c, stage, q).map(x => store.answer(d, x)).join(' '));
+        progress.textContent = `${texts.filter(t => t.trim()).length} of ${cards.length} cards have writing. ${wordCount(texts.join(' '))} words.`;
+      };
+      const list = h('div.cm-cards');
+      list.append(...live.map(q => card(c, stage, d, q, list, count)));
+      const done = c.stages[stage]?.done;
+      count();
+      return [
+        h('div.cm-bar', h('h2', STAGE_NAMES[stage]), h('button.btn.sm', { type: 'button', 'aria-expanded': String(view.library), on: { click: () => { view.library = !view.library; saveView(); render(); } } }, h('span', { html: icon('plus', 14) }), 'Card library')),
+        h('p.cm-lead', STAGE_LINES[stage]), progress, list,
+        aside.length ? h('section.cm-aside', h('h2', 'Set aside'), aside.map(q => card(c, stage, d, q, null))) : null,
+        done
+          ? h('section.cm-reflect', h('h2', 'Reflection'), h('p.cm-quiet', 'This stage is done. In a few lines: what do you notice, reading it back?'),
+            box(c, stage, d, 'Reflection', 'Reflection'),
+            h('div.cm-acts', h('button.btn.sm', { type: 'button', on: { click: () => go('home') } }, 'See it on home'), h('button.btn.sm.ghost', { type: 'button', on: { click: () => { c.stages[stage] = {}; changed(c); render(); } } }, 'Mark as not done')))
+          : h('div.cm-acts', h('button.btn.primary', { type: 'button', disabled: !d.doc, on: { click: () => { c.stages[stage] = { done: true, at: ymd(new Date()) }; changed(c); render(); } } }, 'Mark this stage done'),
+            h('span.cm-quiet', 'Take as long as you like. You can keep editing afterwards.')),
+      ];
+    };
+    body.replaceChildren(...paint().filter(Boolean));
+    if (d.doc) return;
+    try { await d.ready; } catch (e) { if (seq === renderSeq) body.prepend(failed(e)); return; }
+    if (seq === renderSeq) render();
+  }
+  const failed = e => h('p.cm-warn', `Couldn’t open your writing: ${e.message}. `, h('button.btn.sm', { type: 'button', on: { click: () => render() } }, 'Try again'));
+
+  function library(c, stage) {
+    const k = cardsOf(c, stage), on = new Set(k.picked);
+    const list = body.querySelector('.cm-cards');
+    const mini = q => {
+      const el = h('div.cm-mini', { 'data-card': q.id });
+      el.append(h('span', q.text), on.has(q.id) ? h('span.cm-mark', { title: 'On the desk', html: icon('check', 14) })
+        : h('button.icon-btn.sm', { type: 'button', title: 'Add to the desk', 'aria-label': 'Add to the desk', html: icon('plus', 14), on: { click: () => pick(c, stage, q.id) } }));
+      if (!on.has(q.id)) el.addEventListener('pointerdown', e => { if (!e.target.closest('button') && e.pointerType !== 'touch' && list) startDrag(e, { item: el, list, scroller, host: side, fromOutside: true, onDrop: i => pick(c, stage, q.id, i) }); });
+      return el;
+    };
+    const own = h('input.field', { type: 'text', placeholder: 'Your own question', 'aria-label': 'Your own question', maxlength: 200 });
+    const addOwn = (text, where = stage) => { const id = `own.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; (S.data.own ||= []).push({ id, text, stage: where }); pick(c, stage, id); };
+    own.addEventListener('keydown', e => { if (e.key === 'Enter' && own.value.trim()) addOwn(own.value.trim()); });
+    const gen = aiReady(host) && !S.data.paused ? h('button.btn.sm', { type: 'button', 'data-ai': true, disabled: proposals.busy, on: { click: async () => {
+      proposals.busy = true; render();
+      try { proposals.list = await moreQuestions(stage, [...REQUIRED[stage], ...LIBRARY[stage]].map(q => q.text)); if (!proposals.list.length) toast('The model had no new questions this time.'); }
+      catch (e) { toast(`The model couldn’t answer: ${e.message}`); }
+      proposals.busy = false; render();
+    } } }, h('span', { html: icon('sparkles', 14) }), proposals.busy ? 'Thinking…' : 'Generate more') : null;
+    const proposed = proposals.list.map(text => {
+      const input = h('textarea.field', { rows: 2, 'aria-label': 'Proposed question' }); input.value = text;
+      const drop = () => { proposals.list = proposals.list.filter(x => x !== text); };
+      return h('div.cm-proposal', input, h('div.cm-acts',
+        h('button.btn.sm', { type: 'button', on: { click: () => { const v = input.value.replace(/\s+/g, ' ').trim(); drop(); if (v) addOwn(v); } } }, 'Keep'),
+        h('button.btn.sm.ghost', { type: 'button', on: { click: () => { drop(); render(); } } }, 'Discard')));
+    });
+    const top = drawer.scrollTop;
+    drawer.replaceChildren(...[
+      h('div.cm-bar', h('h2', 'Cards'), h('button.icon-btn.sm', { type: 'button', title: 'Close', 'aria-label': 'Close the card library', html: icon('x', 14), on: { click: () => { view.library = false; saveView(); render(); } } })),
+      h('p.cm-quiet', 'Drag a card onto the desk, or press +.'),
+      h('div.cm-own', own, h('button.btn.sm', { type: 'button', on: { click: () => own.value.trim() && addOwn(own.value.trim()) } }, 'Add')),
+      gen, gen && proposed.length ? h('p.cm-quiet', 'Suggested by the AI model. Keep, edit or discard each.') : null, ...proposed,
+      ...[stage, ...STAGES.filter(s => s !== stage)].flatMap(s => [h('h3', STAGE_NAMES[s]), ...[...LIBRARY[s], ...(S.data.own || []).filter(q => q.stage === s)].map(mini)])].filter(Boolean));
+    drawer.scrollTop = top;
+  }
+
+  function homeScreen(c, seq) {
+    const ended = phaseOf(c) === 'ended', current = c === currentCycle(S.data), next = nextCheckin(S.data), due = dueCheckin(S.data);
+    const slots = STAGES.map(stage => {
+      const done = c.stages[stage]?.done, text = h('p.cm-slot-text');
+      const el = h('button.cm-slot' + (done ? '.done' : ''), { type: 'button', on: { click: () => go(stage) } }, h('h3', STAGE_NAMES[stage]), text);
+      if (!done) text.textContent = `Your reflection on your ${stage} will sit here once you mark that stage done.`;
+      else {
+        const d = store.openDoc(c, stage, headingsFor(c, stage));
+        const fill = () => { text.textContent = store.answer(d, 'Reflection') || 'Done. Write a few lines of reflection when you are ready.'; };
+        if (d.doc) fill(); else d.ready.then(() => { if (seq === renderSeq) fill(); }, () => { text.textContent = 'Couldn’t open this one just now.'; });
+      }
+      return el;
+    });
+    const count = STAGES.filter(s => c.stages[s]?.done).length;
+    const history = S.data.cycles.filter(x => x !== c).slice().reverse();
+    body.replaceChildren(...[
+      h('div.cm-bar', h('h2', `Cycle ${c.n}`), h('span.cm-quiet', `${day(c.start)} to ${day(cycleEnd(c))}`)),
+      !current ? h('p.cm-quiet', 'An earlier cycle. ', h('button.btn.sm', { type: 'button', on: { click: () => go('home', { cycle: '' }) } }, 'Back to the current one')) : null,
+      current && ended ? h('section.cm-end',
+        h('h3', 'This cycle has ended'),
+        h('p', `${count ? `Done: ${STAGES.filter(s => c.stages[s]?.done).map(s => STAGE_NAMES[s]).join(', ')}.` : 'No stage was marked done.'} ${count} of 3 reflection cards exist. Anything unfinished stays open here.`),
+        h('p', `The next cycle opens ${day(nextStartOf(c))}.`),
+        h('div.cm-acts', h('button.btn.primary', { type: 'button', on: { click: () => startNext(c) } }, 'Start the next cycle now'), h('button.btn.ghost', { type: 'button', on: { click: () => go('timeline') } }, 'Change the date'))) : null,
+      current && !ended && phaseOf(c) === 'upcoming' ? h('p', `This cycle opens ${day(c.start)}. You can already write.`) : null,
+      current && due ? h('p.cm-next', 'This week’s check-in is open. ', h('button.btn.sm', { type: 'button', on: { click: () => go('checkin', { week: due.week.key }) } }, 'Check in'))
+        : current && next && !S.data.paused ? h('p.cm-next', `Next check-in: ${when(next.at)}.`) : null,
+      h('div.cm-slots', slots),
+      history.length ? h('section.cm-history', h('h2', 'Cycles'), history.map(x => h('button.cm-row', { type: 'button', on: { click: () => go('home', { cycle: x.id }) } },
+        h('span', `Cycle ${x.n}`), h('span.cm-quiet', `${day(x.start)} to ${day(cycleEnd(x))}`), h('span.cm-quiet', `${STAGES.filter(s => x.stages[s]?.done).length} of 3 done`)))) : null,
+    ].filter(Boolean));
+  }
+
+  function startNext(c) {
+    const next = newCycle(ymd(new Date()), c.months, c.n + 1);
+    S.data.cycles.push(next); openPeriods.clear(); openPeriods.add(1); changed(next); go('past', { cycle: '' });
+  }
+
+  // our own date picker: the browser's is never used
+  function datePicker(value, onPick) {
+    const wrap = h('div.cm-date');
+    let month = value.slice(0, 7), shownCal = false;
+    const paint = () => {
+      const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+      const shift = n => { month = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); paint(); };
+      wrap.replaceChildren(...[
+        h('button.btn.sm.outline', { type: 'button', 'aria-expanded': String(shownCal), on: { click: () => { shownCal = !shownCal; paint(); } } }, h('span', { html: icon('calendar', 14) }), day(value)),
+        shownCal ? h('div.cm-cal',
+          h('div.cm-cal-head', h('button.icon-btn.sm', { type: 'button', title: 'Month before', html: icon('chevron-left', 14), on: { click: () => shift(-1) } }), h('b', first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })), h('button.icon-btn.sm', { type: 'button', title: 'Month after', html: icon('chevron-right', 14), on: { click: () => shift(1) } })),
+          h('div.cm-cal-grid', ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => h('span', x)), Array.from({ length: lead }, () => h('span')),
+            Array.from({ length: days }, (_, i) => { const s = `${month}-${String(i + 1).padStart(2, '0')}`; return h('button' + (s === value ? '.on' : ''), { type: 'button', on: { click: () => onPick(s) } }, String(i + 1)); }))) : null].filter(Boolean));
+    };
+    paint();
+    return wrap;
+  }
+  function monthStepper(value, onPick) {
+    const step = n => h('button.icon-btn.sm', { type: 'button', title: n < 0 ? 'Shorter' : 'Longer', disabled: value + n < 1 || value + n > 24, html: icon(n < 0 ? 'minus' : 'plus', 14), on: { click: () => onPick(value + n) } });
+    return h('div.cm-step', step(-1), h('span', `${value} ${value === 1 ? 'month' : 'months'}`), step(1));
+  }
+
+  const draft = { start: ymd(new Date()), months: 1 };
+  function timelineScreen(c) {
+    const data = S.data;
+    const dayPick = dropdown({ options: DAYS.map((label, i) => ({ value: String(i), label })), value: String(data.checkinDay), title: 'Check-in day', onChange: v => { data.checkinDay = Number(v); store.saveSettings(); pokeNotify(); render(); } });
+    const time = h('input.field.cm-time', { type: 'text', value: data.checkinTime, 'aria-label': 'Check-in time, 24 hour', maxlength: 5, inputmode: 'numeric' });
+    time.addEventListener('change', () => {
+      const m = /^([01]?\d|2[0-3])[:.]?([0-5]\d)$/.exec(time.value.trim());
+      if (!m) { time.value = data.checkinTime; return toast('Write the time like 18:00'); }
+      data.checkinTime = `${m[1].padStart(2, '0')}:${m[2]}`; store.saveSettings(); pokeNotify(); render();
+    });
+    const row = (label, control) => h('div.cm-set', h('span', label), control);
+    const alerts = [row('Check-in day', dayPick), row('Check-in time', time)];
+    if (!c) {
+      return body.replaceChildren(
+        h('h2', 'Start a cycle'),
+        h('p.cm-lead', 'A cycle is a stretch of at least a month in which you write about your past, present and future, and check in once a week.'),
+        row('Starts', datePicker(draft.start, s => { draft.start = s; render(); })),
+        row('Length', monthStepper(draft.months, n => { draft.months = n; render(); })),
+        ...alerts,
+        h('div.cm-acts', h('button.btn.primary', { type: 'button', on: { click: () => { const first = newCycle(draft.start, draft.months, 1); data.cycles.push(first); changed(first); go('past'); } } }, 'Start')));
+    }
+    const weeks = weekStates(c, data);
+    const WORD = { done: 'done', skipped: 'skipped', due: 'open now', unfilled: 'not filled in', upcoming: 'coming' };
+    body.replaceChildren(
+      h('div.cm-bar', h('h2', `Cycle ${c.n}`), h('span.cm-quiet', `${day(c.start)} to ${day(cycleEnd(c))}`)),
+      h('div.cm-window', weeks.map(w => h(`button.cm-dot.${w.state}`, { type: 'button', title: `${when(w.at)}: ${WORD[w.state]}`, 'aria-label': `Week ${w.n}: ${WORD[w.state]}`, disabled: w.state === 'upcoming', on: { click: () => go('checkin', { week: w.key }) } }, h('i')))),
+      h('p.cm-quiet', `The next cycle opens ${day(nextStartOf(c))}.`),
+      row('Starts', datePicker(c.start, s => { c.start = s; changed(c); render(); })),
+      row('Length', monthStepper(c.months, n => { c.months = n; changed(c); render(); })),
+      row('Next cycle opens', datePicker(nextStartOf(c), s => { if (s <= cycleEnd(c)) return toast(`It can open from ${day(addDays(cycleEnd(c), 1))}`); c.nextStart = s; changed(c); render(); })),
+      ...alerts,
+      h('p.cm-quiet', 'Alerts appear in the notifications panel while Benchroom is open.'),
+      c === currentCycle(data) && phaseOf(c) === 'ended' ? h('div.cm-acts', h('button.btn.primary', { type: 'button', on: { click: () => startNext(c) } }, 'Start the next cycle now')) : '');
+  }
+
+  async function checkinScreen(c, seq) {
+    const weeks = weekStates(c, S.data), passed = weeks.filter(w => w.state !== 'upcoming');
+    const w = passed.find(x => x.key === view.week) || passed[passed.length - 1];
+    if (!w) return body.replaceChildren(h('h2', 'Weekly check-in'), h('p.cm-lead', weeks[0] ? `Your first check-in opens ${when(weeks[0].at)}.` : 'This cycle has no check-in day in it. Change the day on the Timeline.'));
+    const entry = (c.weeks[w.key] ||= {});
+    const head = q => `Week of ${w.key}: ${q.text}`;
+    const d = store.openDoc(c, 'checkins', [...CHECKIN_REQUIRED, ...CHECKIN_OPTIONAL].map(head));
+    const opts = new Set(entry.opts || CHECKIN_OPTIONAL.filter(q => store.answer(d, head(q))).map(q => q.id));
+    const field = q => {
+      const ta = box(c, 'checkins', d, head(q), q.text);
+      const task = q.task ? h('button.btn.sm.ghost', { type: 'button', title: 'Add what you wrote to your tasks', on: { click: async () => {
+        const text = ta.value.trim(); if (!text) return toast('Write it first');
+        task.disabled = true;
+        try { const r = await store.addAction(text.split('\n')[0], text); toast(`Added to “${r.wbTitle}”`, { label: 'Open', run: () => host.navigate(`#/workbench/${encodeURIComponent(r.wbId)}`) }); }
+        catch (e) { toast(`Couldn’t add the task: ${e.message}`); }
+        task.disabled = false;
+      } } }, h('span', { html: icon('list', 14) }), 'Make it a task') : null;
+      return h('label.cm-field', h('span', q.text), ta, task);
+    };
+    const set = patch => { Object.assign(entry, patch); changed(c); };
+    const snooze = ms => { set({ snoozeUntil: Date.now() + ms }); toast('Snoozed'); go('home'); };
+    body.replaceChildren(...[
+      h('div.cm-bar', h('h2', 'Weekly check-in'), h('span.cm-quiet', when(w.at))),
+      entry.status ? h('p.cm-quiet', entry.status === 'done' ? 'Done. You can still edit it.' : 'Skipped. You can still fill it in.') : null,
+      ...CHECKIN_REQUIRED.map(field),
+      ...CHECKIN_OPTIONAL.filter(q => opts.has(q.id)).map(field),
+      CHECKIN_OPTIONAL.some(q => !opts.has(q.id)) ? h('div.cm-more', h('span.cm-quiet', 'Add if you like'), CHECKIN_OPTIONAL.filter(q => !opts.has(q.id)).map(q => h('button.btn.sm.outline', { type: 'button', on: { click: () => { set({ opts: [...opts, q.id] }); render(); } } }, q.text))) : null,
+      h('div.cm-acts',
+        h('button.btn.primary', { type: 'button', on: { click: () => { set({ status: 'done', at: ymd(new Date()) }); go('home'); } } }, 'Done'),
+        w.state === 'due' ? [h('button.btn.ghost', { type: 'button', on: { click: () => snooze(3600e3) } }, 'Snooze an hour'), h('button.btn.ghost', { type: 'button', on: { click: () => snooze(24 * 3600e3) } }, 'Until tomorrow')] : null,
+        entry.status ? null : h('button.btn.ghost', { type: 'button', on: { click: () => { set({ status: 'skipped' }); go('home'); } } }, 'Skip')),
+    ].filter(Boolean).flat());
+    if (d.doc) return;
+    try { await d.ready; } catch (e) { if (seq === renderSeq) body.prepend(failed(e)); return; }
+    if (seq === renderSeq) render();
+  }
+
+  function render() {
+    if (!open) return;
+    const seq = ++renderSeq, c = shown(), top = scroller.scrollTop;
+    const screen = c ? view.screen : 'timeline';
+    paintStatus(); paintToggle();
+    pauseBtn.textContent = S.data.paused ? 'Resume Compass' : 'Pause Compass';
+    const tabs = [['home', 'Home'], ['timeline', 'Timeline'], ...STAGES.map(s => [s, STAGE_NAMES[s]]), ['checkin', 'Check-in']];
+    nav.replaceChildren(...tabs.map(([id, label]) => h('button.cm-tab' + (screen === id ? '.on' : ''), { type: 'button', disabled: !c && id !== 'timeline', 'aria-current': screen === id ? 'page' : null, on: { click: () => go(id, id === 'checkin' ? { week: '' } : {}) } }, label)));
+    const lib = !!c && STAGES.includes(screen) && view.library && !S.data.paused;
+    drawer.hidden = !lib; side.classList.toggle('with-lib', lib);
+    // keep the writing cursor where it was when the screen is rebuilt
+    const at = document.activeElement, mark = side.contains(at) && at.matches('textarea, input') ? { label: at.getAttribute('aria-label'), from: at.selectionStart, to: at.selectionEnd } : null;
+    if (S.data.paused) body.replaceChildren(h('h2', 'Compass is paused'), h('p.cm-lead', 'Nothing is asked and no check-in will alert you. Everything you wrote is kept.'), h('div.cm-acts', h('button.btn.primary', { type: 'button', on: { click: () => pauseBtn.click() } }, 'Resume')));
+    else if (screen === 'timeline') timelineScreen(c);
+    else if (screen === 'home') homeScreen(c, seq);
+    else if (screen === 'checkin') checkinScreen(c, seq);
+    else stageScreen(c, screen, seq);
+    if (lib) library(c, screen);
+    scroller.scrollTop = top;
+    if (mark) { const el = [...side.querySelectorAll('textarea, input')].find(x => x.getAttribute('aria-label') === mark.label); if (el) { el.focus({ preventScroll: true }); el.setSelectionRange(mark.from, mark.to); } }
+  }
+
+  // ---------- alerts: the same notifications panel on both sides ----------
+  addNoticeSource(() => {
+    const due = dueCheckin(S.data);
+    return due ? [{ id: `compass/${due.cycle.id}/${due.week.key}`, title: 'Weekly check-in', meta: `Compass · ${when(due.week.at)}`, run: () => { view = { ...view, screen: 'checkin', cycle: '', week: due.week.key }; saveView(); open ? render() : show(); } }] : [];
+  });
+  let lastDue = '';
+  function tick() {
+    const due = dueCheckin(S.data), id = due ? `${due.cycle.id}/${due.week.key}` : '';
+    if (id !== lastDue) { lastDue = id; pokeNotify(); }
+    if (id && remindersOn() && localStorage.getItem(REMINDED) !== id) {
+      localStorage.setItem(REMINDED, id);
+      try { new Notification('Compass', { body: 'Your weekly check-in is open.', tag: 'compass-checkin' }); } catch { /* the browser may refuse */ }
+    }
+  }
+
+  store.onStore(what => { if (what === 'status') paintStatus(); else { tick(); render(); } });
+  host.on('routed', close);                 // opening anything in Benchroom brings you back to it
+  host.on('status', () => { if (open && !side.contains(document.activeElement)) render(); });
+  addEventListener('pagehide', () => store.flush());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
+
+  store.loadCached(); paintToggle(); tick();
+  setInterval(tick, 30000);
+  host.compass = { show, close };
+  if (localStorage.getItem(SIDE) === 'compass') show();
+  else setTimeout(() => { if (!started) { started = true; store.load().catch(() => { started = false; }); } }, 3000);
+  if (localStorage.getItem(HOLD)) showSafety();
+}

@@ -1,7 +1,7 @@
 // The model, as one section of Settings (#/settings/ai): what LM Studio is doing while the model starts. Loading
 // takes minutes on this PC, so this shows each step (server, load, check) as a row, the progress, every line lms
 // prints, and the elapsed time. The job runs on the server (server/core/modelStarter.js), so leaving doesn't stop it.
-import { api, h, toast, dropdown } from './ui.js';
+import { api, h, toast, dropdown, icon } from './ui.js';
 
 const secs = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`; };
 const STATE_WORD = { loaded: 'Ready', loading: 'Loading', unloaded: 'No model loaded', offline: 'LM Studio offline', unknown: 'Checking' };
@@ -31,7 +31,7 @@ export function modelSection(host) {
   }, '.primary');
   const cancelBtn = btn('Cancel', () => act('/api/model/cancel'));
   const unloadBtn = btn('Unload model', () => act('/api/model/unload'), '', 'Free the memory the model uses (lms unload --all)');
-  const checkBtn = btn('Check again', async () => { await api('/api/model/refresh', { method: 'POST' }).catch(() => {}); host.refreshStatus(); });
+  const checkBtn = h('button.icon-btn', { type: 'button', title: 'Check again', 'aria-label': 'Check again', html: icon('refresh', 14), on: { click: async () => { await api('/api/model/refresh', { method: 'POST' }).catch(() => {}); host.refreshStatus(); } } });
 
   const progress = h('div.set-bar', h('i'));
   const steps = h('div.tk-sec');

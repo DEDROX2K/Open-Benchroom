@@ -41,7 +41,7 @@ export class ElectronDesktop {
 
   openWindow(url, { width = 1400, height = 900 } = {}) {
     const win = new BrowserWindow({
-      width, height, minWidth: 720, minHeight: 480, show: false, autoHideMenuBar: true, backgroundColor: '#f4f4f4', icon: ICON,
+      width, height, minWidth: 720, minHeight: 480, show: false, autoHideMenuBar: true, backgroundColor: '#EDEDEF', icon: ICON,
       titleBarStyle: 'hidden', // the page draws the title bar: logo, tabs and window buttons
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true, preload: PRELOAD },
     });

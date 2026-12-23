@@ -19,9 +19,9 @@ import { promptDialog } from './dialog.js';
 import { createSaver, readDraft, draftKey } from './page-store.js';
 import { createSuggest } from './suggest.js';
 import { createInspector } from './inspect.js';
-import { createChatDock } from './chat-dock.js';
+import { appChat } from './chat-dock.js';
 import { createThink } from './think.js';
-import { createByline, avatar } from './page-head.js';
+import { createByline } from './page-head.js';
 import { toolbarIcons } from './toolbar-icons.js';
 import { createAskLine } from './ask-line.js';
 import { createFind, showOutline, download } from './page-tools.js';
@@ -111,14 +111,14 @@ export async function renderPage(root, host, fileId) {
   const nameTitle = () => { const t = suggestTitle(md); if (!t) return toast('Write something first.'); titleTouched = true; title = t; titleEl.value = t; crumb.textContent = t; fitTitle(); document.title = `${t} — Open Benchroom`; saver.change({ title }); };
   const nextWidth = () => { width = WIDTHS[(WIDTHS.findIndex(w => w[0] === width) + 1) % WIDTHS.length][0]; localStorage.setItem('benchroom.pageWidth', width); paintWidth(); margin?.layout(); suggest?.reset(); toast(`Page width: ${width}`); };
   const pageActs = h('div.pg-acts',
-    h('button.tb-btn', { type: 'button', title: 'Suggest title', 'data-ai': '', on: { click: () => nameTitle() } }, h('span', { html: icon('sparkles', 14) }), h('span.vh', 'Suggest title')),
-    h('button.tb-btn', { type: 'button', title: 'Narrow, medium or wide', on: { click: () => nextWidth() } }, h('span', { html: icon('expand', 14) }), h('span.vh', 'Width')));
+    h('button.tb-btn.pg-suggest', { type: 'button', title: 'Suggest title', 'data-ai': '', on: { pointerdown: e => e.preventDefault(), click: () => nameTitle() } }, h('span', { html: icon('sparkles', 14) }), h('span.vh', 'Suggest title')));
+  const widthBtn = h('button.tb-btn.pg-width', { type: 'button', title: 'Narrow, medium or wide', on: { click: () => nextWidth() } }, h('span', { html: icon('expand', 14) }), h('span.vh', 'Width'));
   const byline = createByline({ name: me, minutes: () => wordStats(md).minutes, text: () => `${title}. ${mount.querySelector('.ProseMirror')?.innerText || ''}` });
-  const sheet = h('article.doc-sheet', pageActs, titleEl, byline.el, mount);
+  const sheet = h('article.doc-sheet', pageActs, byline.el, titleEl, mount);
   const moreBtn = dotsButton(() => openMenu());
   const edited = meta.modifiedTime ? `Edited ${new Date(meta.modifiedTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
   const bar = h('div.pg-bar', h('nav.pg-crumbs', { 'aria-label': 'Where this page is' }, h('a', { href: '#/', title: 'Home', 'aria-label': 'Home', html: icon('home', 14) }), h('span', '/'), h('span', { html: icon('file', 16) }), crumb),
-    status, h('span.pg-edited', edited), moreBtn, avatar(me));
+    status, h('span.pg-edited', edited), moreBtn);
   const top = h('div.pg-top', bar);
   const dock = h('div.pg-dock', { hidden: true });
   const cols = h('div.doc-cols', sheet);
@@ -130,14 +130,6 @@ export async function renderPage(root, host, fileId) {
   edgeResize(dock, { edge: 'left', key: 'benchroom.dockW', min: 280, max: 520, onChange: w => screen.style.setProperty('--dock-w', `${w}px`) });
   const tools = h('div.pg-tools.bn-root.bn-container.bn-mantine', { 'data-color-scheme': 'light', 'data-mantine-color-scheme': 'light' });
   top.append(tools);
-  const OURS = { bold: 'fmt-bold', italic: 'fmt-italic', underline: 'fmt-underline', strike: 'fmt-strike', alignTextLeft: 'align-left', alignTextCenter: 'align-center', alignTextRight: 'align-right', colors: 'fmt-color', nestBlock: 'fmt-indent', unnestBlock: 'fmt-outdent', code: 'fmt-code', createLink: 'link' };
-  const dress = () => tools.querySelectorAll('.bn-toolbar button[data-test]').forEach(b => {
-    const name = OURS[b.dataset.test];
-    if (!name || b.querySelector('.ic')) return;
-    const old = b.querySelector('svg, .bn-color-icon');
-    old?.insertAdjacentHTML('afterend', icon(name, 14));
-  });
-  new MutationObserver(dress).observe(tools, { childList: true, subtree: true });
   screen.replaceChildren(top, cols, dock, h('div.focus-hint', 'Esc leaves focus mode'));
   const titleRo = new ResizeObserver(fitTitle); titleRo.observe(sheet);
 
@@ -203,11 +195,13 @@ export async function renderPage(root, host, fileId) {
     if (now === seen) return; // only a difference from what was loaded counts as an edit
     seen = now; md = toMd(editor.document); changed(); margin?.layout(); find?.refresh(); previews?.update(md); byline.update();
   };
+  const hinted = Number(localStorage.getItem('benchroom.hinted')) || 0;
+  if (hinted < 2) localStorage.setItem('benchroom.hinted', hinted + 1);
   try {
     const kept = storedBlocks(text, data), initial = kept || (text.trim() ? parseMd(text) : undefined);
     box = lib.mount(mount, {
       initial: initial?.length ? initial : undefined, barHost: tools, icons: toolbarIcons(), pickTable, pickColor, upload, resolve: showUrl,
-      placeholder: isPhone() ? 'Start writing, or press / for blocks' : 'Start writing. / for blocks, "/ your question" to ask',
+      placeholder: hinted >= 2 ? ' ' : isPhone() ? 'Start writing, or press / for blocks' : 'Start writing. / for blocks, "/ your question" to ask',
       onChange: () => { if (editor) edited_(); },
       slashItems: isPhone() ? [] : [
         ...[['rewrite', 'Rewrite the paragraph above'], ['shorten', 'Shorten the paragraph above'], ['continue', 'Continue writing']].map(([k, label]) => ({ title: label, aliases: ['ai', k], onItemClick: () => runSlash(k) })),
@@ -252,14 +246,15 @@ export async function renderPage(root, host, fileId) {
   find = createFind({ host: screen, view });
   if (!isPhone()) { suggest = createSuggest({ host, stage: cols, view, title: () => title }); bar.insertBefore(suggest.button, moreBtn); bar.insertBefore(think.button, moreBtn); bar.insertBefore(inspector.button, moreBtn); askLine = createAskLine({ stage: cols, view, onAsk: askFromPage }); }
   const selected = () => { try { const v = view(), { from, to } = v.state.selection; return from === to ? '' : quoteOf(flatten(v.state.doc), from, to).trim(); } catch { return ''; } };
-  const closeChat = () => { chats?.minimise(); review?.close(); };
+  const closeChat = () => { review?.close(); };
   if (!isPhone()) {
-    review = createReview({ host, dock, screen, view, thinking: think.on, beforeOpen: () => { inspector?.close(); chats?.minimise(); }, onLayout: () => { margin?.layout(); suggest?.reset(); } });
-    tools.prepend(review.button);
+    review = createReview({ host, dock, screen, view, thinking: think.on, beforeOpen: () => { inspector?.close(); }, onLayout: () => { margin?.layout(); suggest?.reset(); } });
+    tools.prepend(review.button, widthBtn);
   }
-  if (!isPhone()) chats = createChatDock({ host, dock, screen, pageId: fileId, beforeOpen: () => { inspector?.close(); review?.close(); }, onLayout: () => { margin?.layout(); suggest?.reset(); },
-    panel: { tab: 'Chat', hint: 'Ask a question about this page. Select words first to quote them.', getDoc: () => md, thinking: think.on, onInsert: t => insertBelow(t), onReplace: (t, excerpt) => replaceQuote(t, excerpt) } });
-  if (chats) bar.insertBefore(chats.button, moreBtn);
+  if (!isPhone()) {
+    chats = appChat();
+    screen.chatCtx = { getDoc: () => md, thinking: think.on, onInsert: t => insertBelow(t), onReplace: (t, excerpt) => replaceQuote(t, excerpt), onQuote: () => { quotedAt = view().state.selection.from; } };
+  }
   inspector?.restore(); // left open last time (it shares the side with the chats, so only after they exist)
   function openChat() {
     const chat = chats.open(), words = selected();
@@ -414,7 +409,7 @@ export async function renderPage(root, host, fileId) {
   const cleanup = () => {
     sync(); flush();
     gone = true;
-    previews?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); chats?.destroy(); pageAi?.destroy(); review?.destroy(); titleRo.disconnect(); closePreview();
+    previews?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); pageAi?.destroy(); review?.destroy(); titleRo.disconnect(); closePreview();
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
     document.removeEventListener('visibilitychange', onVisibility); removeEventListener('pagehide', onPageHide);
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);

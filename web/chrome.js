@@ -1,12 +1,12 @@
 // The shell: one thin bar (wordmark = home, current screen's title, a status stamp, MENU) and the command menu
 // The logo opens the blue left panel: Home, new files, open files, recent files, Settings. Window buttons only appear in the desktop app, which has no native title bar.
-import { clip } from './icon-life.js';
-import { h, toast } from './ui.js';
+import { clip, finished } from './icon-life.js';
+import { h, toast, vanish } from './ui.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew } from './files.js';
 import { mountMascot } from './mascot.js';
-import { dueCount, dueNow, recentNotices, onNotify, scanAll } from './notify.js';
+import { dueCount, dueNow, recentNotices, onNotify, scanAll, extraNotices } from './notify.js';
 import { icon } from './ui.js';
 import { installMode, onInstallChange, promptInstall } from './install.js';
 import { look, setLook } from './look.js';
@@ -51,23 +51,30 @@ export function mountChrome(host) {
   const badge = h('span.bell-n');
   const bell = h('button.bell', { title: 'Notifications', 'aria-label': 'Notifications', 'aria-haspopup': 'dialog', html: icon('bell', 20) + icon('eye', 20) });
   bell.append(badge);
-  const waiting = () => dueCount() + recentNotices().length;
+  const waiting = () => dueCount() + recentNotices().length + extraNotices().length;
   const paintBell = () => { bell.classList.toggle('blink', waiting() > Number(sessionStorage.getItem('benchroom.seen') || 0)); const n = dueCount(); badge.textContent = n > 9 ? '9+' : String(n); badge.hidden = !n; bell.classList.toggle('has', !!n); };
   paintBell(); onNotify(paintBell);
+  // "Clear all" hides what is listed now, on this device, until tomorrow; the tasks themselves are untouched
+  const CLEARED = 'benchroom.cleared', today = () => new Date().toDateString(), keyOf = i => `${i.wb}/${i.name}/${i.date}`;
+  const cleared = () => { try { const c = JSON.parse(localStorage.getItem(CLEARED)); return c?.day === today() ? c : null; } catch { return null; } };
+  let clearedAt = cleared()?.at || 0;
+  const hidden = d => { const ids = new Set(cleared()?.ids || []), keep = l => l.filter(i => !ids.has(keyOf(i))); return { overdue: keep(d.overdue), today: keep(d.today) }; };
   let panel = null;
-  const closePanel = () => { panel?.remove(); panel = null; };
+  const closePanel = () => { vanish(panel); panel = null; };
   function openPanel() {
     if (panel) return closePanel();
     const paint = () => {
-      const d = dueNow(), row = (i, cls) => h('button.nrow' + cls, { on: { click: () => { closePanel(); host.navigate(`#/workbench/${encodeURIComponent(i.wb)}`); } } }, h('span.tag', i.date.slice(5)), h('span.grow', i.name || 'Untitled'), h('span.meta', i.wbTitle));
+      const d = hidden(dueNow()), row = (i, cls) => h('button.nrow' + cls, { on: { click: () => { closePanel(); host.navigate(`#/workbench/${encodeURIComponent(i.wb)}`); } } }, h('span.tag', { html: icon(cls ? 'error-badge' : 'calendar', 14) }), h('span.grow', h('b', i.name || 'Untitled'), h('span.meta', `${i.wbTitle} · ${i.date.slice(5)}`)));
       const sect = (title, list) => list.length ? [h('div.nhead', title), ...list] : [];
-      const recent = recentNotices().map(r => h('button.nrow', { on: { click: () => { closePanel(); if (r.href) host.navigate(r.href); } } }, h('span.tag', new Date(r.at).toTimeString().slice(0, 5)), h('span.grow', r.text)));
-      const body = [...sect('Overdue', d.overdue.map(i => row(i, '.late'))), ...sect('Due today', d.today.map(i => row(i, ''))), ...sect('This session', recent)];
+      const recent = recentNotices().filter(r => r.at > clearedAt).map(r => h('button.nrow', { on: { click: () => { closePanel(); if (r.href) host.navigate(r.href); } } }, h('span.tag', new Date(r.at).toTimeString().slice(0, 5)), h('span.grow', r.text)));
+      const gone = new Set(cleared()?.ids || []);
+      const other = extraNotices().filter(x => !gone.has(x.id)).map(x => h('button.nrow', { on: { click: () => { closePanel(); x.run(); } } }, h('span.tag', { html: icon('flag', 14) }), h('span.grow', h('b', x.title), h('span.meta', x.meta))));
+      const body = [...sect('Compass', other), ...sect('Overdue', d.overdue.map(i => row(i, '.late'))), ...sect('Due today', d.today.map(i => row(i, ''))), ...sect('This session', recent)];
       panel.querySelector('.nbody').replaceChildren(...(body.length ? body : [h('div.nempty', { html: `${clip('empty-shrug')}<span>Nothing needs you right now.</span>` })]));
     };
-    panel = h('div.notif.win', h('span.win-tab', 'Notifications'), h('div.nbody'),
-      h('div.nfoot', h('button.btn.sm', { on: { click: async e => { e.currentTarget.disabled = true; try { await scanAll(true); } catch { /* offline */ } paint(); e.currentTarget.disabled = false; } } }, 'Check again'),
-        h('button.btn.sm', { on: { click: () => { closePanel(); host.navigate('#/settings'); } } }, 'Reminder settings')));
+    const again = h('button.icon-btn', { type: 'button', title: 'Check again', 'aria-label': 'Check again', html: icon('refresh', 14), on: { click: async () => { again.disabled = true; try { await scanAll(true); } catch { /* offline */ } paint(); again.disabled = false; } } });
+    const clear = h('button.icon-btn', { type: 'button', title: 'Clear all', 'aria-label': 'Clear all', html: icon('trash', 14), on: { click: () => { const d = dueNow(); clearedAt = Date.now(); localStorage.setItem(CLEARED, JSON.stringify({ day: today(), at: clearedAt, ids: [...d.overdue, ...d.today].map(keyOf).concat(extraNotices().map(x => x.id)) })); paint(); } } });
+    panel = h('div.notif.win', h('div.nbar', h('b.ntitle', 'Notifications'), again, clear), h('div.nbody'));
     document.body.append(panel); paint();
     setTimeout(() => addEventListener('pointerdown', function away(e) { if (!panel || panel.contains(e.target) || bell.contains(e.target) || e.composedPath().some(n => n.dataset?.bell)) { if (panel) addEventListener('pointerdown', away, { once: true }); return; } closePanel(); }, { once: true }), 0);
   }
@@ -75,6 +82,7 @@ export function mountChrome(host) {
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
+  tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
   const bar = h('header.chrome', h('div.bar-brand', navBtn, wordmark), tabsEl, newTabBtn, h('div.ch-drag'), bell, stamp, winBox);
   document.body.classList.add('has-chrome');
@@ -258,6 +266,7 @@ export function mountChrome(host) {
     const base = baseItems(), pick = l => base.find(i => i.label === l);
     const link = (ic, label, on) => { const it = pick(label); return it ? item(KNOWN_ICON[ic], label, it.run, { on }) : null; };
     const links = [link('home', 'Home', !here && !route), link('calendar', 'Calendar', route === 'calendar'), link('chat', 'Quick chat', false)].filter(Boolean);
+    if (host.compass) links.push(item('flag', 'Compass', () => host.compass.show()));
     const settings = link('settings', 'Settings', route === 'settings');
     const newBtn = h('button.nv-new', { type: 'button', title: 'New page, tasks or board', html: `${icon('plus', 16)}<span>New</span>`, on: { click: go(openCmd) } });
     const starSec = h('div.nv-group'), tree = h('div.nv-group', h('div.nv-empty', { html: `${clip('loading-walk', { loop: true })} Loading…` }));
@@ -269,7 +278,7 @@ export function mountChrome(host) {
       const star = h('span.nv-star' + (fav ? '.on' : ''), { role: 'button', tabindex: 0, title: fav ? 'Remove star' : 'Star', 'aria-label': fav ? 'Remove star' : 'Star', html: icon('star', 14),
         on: { click: async e => { e.stopPropagation(); e.preventDefault(); f.appProperties = { ...(f.appProperties || {}) }; if (fav) delete f.appProperties.fav; else f.appProperties.fav = '1'; paintFiles(); try { await drive.setFavourite(f.id, !fav); } catch { toast('Couldn’t save the star'); } },
           keydown: e => { if (e.key === 'Enter' || e.key === ' ') e.target.click(); } } });
-      const row = item(child ? null : KIND_ICON[kind], drive.titleOf(f.name), () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`), { on: here2, cls: child ? '.has-star.child' : '.has-star' });
+      const row = item(KIND_ICON[kind], drive.titleOf(f.name), () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`), { on: here2, cls: child ? '.has-star.child' : '.has-star' });
       row.append(star); return row;
     };
     function paintFiles() {
@@ -278,12 +287,12 @@ export function mountChrome(host) {
       const favs = ok.filter(drive.isFavourite);
       starSec.hidden = !favs.length;
       starSec.replaceChildren(h('div.nv-sec', 'Starred'), ...favs.map(f => fileRow(f)));
-      tree.replaceChildren(h('div.nv-sec', 'Files'), ...TYPES.flatMap(([kind, label, pic]) => {
+      tree.replaceChildren(h('div.nv-sec', 'Files'), ...TYPES.flatMap(([kind, label]) => {
         const mine = ok.filter(f => drive.kindOf(f.name) === kind), open = navOpenKinds.has(kind);
         const head = h('button.nv-item.nv-folder', { type: 'button', 'aria-expanded': String(open), on: { click: () => {
           open ? navOpenKinds.delete(kind) : navOpenKinds.add(kind);
           localStorage.setItem('benchroom.navOpen', JSON.stringify([...navOpenKinds])); paintFiles();
-        } } }, h('span.nv-ic', { html: icon(open ? 'chevron-down' : 'chevron-right', 14) }), h('span.nv-ic', { html: icon(pic, 14) }), h('span.grow', label), h('span.nv-meta', String(mine.length)));
+        } } }, h('span.nv-ic', { html: icon(open ? 'chevron-down' : 'chevron-right', 14) }), h('span.grow', label), h('span.nv-meta', String(mine.length)));
         return open ? [head, h('div.nv-kids', ...(mine.length ? mine.map(f => fileRow(f, true)) : [h('div.nv-empty', `No ${label.toLowerCase()} yet.`)]))] : [head];
       }));
     }
@@ -310,11 +319,11 @@ export function mountChrome(host) {
 
   // ---------- command menu ----------
   let cmd = null;
-  const closeCmd = () => { cmd?.remove(); cmd = null; };
+  const closeCmd = () => { vanish(cmd); cmd = null; };
   async function make(kind) {
     try {
       if (kind === 'canvas') { await host.newCanvas({ mode: 'free' }); return; }
-      const f = await createNew(kind);
+      const f = await createNew(kind); finished();
       host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`);
     } catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
   }

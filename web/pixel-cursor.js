@@ -27,8 +27,8 @@ function install() {
     const name = CURSORS[ours[1]] ? ours[1] : 'default';
     const home = e.closest('dialog:modal, :popover-open') || document.body; // open dialogs sit above everything else
     if (box.parentNode !== home) home.append(box);
-    const dressed = pose && (name === 'default' || name === 'pointer'); // the typing bar and the drag hand stay themselves
-    const [rows, hx, hy] = dressed ? [null, 0, 0] : CURSORS[name];
+    const dressed = pose && !/^(text|vertical-text)$|grab|resize|move/.test(name); // a text box comes first; drag and resize shapes stay themselves
+    const [rows, hx, hy] = dressed ? [null, 3.5, 3.5] : CURSORS[name]; // a picture is clicked with its middle
     if (dressed) {
       ratio = devicePixelRatio; cell = Math.max(1, Math.round(POSE_CELL * ratio));
       const key = pose + ratio;

@@ -200,14 +200,10 @@ svg.ic.px35 { width: 35px !important; height: 35px !important; }
 svg.ic * { animation-timing-function: step-end !important; }
 
 /* Moving icons (icon-life.js): the reaction above a press, and words kept for screen readers only. */
-.icon-burst { position: fixed; z-index: 2147483000; pointer-events: none; color: var(--ds-ink); line-height: 0; }
-.icon-burst.plate { padding: 4px; border: 1px solid var(--ds-line); border-radius: var(--ds-r1); background: var(--ds-surface); }
 svg.ic.nudge { animation: ic-nudge .48s steps(3, end); }
 @keyframes ic-nudge { 33% { transform: translateY(-3px); } 66% { transform: translateY(1px); } }
 /* on a phone the reaction is no bigger than the icon it answers */
 @media (max-width: 700px) {
-  .icon-burst px-clip, .icon-burst px-clip svg { width: 14px !important; height: 14px !important; }
-  .icon-burst.plate { padding: 2px; }
 }
 .vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
