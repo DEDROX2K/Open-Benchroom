@@ -1,6 +1,7 @@
 // Reminders and the notifications panel. A small digest of every workbench's dated, unfinished tasks is kept in
 // localStorage (updated whenever a workbench is opened or saved, and re-read from Drive every 30 minutes), so the
 // bell can show what is overdue without opening each file. Desktop notifications are opt-in (Settings > Reminders).
+import { play } from './sound.js';
 import * as drive from './drive.js';
 import { normalizeWorkbench, doneId } from './workbench-model.js';
 import { digestOf, dueItems, localDay } from './due.js';
@@ -64,6 +65,7 @@ export function checkReminders() {
   localStorage.setItem(SENT_KEY, JSON.stringify(sig));
   const names = [...d.overdue, ...d.today].slice(0, 3).map(i => i.name).join(', ');
   const body = `${d.overdue.length ? `${d.overdue.length} overdue` : ''}${d.overdue.length && d.today.length ? ', ' : ''}${d.today.length ? `${d.today.length} due today` : ''}: ${names}`;
+  play('notify');
   try { new Notification('Benchroom tasks', { body, tag: 'benchroom-due' }); } catch { /* the browser may refuse */ }
 }
 

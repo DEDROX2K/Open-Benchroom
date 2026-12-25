@@ -37,7 +37,7 @@ export function startDrag(e, { item, list, scroller, fromOutside = false, onDrop
     d.ghost = item.cloneNode(true);
     const from = item.querySelectorAll('textarea, input'); d.ghost.querySelectorAll('textarea, input').forEach((x, i) => { x.value = from[i].value; x.tabIndex = -1; });
     d.ghost.classList.add('cm-ghost'); d.ghost.style.width = `${rect.width}px`;
-    host.append(d.ghost);
+    host.append(d.ghost); play('lift');
     d.gap = fromOutside ? item.cloneNode(false) : item;
     if (fromOutside) { d.gap.style.height = `${Math.min(rect.height, 80)}px`; d.gap.dataset.card = ''; }
     d.gap.classList.add('cm-gap');
@@ -54,6 +54,7 @@ export function startDrag(e, { item, list, scroller, fromOutside = false, onDrop
     removeEventListener('pointercancel', up, true); removeEventListener('keydown', key, true);
     cancelAnimationFrame(d.raf);
     if (!d.ghost) return;
+    play('drop');
     const landed = commit && d.gap.parentNode === list;
     if (!landed) { if (fromOutside) d.gap.remove(); else list.insertBefore(item, home); }
     const to = (landed || !fromOutside ? d.gap : item).getBoundingClientRect();
@@ -69,4 +70,5 @@ export function startDrag(e, { item, list, scroller, fromOutside = false, onDrop
   const key = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end(false); } };
   addEventListener('pointermove', move, true); addEventListener('pointerup', up, true);
   addEventListener('pointercancel', up, true); addEventListener('keydown', key, true);
-}
+}import { play } from '../sound.js';
+

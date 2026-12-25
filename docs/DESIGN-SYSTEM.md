@@ -69,3 +69,13 @@ Icons say things, so they answer (`web/icon-life.js` is the one place that decid
 ## Controls that answer
 
 `web/fields.js`, installed app-wide: a checkbox draws its tick and a radio fills its block in three 160ms frames, on a click only; a focused text field has a 3px blinking cobalt caret and no focus border. Key hints (`.ds-key`, `kbd`) are dark, like the hover bubble.
+
+## Sound
+
+One module, `web/sound.js` (tonette). A new feature is not finished until its moments are heard.
+
+- **By themselves:** buttons, links, checkboxes, radios, `role="switch"`, sliders (`input[type=range]` or `role="slider"`, higher towards the end), tabs, options, menus (`role="menu"`), dialogs (`role="dialog"` with `aria-modal`), expanders (`aria-expanded`). Use the right element or role and there is nothing to write.
+- **From the code, `play(name)`:** `add`, `delete`, `undo`, `complete`, `success`, `failure`, `error`, `warning`, `info`, `copy`, `like`, `send`, `receive`, `notify`, `record`, `stop`, `lift`, `drop`. A `toast()` picks one from its words; pass the third argument when it can't (an error message).
+- **One action, one sound**, played when the result is known. None on hover, scroll or page load.
+- **Subtle:** every sound goes through `soften` (lower, nothing above 1.6 kHz, quiet). Don't add one around it.
+- `data-sound="name"` gives one element another sound, `data-sound="none"` silences it.

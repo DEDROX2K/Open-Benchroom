@@ -30,7 +30,7 @@ export function showBoot() {
   const timer = setInterval(() => {
     if (line >= LINES.length) return setTimeout(finish, 350), clearInterval(timer);
     ch += 3;
-    if (ch >= LINES[line].length) { line++; ch = 0; play('typing'); }
+    if (ch >= LINES[line].length) { line++; ch = 0; play('type', { gain: 0.6 }); }
     pre.textContent = text() + '█';
   }, 50);
   addEventListener('keydown', finish, true); addEventListener('pointerdown', finish, true);

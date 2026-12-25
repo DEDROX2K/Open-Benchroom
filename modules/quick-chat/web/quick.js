@@ -1,6 +1,7 @@
 // Quick chat: the home input, and a panel on the right of the window. The global hotkey brings the
 // app to the front and opens the panel. The panel lives outside the routed screen, so it stays open
 // (with its chat) while you move between home, canvases and the journal.
+import { play } from '/sound.js';
 import { shapeSvg, hl, PALETTE } from '/shapes.js';
 
 const WIDTH_KEY = 'benchroom.quickWidth';
@@ -35,6 +36,7 @@ export default function register(host) {
 
   async function send(textArg) {
     const text = (textArg ?? ta.value).trim(); if (!text || busy) return;
+    play('send');
     ta.value = ''; ta.style.height = 'auto';
     msgs.querySelector('.qp-empty')?.remove();
     add({ role: 'user', text });

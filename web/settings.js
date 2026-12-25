@@ -60,7 +60,7 @@ export async function renderSettings(root, host, wanted) {
     row('Startup screen', toggle(look().boot, v => setLook({ boot: v }), 'Startup screen'), 'A short typed boot sequence, once each time you open the app. Any key skips it.'),
     phone ? null : row('Summary on Home', toggle(briefingAuto(), v => setBriefingAuto(v), 'Summary on Home'), 'Writes the AI summary by itself when Home opens (it needs the model). Off: press Summarize my day when you want it.'));
   section('look', 'Sound',
-    row('Sound effects', toggle(soundOn(), v => setSound(v), 'Sound effects'), 'Key clicks, button presses and menu blips, made live by ruido. You can also switch it at the bottom of the left panel.'),
+    row('Sound effects', toggle(soundOn(), v => setSound(v), 'Sound effects'), 'Soft, low sounds for what you do, made live by tonette. You can also switch it at the bottom of the left panel.'),
     row('Volume', vol));
 
   // ---------- AI (the relay, on the web) ----------
@@ -197,7 +197,7 @@ export async function renderSettings(root, host, wanted) {
       row('Open the folder', act('Open folder', () => api('/api/open-folder', { method: 'POST', body: { which: 'vault' } }))),
       row('Back up', act('Back up now', async e => {
         const b = e.currentTarget; b.disabled = true; b.textContent = 'Backing up…';
-        try { const r = await api('/api/backup', { method: 'POST' }); toast(`Backup saved: ${r.file}`); } catch (err) { toast(err.message); }
+        try { const r = await api('/api/backup', { method: 'POST' }); toast(`Backup saved: ${r.file}`); } catch (err) { toast(err.message, null, 'failure'); }
         b.disabled = false; b.textContent = 'Back up now';
       }), `Daily backups in backups/, last ${s.backups?.keep ?? 14} kept.`));
 
@@ -212,7 +212,7 @@ export async function renderSettings(root, host, wanted) {
       const sw = toggle(mod.state === 'running' || mod.state === 'error', async v => {
         sw.disabled = true;
         try { await api(`/api/modules/${mod.id}`, { method: 'POST', body: { enabled: v } }); }
-        catch (e) { toast(e.message); sw.disabled = false; }
+        catch (e) { toast(e.message, null, 'failure'); sw.disabled = false; }
       }, mod.name);
       sw.disabled = mod.state === 'error' && !mod.version;
       const problem = mod.error || (mod.webError ? `Screen: ${mod.webError}` : '');

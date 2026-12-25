@@ -1,5 +1,6 @@
 // The shell: one thin bar (wordmark = home, current screen's title, a status stamp, MENU) and the command menu
 // The logo opens the blue left panel: Home, new files, open files, recent files, Settings. Window buttons only appear in the desktop app, which has no native title bar.
+import { play } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, toast, vanish } from './ui.js';
 import * as drive from './drive.js';
@@ -323,7 +324,7 @@ export function mountChrome(host) {
   async function make(kind) {
     try {
       if (kind === 'canvas') { await host.newCanvas({ mode: 'free' }); return; }
-      const f = await createNew(kind); finished();
+      const f = await createNew(kind); play('add'); finished();
       host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`);
     } catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
   }
@@ -369,7 +370,7 @@ export function mountChrome(host) {
       else if (e.key === 'Escape') closeCmd();
     });
     cmd = h('div.cmd', { on: { pointerdown: e => { if (e.target === cmd) closeCmd(); } } },
-      h('div.win.cmd-win.in', h('div.win-title', 'Go to…'), h('div.cmd-find', input), list));
+      h('div.win.cmd-win.in', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Go to' }, h('div.win-title', 'Go to…'), h('div.cmd-find', input), list));
     document.body.append(cmd); paint(); input.focus();
     setTimeout(() => cmd?.querySelector('.cmd-win')?.classList.remove('in'), 700); // the intro plays once, not on every repaint of the list
     drive.listFiles().then(fs => {

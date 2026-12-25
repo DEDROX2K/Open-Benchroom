@@ -1,5 +1,6 @@
 // Home: your latest three files shown as they really look inside, what needs you today, then every file, newest first.
 // Type to filter; ↑/↓ move between rows, Enter opens, F2 renames, Delete removes (after a confirm).
+import { play } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, ago, toast, markdown, icon } from './ui.js';
 import { confirmDialog } from './dialog.js';
@@ -130,7 +131,7 @@ export async function renderHome(root, host) {
   const todayBlocks = () => { const from = new Date(); from.setHours(0, 0, 0, 0); return occurrences(events, from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1)); };
   const blockRow = o => {
     const running = !!o.state.runningSince, done = !!o.state.doneAt;
-    const toggle = () => { running ? stopTimers(events) : startTimer(events, o.ev, o.day); saveCalendar(); paintToday(); };
+    const toggle = () => { play(running ? 'stop' : 'record'); running ? stopTimers(events) : startTimer(events, o.ev, o.day); saveCalendar(); paintToday(); };
     return h('div.home-row', h('span.home-lead', o.ev.allDay ? 'Day' : o.start.toTimeString().slice(0, 5)), nameBtn(o.ev.title || 'Untitled', () => host.navigate('#/calendar')),
       h('span.home-meta', o.ev.allDay ? 'All day' : duration((o.end - o.start) / 1000)),
       done ? h('span.home-when', 'Done') : h('button.home-link.home-when', { type: 'button', on: { click: toggle } }, running ? 'Stop timer' : 'Start timer'));
@@ -267,7 +268,7 @@ export async function renderHome(root, host) {
   async function remove(f) {
     if (!(await confirmDialog({ title: `Delete “${drive.titleOf(f.name)}”?`, message: 'It is removed from your Drive for good. This can’t be undone.', confirm: 'Delete', danger: true }))) return;
     try {
-      await drive.deleteFile(f.id); files = files.filter(x => x.id !== f.id);
+      await drive.deleteFile(f.id); play('delete'); files = files.filter(x => x.id !== f.id);
       if (drive.kindOf(f.name) === 'workbench') forgetWorkbench(f.id);
       host.emit('file.deleted', { kind: drive.kindOf(f.name), id: f.id }); paintFiles();
     } catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t delete it: ${e.message}`); }

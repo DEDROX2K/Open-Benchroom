@@ -138,7 +138,7 @@ export default function register(host) {
           sendBtn.disabled = true;
           try { await api(`/api/runs/${r.runId}/resume`, { method: 'POST', body: { messages } }); } catch (e) { err.textContent = e.message; sendBtn.disabled = false; }
         } } }, 'Send');
-        const cancel = h('button.btn.sm', { on: { click: () => api(`/api/runs/${r.runId}/cancel`, { method: 'POST' }).catch(e => toast(e.message)) } }, 'Cancel');
+        const cancel = h('button.btn.sm', { on: { click: () => api(`/api/runs/${r.runId}/cancel`, { method: 'POST' }).catch(e => toast(e.message, null, 'failure')) } }, 'Cancel');
         const rest = { ...r.requestBody }; delete rest.messages;
         return h('div.pausebox',
           h('div', { style: { fontSize: '13px', marginBottom: '6px' } }, h('b', 'Paused after stage 6.'), ' This is exactly what will be sent. Edit the messages if you like, then press Send.'),

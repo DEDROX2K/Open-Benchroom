@@ -1,5 +1,6 @@
 // The ⋯ menu of a file (page, board or tasks): the same button in the same corner, sections in the same order.
 // Each screen hands in its own items; "This file" (favourite, duplicate, download, print, delete) is built here.
+import { play } from './sound.js';
 import { h, icon, menu, toast } from './ui.js';
 import { confirmDialog } from './dialog.js';
 import * as drive from './drive.js';
@@ -29,7 +30,7 @@ export function fileItems({ host, kind, fileId, meta, title, duplicate, download
   };
   const remove = async () => {
     if (!await confirmDialog({ title: `Delete “${title()}”?`, message: 'It is removed from your Drive. This can’t be undone.', confirm: 'Delete', danger: true })) return;
-    try { await stop?.(); await drive.deleteFile(fileId); }
+    try { await stop?.(); await drive.deleteFile(fileId); play('delete'); }
     catch (e) { resume?.(); return toast(`Couldn’t delete: ${e.message}`); }
     await deleted?.();
     host.emit('file.deleted', { kind, id: fileId });

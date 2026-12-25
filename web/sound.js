@@ -1,73 +1,78 @@
-// Sound effects, made by ruido (ruido.ana.sh, MIT; vendored in web/vendor/ruido): short sounds synthesized live with Web Audio, no
-// audio files. On by default; the switch is at the bottom of the left panel and in Settings. Key clicks while typing, button presses,
-// toggles, menus opening and closing, and a soft loop while the model works.
-import * as ruido from './vendor/ruido/index.js';
+// Interface sounds, made live with Web Audio by tonette (MIT; the engine is vendored in web/vendor/tonette, see
+// scripts/vendor-tonette.js). No audio files. On by default; the switch is at the bottom of the left panel and in Settings.
+// Every sound is kept subtle: tuned down, the top cut off, and quiet (soften below).
+// tonette hears presses on its own (buttons, checkboxes, radios, tabs, menus, dialogs, sliders). What only the code knows,
+// like whether a save worked or something was deleted, is played with play().
+import * as tonette from './vendor/tonette/index.js';
 
 const KEY = 'benchroom.sound2';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 let state = { on: true, volume: 0.5, ...read() };
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
-ruido.setEnabled(state.on); ruido.setVolume(state.volume);
+
+const PITCH = 0.6;    // about nine semitones down
+const FLOOR = 220;    // Hz: lower than this is lost on small speakers
+const CUT = 1600;     // Hz: nothing above this is let through
+const soften = s => ({
+  ...s,
+  volume: (s.volume ?? 0.6) * 0.85,
+  pitch: Math.max(Math.round((s.pitch ?? 440) * PITCH), Math.min(s.pitch ?? 440, FLOOR)),
+  clickTone: Math.min((s.clickTone ?? 3000) * 0.5, 1200),
+  click: (s.click ?? 0) * 0.6,
+  material: ['glass', 'metal', 'steel'].includes(s.material) ? 'wood' : s.material,   // no bright ringing
+  metal: (s.metal ?? 0) * 0.4,
+  drive: 0, echo: 0, room: Math.min(s.room ?? 0, 0.08),
+  attack: Math.max(s.attack ?? 1, 3),
+  filter: 'lowpass', cutoff: s.filter === 'lowpass' ? Math.min(s.cutoff ?? CUT, CUT) : CUT, resonance: 0, sweep: 0,
+  real: 'none',
+});
+export const SOUNDS = Object.fromEntries(Object.entries(tonette.sounds).map(([name, s]) => [name, soften(s)]));
+tonette.setSounds(SOUNDS);
+
+const apply = () => { tonette.setVolume(state.volume); tonette.setMuted(!state.on); };
+apply();
 const listeners = new Set();
 export const onSoundChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 export const soundOn = () => state.on;
 export const soundVolume = () => state.volume;
-export const setSound = on => { state.on = !!on; ruido.setEnabled(state.on); save(); listeners.forEach(fn => fn(state.on)); if (state.on) play('toggle-on', true); };
-export const setVolume = v => { state.volume = Math.min(1, Math.max(0, Number(v) || 0)); ruido.setVolume(state.volume); save(); };
+export const setSound = on => { state.on = !!on; apply(); save(); listeners.forEach(fn => fn(state.on)); if (state.on) play('toggle'); };
+export const setVolume = v => { state.volume = Math.min(1, Math.max(0, Number(v) || 0)); apply(); save(); };
 
-// Our cue names -> ruido's eleven cues (and how hard to play them).
-const CUE = {
-  typing: ['type'], press: ['tap'], select: ['select'], send: ['tap', { emphasis: 'strong' }], 'toggle-on': ['toggle'], 'toggle-off': ['toggle', { pitch: -4 }],
-  open: ['open'], close: ['close'], receive: ['notify'], success: ['success'], complete: ['success'], error: ['error'], processing: ['loading'],
-};
 const last = new Map();
-const MIN_GAP = { typing: 45, press: 60 };            // ms between two plays of the same cue
-const noop = () => {};
-
-/** Play a cue once. Returns a stop() function (used for loops). `force` plays even when sound is off (the switch itself). */
-export function play(name, force = false, loop = false) {
-  if (!state.on && !force) return noop;
-  const [cue, opts] = CUE[name] || [name];
+/** Play one moment's sound. It also stands in for the plain tap of the press that led here (one action, one sound). */
+export function play(name, options) {
+  tonette.claim();
+  if (!state.on || !SOUNDS[name]) return;
   const now = performance.now();
-  if (!loop && now - (last.get(name) || 0) < (MIN_GAP[name] || 25)) return noop;
+  if (now - (last.get(name) || 0) < (name === 'type' ? 55 : 40)) return;
   last.set(name, now);
-  try {
-    if (force && !ruido.isEnabled()) { ruido.setEnabled(true); const h = ruido.play(cue, opts); setTimeout(() => ruido.setEnabled(state.on), 600); return () => h?.stop?.(); }
-    const h = loop ? ruido.start(cue, opts) : ruido.play(cue, opts);
-    return () => { try { h?.stop?.(); } catch { /* already stopped */ } };
-  } catch { return noop; }
+  try { tonette.play(name, options); } catch { /* the browser may refuse audio */ }
 }
 
-/** Wire the sounds to the whole app once: clicks, typing, toggles, menus and the model's work. */
+/** Which sound a message is: the toast is the one place results are told, so it is where they are heard. */
+export function cueForToast(text) {
+  const t = String(text);
+  if (/^(Couldn|The model couldn)|couldn’t be/.test(t)) return 'failure';
+  if (/^(Type a|Write something|Select |Give it|Open a |Open the |Start on|There is nothing)/.test(t)) return 'error';
+  if (/^(Those words|The text changed|That|The model is still|This chat is still|This page|Notifications are blocked|Copying is blocked)|has no voice|computer has no/.test(t)) return 'warning';
+  if (/^Copied/.test(t)) return 'copy';
+  if (/^Added to fav/.test(t)) return 'like';
+  if (/^Removed from fav/.test(t)) return 'drop';
+  if (/^Deleted |(deleted|removed)\.?$/i.test(t)) return 'delete';
+  if (/^Added /.test(t)) return 'add';
+  if (/^Done:|marked done/.test(t)) return 'complete';
+  if (/^(Saved|Backup saved|Imported|Found the app|Converted|Every repeat)|are back\.$/.test(t)) return 'success';
+  return 'info';
+}
+
+/** Wire the sounds to the whole app once. */
 export function installSound(host) {
-  addEventListener('pointerdown', () => { ruido.unlock?.(); }, { capture: true, once: true });
-  const clickable = 'button, a[href], [role="option"], [role="button"], .opts > *, summary, select';
-  addEventListener('pointerdown', e => {
-    if (!state.on || e.button !== 0) return;
-    const t = e.target.closest?.(clickable);
-    if (t && !t.disabled && !t.classList.contains('tg')) play('press');
-  }, true);
-  addEventListener('click', e => {
-    const t = e.target.closest?.('.tg');
-    if (t) play(t.getAttribute('aria-checked') === 'true' ? 'toggle-on' : 'toggle-off');
-  }, true);
+  tonette.listen({ links: true });
+  // Typing keeps its soft key sound, as before.
   addEventListener('keydown', e => {
-    if (!state.on || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!e.target.closest?.('input, textarea, [contenteditable="true"], .ProseMirror')) return;
-    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') play('typing');
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!e.target.closest?.('input:not([type=range], [type=checkbox], [type=radio]), textarea, [contenteditable="true"], .ProseMirror')) return;
+    if (e.key.length === 1 || e.key === 'Backspace') play('type', { gain: 0.6 });
   }, true);
-  // menus, the command window, popups and toasts: a sound when they appear, another when the command window closes
-  new MutationObserver(list => {
-    if (!state.on) return;
-    for (const m of list) {
-      for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches?.('.menu, .cmd, .pop, #toast, .dlg-scrim')) play('open');
-      for (const n of m.removedNodes) if (n.nodeType === 1 && n.matches?.('.cmd')) play('close');
-    }
-  }).observe(document.body, { childList: true });
-  // the model: a quiet loop while it works, then a sound for how it went
-  let loopStop = null, busy = 0;
-  const stopLoop = () => { loopStop?.(); loopStop = null; };
-  host.on('request.queued', () => { busy++; });
-  // (no background loop while it works: only the sound for how it went)
-  host.on('run.finished', p => { busy = Math.max(0, busy - 1); if (!busy) stopLoop(); play(p?.status === 'error' ? 'error' : 'receive'); });
+  host.on('run.finished', p => play(p?.status === 'error' ? 'failure' : 'receive'));
 }

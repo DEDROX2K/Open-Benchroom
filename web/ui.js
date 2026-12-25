@@ -1,4 +1,5 @@
 // Small shared UI helpers: DOM building, icons, toast, menus, Markdown (no raw HTML), API calls.
+import { play, cueForToast } from './sound.js';
 import { ICONS } from './icons.js';
 
 import { relay } from './relay.js';
@@ -48,11 +49,12 @@ export const iconBtn = (name, title, onClick, extra = {}) => h('button.icon-btn'
 
 // ---------- toast ----------
 let toastTimer;
-export function toast(text, action) {
+export function toast(text, action, cue = cueForToast(text)) {
+  play(cue);
   let t = document.getElementById('toast');
   if (!t) { t = h('div#toast', { role: 'status' }); document.body.append(t); }
   t.replaceChildren(h('span', text));
-  if (action) t.append(h('button', { on: { click: () => { t.hidden = true; action.run(); } } }, action.label));
+  if (action) t.append(h('button', { on: { click: () => { t.hidden = true; if (action.label === 'Undo') play('undo'); action.run(); } } }, action.label));
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, action ? 7000 : 3500);

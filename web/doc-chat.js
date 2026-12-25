@@ -84,6 +84,7 @@ export class ChatPanel {
     if (!nearMatters(this.input.value, this.history.length)) near = ''; // or "those two" gets read as the page, not our talk
     if (this.ctl) return;
     const asked = this.input.value.trim(), excerpt = this.excerpt;
+    if (asked) play('send');
     if (!asked && !excerpt) return;
     const question = asked || 'What do you think of this? Give me your honest take.';
     const parts = [];

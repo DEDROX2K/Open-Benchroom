@@ -93,7 +93,7 @@ export function openTaskWindow({ host, node, canvas, open }) {
       if (id === NEW_WB) { const w = await createInbox('Tasks'); id = w.id; title = w.title; }
       const r = await addTasks({ wbId: id, sectionId: sectionId === NEW_SECTION ? null : sectionId, tasks, node, canvas });
       setTarget(id);
-      play('success'); close(true);
+      play('add'); close(true);
       toast(`Added ${r.count} ${r.count === 1 ? 'task' : 'tasks'} to “${r.sectionName}” in “${title || r.wbTitle}”`, { label: 'Open', run: () => open(id) });
     } catch (e) { toast(`Couldn’t add the tasks: ${e.message}`); paintCount(); }
   }

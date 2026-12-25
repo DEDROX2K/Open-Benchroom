@@ -2,6 +2,7 @@
 // A grid of dots snaps to hue (across) and strength (down), a strip on the left snaps to lightness, and the knob steps to the
 // nearest dot in three frames like all the motion in the app. Below: the colour, its hex code (type one, or copy it), an
 // eyedropper where the browser has one, and the app's preset colours.
+import { play } from './sound.js';
 import { icon } from './ui.js';
 
 const HUES = 12, SATS = 9, LIGHTS = 11;
@@ -97,7 +98,7 @@ export function colorPicker({ value = '#000DC0', presets = [], onInput, onCommit
   hexIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hexIn.blur(); } });
   hexIn.addEventListener('blur', () => { hexIn.value = cur; commit(); });
   $('.cp__copy').addEventListener('click', async e => {
-    try { await navigator.clipboard.writeText(cur); const b = e.currentTarget; b.classList.add('is-done'); b.innerHTML = icon('check', 16); setTimeout(() => { b.classList.remove('is-done'); b.innerHTML = icon('copy', 16); }, 900); } catch { hexIn.select(); }
+    try { await navigator.clipboard.writeText(cur); play('copy'); const b = e.currentTarget; b.classList.add('is-done'); b.innerHTML = icon('check', 16); setTimeout(() => { b.classList.remove('is-done'); b.innerHTML = icon('copy', 16); }, 900); } catch { hexIn.select(); }
   });
   $('.cp__eye')?.addEventListener('click', async () => { try { const r = await new window.EyeDropper().open(); if (setHex(r.sRGBHex, true)) commit(); } catch { /* cancelled */ } });
   el.querySelector('.cp__presets').addEventListener('click', e => { const c = e.target.closest('.cp__chip'); if (c && setHex(c.dataset.c, true)) commit(); });

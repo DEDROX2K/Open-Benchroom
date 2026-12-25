@@ -1,6 +1,7 @@
 // Workbench screen (#/workbench/<driveFileId>): groups of tasks with Status / Priority labels and a date.
 // Ported from the AirPaste prototype. It draws inside a shadow root with workbench.css so its class names can't
 // clash with the rest of the app. Saves to Drive 400 ms after the last change, and flushes when you leave.
+import { play } from './sound.js';
 import { clip } from './icon-life.js';
 import * as drive from './drive.js';
 import { confirmDialog } from './dialog.js';
@@ -278,7 +279,7 @@ export async function renderWorkbench(root, host, fileId) {
     t.value = '';                                         // a second focusout during the redraw must find nothing to add
     if (!name || !g) return null;
     const item = newItem(name);
-    g.items.push(item); justAdded = item.id; save();
+    g.items.push(item); justAdded = item.id; save(); play('add');
     return item;
   }
   shadow.addEventListener('focusout', e => {
@@ -409,6 +410,7 @@ export async function renderWorkbench(root, host, fileId) {
   const undoToast = before => toast(`Changed ${before.length} tasks`, { label: 'Undo', run: () => { for (const [x, was] of before) { Object.assign(x, was); touch(x); } save(); render(); refreshDrawer(); } });
   function change(id, patch) {
     const list = targets(id), before = list.map(x => [x, Object.fromEntries(Object.keys(patch).map(k => [k, x[k] ?? null]))]);
+    if (patch.status && patch.status === doneId(S) && list.some(x => x.status !== patch.status)) play('complete');
     for (const x of list) { Object.assign(x, patch); touch(x); }
     if (list.length) save();
     if (list.length > 1) undoToast(before);
@@ -707,7 +709,7 @@ export async function renderWorkbench(root, host, fileId) {
   // ---------- actions ----------
   function addGroup() {
     const g = newGroup(S.groups.length);
-    S.groups.push(g); save(); render(`[data-g="${g.id}"].group__name`);
+    S.groups.push(g); save(); play('add'); render(`[data-g="${g.id}"].group__name`);
     sheet.querySelector(`.group__name[data-g="${g.id}"]`)?.select();
   }
 
@@ -830,7 +832,7 @@ export async function renderWorkbench(root, host, fileId) {
     const ghost = document.createElement('section');
     ghost.className = 'group wb-ghost'; ghost.style.cssText = gEl.style.cssText; ghost.style.width = `${d.w}px`;
     ghost.innerHTML = '<div class="scroll"><div class="tbl"></div></div>'; ghost.querySelector('.tbl').append(clone);
-    wb.append(ghost);
+    wb.append(ghost); play('lift');
     d.ghost = ghost; d.lifted = true;
     d.row.classList.add('is-placeholder'); wb.classList.add('is-dragging-row');
     document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
@@ -871,7 +873,8 @@ export async function renderWorkbench(root, host, fileId) {
     removeEventListener('pointermove', onRowMove, true); removeEventListener('pointerup', onRowUp, true);
     removeEventListener('pointercancel', onRowUp, true); removeEventListener('keydown', onRowKey, true);
     if (!d.lifted) return;
-    const { row, ghost } = d;
+    const { row, ghost } = d; if (ghost) play('drop');
+    if (ghost) play('drop');
     if (commit) {
       const to = S.groups.find(x => x.id === row.closest('.group')?.dataset.g), { g: from, i } = findItem(d.id);
       if (to && i) {
@@ -920,7 +923,7 @@ export async function renderWorkbench(root, host, fileId) {
     const ghost = document.createElement('section');
     ghost.className = 'group wb-ghost wb-secghost'; ghost.style.cssText = d.sec.style.cssText; ghost.style.width = `${d.w}px`;
     ghost.innerHTML = '<div class="scroll"><div class="tbl"></div></div>'; ghost.querySelector('.tbl').append(clone);
-    wb.append(ghost);
+    wb.append(ghost); play('lift');
     d.ghost = ghost; d.lifted = true;
     // fold, then keep the carried bar where it was on the screen
     const top = head.getBoundingClientRect().top;
@@ -954,7 +957,7 @@ export async function renderWorkbench(root, host, fileId) {
     removeEventListener('pointermove', onSecMove, true); removeEventListener('pointerup', onSecUp, true);
     removeEventListener('pointercancel', onSecUp, true); removeEventListener('keydown', onSecKey, true);
     if (!d.lifted) return;
-    const { sec, ghost } = d;
+    const { sec, ghost } = d; if (ghost) play('drop');
     if (commit) {
       const order = sectionEls().map(x => x.dataset.g);
       if (order.join() !== S.groups.map(g => g.id).join()) { S.groups.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); save(); }
@@ -987,7 +990,7 @@ export async function renderWorkbench(root, host, fileId) {
   function liftChip() {
     const d = chipDrag, ghost = d.chip.cloneNode(true);
     ghost.removeAttribute('data-act'); ghost.classList.add('wb-chipghost'); ghost.style.width = `${d.w}px`;
-    wb.append(ghost);
+    wb.append(ghost); play('lift');
     d.ghost = ghost; d.lifted = true;
     d.chip.classList.add('is-placeholder'); wb.classList.add('is-dragging-row');
     const tick = () => { if (!chipDrag) return; autoScroll(d); d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.y - d.dy}px, 0) scale(1.015) rotate(.35deg)`; overDay(); d.raf = requestAnimationFrame(tick); };
@@ -1099,7 +1102,7 @@ export async function renderWorkbench(root, host, fileId) {
     inner.classList.remove('is-collapsed');
     inner.style.cssText = `${d.gEl.style.cssText};position:absolute;left:${gR.left - L}px;top:${gR.top - T}px;width:${gR.width}px;`;
     const ghost = document.createElement('div');
-    ghost.className = 'wb-colghost'; ghost.style.cssText = `width:${d.w}px;height:${d.h}px;`; ghost.append(inner); wb.append(ghost);
+    ghost.className = 'wb-colghost'; ghost.style.cssText = `width:${d.w}px;height:${d.h}px;`; ghost.append(inner); wb.append(ghost); play('lift');
     inner.querySelector('.scroll').scrollLeft = d.gEl.querySelector('.scroll').scrollLeft;   // a swiped table must show the column that was picked up
     d.ghost = ghost; d.lifted = true;
     cells.forEach(c => c.classList.add('is-colph')); wb.classList.add('is-dragging-col');

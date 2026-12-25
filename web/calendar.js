@@ -1,5 +1,6 @@
 // Calendar screen (#/calendar): time blocks on EventCalendar (vendored, web/vendor/eventcalendar), tasks dragged in from
 // your task lists, a timer and "done" on each block, and how the week went. Saved by calendar-store.js.
+import { play } from './sound.js';
 import { clip } from './icon-life.js';
 import { h, icon, toast } from './ui.js';
 import * as drive from './drive.js';
@@ -67,7 +68,7 @@ export async function renderCalendar(root, host) {
 
   function add(start, end, extra = {}) {
     const ev = newEvent({ start, end, ...extra });
-    events.push(ev);
+    events.push(ev); play('add');
     sel = { id: ev.id, day: dayOf(start), key: ev.id };
     changed();
     if (!ev.title) side.querySelector('input')?.focus();
@@ -93,6 +94,7 @@ export async function renderCalendar(root, host) {
   // ---------- the side: one block's details, or tasks and the week ----------
   async function finish(ev, day, done) {
     setState(ev, day, { doneAt: done ? Date.now() : null });
+    if (done) play('complete');
     if (done && stateOf(ev, day).runningSince) stopTimers(events);
     changed();
     if (!done || !ev.ref || ev.repeat !== 'none') return;
@@ -139,7 +141,7 @@ export async function renderCalendar(root, host) {
       ev.allDay ? null : h('div.cal-timer',
         h('div', h('span', 'Planned'), h('b', duration((end - start) / 1000))),
         h('div', h('span', 'Spent'), h('b.cal-spent', duration(spentSeconds(s)))),
-        h('button.btn.sm', { type: 'button', on: { click: () => { s.runningSince ? stopTimers(events) : startTimer(events, ev, sel.day); changed(); } } }, s.runningSince ? 'Stop timer' : 'Start timer')),
+        h('button.btn.sm', { type: 'button', on: { click: () => { play(s.runningSince ? 'stop' : 'record'); s.runningSince ? stopTimers(events) : startTimer(events, ev, sel.day); changed(); } } }, s.runningSince ? 'Stop timer' : 'Start timer')),
       h('button.btn.primary', { type: 'button', on: { click: () => finish(ev, sel.day, !s.doneAt) } }, s.doneAt ? 'Not done after all' : 'Mark done'),
       s.doneAt ? h('p.cal-mute', `Done ${new Date(s.doneAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`) : null,
       ev.ref ? h('a.cal-link', { href: `#/workbench/${encodeURIComponent(ev.ref.wb)}` }, 'Open its task list') : null,
@@ -197,12 +199,13 @@ export async function renderCalendar(root, host) {
       if (!ghost) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
         ghost = row.cloneNode(true); ghost.classList.add('cal-ghost'); ghost.style.width = `${box.width}px`;
-        screen.append(ghost); row.classList.add('is-placeholder');
+        screen.append(ghost); row.classList.add('is-placeholder'); play('lift');
       }
       ghost.style.transform = `translate(${box.left + ev.clientX - x0}px, ${box.top + ev.clientY - y0}px) rotate(.35deg) scale(1.015)`;
     };
     const end = drop => ev => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('keydown', esc);
+      if (ghost) play('drop');
       row.classList.remove('is-placeholder'); ghost?.remove(); drag = null;
       if (!drop || !ghost) return;
       const at = ec.dateFromPoint(ev.clientX, ev.clientY);

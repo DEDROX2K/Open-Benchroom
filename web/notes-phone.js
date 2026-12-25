@@ -1,6 +1,7 @@
 // The model's notes on a phone, to read only: phones can't reach the model. Noted words are underlined; a tap on them
 // opens the note in a sheet at the bottom, and a swipe or the arrows walk through the rest. Same notes as margin.js
 // draws on a computer, and the same calls (layout, pause, destroy) so the page treats them alike.
+import { play } from './sound.js';
 import { h, icon, markdown, toast } from './ui.js';
 import { flatten, findQuote } from './margin-model.js';
 
@@ -105,7 +106,7 @@ export class PhoneNotes {
         at ? null : h('p.pn-meta', 'These words have changed since the note was written.'),
         all.map(turn),
         note.diagram ? h('p.pn-meta', 'Its drawing is on the page, under these words.') : null,
-        h('button.pn-copy', { type: 'button', on: { click: () => navigator.clipboard.writeText(all.filter(r => r.who === 'ai').map(r => r.text).join('\n\n')).then(() => toast('Copied'), () => toast('Couldn’t copy.')) } }, 'Copy the reply')));
+        h('button.pn-copy', { type: 'button', on: { click: () => play('copy') || navigator.clipboard.writeText(all.filter(r => r.who === 'ai').map(r => r.text).join('\n\n')).then(() => toast('Copied'), () => toast('Couldn’t copy.')) } }, 'Copy the reply')));
     this.sheet.hidden = false; this.pill.hidden = true;
   }
 

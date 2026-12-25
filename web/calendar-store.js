@@ -1,5 +1,6 @@
 // The calendar is one file in Drive (Calendar.calendar). A copy stays on this computer so it opens at once and so
 // reminders work from any screen. Saving reads Drive first and merges, so two devices don't overwrite each other.
+import { play } from './sound.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { mergeEvents, occurrences, dayOf } from './calendar-model.js';
@@ -65,6 +66,7 @@ function remind() {
     if (o.ev.allDay || o.state.doneAt || o.start < now - 60000 || sent.includes(tag)) continue;
     sent.push(tag);
     const when = o.start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    play('notify');
     try { new Notification(o.ev.title || 'Time block', { body: `Starts at ${when}`, tag }); } catch { /* the browser may refuse */ }
   }
   try { localStorage.setItem(SENT, JSON.stringify(sent.slice(-50))); } catch { /* nothing to remember */ }

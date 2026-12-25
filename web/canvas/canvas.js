@@ -1068,7 +1068,7 @@ class CanvasScreen {
   async cancel(n) {
     const runId = n.generation?.runId;
     if (!runId) return toast('Can’t find the request for this node.');
-    await api(`/api/runs/${runId}/cancel`, { method: 'POST' }).catch(e => toast(e.message));
+    await api(`/api/runs/${runId}/cancel`, { method: 'POST' }).catch(e => toast(e.message, null, 'failure'));
   }
 
   // Run the parent prompt again; the failed node is replaced.
@@ -1081,7 +1081,7 @@ class CanvasScreen {
     await this.ops([{ op: 'deleteNode', id: n.id }]);
     this.select(parent.id);
     if (!(await this.aiReady())) return;
-    const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: parent.id, text: parent.text, memory: await memoryText() } } }).catch(e => { toast(e.message); return null; });
+    const r = await api('/api/run', { method: 'POST', body: { request: { canvasId: this.c.id, parentId: parent.id, text: parent.text, memory: await memoryText() } } }).catch(e => { toast(e.message, null, 'failure'); return null; });
     if (r?.runId) { (this.myRuns ||= new Set()).add(r.runId); this.pendingSelect = { runId: r.runId, promptId: parent.id }; }
   }
 
