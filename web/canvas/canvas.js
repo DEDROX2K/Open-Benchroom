@@ -2,6 +2,7 @@
 // right-side panel (Inspector). Every change goes to a store (stores.js) as ops: a Drive file for canvases made in
 // the web app, or the local server for vault canvases. Changes made elsewhere (the pipeline) are merged in.
 import { api, h, icon, markdown, menu, toast, autosize, closeMenu } from '../ui.js';
+import { arrive } from '../game.js';
 import { promptDialog, confirmDialog } from '../dialog.js';
 import { oneShot } from '../aichat.js';
 import { topbar } from '../settings.js';
@@ -79,6 +80,7 @@ class CanvasScreen {
     const mm = h('canvas.minimap');
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Open Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     root.append(this.el);
+    arrive(this.el);
     this.el.chatCtx = { getDoc: () => this.c.nodes.filter(n => n.text).map(n => `[${n.type}] ${n.text}`).join('\n\n') };
 
     this.graph = new GraphView(this, graphEl);

@@ -4,6 +4,7 @@ import { play } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, ago, toast, markdown, icon } from './ui.js';
 import { confirmDialog } from './dialog.js';
+import { screenHead, arrive } from './game.js';
 import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
 import { AiThread } from './aichat.js';
 import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-import.js';
@@ -31,20 +32,21 @@ export async function renderHome(root, host) {
     try { const f = await createNew(kind); toast(`New ${KINDS[kind].label.toLowerCase()} created`); finished(); open(f.id, kind); }
     catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
   };
-  const btn = (label, run, cls = '') => h(`button.btn.sm${cls}`, { type: 'button', on: { click: run } }, label);
+  const btn = (label, run, cls = '', pic) => h(`button.btn.sm${cls}`, { type: 'button', on: { click: run } }, pic ? h('span.home-pic', { html: icon(pic, 14) }) : null, label);
+  const sec = (cls, n, ...kids) => h(`section.${cls}.gm-a`, { style: `--n:${n}` }, ...kids);
 
   // ---------- header ----------
   const find = h('input.tk-input.home-find', { placeholder: 'Find a file', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
   const newBtn = (kind, label, cls = '') => h(`button.btn${cls}`, { type: 'button', 'data-make': '', on: { click: make(kind) } }, h('span.home-pic', { html: icon(`${kind === 'workbench' ? 'tasks' : kind === 'canvas' ? 'board' : 'page'}-new`, 14) }), label);
   const findBox = h('span.home-search', { html: icon('search', 14) });
   findBox.append(find);
-  const head = h('header.home-head',
-    h('div.home-title', h('h1', { html: './home' + hello() }), h('p', new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))),
-    findBox, newBtn('page', 'New page', '.primary'), newBtn('workbench', 'New tasks'), phone ? null : newBtn('canvas', 'New board'));
+  const title = h('span.home-title', { html: './home' + hello() });
+  const head = screenHead(title, h('span', new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })));
+  const tools = sec('home-head', 1, findBox, newBtn('page', 'New page', '.primary'), newBtn('workbench', 'New tasks'), phone ? null : newBtn('canvas', 'New board'));
 
   // ---------- the day in one line, with the AI summary behind it ----------
   const line = h('span.home-line', ' ');
-  const sumBtn = phone ? null : h('button.home-link', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } }, 'Summarize my day');
+  const sumBtn = phone ? null : h('button.home-link.home-sum', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } }, 'Summarize my day');
   const briefBody = h('div.brief-text');
   const briefNote = h('span.tk-note');
   const chatLog = h('div.home-chat');
@@ -94,7 +96,7 @@ export async function renderHome(root, host) {
 
   // ---------- today: overdue and due tasks, then the calendar's blocks ----------
   const latest = h('section.home-latest'), todaySec = h('section.home-sec'), list = h('div.home-rows');
-  const bar = (title, ...right) => h('div.home-bar', h('h2', title), ...right);
+  const bar = (title, ...right) => h('div.home-bar', h('h2', `${title} //`), ...right);
   const nameBtn = (label, run) => h('button.home-name', { type: 'button', on: { click: run } }, h('span.tk-text', label));
 
   async function finish(t, box) {
@@ -123,7 +125,7 @@ export async function renderHome(root, host) {
   const taskRow = t => {
     const box = h('input', { type: 'checkbox', 'aria-label': `Mark ${t.name || 'Untitled'} done` });
     box.addEventListener('change', () => finish(t, box));
-    return h('div.home-row', h('label.home-lead', box), nameBtn(t.name || 'Untitled', () => open(t.wb, 'workbench')),
+    return h('div.home-row', { 'data-kind': 'workbench' }, h('label.home-lead', box), nameBtn(t.name || 'Untitled', () => open(t.wb, 'workbench')),
       h('span.home-meta', [t.wbTitle, t.label?.name].filter(Boolean).join(' · ')),
       h('span.home-when' + (t.date < localDay() ? '.is-late' : ''), shortDate(t.date)));
   };
@@ -132,7 +134,7 @@ export async function renderHome(root, host) {
   const blockRow = o => {
     const running = !!o.state.runningSince, done = !!o.state.doneAt;
     const toggle = () => { play(running ? 'stop' : 'record'); running ? stopTimers(events) : startTimer(events, o.ev, o.day); saveCalendar(); paintToday(); };
-    return h('div.home-row', h('span.home-lead', o.ev.allDay ? 'Day' : o.start.toTimeString().slice(0, 5)), nameBtn(o.ev.title || 'Untitled', () => host.navigate('#/calendar')),
+    return h('div.home-row', { 'data-kind': 'block' }, h('span.home-lead', o.ev.allDay ? 'Day' : o.start.toTimeString().slice(0, 5)), nameBtn(o.ev.title || 'Untitled', () => host.navigate('#/calendar')),
       h('span.home-meta', o.ev.allDay ? 'All day' : duration((o.end - o.start) / 1000)),
       done ? h('span.home-when', 'Done') : h('button.home-link.home-when', { type: 'button', on: { click: toggle } }, running ? 'Stop timer' : 'Start timer'));
   };
@@ -143,7 +145,7 @@ export async function renderHome(root, host) {
     const parts = [due.today.length ? `${due.today.length} due today` : '', due.overdue.length ? `${due.overdue.length} overdue` : ''].filter(Boolean);
     line.textContent = [parts.length ? `${parts.join(', ')}.` : 'Nothing is due.', next ? (next.start > new Date() ? `Next block at ${clock(next.start)}.` : `On now: ${next.ev.title || 'Untitled'}.`) : ''].filter(Boolean).join(' ');
     const rows = [...tasks.slice(0, 8).map(taskRow), ...blocks.map(blockRow)];
-    todaySec.replaceChildren(bar('Today', tasks.length > 8 ? h('span.home-meta', `${tasks.length - 8} more in their lists`) : null, h('button.home-link', { type: 'button', on: { click: () => host.navigate('#/calendar') } }, 'Open calendar')),
+    todaySec.replaceChildren(bar('Today', tasks.length > 8 ? h('span.home-meta', `${tasks.length - 8} more in their lists`) : null, h('button.home-link', { type: 'button', on: { click: () => host.navigate('#/calendar') } }, h('span.home-pic', { html: icon('calendar', 14) }), 'Open calendar')),
       ...(rows.length ? rows : [h('p.home-empty', { html: `${clip('empty-shrug')}<span>Nothing on for today.</span>` })]));
     todaySec.hidden = !!q;
   }
@@ -155,7 +157,7 @@ export async function renderHome(root, host) {
   const fileRow = f => {
     const kind = drive.kindOf(f.name), title = drive.titleOf(f.name), fav = drive.isFavourite(f);
     const name = nameBtn(title, () => open(f.id, kind));
-    const row = h('div.home-row', { 'data-id': f.id },
+    const row = h('div.home-row', { 'data-id': f.id, 'data-kind': kind },
       h('span.home-lead', { title: KINDS[kind].label, html: icon(KINDS[kind].icon, 16) }),
       name,
       h('span.home-meta', drive.tagsOf(f).map(t => `#${t}`).join(' ')),
@@ -196,7 +198,7 @@ export async function renderHome(root, host) {
       let hit = peeks.get(f.id);
       if (!hit || hit.at !== f.modifiedTime) peeks.set(f.id, hit = { at: f.modifiedTime, nodes: peek(f).catch(() => [h('p.home-meta', 'No preview')]) });
       hit.nodes.then(nodes => body.replaceChildren(...nodes));
-      return h('button.home-card', { type: 'button', on: { click: () => open(f.id, kind) } }, body,
+      return h('button.home-card', { type: 'button', 'data-kind': kind, on: { click: () => open(f.id, kind) } }, body,
         h('span.home-card-name', h('span.tk-text', drive.titleOf(f.name))), h('span.home-meta', `${KINDS[kind].label} · ${ago(f.modifiedTime)}`));
     }));
   }
@@ -228,7 +230,7 @@ export async function renderHome(root, host) {
   const chips = FILTERS.filter(([k]) => !(phone && k === 'canvas')).map(([kind, label]) => h('button.home-tab', { type: 'button', 'data-kind': kind, on: { click: () => { only = kind; paintFiles(); } } }, label));
   synced.className = 'home-meta';
   const filesBar = bar('All files', ...chips, h('span.home-gap'), synced,
-    h('button.home-link', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, 'Import'), picker);
+    h('button.home-link', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Import'), picker);
 
   function paintFiles() {
     for (const c of chips) { const on = c.dataset.kind === only; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }
@@ -285,9 +287,13 @@ export async function renderHome(root, host) {
   }
 
   // ---------- put it together ----------
-  root.append(h('div.screen.tk-page.home-page', h('div.tk-col', head,
-    h('section.home-day', h('div.home-bar', line, sumBtn), briefBox),
-    latest, todaySec, h('section.home-sec', filesBar, list))));
+  latest.classList.add('gm-a'); latest.style.setProperty('--n', 3);
+  todaySec.classList.add('gm-a'); todaySec.style.setProperty('--n', 4);
+  const page = h('div.screen.tk-page.home-page', head, h('div.tk-col', tools,
+    sec('home-day', 2, h('div.home-bar', line, sumBtn), briefBox),
+    latest, todaySec, sec('home-sec', 5, filesBar, list)));
+  arrive(page);
+  root.append(page);
 
   find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); paintToday(); paintFiles(); });
   const onKey = e => {

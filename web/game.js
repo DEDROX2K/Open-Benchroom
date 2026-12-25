@@ -133,3 +133,16 @@ export function game() {
     destroy() { alive = false; timers.forEach(clearInterval); cleanups.forEach(fn => fn()); },
   };
 }
+
+/** The head every remade screen wears, as in Compass: an end block, the title, a long white bar and the little squares. */
+export function screenHead(title, ...bar) {
+  const pattern = '110011001100001100110011';
+  return h('header.gh', h('i.gh-end', { 'aria-hidden': 'true' }), h('h1.gh-title', title), h('div.gh-bar', bar),
+    h('div.gh-pixels', { 'aria-hidden': 'true' }, [...pattern].map((on, i) => h('i' + (on === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 11) * 320}ms` }))));
+}
+/** What is on a screen widens into place as it opens, once: a later repaint doesn't play it again. */
+export function arrive(el) {
+  if (still()) return;
+  el.classList.add('gm-arrive');
+  setTimeout(() => el.classList.remove('gm-arrive'), 2400);
+}

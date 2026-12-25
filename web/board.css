@@ -1,0 +1,31 @@
+/* The board, as Compass looks (user, 2026-12-25): an end block and white blocks for its head, cards with a whole bar of
+   colour, everything widening into place once. Loaded after the older board styles, so it has the last word. */
+.cv .topbar { top: 8px; left: 0; right: 8px; align-items: stretch; height: 48px; }
+.cv .tb-left { align-items: stretch; gap: 8px; }
+.cv .tb-left::before { content: ''; flex: none; width: 40px; border-radius: 0 4px 4px 0; background: #D9D9D9; }
+.cv .tb-left .title { display: block; max-width: 420px; padding: 0 24px; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 20px/48px var(--mono); letter-spacing: 0; }
+.cv .tb-left .title[contenteditable="true"] { background: #0F0F0A; color: #fff; box-shadow: none; }
+.cv .tb-left .mode-chip { display: none; }
+.cv .tb-left .chip { align-self: center; }
+.cv .topbar .tools { align-items: center; padding: 0 8px; border-radius: 4px; background: #fff; }
+
+.cv .cv-world .node .nh { min-height: var(--ds-h-lg); clip-path: none; border-radius: 4px 4px 0 0; }
+.cv .cv-world .node .nh .who { font: 400 14px/20px var(--mono); text-transform: uppercase; }
+.cv .cv-world .node.card .nh, .cv .cv-world .node.rc .nh { min-height: 32px; padding: 0 8px 0 0; background: var(--hc, #D9D9D9); }
+.cv .cv-world .node.card .nh::before, .cv .cv-world .node.rc .nh::before { display: none; }
+.cv .cv-world .node.card .nh-l, .cv .cv-world .node.rc .nh-l { padding: 0 0 0 4px; }
+.cv .cv-world .node.card .nh .who-tab, .cv .cv-world .node.rc .nh .who-tab { clip-path: none; margin-left: auto; padding: 0; background: none; color: var(--hi, #0F0F0A); }
+.cv .cv-world .node > .nh + * { border-radius: 0; }
+.cv .cv-world .node > :last-child { border-radius: 0 0 4px 4px; }
+.cv .cv-world .node.root:not(:has(.nh)) { border-top: 8px solid #00C875; border-radius: 4px; }
+.cv .cv-world .node.selected { outline: 3px solid #00C875; outline-offset: 3px; }
+
+.cv-find { top: 64px; right: 8px; border: 0; }
+@keyframes cv-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.cv.gm-arrive .tb-left, .cv.gm-arrive .tools { animation: cv-in .48s steps(3, end) backwards; }
+.cv.gm-arrive .cv-nodes .node { animation: cv-in .48s steps(3, end) .34s backwards; }
+@media (max-width: 640px) {
+  .cv .topbar { height: var(--ds-h-lg); }
+  .cv .tb-left::before { display: none; }
+  .cv .tb-left .title { margin-left: 8px; padding: 0 12px; font-size: 14px; line-height: 44px; }
+}

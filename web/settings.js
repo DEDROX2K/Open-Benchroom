@@ -1,7 +1,7 @@
 // Settings: one page of blocks and rows, split into tabs, with a search across all of them. Account, Look and sound
 // always show; the model, vault, modules and logs need the local server. #/settings/<tab> opens a tab.
 import { BOOT_HIDDEN } from './boot.js';
-import { api, h, toast, dropdown } from './ui.js';
+import { api, h, toast, dropdown, icon } from './ui.js';
 import * as auth from './auth.js';
 import { isPhone } from './device.js';
 import { relayAddress, setRelayAddress, probeRelay } from './relay.js';
@@ -11,7 +11,9 @@ import { briefingAuto, setBriefingAuto } from './briefing.js';
 import { soundOn, setSound, soundVolume, setVolume, play } from './sound.js';
 import { prices, setPrices, prompts, savePrompt, forgetPrompt, memoryOn, setMemoryOn, memoryFile, forgetMemoryCache } from './prefs.js';
 import { modelSection } from './model.js';
+import { screenHead, arrive } from './game.js';
 
+const TAB_ICONS = { general: 'settings', ai: 'sparkles', look: 'palette', memory: 'edit', computer: 'folder' };
 const TABS = [['general', 'General'], ['ai', 'AI and model'], ['look', 'Look and sound'], ['memory', 'Memory and prompts'], ['computer', 'This computer']];
 
 export async function renderSettings(root, host, wanted) {
@@ -22,7 +24,8 @@ export async function renderSettings(root, host, wanted) {
   // ---------- the pieces ----------
   const panes = Object.fromEntries(tabs.map(([id]) => [id, h('div.set-pane')]));
   const section = (pane, title, ...rows) => {
-    const long = h('div.tk-long'), el = h('section.tk-sec', h('div.tk-bar', h('h2.tk-title', title), long), ...rows);
+    const long = h('div.tk-long'), el = h('section.tk-sec.gm-a', h('div.tk-bar', h('h2.tk-title', title), long), ...rows);
+    el.style.setProperty('--n', Math.min(6, 2 + (panes[pane]?.childElementCount || 0)));
     panes[pane]?.append(el);
     return el;
   };
@@ -119,12 +122,13 @@ export async function renderSettings(root, host, wanted) {
 
   // ---------- the page ----------
   const find = h('input.tk-input', { placeholder: 'Find a setting', 'aria-label': 'Find a setting', autocomplete: 'off', spellcheck: false });
-  const tabBtns = tabs.map(([id, label]) => h('button.set-tab', { type: 'button', 'data-tab': id, on: { click: () => { tab = id; find.value = q = ''; history.replaceState(null, '', `#/settings/${id}`); paint(); } } }, label));
+  const tabBtns = tabs.map(([id, label]) => h('button.set-tab', { type: 'button', 'data-tab': id, on: { click: () => { tab = id; find.value = q = ''; history.replaceState(null, '', `#/settings/${id}`); paint(); arrive(page); } } }, h('span.set-pic', { html: icon(TAB_ICONS[id], 14) }), label));
   const none = h('p.tk-empty', 'No setting matches.');
-  root.append(h('div.screen.tk-page.set-page', h('div.tk-col',
-    h('header.tk-head', h('h1', 'Settings'), find),
-    h('nav.set-tabs', { 'aria-label': 'Sections' }, tabBtns),
-    ...Object.values(panes), none)));
+  const page = h('div.screen.tk-page.set-page', screenHead('Settings', find), h('div.tk-col',
+    h('nav.set-tabs.gm-a', { 'aria-label': 'Sections', style: '--n:1' }, tabBtns),
+    ...Object.values(panes), none));
+  arrive(page);
+  root.append(page);
   document.title = 'Settings — Open Benchroom';
 
   // A tab shows one pane. A search shows every pane, cut down to the rows and sections that match.

@@ -160,3 +160,22 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
   .gm-stage { --gm-w: min(914px, calc(100vw - 260px)); }
   .gm-strip .gm-card :is(h1, h2) { font-size: 32px; line-height: 32px; }
 }
+
+/* ---------- the head of a remade screen (screenHead in game.js), and how its parts arrive ---------- */
+.gh { display: flex; align-items: stretch; gap: 8px; height: 64px; padding-top: 8px; }
+.gh-end { width: 40px; flex: none; border-radius: 0 4px 4px 0; background: #D9D9D9; }
+.gh-title { display: flex; align-items: center; flex: none; margin: 0; padding: 0 32px; border-radius: 4px; background: #fff; color: #0F0F0A; white-space: nowrap; font: 400 24px/28px var(--mono); letter-spacing: 0; }
+.gh-bar { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; padding: 0 16px 0 24px; border-radius: 4px; background: #fff; color: #9A9A9E; font: 400 14px/20px var(--mono); }
+.gh-pixels { flex: none; display: grid; grid-template-columns: repeat(6, 13px); grid-auto-rows: 13px; gap: 3px; align-content: center; padding-right: 8px; }
+.gh-pixels i { border-radius: 4px; background: #fff; animation: gh-blink 3.2s steps(1, end) infinite; }
+.gh-pixels i.no { visibility: hidden; animation: none; }
+@keyframes gh-blink { 50% { opacity: 0; } }
+@keyframes gm-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.gm-arrive .gm-a { animation: gm-in .48s steps(3, end) backwards; animation-delay: calc(var(--n, 0) * 170ms); }
+@media (max-width: 640px) {
+  .gh { height: 48px; }
+  .gh-end, .gh-pixels { display: none; }
+  .gh-title { padding: 0 16px; margin-left: 8px; font-size: 16px; }
+  .gh-bar { margin-right: 8px; padding: 0 8px 0 12px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .gh-pixels i { animation: none; } }
