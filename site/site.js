@@ -1,0 +1,314 @@
+// The website, played like the app. The kit in kit/ is copied from web/ (only kit/ui.js is written for the site).
+// Nothing is sent anywhere: the only things kept are in this browser's own storage.
+import { h, icon } from './kit/ui.js';
+import { game, late, show, still } from './kit/game.js';
+import { beat, arrive, leave, words, type, untype } from './motion.js';
+import { buildScreens, buildViewers } from './screens.js';
+import { installTheme } from './theme.js';
+import { installSound, play, soundOn, setSound, onSoundChange } from './kit/sound.js';
+import { installIconLife } from './kit/icon-life.js';
+import { installTooltips } from './kit/tooltip.js';
+import { TARGET, ARROW } from './kit/target.js';
+
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const SEEN = 'ob.site.welcomed', NAME = 'ob.site.name';
+// a browser with storage switched off must still get the site
+const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+
+installSound({ on() {} });
+installIconLife();
+installTooltips();
+installTheme();
+
+// ---------- the download is switched off: it has no address at all, and says why when pressed ----------
+let toastTimer;
+function toast(text) {
+  const t = $('#toast');
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+addEventListener('click', e => {
+  if (!e.target.closest?.('[data-download]')) return;
+  play('warning');
+  toast('Not ready yet. The download opens when we are done.');
+});
+
+const soundButton = $('#sound');
+const paintSound = on => { soundButton.innerHTML = icon(on ? 'sound' : 'mute'); soundButton.setAttribute('aria-pressed', String(on)); soundButton.title = on ? 'Sound is on' : 'Sound is off'; soundButton.setAttribute('data-tip', soundButton.title); soundButton.removeAttribute('title'); };
+soundButton.hidden = false;
+paintSound(soundOn());
+onSoundChange(paintSound);
+soundButton.addEventListener('click', () => setSound(!soundOn()));
+
+// ---------- the first screen: the app's sign-in page, with its notes ----------
+const NOTES = [
+  { head: 'A Thinking Bench', text: 'For the model running on your own PC. Write pages, run your tasks, lay ideas on a board and find your compass. Free, forever.', art: ['11111', '10001', '10101', '10001', '11111'] },
+  { head: 'Ask Your Own AI', text: 'It runs on your computer without internet - it is you and your subconscious. Bring it all out dear. This is the place to put down every bit of your fear and internal traits in an interactive palette.', art: ['00100', '01010', '10101', '01010', '00100'] },
+  { head: 'Write Pages', text: 'Notes, plans and long thoughts, built block by block.', art: ['11110', '10011', '10101', '10001', '11111'] },
+  { head: 'Run Your Tasks', text: 'Lists, dates and a calendar, so today is one look away.', art: ['00001', '00011', '10110', '11100', '01000'] },
+  { head: 'Lay Ideas On A Board', text: 'Put thoughts side by side and draw the lines between them.', art: ['11000', '11000', '00100', '00011', '00011'] },
+  { head: 'Find Your Compass', text: 'Write about your past, present and future, then check in each week.', art: ['00100', '01110', '11111', '01110', '00100'] },
+  { head: 'Your Files Are Yours', text: 'They stay in a hidden folder in your own Google Drive.', art: ['01110', '01010', '11111', '11011', '11111'] },
+];
+const BODY = '<svg viewBox="1420 75 580 280" aria-hidden="true"><image href="img/body.png" width="704" height="1995" transform="translate(1419.91 350.135) rotate(-90) scale(0.385)"/></svg>';
+const MARK = TARGET.replace('</svg>', '<rect class="si-core" x="-11" y="-11" width="22" height="22" /></svg>');
+
+function hero(root) {
+  const g = game();
+  const phone = matchMedia('(max-width: 640px)').matches;
+  const squares = g.squares(phone ? { width: innerWidth - 32 } : {});
+  const pages = NOTES.map(n => {
+    const words = t => t.split(' ').map(w => late(h('span.gm-word', w)));
+    const head = words(n.head), body = words(n.text), spaced = list => list.flatMap(w => [w, ' ']);
+    return { head, body, title: h('div.gm-slide', { 'aria-hidden': 'true' }, h('h1', spaced(head))), el: h('div.gm-slide', { 'aria-hidden': 'true' }, h('p', spaced(body))) };
+  });
+  const title = late(h('div.si-title', pages.map(p => p.title)));
+  const labelled = btn => { const label = words(btn.lastElementChild); late(btn); return { btn, label }; };
+  const card = late(h('div.si-card', { 'aria-live': 'polite' }, pages.map(p => p.el)));
+  const arrow = (cls, label, step) => h(`button.${cls}`, { type: 'button', 'aria-label': label, html: ARROW, on: { click: () => go(at + step) } });
+  const arrows = [late(arrow('si-prev', 'Previous note', -1)), late(arrow('si-next', 'Next note', 1))];
+  const nav = h('div.si-arrows', arrows);
+  const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
+  const tag = late(h('div.si-tag', 'Open_Benchroom'));
+  const art = late(h('div.si-art', { html: BODY }));
+  const mark = late(h('div.tc-target.si-target'));
+  const around = h('button.gm-google', { type: 'button', on: { click: () => welcome() } }, h('span.gm-ic', { html: icon('right', 16) }), h('span', 'Show me around'));
+  const download = h('button.gm-google.off', { type: 'button', 'data-download': true, 'aria-disabled': 'true', title: 'Not ready yet' }, h('span.gm-ic', { html: icon('download', 16) }), h('span', 'Download · soon'));
+  const down = late(h('a.down', { href: '#pages' }, 'Scroll to look inside ↓'));
+  const choices = [labelled(around), labelled(download)];
+  const el = h('div.gm-stage.gm-page', tag, art, mark,
+    h('div.si-main', h('div.si-head', title, nav), h('div.si-strip', sliver, card, squares.el), h('div.gm-answers', h('div.gm-choices', around, download))),
+    down);
+  root.replaceChildren(el);
+
+  let painting = 0;
+  async function paint(picture, animate = true) {
+    const mine = ++painting, columns = [...squares.el.children];
+    const seen = Math.min(columns.length, Math.ceil((squares.el.clientWidth || innerWidth) / 28) + 1), jump = Math.ceil(seen / 6);
+    for (let x = 0; x < columns.length; x += x < seen ? jump : columns.length) {
+      if (mine !== painting) return;
+      columns.slice(x, x < seen ? x + jump : undefined).forEach((col, i) => [...col.children].forEach((c, y) => {
+        const on = picture[y]?.[(x + i) % 5] === '1';
+        if (c.classList.contains('w') === on) return;
+        c.classList.toggle('w', on);
+        // a square that changes colour is put down again, on its own
+        if (animate && x < seen && !still()) c.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 480, easing: 'steps(3, end)' });
+      }));
+      if (animate && x < seen) await g.beat();
+    }
+  }
+
+  let at = 0, run = 0;
+  async function go(to) {
+    const next = (to + pages.length) % pages.length, old = pages[at];
+    if (next === at && old.el.classList.contains('on')) return;
+    const mine = ++run;
+    at = next;
+    // the old note is taken back word by word, last word first, then its heading
+    if (old !== pages[at] && old.el.classList.contains('on')) {
+      await untype(old.body, 8);
+      await untype(old.head, 2);
+      if (mine !== run) return;
+    }
+    for (const p of pages) for (const e of [p.el, p.title]) { e.classList.remove('on'); e.setAttribute('aria-hidden', 'true'); }
+    const page = pages[at];
+    [...page.head, ...page.body].forEach(late);
+    for (const e of [page.el, page.title]) { e.classList.add('on'); e.removeAttribute('aria-hidden'); }
+    paint(NOTES[at].art);
+    for (const [list, n] of [[page.head, 1], [page.body, 3]]) for (let i = 0; mine === run && i < list.length; i += n) { list.slice(i, i + n).forEach(show); await g.beat(); }
+  }
+
+  let from = null;
+  card.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY }; card.setPointerCapture(e.pointerId); });
+  card.addEventListener('pointerup', e => {
+    if (!from) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    from = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(at + (dx < 0 ? 1 : -1));
+  });
+  card.addEventListener('pointercancel', () => { from = null; });
+  addEventListener('keydown', e => {
+    if ($('.welcome') || scrollY > innerHeight / 2) return;
+    if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1);
+  });
+
+  return async function open() {
+    openBar();
+    show(tag); await g.beat();
+    show(sliver); await g.beat();
+    show(card); await g.beat(2);
+    show(title); await g.beat(2);
+    go(0); paint(NOTES[0].art, false); squares.fill();
+    for (const a of arrows) { show(a); await g.beat(); }
+    for (const { btn, label } of choices) { show(btn); await g.beat(2); await type(label); }
+    g.showOff(el);
+    show(art); await g.beat(3);
+    show(mark); mark.innerHTML = MARK;
+    await g.beat(3);
+    arrive(down, 'grow');
+  };
+}
+
+// the top bar is put together one piece at a time too
+const bar = $$('.top > .brand, .top nav a, .top > button');
+if (!still()) bar.forEach(late);
+async function openBar() {
+  for (const piece of bar) { arrive(piece, 'grow'); await beat(); }
+}
+
+// ---------- the welcome: one question, and your answer opens the next ----------
+const WANTS = [['Pages', 'page-new', '#pages'], ['Tasks', 'tasks-new', '#tasks'], ['Board', 'board-new', '#board'], ['Compass', 'flag', '#compass'], ['My own AI', 'ai-chat', '#ai']];
+let openHero = () => {};
+
+function welcome() {
+  if ($('.welcome')) return;
+  const g = game(), back = document.activeElement;
+  const rest = $$('body > :not(#toast):not(script)');
+  const said = h('div.said'), card = h('div.gm-card'), answers = h('div.gm-answers'), sliver = h('i.gm-sliver', { 'aria-hidden': 'true' });
+  const squares = g.squares();
+  late(sliver); late(card);
+  const skip = h('button.skipit', { type: 'button', on: { click: () => close() } }, 'Skip');
+  const el = h('div.gm-stage.welcome', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Welcome to Open Benchroom' }, skip, said, h('div.gm-strip', sliver, card, squares.el), answers);
+  document.body.append(el);
+  rest.forEach(n => { n.inert = true; });
+  document.documentElement.style.overflow = 'hidden';
+
+  let closing = false, turn = 0;
+  /** What is being asked goes, in the opposite order it came: answers last first, then the words. */
+  async function clear() {
+    answers.inert = true;
+    const parts = $$('.gm-choices > button, .gm-note, .gm-send, .gm-input', answers).reverse();
+    for (const part of parts) { leave(part, 'grow'); await g.beat(); }
+    if (parts.length) await g.beat(2);
+    await untype($$('.gm-word', card), 3);
+    answers.replaceChildren();
+    answers.inert = false;
+  }
+  async function close(to) {
+    if (closing) return;
+    closing = true; turn++;
+    keep(SEEN, '1');
+    el.style.pointerEvents = 'none';
+    await clear();
+    leave(skip, 'grow');
+    for (const line of [...said.children].reverse()) { leave(line); await g.beat(); }
+    const cells = [...squares.el.querySelectorAll('i.g:not(.gm-later)')];
+    squares.settle();
+    for (let i = 0; i < cells.length; i += 3) { cells.slice(i, i + 3).forEach(c => leave(c, 'grow')); await g.beat(); }
+    leave(card); await g.beat(2);
+    leave(sliver); await g.beat(3);
+    g.destroy(); el.remove();
+    removeEventListener('keydown', esc);
+    rest.forEach(n => { n.inert = false; });
+    document.documentElement.style.overflow = '';
+    if (to) location.hash === to ? $(to).scrollIntoView() : (location.hash = to);
+    else back?.focus?.({ preventScroll: true });
+    openHero();
+  }
+  const esc = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', esc);
+
+  /** The last question leaves, then: surface, words, squares, and the answers one by one. */
+  async function ask(text, parts, art) {
+    const mine = ++turn, gone = () => mine !== turn || !g.alive();
+    if (card.firstChild) await clear();
+    if (gone()) return;
+    const question = g.say('h2', text);
+    card.replaceChildren(question);
+    show(sliver); await g.beat();
+    show(card); squares.pattern(art); await g.beat(2);
+    await question.enter();
+    if (gone()) return;
+    answers.replaceChildren(...parts.map(p => p.el));
+    for (const p of parts) { if (gone()) return; await p.enter(); }
+  }
+  const answered = (question, reply) => {
+    const line = h('p', `${question} · ${reply}`), list = words(line);
+    said.append(line);
+    g.beat(2).then(() => type(list, 3));
+  };
+  const row = (...buttons) => ({ el: h('div.gm-choices', buttons), enter: async () => { for (const b of buttons) await b.enter(); buttons[0].focus({ preventScroll: true }); } });
+  const button = (cls, iconName, label, click) => g.button(`button.${cls}`, iconName, label, { on: { click } });
+
+  const hello = () => ask('Hello. Shall I show you around?', [row(
+    button('gm-yes', 'check', 'Yes, show me', () => { answered('Shall I show you around?', 'Yes'); name(); }),
+    button('gm-no', 'x', 'No', () => close()),
+  )], NOTES[1].art);
+
+  function name() {
+    const input = h('input.gm-input', { type: 'text', maxlength: 24, placeholder: 'Your name', 'aria-label': 'Your name', autocomplete: 'off', value: keep(NAME) || '' });
+    const send = h('button.gm-send', { type: 'submit' }, 'That’s me');
+    const form = h('form.gm-form', { on: { submit: e => {
+      e.preventDefault();
+      const value = input.value.trim();
+      keep(NAME, value);
+      play('send');
+      answered('What should I call you?', value || 'Let’s skip that');
+      want(value);
+    } } });
+    const note = h('div.gm-note', 'It stays in this browser. Leave it empty if you like.'), small = words(note);
+    late(input); late(send);
+    form.append(input, send, note);
+    ask('What should I call you?', [{ el: form, enter: async () => {
+      show(input); input.focus({ preventScroll: true }); await g.beat(2);
+      show(send); await g.beat(2);
+      await type(small, 3);
+    } }], NOTES[2].art);
+  }
+
+  function want(who) {
+    const go = (label, to) => { play('complete'); close(to); };
+    ask(who ? `What did you come for, ${who}?` : 'What did you come for?', [row(
+      ...WANTS.map(([label, iconName, to]) => button('gm-pick', iconName, label, () => go(label, to))),
+      button('gm-yes', 'right', 'Everything', () => go('Everything', '#pages')),
+    )], NOTES[5].art);
+  }
+
+  g.beat().then(hello);
+}
+$('[data-welcome]').addEventListener('click', welcome);
+
+// ---------- the Compass spaces, as the app lists them; the ones not built say Soon ----------
+const GROUPS = [
+  ['Start here', [['Calibration', 'Sixty statements about you, in five stops, drawn as a five-trait map.', true]]],
+  ['Notice what repeats', [['Loop Map', 'Habit, trigger, and the lie that keeps it going.', true], ['Weather Log', 'The feeling you had, hour by hour.'], ['Body Map', 'Where you feel it, and what it is.'], ['Energy Ledger', 'What drained you and what restored you.']]],
+  ['Say what it is', [['Feeling Ladder', 'Climb from “okay” to the exact feeling.'], ['Unsaid Board', 'Things you would say, kept unsent.'], ['Rehearsal Room', 'Practise a hard conversation.']]],
+  ['Weigh it', [['Fear', 'Name it, rate it, and follow it down to what is beneath.', true], ['Control Grid', 'What you can control, and what matters.'], ['Worst-Case Ladder', 'Test your fears against what is true.'], ['Sector Grid', 'Each part of life: now, and as you want it.', true]]],
+  ['Know yourself', [['Role Wheel', 'The roles you play and what they cost.'], ['Life Timeline', 'Your eras, their moments, how each felt.', true], ['Permission Slips', 'What you are waiting to be allowed to do.'], ['Comparison Trace', 'Who you measure yourself against.']]],
+];
+$('#spaces').append(...GROUPS.flatMap(([name, list]) => [
+  h('h4.a', name),
+  h('ul.cards', list.map(([space, line, built]) => h(`li.a${built ? '' : '.soon'}`, h('b', space, built ? null : h('em', 'Soon')), line))),
+]));
+
+buildViewers();
+// each screen is built as you reach it, one part after another
+buildScreens();
+const page = game();
+
+// the squares at the end, filling once you get there
+{
+  const holder = $('.squares');
+  const squares = page.squares({ width: Math.min(innerWidth - 32, 600) });
+  holder.append(squares.el);
+  const fill = () => { squares.pattern(); setTimeout(() => squares.fill(), 900); };
+  if ('IntersectionObserver' in window) {
+    const once = new IntersectionObserver(([e]) => { if (e.isIntersecting) { once.disconnect(); fill(); } });
+    once.observe(holder);
+  } else fill();
+}
+
+// the tab of the screen you are on
+if ('IntersectionObserver' in window) {
+  const links = new Map($$('.top nav a').map(a => [a.getAttribute('href').slice(1), a]));
+  const spy = new IntersectionObserver(entries => {
+    for (const e of entries) links.get(e.target.id)?.classList.toggle('on', e.isIntersecting);
+  }, { rootMargin: '-40% 0px -59% 0px' });
+  $$('main > section[id]').forEach(s => spy.observe(s));
+}
+
+openHero = (() => { const open = hero($('#hero')); let done = false; return () => { if (!done) { done = true; open(); } }; })();
+// someone who has been here before, or came by a link to one screen, goes straight in
+if (keep(SEEN) || location.hash.length > 1) openHero(); else welcome();

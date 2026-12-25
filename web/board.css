@@ -21,9 +21,8 @@
 .cv .cv-world .node.selected { outline: 3px solid #00C875; outline-offset: 3px; }
 
 .cv-find { top: 64px; right: 8px; border: 0; }
-@keyframes cv-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-.cv.gm-arrive .tb-left, .cv.gm-arrive .tools { animation: cv-in .48s steps(3, end) backwards; }
-.cv.gm-arrive .cv-nodes .node { animation: cv-in .48s steps(3, end) .34s backwards; }
+.cv.gm-arrive .tb-left, .cv.gm-arrive .tools { animation: gm-open .24s steps(3, end) backwards; }
+.cv.gm-arrive .cv-nodes .node { animation: gm-open .24s steps(3, end) .16s backwards; }
 @media (max-width: 640px) {
   .cv .topbar { height: var(--ds-h-lg); }
   .cv .tb-left::before { display: none; }

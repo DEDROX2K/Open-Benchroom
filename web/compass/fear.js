@@ -66,7 +66,7 @@ export function createFear(io) {
     const from = node.getBoundingClientRect().left;
     change();
     const dx = from - node.getBoundingClientRect().left;
-    if (dx) node.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 480, easing: 'steps(3, end)' });
+    if (dx) node.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 240, easing: 'steps(3, end)' });
   }
 
   // ---------- stage 1: the basics ----------
@@ -239,7 +239,7 @@ export function createFear(io) {
       rows.replaceChildren(...found.map(([x, n], i) => {
         const shown = open.has(x.id);
         const toggle = () => { open.has(x.id) ? open.delete(x.id) : open.add(x.id); paint(); rows.querySelector(`[data-id="${x.id}"] .fr-open`)?.focus(); };
-        return h('article', { 'data-id': x.id, class: arriving ? 'fr-in' : '', style: `--heat:${HEAT[x.heat - 1]};animation-delay:${i * 160}ms` },
+        return h('article', { 'data-id': x.id, class: arriving ? 'fr-in' : '', style: `--heat:${HEAT[x.heat - 1]};animation-delay:${i * 80}ms` },
           h('div.fr-item',
             h('button.fr-open', { type: 'button', 'aria-label': `Details: ${x.title}`, 'aria-expanded': String(shown), html: icon('chevron-right', 14), on: { click: toggle } }),
             h('span.fr-n', String(n)),

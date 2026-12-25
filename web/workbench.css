@@ -190,9 +190,6 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
 .group .sumdate { color: var(--paper-2); }
 .group .row--head .h { color: var(--paper-2); }
 @keyframes fly { from { transform: translate(var(--fx, 0), var(--fy, 12px)); visibility: hidden; } 1% { visibility: visible; } to { transform: none; } }
-.intro .wb-head, .intro .group, .intro .add-group { animation: fly .32s cubic-bezier(.2, 0, 0, 1) both; }
-.intro .group:nth-of-type(2) { animation-delay: 70ms; } .intro .group:nth-of-type(3) { animation-delay: 140ms; } .intro .group:nth-of-type(4) { animation-delay: 210ms; }
-.wb-head { --fx: 0px; --fy: -12px; } .group { --fx: -14px; --fy: 0px; } .intro .add-group { --fx: 14px; --fy: 0px; animation-delay: 200ms; }
 
 /* ---------- fixes: checkboxes, note button, popups ---------- */
 .open button { width: 24px; height: 24px; border: 1px solid transparent; font: 12px var(--mono); }

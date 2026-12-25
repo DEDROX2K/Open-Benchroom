@@ -571,14 +571,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 .chrome .tab.on .tk { color: var(--hot); }
 .chrome .tab { min-width: 120px; }
 
-/* ---------- text you read: characters snap under the pointer, selections are drawn in the accent ---------- */
-.char-cursor { position: fixed; z-index: 640; pointer-events: none; border: 1px solid var(--hot); background: color-mix(in srgb, var(--hot) 14%, transparent); box-sizing: border-box; }
-.char-cursor[hidden] { display: none; }
-.nb ::selection, .cp-body ::selection, .dlg-msg ::selection { background: transparent; color: inherit; }
-.sel-layer { position: fixed; inset: 0; z-index: 639; pointer-events: none; }
-.sel-layer i { position: fixed; display: block; }
-.sel-layer .sf { background: color-mix(in srgb, var(--hot) 26%, transparent); }
-.sel-layer .se { background: var(--hot); }
+/* ---------- the chips over text you have selected ---------- */
 .sel-actions { position: fixed; z-index: 660; display: flex; gap: 4px; }
 .sel-actions button { height: 32px; padding: 0 12px; border: 0; background: var(--hot); color: var(--on-hot); font: 12px var(--sans); text-transform: none; letter-spacing: -.03em; }
 .sel-actions button:hover { background: var(--bg-deep); color: var(--ink); }

@@ -26,13 +26,23 @@
 .gm-ic { display: inline-flex; }
 /* our own caret, readable on the black box */
 body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
-/* Nothing pops in: it grows into place in three hard frames, and goes the same way. */
-.gm-stage .gm-sliver:not(.gm-later), .gm-stage .gm-card:not(.gm-later), .gm-stage input.gm-input:not(.gm-later) { animation: gm-wide .48s steps(3, end) both; }
-.gm-stage button:not(.gm-later), .gm-col i:not(.gm-later) { animation: gm-grow .48s steps(3, end) both; }
-.gm-stage .gm-shrink, .gm-stage.gm-leaving .gm-strip, .gm-stage.gm-leaving .gm-answers { animation: gm-gone .48s steps(3, end) both; }
-@keyframes gm-wide { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 0 0 0 round 4px); } }
+/* Nothing pops in: it grows into place in three hard frames, and goes the same way. A surface opens from its middle
+   (a dot, a line, the whole of it), never wiped across from one side; the reach past the box keeps what hangs outside it.
+   `gm-open` and `gm-shut` are the same three frames as OPEN in web/game.js. */
+@keyframes gm-open {
+  0% { clip-path: inset(50% 50% 50% 50% round 4px); animation-timing-function: step-end; }
+  33% { clip-path: inset(46% -200px 46% -200px round 4px); animation-timing-function: step-end; }
+  66%, 100% { clip-path: inset(-200px -200px -200px -200px round 4px); }
+}
+@keyframes gm-shut {
+  0% { clip-path: inset(-200px -200px -200px -200px round 4px); animation-timing-function: step-end; }
+  33% { clip-path: inset(46% -200px 46% -200px round 4px); animation-timing-function: step-end; }
+  66%, 100% { clip-path: inset(50% 50% 50% 50% round 4px); }
+}
+.gm-stage .gm-sliver:not(.gm-later), .gm-stage .gm-card:not(.gm-later), .gm-stage input.gm-input:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
+.gm-stage button:not(.gm-later), .gm-col i:not(.gm-later) { animation: gm-grow .24s steps(3, end) both; }
+.gm-stage .gm-shrink, .gm-stage.gm-leaving .gm-strip, .gm-stage.gm-leaving .gm-answers { animation: gm-shut .24s steps(3, end) both; }
 @keyframes gm-grow { from { transform: scale(0); } to { transform: none; } }
-@keyframes gm-gone { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
 @media (prefers-reduced-motion: reduce) { .gm-stage * { animation: none !important; } }
 /* A phone: the squares own the top of the screen, the question sits under them, and the answers are under the thumb. */
 @media (max-width: 640px) {
@@ -59,10 +69,10 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .gm-stage.gm-page { position: fixed; padding: 0; overflow: hidden; --si-l: 4.9vw; --si-w: max(480px, 54.3vw); --si-ty: clamp(120px, 17.2vh, 215px); --si-red: #E03C34; --si-grey: #DFDFE1; }
 .gm-bar { position: absolute; top: 0; left: 0; right: 0; height: 32px; -webkit-app-region: drag; }
 .si-tag { position: absolute; top: 0; left: var(--si-l); z-index: 1; height: var(--ds-h-lg); padding: 0 24px; border-radius: 0 0 4px 4px; background: var(--si-grey); color: #4A4A4F; font: 400 28px/44px var(--mono); }
-.si-tag:not(.gm-later) { animation: tc-open .48s steps(3, end) both; }
+.si-tag:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
 .si-art { position: absolute; left: 71vw; width: 29vw; top: calc(var(--si-ty) - 29vw * 140 / 580); }
 .si-art svg { display: block; width: 100%; }
-.si-art:not(.gm-later) { animation: si-in .96s steps(6, end) both; }
+.si-art:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
 .si-target { --tc: var(--si-red); left: 71.65vw; top: var(--si-ty); }
 .tc-target.si-target svg { stroke-width: 4; }
 .si-target .si-core { fill: var(--si-red); stroke: none; }
@@ -71,7 +81,7 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .si-main { position: absolute; left: 0; right: 0; top: max(248px, 33.6vh); }
 .si-head { display: flex; justify-content: space-between; align-items: flex-end; width: var(--si-w); margin: 0 0 7px var(--si-l); }
 .si-title { display: grid; justify-items: start; padding: 0 24px; border-radius: 4px; background: #fff; }
-.si-title:not(.gm-later), .si-card:not(.gm-later), .si-sliver:not(.gm-later), .si-arrows:not(.gm-later) { animation: gm-wide .48s steps(3, end) both; }
+.si-title:not(.gm-later), .si-card:not(.gm-later), .si-sliver:not(.gm-later), .si-arrows:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
 .si-title h1 { margin: 0; font: 400 28px/44px var(--mono); letter-spacing: 0; color: #0F0F0A; white-space: nowrap; }
 .si-arrows { display: flex; gap: 4px; }
 .gm-stage .si-arrows button { width: 68px; height: var(--ds-h-lg); padding: 0; background: var(--si-grey); color: #707070; }
@@ -87,9 +97,8 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .gm-slide { grid-area: 1 / 1; visibility: hidden; }
 .gm-slide.on { visibility: visible; }
 .gm-slide:not(.on) .gm-word { visibility: hidden; }
-.gm-slide.gm-out-left { animation: gm-out-left .32s steps(2, end) both; }
-.gm-slide.gm-out-right { animation: gm-gone .32s steps(2, end) both; }
-@keyframes gm-out-left { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+.gm-slide.gm-out-left { animation: gm-shut .24s steps(3, end) both; }
+.gm-slide.gm-out-right { animation: gm-shut .24s steps(3, end) both; }
 .gm-page .gm-col i { background: var(--si-grey); }
 .gm-page .gm-col i.w { background: #fff; }
 .gm-page .si-busy i.w { background: var(--si-red); }
@@ -103,7 +112,6 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 @keyframes si-turn { to { transform: rotate(51.43deg); } }
 .gm-note { min-height: 40px; margin-top: 8px; text-align: right; }
 .gm-note p { margin: 0; font: 400 14px/20px var(--mono); color: #0F0F0A; }
-@keyframes si-in { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
 .gm-stage .gm-google { height: var(--ds-h-lg); gap: 12px; padding: 0 40px; border-radius: calc(var(--ds-h-lg) / 2) 4px 4px calc(var(--ds-h-lg) / 2); background: #fff; color: #0F0F0A; font-size: 24px; }
 .gm-stage .gm-google:hover { background: #0F0F0A; color: #fff; }
 .gm-stage button:disabled { opacity: .5; }
@@ -113,7 +121,7 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .gm-stage.gm-page.si-done { --si-red: #00C875; }
 .si-done .si-main { top: max(280px, 45vh); }
 .si-name { width: max-content; margin: 0 0 8px var(--si-l); padding: 0 24px; border-radius: 4px; background: var(--si-grey); color: #4A4A4F; font: 400 28px/44px var(--mono); }
-.si-name:not(.gm-later) { animation: gm-wide .48s steps(3, end) both; }
+.si-name:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
 .si-done .si-sliver { background: var(--si-red); }
 .si-done .si-card { background: #fff; border-top-width: 8px; cursor: auto; user-select: text; }
 .si-done .si-card p { max-width: 600px; font-size: 28px; line-height: 28px; color: #0F0F0A; }
@@ -123,7 +131,7 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .si-foot { display: flex; justify-content: flex-end; width: var(--si-w); margin: 12px 0 0 var(--si-l); }
 .si-blob { width: 48px; height: 48px; color: var(--si-red); }
 .si-blob svg { display: block; width: 100%; height: 100%; }
-.si-blob:not(.gm-later) { animation: gm-grow .48s steps(3, end) both; }
+.si-blob:not(.gm-later) { animation: gm-grow .24s steps(3, end) both; }
 .si-blob:not(.gm-later) svg { animation: si-flip .96s steps(1, end) .48s infinite; }
 @keyframes si-flip { 50% { transform: rotate(45deg); } }
 .si-done .si-core { animation: si-blink .96s steps(1, end) infinite; }
@@ -170,8 +178,7 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .gh-pixels i { border-radius: 4px; background: #fff; animation: gh-blink 3.2s steps(1, end) infinite; }
 .gh-pixels i.no { visibility: hidden; animation: none; }
 @keyframes gh-blink { 50% { opacity: 0; } }
-@keyframes gm-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-.gm-arrive .gm-a { animation: gm-in .48s steps(3, end) backwards; animation-delay: calc(var(--n, 0) * 170ms); }
+.gm-arrive .gm-a { animation: gm-open .24s steps(3, end) backwards; animation-delay: calc(var(--n, 0) * 80ms); }
 @media (max-width: 640px) {
   .gh { height: 48px; }
   .gh-end, .gh-pixels { display: none; }

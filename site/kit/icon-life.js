@@ -1,0 +1,168 @@
+// Icons that react. One place decides what moves and when:
+//   - an icon makes its small motion when the pointer lands on its button;
+//   - a press plays that motion in place, or gives a nudge; nothing pops up over the page;
+//   - the cursor itself turns into a picture (CURSOR): over an AI or a create button, and when something ends (never while loading);
+//   - <px-clip name="empty-shrug"> plays one of the pack's animations anywhere, shadow roots included.
+// Loops run only while something is happening; everything else plays once. Nothing plays if the system asks for less motion.
+import { CLIPS, HOVER } from './icon-clips.js';
+import { setPose } from './pixel-cursor.js';
+
+// what the cursor wears (change a line to try another animation)
+export const CURSOR = {
+  ai: 'look-up',        // the pointer is on an AI button
+  make: 'done-clap',    // the pointer is on a button that creates something
+  done: 'done-sparkle', answered: 'ai-translate', failed: 'error-facepalm',
+};
+const AI = '.sg-toggle, [data-ai]', MAKE = '[data-make], .tab-new, .nv-new';
+const FRAME = 160; // the old-system look: no frame is shorter than this
+
+const SVG = 'http://www.w3.org/2000/svg';
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- playing frames on a path ----------
+function play(path, [times, frames], { loop = false, done } = {}) {
+  let i = 0, timer = 0;
+  const step = () => {
+    path.setAttribute('d', frames[i]);
+    const ms = Math.max(FRAME, times[i] ?? times[0]);
+    if (++i >= frames.length) { if (!loop) { timer = setTimeout(() => done?.(), ms); return; } i = 0; }
+    timer = setTimeout(step, ms);
+  };
+  step();
+  return () => clearTimeout(timer);
+}
+const total = ([times, frames]) => frames.reduce((a, _, i) => a + Math.max(FRAME, times[i] ?? times[0]), 0);
+function picture(size) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 7 7'); svg.setAttribute('width', size); svg.setAttribute('height', size);
+  svg.setAttribute('fill', 'currentColor'); svg.setAttribute('aria-hidden', 'true');
+  svg.append(document.createElementNS(SVG, 'path'));
+  return svg;
+}
+
+// ---------- <px-clip name size loop> ----------
+if (typeof customElements !== 'undefined' && !customElements.get('px-clip')) {
+  customElements.define('px-clip', class extends HTMLElement {
+    static observedAttributes = ['name'];
+    connectedCallback() { this.start(); }
+    disconnectedCallback() { this.stop?.(); }
+    attributeChangedCallback() { if (this.isConnected) this.start(); }
+    start() {
+      this.stop?.();
+      const clip = CLIPS[this.getAttribute('name')];
+      if (!clip) return;
+      const size = Number(this.getAttribute('size')) || 21, svg = picture(size), path = svg.firstChild;
+      this.style.cssText += `;display:inline-block;line-height:0;vertical-align:middle;width:${size}px;height:${size}px`;
+      this.replaceChildren(svg);
+      if (calm) path.setAttribute('d', clip[1].at(-1));
+      else this.stop = play(path, clip, { loop: this.hasAttribute('loop') });
+    }
+  });
+}
+export const clip = (name, { size = 21, loop = false } = {}) => `<px-clip name="${name}" size="${size}"${loop ? ' loop' : ''}></px-clip>`;
+
+// ---------- an icon's own motion ----------
+const running = new WeakMap();
+function motion(svg, data) {
+  const path = svg.querySelector('path');
+  if (!path || running.has(svg) || svg.querySelector('style') || calm) return;
+  const was = path.getAttribute('d'), box = svg.getAttribute('viewBox');
+  svg.setAttribute('viewBox', '0 0 7 7');
+  running.set(svg, play(path, data, { done: () => { path.setAttribute('d', was); svg.setAttribute('viewBox', box); running.delete(svg); } }));
+}
+/** Play an icon's own motion now, without a pointer (the Compass game shows its buttons off). */
+export const moveIcon = svg => { const data = HOVER[svg?.dataset.i]; if (data) motion(svg, data); };
+function nudge(svg) {
+  if (calm) return;
+  svg.classList.remove('nudge'); svg.getBoundingClientRect(); svg.classList.add('nudge');
+  setTimeout(() => svg.classList.remove('nudge'), 260);
+}
+
+// ---------- the cursor: "it ended" beats loading, loading beats hovering (and in a text box none of them shows: pixel-cursor.js) ----------
+const want = { end: null, hover: null, loading: false };
+let playing = '', stopCursor = null, endTimer = 0, waitTimer = 0;
+const jobs = new Set();
+function dress() {
+  const name = want.end || want.hover || '';
+  if (name === playing) return;
+  playing = name; stopCursor?.(); stopCursor = null;
+  const data = CLIPS[name];
+  if (!data) return setPose(null);
+  if (calm) return setPose(data[1].at(-1));
+  stopCursor = play({ setAttribute: (_, d) => setPose(d) }, data, { loop: !want.end });
+}
+/** Something ended: play it once. how: 'done' | 'answered' | 'failed'. */
+export function finished(how = 'done') {
+  const name = CURSOR[how];
+  clearTimeout(endTimer);
+  if (want.end === name) { want.end = null; dress(); }
+  want.end = name; dress();
+  endTimer = setTimeout(() => { want.end = null; dress(); }, total(CLIPS[name]) + 400);
+}
+/** Something is being waited for, and the cursor says so at once. Returns done(ok): call it once, when it ends. */
+const LEAST = 480; // once shown, long enough to be read as loading rather than a flicker
+let since = 0;
+export function busy(kind = 'load', { asked = true } = {}) {
+  const job = { at: performance.now() };
+  clearTimeout(waitTimer);
+  if (!want.loading) { since = job.at; want.loading = true; }
+  jobs.add(job); dress();
+  return (ok = true) => {
+    if (!jobs.delete(job)) return;
+    const now = performance.now();
+    if (!jobs.size) waitTimer = setTimeout(() => { want.loading = false; dress(); }, Math.max(0, LEAST - (now - since)));
+    if (!ok) finished('failed');
+    else if (kind === 'ai' && asked) finished('answered');
+    else if (!jobs.size) finished('done');
+  };
+}
+/** Going to another screen: loading from the click until it is there, over whatever the pointer was on. */
+export function navigating() { want.hover = null; want.end = null; return busy('load'); }
+
+// ---------- wiring ----------
+const PRESS = 'button, a[href], [role="button"], [role="menuitem"], summary, label';
+const nearest = path => path.find(n => n instanceof Element && n.matches(PRESS));
+let installed = false;
+export function installIconLife() {
+  if (installed) return;
+  installed = true;
+  let acted = -1e9, asked = -1e9, over = null;
+  addEventListener('pointerover', e => {
+    const path = e.composedPath(), b = path.find(n => n instanceof Element && n.matches(PRESS + ', .tab, .home-row')), on = sel => path.some(n => n instanceof Element && n.matches(sel));
+    want.hover = on(AI) ? CURSOR.ai : on(MAKE) ? CURSOR.make : null; dress();
+    if (b === over) return;
+    over = b;
+    b?.querySelectorAll('svg.ic[data-i]').forEach(svg => HOVER[svg.dataset.i] && motion(svg, HOVER[svg.dataset.i]));
+  }, { capture: true, passive: true });
+
+  document.documentElement.addEventListener('pointerleave', () => { want.hover = null; dress(); });
+  addEventListener('pointerdown', e => { acted = asked = performance.now(); }, { capture: true, passive: true });
+  addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.ctrlKey || e.metaKey) acted = performance.now();
+    if (e.key === 'Enter' && /^(INPUT|TEXTAREA)$/.test(e.composedPath()[0]?.tagName)) asked = performance.now(); // Enter in the document is just typing
+  }, { capture: true, passive: true });
+  addEventListener('click', e => {
+    const b = nearest(e.composedPath());
+    const svg = b?.querySelector('svg.ic[data-i]') || e.composedPath().find(n => n instanceof Element && n.matches('svg.ic[data-i]'));
+    if (!svg) return;
+    const name = svg.dataset.i;
+    if (HOVER[name]) motion(svg, HOVER[name]);
+    else nudge(svg);
+  }, true);
+
+  // Anything fetched because of something just done brings the hand out, if it takes long enough to notice.
+  const real = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = String(input?.url || input);
+    if (performance.now() - acted > 1500 || /\/api\/(status|events|heartbeat|log|telemetry|run|runs|canvases|scratch)\b|accounts\.google/.test(url)) return real(input, init);
+    const done = busy(/suggest|chat|complet|generate|rewrite|\/ask/.test(url) ? 'ai' : 'load', { asked: performance.now() - asked < 1500 });
+    try { const res = await real(input, init); done(res.ok); return res; } catch (e) { done(e?.name === 'AbortError'); throw e; }
+  };
+
+  const runs = new Map(); // the model's own requests report themselves (see app.js)
+  addEventListener('benchroom-run', e => {
+    const { id, state } = e.detail;
+    if (state === 'started') { runs.get(id)?.(true); const end = busy('ai', { asked: performance.now() - asked < 1500 }); runs.set(id, end);
+      setTimeout(() => { if (runs.get(id) === end) { end(true); runs.delete(id); } }, 6 * 60000); } // never loop for good if the end is lost (a server restart)
+    else { runs.get(id)?.(state === 'done'); runs.delete(id); }
+  });
+}

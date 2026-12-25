@@ -219,9 +219,13 @@ h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .section h2 { font-f
 .veil-bar { position: relative; display: block; width: min(240px, 50vw); height: 6px; background: #E7E7E7; overflow: hidden; }
 .veil-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 28%; background: var(--blue, #000DC0); animation: veil-run .9s steps(8, end) infinite; }
 @keyframes veil-run { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
-@keyframes veil-out { to { clip-path: inset(0 0 0 100%); } }
-.veil.out { animation: veil-out .36s steps(6, end) forwards; }
-.veil-blue.out { animation: veil-out .36s steps(6, end) .12s forwards; }
+@keyframes veil-out {
+  0% { clip-path: inset(0 0 0 0); animation-timing-function: step-end; }
+  33% { clip-path: inset(46% 0 46% 0); animation-timing-function: step-end; }
+  66%, 100% { clip-path: inset(50% 50% 50% 50%); }
+}
+.veil.out { animation: veil-out .24s steps(3, end) forwards; }
+.veil-blue.out { animation: veil-out .24s steps(3, end) .08s forwards; }
 @media (prefers-reduced-motion: reduce) { .veil-bar::after { animation: none; } .veil.out, .veil-blue.out { animation: none; display: none; } }
 
 /* ---------- the brand block: toggle and logo on one blue block that becomes the top of the docked panel ---------- */

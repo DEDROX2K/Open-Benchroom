@@ -219,8 +219,7 @@ body.nv-open { overflow: hidden; }
 
 .cp-body { overflow-wrap: anywhere; }
 
-/* Text selection: the browser's own, in a soft blue. (The old outlined overlay is gone; the Ask/Task chips still appear.) */
-.sel-layer { display: none !important; }
+/* Text selection: the browser's own, in a soft blue. */
 ::selection, .nb ::selection, .cp-body ::selection, .dlg-msg ::selection { background: rgba(0, 13, 192, .2); color: inherit; }
 
 /* ---------- Canvas chat box: the new design ---------- */

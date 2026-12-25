@@ -56,7 +56,7 @@ export async function renderWorkbench(root, host, fileId) {
     <button class="wb-dock__btn wb-dock__flt" data-act="fltmenu" aria-label="Filter" aria-haspopup="true">${icon('filter', 24)}</button>
     <button class="wb-dock__btn wb-dock__fold" data-act="collapseall"></button>`;
   wb.append(dock);
-  wb.classList.add('intro'); setTimeout(() => wb.classList.remove('intro'), 900); // entrance animation plays once, not on every redraw
+  // the entrance is built element by element from app.js, once, not on every redraw
   const sheet = shadow.getElementById('sheet');
 
   let sel = new Set();

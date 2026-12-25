@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 268" width="800" height="536">
+  <title>Open Benchroom</title>
+  <rect width="400" height="268" fill="#0b14c4"/>
+  <g fill="#d9d9d9" stroke="#0b14c4" stroke-width="4" stroke-linejoin="round" paint-order="stroke">
+    <circle cx="92" cy="84" r="16"/><path d="M70 104l40-4 10 42-12 14H62l6-28z"/>
+    <circle cx="133" cy="88" r="17"/><path d="M114 108l36-4 15 34-14 18h-34z"/>
+    <circle cx="252" cy="92" r="16"/><path d="M237 110l31-4 17 22-3 28h-38z"/>
+    <circle cx="310" cy="90" r="17"/><path d="M294 108l38-4 8 16-10 38h-42l-6-28z"/>
+    <circle cx="197" cy="100" r="17"/><path d="M170 123l58-3 22 30-15 12h-75l-20-7z"/>
+    <path d="M28 172h347l-20-12H48z"/>
+  </g>
+  <g fill="none" stroke="#0b14c4" stroke-width="4" stroke-linejoin="round">
+    <path d="M80 138l15 8 17-14"/><path d="M133 160l30-10 10-22"/><path d="M226 156l20-6 16 8"/><path d="M270 140l22-12 14 18 30 2"/>
+  </g>
+  <g fill="#fff" font-family="'Barlow Condensed', 'Arial Narrow', sans-serif" font-weight="300">
+    <rect x="22" y="214" width="1.5" height="34"/>
+    <text x="28" y="230" font-size="20" letter-spacing="0.5">OPEN</text>
+    <text x="28" y="248" font-size="20" letter-spacing="0.5">BENCHROOM</text>
+    <rect x="377" y="214" width="1.5" height="34"/>
+    <g font-family="'IBM Plex Mono', Menlo, monospace" font-size="9" text-anchor="end">
+      <text x="370" y="222">/ Open source</text><text x="370" y="238">Free/</text><text x="370" y="247">/ Forever</text>
+    </g>
+  </g>
+</svg>

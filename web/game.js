@@ -3,7 +3,7 @@
 import { h, icon } from './ui.js';
 import { moveIcon } from './icon-life.js';
 
-export const BEAT = 170;     // every frame holds 160ms or longer: the old-machine motion
+export const BEAT = 80;      // a frame of something arriving or leaving: hard and quick (drawn icons and blinking squares stay slower)
 const PITCH = 30;            // a square (23px) and its gap, as in game.css
 const ROWS = 5, COLS = 120;  // beside the card; wide enough for any window, what doesn't fit is cut off
 const TALL = 48;             // on a phone the squares rise above the card instead: more rows than any phone shows
@@ -17,11 +17,22 @@ export const late = el => { el.classList.add('gm-later'); return el; };
 export const show = el => el.classList.remove('gm-later');
 
 // the reach past the box keeps what hangs outside it (the colour bar, the star) from being cut off
+// a surface arrives as a dot, then a line, then the whole of it; each frame is held, none is tweened
+const frame = clipPath => ({ clipPath, easing: 'step-end' });
+const DOT = 'inset(50% 50% 50% 50% round 4px)', LINE = 'inset(46% -200px 46% -200px round 4px)', FULL = 'inset(-200px -200px -200px -200px round 4px)';
+export const OPEN = [frame(DOT), frame(LINE), frame(FULL), frame(FULL)];
+const SHUT = [frame(FULL), frame(LINE), frame(DOT), frame(DOT)];
 const AWAY = {
-  wipe: [{ clipPath: 'inset(-48px -48px -48px -100vw)' }, { clipPath: 'inset(-48px 100% -48px -100vw)' }],
-  roll: [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }],
+  wipe: SHUT,
+  roll: SHUT,
   shrink: [{ transform: 'none' }, { transform: 'scale(0)' }],
 };
+
+/** Build a screen that has no sequence of its own, one element after another, in the order given. */
+export function build(els, wait = 0) {
+  if (still()) return;
+  [...els].forEach((el, i) => el.animate(OPEN, { duration: BEAT * 3, delay: wait + BEAT * Math.min(i, 24), fill: 'backwards' }));
+}
 
 /**
  * Leaving is arriving played backwards. `groups` are [how, elements] in the order they arrived: the last to come goes
@@ -30,7 +41,7 @@ const AWAY = {
 export function away(groups) {
   if (still()) return Promise.resolve(() => {});
   const running = [...groups].reverse().flatMap(([how, parts], i) => [parts].flat().filter(el => el && !el.classList.contains('gm-later'))
-    .map(el => el.animate(AWAY[how], { duration: BEAT * 3, delay: BEAT * i, easing: 'steps(3, end)', fill: 'forwards' })));
+    .map(el => el.animate(AWAY[how], { duration: BEAT * 3, delay: BEAT * i, easing: how === 'shrink' ? 'steps(3, end)' : 'linear', fill: 'forwards' })));
   const ms = BEAT * (groups.length + 2);
   return new Promise(done => setTimeout(() => done(() => running.forEach(a => a.cancel())), ms));
 }

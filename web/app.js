@@ -26,12 +26,20 @@ import { installEdgeFade } from './edge-fade.js';
 import { installNotifications } from './notify.js';
 import { renderCalendar } from './calendar.js';
 import { installCalendarReminders } from './calendar-store.js';
-import { installTextCursor, installSelectionPaint } from './textfx.js';
+import { installSelectionEvents } from './textfx.js';
 import { installTooltips } from './tooltip.js';
 import { installFields } from './fields.js';
 import { setupInstall } from './install.js';
 import { isPhone } from './device.js';
 import { waiting } from './loading.js';
+import { build } from './game.js';
+
+// the screens with no sequence of their own, and what each is built from, one element after another
+const PARTS = {
+  workbench: '.wb-head > *, .row--ghead, .tbl > .row--head, .tbl > .row--item, .tbl > .row--add, .tbl > .row--sum, .add-group',
+  page: '.pg-crumbs, .pg-status, .pg-edited, .doc-title, .doc-editor .bn-block-outer',
+  calendar: '.cal-head > *, .ec-day, .ec-event, .cal-side > *',
+};
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
   'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry', 'request.done', 'request.error',
@@ -157,7 +165,7 @@ function coverView(root, kind) {
   const drop = () => { blue.remove(); grey.remove(); };
   const born = performance.now();
   return { drop, reveal() {
-    const go = () => { blue.classList.add('out'); grey.classList.add('out'); setTimeout(drop, 620); };
+    const go = () => { blue.classList.add('out'); grey.classList.add('out'); setTimeout(drop, 340); };
     const left = 260 - (performance.now() - born);        // never a flash: the cover stays long enough to read as a deliberate screen
     left > 0 ? setTimeout(go, left) : go();
   } };
@@ -221,6 +229,10 @@ async function route() {
     }
   }
   veil?.reveal();
+  if (!failed && PARTS[parts[0]]) { // Tasks keeps its page in a shadow root
+    const inside = [...box.querySelectorAll('*')].find(el => el.shadowRoot)?.shadowRoot || box;
+    build(inside.querySelectorAll(PARTS[parts[0]]), veil ? 320 : 0);
+  }
   host.emit('routed', parts);
 }
 addEventListener('hashchange', route);
@@ -256,7 +268,7 @@ async function start() {
   }
   mountChrome(host);
   installSound(host);
-  installTextCursor(); installSelectionPaint(); installTooltips(); setupInstall(); installIconLife();
+  installSelectionEvents(); installTooltips(); setupInstall(); installIconLife();
   installNotifications(host);
   installCalendarReminders();
   if (!isPhone()) installAppChat(host);

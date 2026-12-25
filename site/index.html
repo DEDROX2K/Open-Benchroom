@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Open Benchroom · A thinking bench for your own AI</title>
+  <meta name="description" content="Pages, tasks, boards and a compass for your life, with an AI that runs on your own computer. Free forever. Download coming soon.">
+  <meta name="theme-color" content="#EDEDEF">
+  <meta property="og:title" content="Open Benchroom">
+  <meta property="og:description" content="A thinking bench for the model running on your own PC.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <link rel="preload" href="fonts/ChivoMono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="kit/game.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="dark.css">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('ob.site.theme'); } catch (e) {}
+      document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a class="skip vh" href="#pages">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="#top"><img src="img/icon.svg" alt="" width="28" height="28"><span>Open_Benchroom</span></a>
+    <nav aria-label="Sections">
+      <a href="#pages">Pages</a>
+      <a href="#tasks">Tasks</a>
+      <a href="#board">Board</a>
+      <a href="#compass">Compass</a>
+      <a href="#ai">Your AI</a>
+      <a href="#yours">Your files</a>
+      <a href="#setup">Set up</a>
+    </nav>
+    <button type="button" id="theme" class="icon-btn" aria-label="Switch theme" hidden></button>
+    <button type="button" id="sound" class="icon-btn" title="Sound" aria-label="Sound" aria-pressed="true" hidden></button>
+    <button type="button" class="dl" data-download aria-disabled="true" title="Not ready yet">Download<em>soon</em></button>
+  </header>
+
+  <div id="top"></div>
+  <div id="hero">
+    <noscript>
+      <div class="col"><h1>Open Benchroom</h1><p>A thinking bench for the model running on your own PC. The download is not ready yet.</p></div>
+    </noscript>
+  </div>
+
+  <main>
+    <section id="pages" class="screen">
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Pages</h2><div class="gh-bar">Notes, plans and long thoughts</div></div>
+      <div class="col">
+        <h3 class="say">Write it down, block by block.</h3>
+        <p class="lead a">Headings, lists, checklists, tables, code, pictures and tabs. Every page stays a plain Markdown file, so it is still yours without this app.</p>
+        <figure class="shot a" style="--kind:#6D3FCB"><img src="img/shots/page.jpg" width="1800" height="1125" loading="lazy" alt="A page called Pricing notes, with a list, a checklist and a table"></figure>
+        <ul class="cards">
+          <li class="a"><b>Margin notes</b>Ask for ideas and the model writes beside your page, not over it.</li>
+          <li class="a"><b>Type “/ ” to ask</b>The line leaves your page and is answered in the chat on the right. Your cursor stays where you were writing.</li>
+          <li class="a"><b>Several chats</b>A tab for each, with its own voice and memory, beside the page.</li>
+          <li class="a"><b>Listen</b>Reading time and read aloud, with a voice that is installed on your computer.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="tasks" class="screen">
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Tasks</h2><div class="gh-bar">Lists, dates and a calendar</div></div>
+      <div class="col">
+        <h3 class="say">So today is one look away.</h3>
+        <p class="lead a">Sections, statuses and dates. Home shows what is due and overdue, and you can tick it off right there.</p>
+        <div class="viewer a" data-name="Tasks screens">
+          <figure class="shot" style="--kind:#00C875"><img src="img/shots/tasks.jpg" width="1800" height="1125" loading="lazy" alt="A task list called Launch plan with statuses and dates"></figure>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-src="tasks" data-alt="A task list called Launch plan with statuses and dates">Lists</button>
+            <button type="button" role="tab" data-src="calendar" data-alt="A week calendar with time blocks and tasks to schedule">Calendar</button>
+            <button type="button" role="tab" data-src="home" data-alt="The home screen with recent files and what is due today">Home</button>
+          </div>
+        </div>
+        <ul class="cards">
+          <li class="a"><b>Time blocks</b>Drag a task onto the calendar, start a timer, and see planned against spent.</li>
+          <li class="a"><b>Lift and drag</b>Reorder tasks and sections by hand. Esc puts it back.</li>
+          <li class="a"><b>Reminders</b>For dated tasks, while the app is open.</li>
+          <li class="a"><b>Take it with you</b>Download a list as CSV whenever you like.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="board" class="screen">
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Board</h2><div class="gh-bar">Lay ideas on a board</div></div>
+      <div class="col">
+        <h3 class="say">Write one thought and let it branch.</h3>
+        <p class="lead a">Put thoughts side by side and draw the lines between them. Reply to any note, and the model can answer on the board.</p>
+        <figure class="shot a" style="--kind:#DF2F4A"><img src="img/shots/board.jpg" width="1800" height="1125" loading="lazy" alt="A board with a question in the middle and three notes around it"></figure>
+        <ul class="cards">
+          <li class="a"><b>Branches</b>Each reply grows from the thought it answers.</li>
+          <li class="a"><b>Find and outline</b>Search a board, or download it as an outline.</li>
+          <li class="a"><b>On a computer</b>Boards are for a computer screen. Pages and tasks work on a phone.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="compass" class="screen">
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Compass</h2><div class="gh-bar">Past, present, future</div></div>
+      <div class="col">
+        <h3 class="say">Find your compass.</h3>
+        <p class="lead a">Write about your past, present and future, then check in each week. One question at a time, and your answer opens the next.</p>
+        <div class="viewer a" data-name="Compass screens">
+          <figure class="shot" style="--kind:#E03C34"><img src="img/shots/compass.jpg" width="1800" height="1125" loading="lazy" alt="The Compass home: your story, and the spaces you can open"></figure>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-src="compass" data-alt="The Compass home: your story, and the spaces you can open">Home</button>
+            <button type="button" role="tab" data-src="calibration" data-alt="The calibration introduction, with a drawing of a body">Calibration</button>
+            <button type="button" role="tab" data-src="sectors" data-alt="The sector grid, rating health today and as wanted">Sector grid</button>
+            <button type="button" role="tab" data-src="loop" data-alt="The loop map: habit, trigger, and the lie">Loop map</button>
+            <button type="button" role="tab" data-src="fear" data-alt="Recording a fear">Fear</button>
+          </div>
+        </div>
+        <div id="spaces"></div>
+      </div>
+    </section>
+
+    <section id="ai" class="screen">
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Your AI</h2><div class="gh-bar">It runs on your computer</div></div>
+      <div class="col">
+        <h3 class="say">Ask your own AI.</h3>
+        <p class="lead a">The model lives on your PC, in LM Studio. What you say to it goes there and the reply comes back to you. Nothing more.</p>
+        <p class="promise a">We never track, record or read your conversations with your AI. No logs, no analytics, no copies. What you choose to save is your own file.</p>
+        <ul class="cards">
+          <li class="a"><b>Pick your model</b>Any chat model LM Studio can run.</li>
+          <li class="a"><b>Think, or don’t</b>A switch decides whether the model reasons before it answers.</li>
+          <li class="a"><b>Inspector</b>See how an answer was made: what was sent, the thinking as branches, and what else it nearly said.</li>
+          <li class="a"><b>Memory you can read</b>Its memory is an ordinary document called Memory, which you can edit.</li>
+          <li class="a"><b>Quick chat</b>In the desktop app, a hotkey opens a small chat from anywhere.</li>
+          <li class="a"><b>On a phone</b>A phone can read the model’s notes. Asking happens on a computer.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="yours" class="screen">
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Your files</h2><div class="gh-bar">They belong to you</div></div>
+      <div class="col">
+        <h3 class="say">Your files are yours.</h3>
+        <p class="lead a">You sign in with Google, and your work is kept in a hidden folder in your own Google Drive. There is no Open Benchroom server holding it.</p>
+        <ul class="cards">
+          <li class="a"><b>Your Drive</b>The app uses its own private folder, not the rest of your files.</li>
+          <li class="a"><b>No telemetry</b>No analytics and no update checks.</li>
+          <li class="a"><b>Plain formats</b>Pages are Markdown. Tasks download as CSV, boards as outlines.</li>
+          <li class="a"><b>Free, forever</b>The code is open to read on <a href="https://github.com/DEDROX2K/Open-Benchroom" rel="noopener">GitHub</a>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="feel" class="screen">
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">How it feels</h2><div class="gh-bar">A game, not an app</div></div>
+      <div class="col">
+        <h3 class="say">One thing at a time.</h3>
+        <p class="lead a">An app shows everything and asks you to find your way. A game shows you one thing and lets your answer open the next.</p>
+        <ul class="cards">
+          <li class="a"><b>Nothing pops in</b>A surface widens into place and words form one by one.</li>
+          <li class="a"><b>An old machine</b>Hard frames, square pixels, nothing smooth.</li>
+          <li class="a"><b>Soft sounds</b>A low sound for each thing you do. Switch them off any time.</li>
+          <li class="a"><b>No timers on you</b>Nothing moves on until you do.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="setup" class="screen">
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Set up</h2><div class="gh-bar">When the download is ready</div></div>
+      <div class="col">
+        <h3 class="say">What you will need.</h3>
+        <ol class="rows">
+          <li class="a"><i>1</i><span>A Windows 11 computer.</span></li>
+          <li class="a"><i>2</i><span><a href="https://lmstudio.ai" rel="noopener">LM Studio</a>, with a chat model downloaded and its server started.</span></li>
+          <li class="a"><i>3</i><span>A Google account, for your files.</span></li>
+          <li class="a"><i>4</i><span>Open Benchroom. The download is not ready yet.</span></li>
+        </ol>
+        <h3 class="say">Questions</h3>
+        <div class="faq">
+          <details class="a"><summary>When can I download it?</summary><p>Not yet. We are still building it, so the button is switched off until it is ready.</p></details>
+          <details class="a"><summary>Does it cost anything?</summary><p>No. Free, forever.</p></details>
+          <details class="a"><summary>Do I need the internet?</summary><p>The AI runs on your computer. Signing in and keeping your files in Google Drive need the internet.</p></details>
+          <details class="a"><summary>Do I need a powerful computer?</summary><p>It depends on the model you pick in LM Studio. Smaller models run on a modest laptop, more slowly.</p></details>
+          <details class="a"><summary>Is Compass therapy?</summary><p>No. It is a place to write and look at your own life. It is not medical advice, and it is not a substitute for a person who can help.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="end screen">
+      <div class="col">
+        <h3 class="say">Your bench is nearly ready.</h3>
+        <div class="squares a" aria-hidden="true"></div>
+        <div class="end-actions a">
+          <button type="button" class="pill off" data-download aria-disabled="true" title="Not ready yet">Download · coming soon</button>
+          <button type="button" class="pill" data-welcome>Play the welcome again</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Open Benchroom</span>
+    <a href="https://github.com/DEDROX2K/Open-Benchroom" rel="noopener">GitHub</a>
+    <span>This site keeps only your name, theme, sound and welcome choices, in your browser.</span>
+  </footer>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -7,6 +7,6 @@ const STAR = Array.from({ length: 14 }, (_, i) => {
 }).join(' ');
 export const TARGET = `<svg viewBox="-130 -130 260 260" aria-hidden="true">
   <circle class="tc-orbit" r="118" />
-  ${[[190, 72], [140, 46], [100, 28], [70, 16], [52, 10], [36, 6]].map(([s, r], i) => `<rect class="tc-ring" style="animation-delay:${(5 - i) * 160}ms" x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="${r}" />`).join('')}
+  ${[[190, 72], [140, 46], [100, 28], [70, 16], [52, 10], [36, 6]].map(([s, r], i) => `<rect class="tc-ring" style="animation-delay:${(5 - i) * 80}ms" x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="${r}" />`).join('')}
   <polygon class="tc-burst" points="${STAR}" />
 </svg>`;

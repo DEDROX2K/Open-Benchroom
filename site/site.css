@@ -1,0 +1,10 @@
+/* Loaded before kit/game.css: the fonts and tokens the app's game styles expect (from web/blue.css and web/ds.css). */
+@font-face { font-family: "Chivo Mono"; font-weight: 100 900; font-display: swap; src: url(fonts/ChivoMono-latin.woff2) format("woff2"); }
+@font-face { font-family: "Chivo"; font-weight: 100 900; font-display: swap; src: url(fonts/Chivo-latin.woff2) format("woff2"); }
+@font-face { font-family: "IM Fell English"; font-weight: 400; font-display: swap; src: url(fonts/IMFellEnglish-Regular.ttf) format("truetype"); }
+:root {
+  --mono: "Chivo Mono", ui-monospace, monospace;
+  --head: "Chivo", system-ui, sans-serif;
+  --ds-h-sm: 28px; --ds-h-md: 36px; --ds-h-lg: 44px; --ds-pill: 999px;
+  --ink: #0F0F0A; --ink-2: #66666B; --go: #00C875; --no: #DF2F4A; --block: #D9D9D9; --blue: #000DC0;
+}

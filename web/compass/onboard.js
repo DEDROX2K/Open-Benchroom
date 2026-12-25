@@ -5,7 +5,7 @@ import { game, late, show, still, BEAT } from '../game.js';
 import { addDays, addMonths, fromYmd, ymd } from './model.js';
 import { startIntro } from './intro.js';
 
-const HOLD_STEPS = 7;      // frames a hold takes: about 1.2 seconds
+const HOLD_STEPS = 15;     // frames a hold takes: about 1.2 seconds
 const READ = 5000;         // the words are there this long before the checklist and the way in
 const WORDS = 8;           // the two columns form this many words a frame, so reading never waits for them
 const LEFT = [

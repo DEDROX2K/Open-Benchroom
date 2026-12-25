@@ -1,0 +1,188 @@
+/* The game-feel kit (web/game.js, docs/GAME-FEEL.md). Colours and shapes are from the user's pictures. */
+.gm-stage { --gm-w: min(672px, calc(100vw - 96px)); position: absolute; inset: 0; z-index: 2; overflow: hidden; background: #EDEDEF; padding-top: calc(38vh - 80px); }
+.gm-later { visibility: hidden; }
+.gm-strip { display: flex; align-items: stretch; gap: 7px; min-height: 137px; }
+.gm-sliver { flex: none; width: 48px; border-radius: 4px; background: #fff; }
+.gm-card { flex: none; display: flex; align-items: center; width: var(--gm-w); box-sizing: border-box; padding: 24px 40px; border-radius: 4px; background: #fff; }
+.gm-card :is(h1, h2) { margin: 0; font: 400 24px/24px var(--mono); letter-spacing: 0; color: #0F0F0A; }
+.gm-card.answered :is(h1, h2) { color: #9A9A9E; }
+.gm-pixels { flex: 1; min-width: 0; display: flex; gap: 7px; overflow: hidden; }
+.gm-col { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; width: 23px; }
+.gm-col i { flex: none; width: 23px; height: 23px; border-radius: 4px; background: #fff; }
+.gm-col i.gm-off { visibility: hidden; }
+/* the squares never set the card's height: a phone turned sideways mid-screen still has its many rows */
+.gm-strip > .gm-pixels { contain: size; }
+.gm-strip .gm-col:has(> i:nth-child(6)) { justify-content: flex-end; }
+.gm-answers { width: var(--gm-w); margin: 7px 0 0 55px; }
+.gm-choices { display: flex; justify-content: flex-end; gap: 8px; }
+.gm-choices[hidden], .gm-form[hidden] { display: none; }
+.gm-stage button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; font: 400 16px/1 var(--mono); cursor: var(--cur-pointer, pointer); }
+.gm-stage .gm-yes { width: 180px; height: var(--ds-h-lg); border-radius: var(--ds-pill); background: #00C875; color: #fff; }
+.gm-stage .gm-no { width: 64px; height: var(--ds-h-lg); border-radius: 4px; background: #DF2F4A; color: #fff; }
+.gm-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: min(280px, 100%); margin-left: auto; }
+.gm-stage input.gm-input { width: 100%; height: var(--ds-h-lg); box-sizing: border-box; padding: 0 20px; border: 0; border-radius: 4px; background: #0F0F0A; color: #fff; font: 400 16px/1 var(--mono); }
+.gm-stage input.gm-input::placeholder { color: #fff; opacity: 1; }
+.gm-stage .gm-send { width: 104px; height: var(--ds-h-sm); border-radius: var(--ds-pill); background: #00C875; color: #fff; font-family: var(--head); }
+.gm-ic { display: inline-flex; }
+/* our own caret, readable on the black box */
+body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
+/* Nothing pops in: it grows into place in three hard frames, and goes the same way. A surface opens from its middle
+   (a dot, a line, the whole of it), never wiped across from one side; the reach past the box keeps what hangs outside it.
+   `gm-open` and `gm-shut` are the same three frames as OPEN in web/game.js. */
+@keyframes gm-open {
+  0% { clip-path: inset(50% 50% 50% 50% round 4px); animation-timing-function: step-end; }
+  33% { clip-path: inset(46% -200px 46% -200px round 4px); animation-timing-function: step-end; }
+  66%, 100% { clip-path: inset(-200px -200px -200px -200px round 4px); }
+}
+@keyframes gm-shut {
+  0% { clip-path: inset(-200px -200px -200px -200px round 4px); animation-timing-function: step-end; }
+  33% { clip-path: inset(46% -200px 46% -200px round 4px); animation-timing-function: step-end; }
+  66%, 100% { clip-path: inset(50% 50% 50% 50% round 4px); }
+}
+.gm-stage .gm-sliver:not(.gm-later), .gm-stage .gm-card:not(.gm-later), .gm-stage input.gm-input:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
+.gm-stage button:not(.gm-later), .gm-col i:not(.gm-later) { animation: gm-grow .24s steps(3, end) both; }
+.gm-stage .gm-shrink, .gm-stage.gm-leaving .gm-strip, .gm-stage.gm-leaving .gm-answers { animation: gm-shut .24s steps(3, end) both; }
+@keyframes gm-grow { from { transform: scale(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gm-stage * { animation: none !important; } }
+/* A phone: the squares own the top of the screen, the question sits under them, and the answers are under the thumb. */
+@media (max-width: 640px) {
+  .gm-stage { --gm-w: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .gm-strip { flex: 1; min-height: 0; flex-direction: column; }
+  .gm-sliver { display: none; }
+  .gm-pixels { order: -1; flex: 1; min-height: 0; justify-content: center; }
+  .gm-col { justify-content: flex-end; gap: 7px; }
+  .gm-col i { flex: none; }
+  .gm-card { width: auto; padding: 24px 20px; }
+  .gm-card :is(h1, h2) { font-size: 20px; line-height: 24px; }
+  .gm-answers { width: auto; margin: 0; }
+  .gm-stage .gm-yes, .gm-stage .gm-no { height: var(--ds-h-lg); }
+  .gm-stage .gm-yes { flex: 1; width: auto; }
+  .gm-stage .gm-no { width: 96px; }
+  .gm-form { width: 100%; align-items: stretch; }
+  .gm-stage .gm-send { width: 100%; height: var(--ds-h-lg); }
+  .gm-stage input.gm-input { flex: none; }
+}
+/* a phone on its side: less air above the question */
+@media (min-width: 641px) and (max-height: 500px) { .gm-stage { padding-top: 16px; } }
+
+/* A whole page of the game (sign-in), from the user's design. */
+.gm-stage.gm-page { position: fixed; padding: 0; overflow: hidden; --si-l: 4.9vw; --si-w: max(480px, 54.3vw); --si-ty: clamp(120px, 17.2vh, 215px); --si-red: #E03C34; --si-grey: #DFDFE1; }
+.gm-bar { position: absolute; top: 0; left: 0; right: 0; height: 32px; -webkit-app-region: drag; }
+.si-tag { position: absolute; top: 0; left: var(--si-l); z-index: 1; height: var(--ds-h-lg); padding: 0 24px; border-radius: 0 0 4px 4px; background: var(--si-grey); color: #4A4A4F; font: 400 28px/44px var(--mono); }
+.si-tag:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
+.si-art { position: absolute; left: 71vw; width: 29vw; top: calc(var(--si-ty) - 29vw * 140 / 580); }
+.si-art svg { display: block; width: 100%; }
+.si-art:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
+.si-target { --tc: var(--si-red); left: 71.65vw; top: var(--si-ty); }
+.tc-target.si-target svg { stroke-width: 4; }
+.si-target .si-core { fill: var(--si-red); stroke: none; }
+.si-target .tc-ring:nth-of-type(-n+2) { rx: 50%; }
+.si-title .gm-slide:not(.on) { display: none; }
+.si-main { position: absolute; left: 0; right: 0; top: max(248px, 33.6vh); }
+.si-head { display: flex; justify-content: space-between; align-items: flex-end; width: var(--si-w); margin: 0 0 7px var(--si-l); }
+.si-title { display: grid; justify-items: start; padding: 0 24px; border-radius: 4px; background: #fff; }
+.si-title:not(.gm-later), .si-card:not(.gm-later), .si-sliver:not(.gm-later), .si-arrows:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
+.si-title h1 { margin: 0; font: 400 28px/44px var(--mono); letter-spacing: 0; color: #0F0F0A; white-space: nowrap; }
+.si-arrows { display: flex; gap: 4px; }
+.gm-stage .si-arrows button { width: 68px; height: var(--ds-h-lg); padding: 0; background: var(--si-grey); color: #707070; }
+.si-arrow { width: 38px; height: 26px; }
+.si-next .si-arrow { scale: -1 1; }
+.gm-stage .si-arrows .si-prev { border-radius: calc(var(--ds-h-lg) / 2) 4px 4px calc(var(--ds-h-lg) / 2); }
+.gm-stage .si-arrows .si-next { border-radius: 4px calc(var(--ds-h-lg) / 2) calc(var(--ds-h-lg) / 2) 4px; }
+.gm-stage .si-arrows button:hover { background: #0F0F0A; color: #fff; }
+.si-strip { display: flex; gap: 7px; height: 136px; }
+.si-sliver { flex: none; width: calc(var(--si-l) - 7px); border-radius: 0 4px 4px 0; background: var(--si-grey); }
+.si-card { flex: none; display: grid; align-content: start; width: var(--si-w); box-sizing: border-box; padding: 16px 16px 8px; border-top: 6px solid var(--si-red); border-radius: 0 0 4px 4px; background: var(--si-grey); touch-action: pan-y; user-select: none; cursor: var(--cur-pointer, pointer); }
+.si-card p { max-width: 660px; margin: 0; font: 400 16px/20px var(--mono); color: #66666B; }
+.gm-slide { grid-area: 1 / 1; visibility: hidden; }
+.gm-slide.on { visibility: visible; }
+.gm-slide:not(.on) .gm-word { visibility: hidden; }
+.gm-slide.gm-out-left { animation: gm-shut .24s steps(3, end) both; }
+.gm-slide.gm-out-right { animation: gm-shut .24s steps(3, end) both; }
+.gm-page .gm-col i { background: var(--si-grey); }
+.gm-page .gm-col i.w { background: #fff; }
+.gm-page .si-busy i.w { background: var(--si-red); }
+.gm-page .gm-answers { display: flex; flex-direction: column; align-items: flex-end; width: var(--si-w); margin: 8px 0 0 var(--si-l); }
+.gm-page .gm-choices { position: relative; justify-content: flex-end; flex-wrap: wrap; }
+.si-star { position: absolute; left: calc(100% + 12px); top: 4px; width: 40px; height: var(--ds-h-md); color: #DF3A34; animation: si-turn .64s steps(4, end) both; }
+.si-star svg { display: block; width: 100%; height: 100%; }
+/* while the button is under the pointer the star keeps turning: two of its seven points a round, so it loops cleanly */
+.gm-choices:has(.gm-google:hover) .si-star { animation: si-spin .8s steps(4, end) infinite; }
+@keyframes si-spin { to { transform: rotate(102.857deg); } }
+@keyframes si-turn { to { transform: rotate(51.43deg); } }
+.gm-note { min-height: 40px; margin-top: 8px; text-align: right; }
+.gm-note p { margin: 0; font: 400 14px/20px var(--mono); color: #0F0F0A; }
+.gm-stage .gm-google { height: var(--ds-h-lg); gap: 12px; padding: 0 40px; border-radius: calc(var(--ds-h-lg) / 2) 4px 4px calc(var(--ds-h-lg) / 2); background: #fff; color: #0F0F0A; font-size: 24px; }
+.gm-stage .gm-google:hover { background: #0F0F0A; color: #fff; }
+.gm-stage button:disabled { opacity: .5; }
+.gm-stage button:focus-visible { outline: 2px solid #000DC0; outline-offset: 2px; }
+.gm-stage .gm-google.si-quiet:focus-visible { outline: 0; }
+/* signed in (the desktop app's sign-in went through): the same page in green, the squares passing in a wave */
+.gm-stage.gm-page.si-done { --si-red: #00C875; }
+.si-done .si-main { top: max(280px, 45vh); }
+.si-name { width: max-content; margin: 0 0 8px var(--si-l); padding: 0 24px; border-radius: 4px; background: var(--si-grey); color: #4A4A4F; font: 400 28px/44px var(--mono); }
+.si-name:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
+.si-done .si-sliver { background: var(--si-red); }
+.si-done .si-card { background: #fff; border-top-width: 8px; cursor: auto; user-select: text; }
+.si-done .si-card p { max-width: 600px; font-size: 28px; line-height: 28px; color: #0F0F0A; }
+.si-done .gm-col { gap: 5px; }
+.si-done .gm-col.low { translate: 0 28px; }
+.si-done .gm-pixels { overflow: visible; min-width: 0; flex: 1; clip-path: inset(0 0 -40px 0); }
+.si-foot { display: flex; justify-content: flex-end; width: var(--si-w); margin: 12px 0 0 var(--si-l); }
+.si-blob { width: 48px; height: 48px; color: var(--si-red); }
+.si-blob svg { display: block; width: 100%; height: 100%; }
+.si-blob:not(.gm-later) { animation: gm-grow .24s steps(3, end) both; }
+.si-blob:not(.gm-later) svg { animation: si-flip .96s steps(1, end) .48s infinite; }
+@keyframes si-flip { 50% { transform: rotate(45deg); } }
+.si-done .si-core { animation: si-blink .96s steps(1, end) infinite; }
+@keyframes si-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .si-done * { animation: none !important; } }
+
+/* a phone: the squares on top, the note under them, the button under the thumb, the banner along the bottom */
+@media (max-width: 640px) {
+  .gm-stage.gm-page { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: auto; --si-l: 16px; --si-w: auto; }
+  .si-tag { position: static; align-self: flex-start; margin-left: 16px; font-size: 20px; flex: none; }
+  .si-art, .si-target, .si-sliver { display: none; }
+  .si-main { position: static; margin: auto 0; padding: 16px 0; display: flex; flex-direction: column; }
+  .si-head { order: 1; width: auto; margin: 16px 16px 7px; gap: 8px; }
+  .si-title { align-content: center; min-height: var(--ds-h-lg); padding: 0 12px; min-width: 0; }
+  .si-title h1 { font-size: 16px; white-space: normal; line-height: 22px; align-self: center; }
+  .gm-stage .si-arrows button { width: 48px; }
+  .si-strip { display: contents; }
+  .gm-page .gm-col { gap: 5px; }
+  .gm-page .gm-pixels { order: 0; flex: none; height: 136px; justify-content: center; margin: 0 16px; }
+  .si-card { order: 2; width: auto; min-height: 168px; margin: 0 16px; }
+  .si-card p { font-size: 14px; }
+  .gm-page .gm-answers { order: 3; width: auto; align-items: stretch; margin: 8px 16px 0; }
+  .gm-page .gm-google { width: 100%; font-size: 16px; }
+  .si-star { display: none; }
+  .si-name { order: -1; margin: 0 16px 16px; font-size: 20px; }
+  .si-done .gm-pixels { clip-path: none; margin: 0 16px 40px; }
+  .si-done .si-card { min-height: 0; }
+  .si-done .si-card p { font-size: 20px; line-height: 28px; }
+  .si-foot { order: 3; width: auto; margin: 12px 16px 0; }
+  .gm-note { text-align: center; }
+}
+/* a wide window has room for the sizes in the user's pictures */
+@media (min-width: 1600px) {
+  .gm-stage { --gm-w: min(914px, calc(100vw - 260px)); }
+  .gm-strip .gm-card :is(h1, h2) { font-size: 32px; line-height: 32px; }
+}
+
+/* ---------- the head of a remade screen (screenHead in game.js), and how its parts arrive ---------- */
+.gh { display: flex; align-items: stretch; gap: 8px; height: 64px; padding-top: 8px; }
+.gh-end { width: 40px; flex: none; border-radius: 0 4px 4px 0; background: #D9D9D9; }
+.gh-title { display: flex; align-items: center; flex: none; margin: 0; padding: 0 32px; border-radius: 4px; background: #fff; color: #0F0F0A; white-space: nowrap; font: 400 24px/28px var(--mono); letter-spacing: 0; }
+.gh-bar { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; padding: 0 16px 0 24px; border-radius: 4px; background: #fff; color: #9A9A9E; font: 400 14px/20px var(--mono); }
+.gh-pixels { flex: none; display: grid; grid-template-columns: repeat(6, 13px); grid-auto-rows: 13px; gap: 3px; align-content: center; padding-right: 8px; }
+.gh-pixels i { border-radius: 4px; background: #fff; animation: gh-blink 3.2s steps(1, end) infinite; }
+.gh-pixels i.no { visibility: hidden; animation: none; }
+@keyframes gh-blink { 50% { opacity: 0; } }
+.gm-arrive .gm-a { animation: gm-open .24s steps(3, end) backwards; animation-delay: calc(var(--n, 0) * 80ms); }
+@media (max-width: 640px) {
+  .gh { height: 48px; }
+  .gh-end, .gh-pixels { display: none; }
+  .gh-title { padding: 0 16px; margin-left: 8px; font-size: 16px; }
+  .gh-bar { margin-right: 8px; padding: 0 8px 0 12px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .gh-pixels i { animation: none; } }
