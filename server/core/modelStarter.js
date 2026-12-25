@@ -132,7 +132,7 @@ export class ModelStarter {
 
     this.step('load', { state: 'running' });
     if (gw.status.state === 'loaded') { this.line(`${gw.status.model} is already loaded.`, { kind: 'note' }); this.step('load', { state: 'skipped' }); }
-    else if (!cfg.model) return this.fail('No model is set. Pick one in Settings → Model.', 'load');
+    else if (!cfg.model) return this.fail('No model is loaded. Choose one here, or load one in LM Studio.', 'load');
     else {
       gw.setStatus({ state: 'loading' });
       // Show what the model needs before the long wait (memory estimate). Informational only.

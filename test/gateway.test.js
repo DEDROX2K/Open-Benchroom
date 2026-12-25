@@ -50,3 +50,15 @@ test('thinking on leaves reasoning_effort out', () => {
   assert.equal(g.buildBody({ model: 'm', messages: [] }).reasoning_effort, 'none');
   assert.ok(DEFAULT_SETTINGS);
 });
+
+test('with no model chosen, the one LM Studio has loaded is used', async () => {
+  const data = [{ id: 'nomic-embed', state: 'loaded' }, { id: 'idle', state: 'not-loaded' }, { id: 'ready', state: 'loaded' }];
+  const fetchImpl = async () => new Response(JSON.stringify({ data }), { headers: { 'content-type': 'application/json' } });
+  const g = new Gateway({ settings: () => ({ lmStudio: { baseUrl: 'http://x', model: '' } }), fetchImpl });
+  const st = await g.refresh();
+  assert.equal(st.state, 'loaded');
+  assert.equal(st.model, 'ready');
+  assert.equal(g.buildBody({ messages: [] }).model, 'ready');
+  data[2].state = 'not-loaded';
+  assert.equal((await g.refresh()).state, 'unloaded');
+});

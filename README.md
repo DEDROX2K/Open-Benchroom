@@ -1,61 +1,52 @@
 ![Open Benchroom](docs/brand/banner.png)
 
-# Open Benchroom
+# Open Benchroom (alpha)
 
-`/ Open source` · `Free/ Forever`
+A thinking bench for the model running on your own PC: pages, tasks, boards, a calendar and Compass, with an AI that stays on your computer.
 
-A thinking bench for the model running on your own PC. Write one thought on a canvas and let it branch; keep a daily journal; ask quick questions from anywhere with a hotkey. Everything stays on your computer: the model runs in LM Studio, and your work is plain files in one folder you own.
+This is an early alpha. Things will change and some will break. Keep a copy of anything you can't lose.
 
-> This is v0.3: canvases, journal, quick chat, the Inspector and backups. Voices, modes and search arrive in later versions (see `docs/BUILD_SPEC.md`, section 14).
+## Two ways to run it
 
-## Set up (10 steps)
+| | Web | Windows desktop |
+|---|---|---|
+| Where | [open-benchroom.pages.dev](https://open-benchroom.pages.dev) | This repository, on your PC |
+| Pages, tasks, boards, calendar | Yes (no boards on phones) | Yes |
+| AI | Only while the desktop app runs on the same computer | Yes |
+
+Both sign in with Google, and keep your files in a hidden app folder in your own Google Drive.
+
+## Set up the desktop app
 
 1. Use a Windows 11 PC.
-2. Install **Node.js 24** from nodejs.org (the LTS installer is fine).
-3. Install **LM Studio** from lmstudio.ai.
-4. In LM Studio, download a chat model (Open Benchroom expects `qwen3.5-9b-uncensored`; you can pick another in Settings).
-5. Download this repository (Code → Download ZIP) and unzip it somewhere permanent, such as `Documents\Open Benchroom`.
-6. Open a terminal in that folder and run `npm install` once (it downloads Electron, the app's window). Then double-click **`OpenBenchroom.vbs`**. Open Benchroom opens in its own window.
-7. If the bottom bar says **offline**, click **Start LM Studio** (or open LM Studio, go to Developer, and press Start server).
-8. Optional: right-click `install-shortcut.ps1` → Run with PowerShell, to add Start menu and Desktop shortcuts.
-9. Your work is saved in **`%USERPROFILE%\Benchroom`**. Change it in Settings → Vault if you like.
-10. Press **Ctrl+Alt+Space** from any app to open a quick chat.
+2. Install **Node.js 24** from [nodejs.org](https://nodejs.org).
+3. Install **LM Studio** from [lmstudio.ai](https://lmstudio.ai) and download a chat model in it. Any chat model works.
+4. Download this repository (Code → Download ZIP) and unzip it somewhere permanent.
+5. Open a terminal in that folder and run `npm install` once. It fetches Electron, the app's window.
+6. Double-click **`OpenBenchroom.vbs`**, then sign in with Google and allow the Drive box.
+7. If the AI shows as offline, start LM Studio's server (or use **Start LM Studio** in the app). The app uses whatever model LM Studio has loaded; you can choose one in Settings.
 
-## Using it
+Optional: right-click `install-shortcut.ps1` → Run with PowerShell for Start menu and desktop shortcuts. **Ctrl+Alt+Space** opens a quick chat from any app.
 
-- **Canvas.** Type a thought and press Enter. Select any node and type to reply to it; branches grow downward. Double-click empty space for a note. Drag nodes by their header; add frames to group them. Zoom out (or press **G**) for the graph view.
-- **Inspector** (press **I**). Shows the 12 steps of every request: what was in context, the exact request sent, and what came back. **Dry run** stops before calling the model; **Step** lets you edit the request before it's sent.
-- **Journal.** One page per day, saved automatically.
-- **Quick chat.** A small window that stays on top. Save a chat to a canvas or to today's journal.
-- **Settings** (gear, bottom right). Model, defaults, hotkey, theme (light or dark), and which modules are on.
+## Where things are kept
 
-## Your files
-
-Everything is in the vault folder, as plain files:
-
-| Folder | What |
+| What | Where |
 |---|---|
-| `canvas/` | Canvases, one `.canvas` JSON file each |
-| `daily/` | Journal, `YYYY-MM-DD.md` |
-| `quick/` | Quick chats, `YYYY-MM-DD.md` |
-| `logs/` | Every request and run, kept 30 days |
-| `private/` | Private canvases and their logs |
-| `backups/` | A zip of the vault each day, last 14 kept |
+| Pages, tasks, boards, calendar, Compass | A hidden folder for this app in your Google Drive. The app can't see the rest of your Drive. |
+| Settings, app log, backups of the local folder | `%USERPROFILE%\Benchroom` on your PC |
+| What you and the AI say to each other | Not recorded. It goes to LM Studio on your computer and the reply comes back. Anything you choose to save becomes your own file. |
 
-Nothing is sent anywhere except to LM Studio at 127.0.0.1:1234.
+No telemetry and no update checks. The [privacy page](site/privacy.html) has the full list of what is contacted.
 
-## When something fails
+## Something broke?
 
-- **"offline"**: LM Studio's server isn't running. Click Start LM Studio, or start it in LM Studio.
-- **A reply shows an error**: click **Retry** on it, or open the Inspector (More → Show in Inspector) to see which step failed and why.
-- **The window shows "Open Benchroom's server stopped"**: close it and double-click `OpenBenchroom.vbs` again.
-- Details of every error are in `%USERPROFILE%\Benchroom\logs\app.log`.
+[Open an issue](https://github.com/DEDROX2K/Open-Benchroom/issues) and say what you did, what you expected and what happened. Don't paste anything private: issues are public. The app log is `%USERPROFILE%\Benchroom\logs\app.log` and holds no conversations.
 
 ## For developers
 
-- `npm install` once (it fetches Electron, the only dependency), then `npm start` opens the app (`-- --port=`, `-- --vault=`).
-- `node server/index.js` starts only the server at http://127.0.0.1:4317, for a normal browser (`--app` opens an Edge app window instead).
-- `npm test` runs the tests (Node's built-in runner).
-- `node test/helpers/mock-lmstudio.js 1234` runs a fake LM Studio for trying the app without a model.
-- Features are modules in `modules/`; see `docs/BUILD_SPEC.md` and `docs/DECISIONS.md`.
-- The previous app is kept in `legacy/` for reference; its pages are imported once on first run.
+- `npm start` opens the app. `node server/index.js` runs only the server at http://127.0.0.1:4317.
+- `npm test` runs the tests.
+- `npm run demo` runs the app with sample files and no Google sign-in (port 4320).
+- `node test/helpers/mock-lmstudio.js 1234` is a fake LM Studio.
+- The website is in `site/`; see [docs/WEBSITE.md](docs/WEBSITE.md).
+- `docs/BUILD_SPEC.md` is the spec, `docs/DECISIONS.md` what has been decided since.

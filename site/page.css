@@ -158,3 +158,7 @@ body .gm-stage .si-art:not(.gm-later) { animation: gm-open .24s steps(3, end) bo
 body .gm-stage .si-arrows:not(.gm-later) { animation: none; }
 body .gm-stage .down:not(.gm-later) { animation: site-pop .24s steps(3, end) both; }
 .welcome .said p { animation: gm-open .24s steps(3, end) both; }
+
+/* the privacy page is one long read */
+.policy { padding-top: 24px; }
+.policy h2.say { margin-top: 32px; font-size: 20px; line-height: 28px; }

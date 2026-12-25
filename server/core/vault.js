@@ -13,7 +13,7 @@ export const VAULT_DIRS = [
 
 export const DEFAULT_SETTINGS = {
   vaultPath: null, // filled in with the real path on first run
-  lmStudio: { baseUrl: 'http://127.0.0.1:1234', model: 'qwen3.5-9b-uncensored', maxConcurrent: 4 },
+  lmStudio: { baseUrl: 'http://127.0.0.1:1234', model: '', maxConcurrent: 4 }, // '' = whatever LM Studio has loaded
   retry: { maxAttempts: 5, backoffMs: [1000, 2000, 4000, 8000, 16000] },
   timeouts: { firstTokenMs: 120000, totalMs: 300000 },
   defaults: { mode: 'launcher', temperature: 0.7, maxTokens: 800, thinking: false, tweakPreset: 'quick-answer' },

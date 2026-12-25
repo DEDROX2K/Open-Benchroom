@@ -57,18 +57,21 @@ export class Gateway {
     }
     const want = this.cfg.model;
     // LM Studio's own REST API (still on 127.0.0.1:1234) says whether a model is loaded and with what context length.
-    let detail = null;
+    const available = ids.filter(id => !/embed|whisper|tts/i.test(id));
+    let all = null;
     try {
       const r = await this.fetch(this.url('/api/v0/models'), { signal: AbortSignal.timeout(4000) });
-      if (r.ok) detail = ((await r.json()).data || []).find(m => m.id === want) || null;
+      if (r.ok) all = (await r.json()).data || [];
     } catch { /* older LM Studio: fall back to /v1/models only */ }
-    const available = ids.filter(id => !/embed|whisper|tts/i.test(id));
+    // With no model chosen, the one LM Studio has loaded is used.
+    const detail = all?.find(m => want ? m.id === want : m.state === 'loaded' && available.includes(m.id)) || null;
+    const model = want || detail?.id || (all ? null : available[0]) || null;
     const missing = !!want && !ids.includes(want) && !detail;
     let state = 'loaded';
-    if (missing) state = 'unloaded';
+    if (missing || !model) state = 'unloaded';
     else if (detail?.state && detail.state !== 'loaded') state = detail.state === 'loading' ? 'loading' : 'unloaded';
     const contextLength = Number(detail?.loaded_context_length) || null;
-    return this.shown({ state, model: missing ? null : want, available, missing, contextLength, error: null });
+    return this.shown({ state, model: missing ? null : model, available, missing, contextLength, error: null });
   }
 
   watch(ms = 5000) {
@@ -105,7 +108,7 @@ export class Gateway {
   // only when the user turns thinking on is the field left out.
   buildBody({ messages, model, temperature, maxTokens, thinking = false, stream = false, inspect = false }) {
     const body = {
-      model: model || this.cfg.model,
+      model: model || this.cfg.model || this.status.model,
       messages: messages.map(m => ({ role: m.role, content: m.content })),
       temperature,
       max_tokens: maxTokens,

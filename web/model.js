@@ -79,7 +79,8 @@ export function modelSection(host) {
     const cur = host.state.settings?.lmStudio?.model;
     const opts = models.map(m => ({ value: m.key, label: fmt(m) }));
     if (cur && !models.some(m => m.key === cur)) opts.unshift({ value: cur, label: `${cur} (not downloaded)` });
-    picker.setOptions(opts, cur || opts[0]?.value || '');
+    if (!cur) opts.unshift({ value: '', label: 'Whatever LM Studio has loaded' });
+    picker.setOptions(opts, cur || '');
     pickInfo.textContent = r.error || (models.length ? `${models.length} downloaded model${models.length === 1 ? '' : 's'} found in LM Studio.` : 'No downloaded models found.');
   });
 

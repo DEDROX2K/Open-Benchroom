@@ -172,10 +172,11 @@ export async function renderSettings(root, host, wanted) {
       model = modelSection(host);
       panes.ai.append(model.el);
       const m = status?.model || {};
-      const models = (m.available?.length ? m.available : [s.lmStudio.model]).filter(Boolean);
+      const models = (m.available?.length ? [...m.available] : [s.lmStudio.model]).filter(Boolean);
       if (s.lmStudio.model && !models.includes(s.lmStudio.model)) models.unshift(s.lmStudio.model);
       const picker = dropdown({ className: '.tk-input', value: s.lmStudio.model, onChange: v => save({ lmStudio: { model: v } }, 'Model saved'),
-        options: models.map(id => ({ value: id, label: id + (id === s.lmStudio.model && m.missing ? ' (not found in LM Studio)' : '') })) });
+        options: [{ value: '', label: 'Whatever LM Studio has loaded' },
+          ...models.map(id => ({ value: id, label: id + (id === s.lmStudio.model && m.missing ? ' (not found in LM Studio)' : '') }))] });
       section('ai', 'Connection',
         row('LM Studio address', text(s.lmStudio.baseUrl, v => save({ lmStudio: { baseUrl: v } })), 'Only 127.0.0.1 addresses are used; nothing else is ever contacted.'),
         row('Model for replies', picker, m.state === 'offline' ? 'LM Studio is offline, so the list of models can’t be read.' : m.missing ? 'The configured model isn’t in LM Studio. Pick one from the list.' : `State: ${m.state || 'unknown'}`),

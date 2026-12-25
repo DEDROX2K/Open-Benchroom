@@ -229,7 +229,7 @@ async function stResolve(ctx, st) {
   ctx.target = {
     ...base, voice, lens, tweaks,
     mode: q.mode || base.mode || 'free',
-    model: q.model || voice?.defaultModel || s.lmStudio.model,
+    model: q.model || voice?.defaultModel || s.lmStudio.model || this.gateway.status.model || (await this.gateway.refresh()).model,
     temperature: q.temperature ?? tweaks?.creativity ?? d.temperature ?? 0.7,
     maxTokens: q.maxTokens ?? tweaks?.maxTokens ?? d.maxTokens ?? 800,
     thinking: !!thinking,

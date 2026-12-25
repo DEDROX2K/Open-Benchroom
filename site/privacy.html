@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy · Open Benchroom</title>
+  <meta name="theme-color" content="#EDEDEF">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="kit/game.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="dark.css">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('ob.site.theme'); } catch (e) {}
+      document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
+  <script type="module" src="privacy.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html"><img src="img/icon.svg" alt="" width="28" height="28"><span>Open_Benchroom</span></a>
+    <nav aria-label="Sections"><a href="index.html">Home</a></nav>
+    <button type="button" id="theme" class="icon-btn" aria-label="Switch theme" hidden></button>
+  </header>
+
+  <main>
+    <div class="col policy">
+      <h1 class="say">Privacy</h1>
+      <p class="lead">For the Open Benchroom alpha, its website and its apps. Last changed 25 December 2026.</p>
+
+      <h2 class="say">The short version</h2>
+      <p class="lead">We run no server that receives your files or your conversations. There are no analytics, no telemetry, no adverts, and nothing is sold.</p>
+
+      <h2 class="say">What you and your AI say</h2>
+      <p class="lead">The AI runs on your own computer, in LM Studio. What you write to it goes there and the reply comes back to you. We never track, record, read or reuse it. If you save a chat or a reply, it becomes one of your own files.</p>
+
+      <h2 class="say">Your Google account</h2>
+      <p class="lead">You sign in with Google. The app asks for your name, email address and picture, to show who is signed in, and for one hidden app folder in your Google Drive. It cannot see the rest of your Drive. These are used only on your device, to run the app. Your sign-in token is kept for the open tab only.</p>
+      <p class="lead">Open Benchroom’s use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+
+      <h2 class="say">What is stored, and where</h2>
+      <p class="lead">Your pages, tasks, boards, calendar and Compass answers (including anything you write about fears or your life) are in that Drive folder, under your account and Google’s terms.</p>
+      <p class="lead">Your browser keeps settings, your email address for quicker sign-in, open tabs, reminders, and copies of your calendar and Compass answers so they open quickly and survive a lost connection. On a shared computer, clear the site’s data when you are done.</p>
+      <p class="lead">The desktop app keeps its settings, a log of start-ups and errors, and backups of its local folder in a Benchroom folder on your PC. The log holds no conversations.</p>
+
+      <h2 class="say">What is contacted</h2>
+      <p class="lead">Google, for sign-in and your Drive. LM Studio and the Open Benchroom app, on your own computer. In the desktop app, a link you paste into a task note is opened to make its preview, so that site sees a visit from your computer. The web app is served by Cloudflare and this website by GitHub, which see ordinary request details such as your IP address.</p>
+
+      <h2 class="say">Deleting it</h2>
+      <p class="lead">In Google Drive on the web: Settings → Manage apps → Open Benchroom → delete hidden app data. To take away access, remove it under <a href="https://myaccount.google.com/permissions" rel="noopener">your Google account’s connections</a>. Then delete the Benchroom folder on your PC and clear the site’s data in your browser.</p>
+
+      <h2 class="say">Questions</h2>
+      <p class="lead"><a href="https://github.com/DEDROX2K/Open-Benchroom/issues" rel="noopener">Open an issue on GitHub</a>. Issues are public, so leave private details out. If this page changes, the date above changes with it.</p>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>Open Benchroom</span>
+    <a href="index.html">Home</a>
+    <span>This page keeps only your theme choice, in your browser.</span>
+  </footer>
+</body>
+</html>
