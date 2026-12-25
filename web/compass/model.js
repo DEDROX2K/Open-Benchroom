@@ -1,4 +1,7 @@
 // Compass's dates, weeks and documents. Pure, no DOM: tested in test/compass.test.js.
+import { emptyCalibration } from './traits.js';
+import { emptySectors } from './sectors-data.js';
+
 export const FILE_KIND = 'benchroom-compass';
 const pad = n => String(n).padStart(2, '0');
 export const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -13,7 +16,7 @@ export const cycleEnd = c => addDays(addMonths(c.start, Math.max(1, c.months)), 
 export const nextStartOf = c => (c.nextStart && c.nextStart > cycleEnd(c) ? c.nextStart : addDays(cycleEnd(c), 1));
 export function phaseOf(c, now = new Date()) { const t = ymd(now); return t < c.start ? 'upcoming' : t > cycleEnd(c) ? 'ended' : 'active'; }
 
-export const emptyData = () => ({ kind: FILE_KIND, version: 1, checkinDay: 0, checkinTime: '18:00', paused: false, settingsAt: 0, cycles: [], own: [] });
+export const emptyData = () => ({ kind: FILE_KIND, version: 1, checkinDay: 0, checkinTime: '18:00', paused: false, settingsAt: 0, cycles: [], own: [], loops: [], calibration: emptyCalibration(), sectors: emptySectors() });
 export const newCycle = (start, months, n) => ({
   id: `c${n}-${Math.random().toString(36).slice(2, 7)}`, n, start, months: Math.max(1, months), nextStart: '',
   stages: { past: {}, present: {}, future: {} }, cards: {}, weeks: {}, docs: {}, headings: {}, updatedAt: Date.now(),
@@ -49,12 +52,19 @@ export const nextCheckin = (data, now = new Date()) => { const c = currentCycle(
 
 export const wordCount = t => (String(t ?? '').match(/[\p{L}\p{N}]+(['’-][\p{L}\p{N}]+)*/gu) || []).length;
 
-/** Two copies of the data (this computer and Drive): the newer one of each cycle wins; settings likewise. */
+// The Loop map: one row is { id, habit, trigger, lie, pos, at }. A removed row stays as { id, gone, at } so that an older
+// copy elsewhere can't bring it back.
+export const liveLoops = data => (data.loops || []).filter(r => !r.gone).sort((a, b) => a.pos - b.pos);
+const newest = (a = [], b = []) => { const map = new Map(a.map(r => [r.id, r])); for (const r of b) if (!map.has(r.id) || r.at > map.get(r.id).at) map.set(r.id, r); return [...map.values()]; };
+
+/** Two copies of the data (this computer and Drive): the newer one of each cycle and loop wins; settings likewise. */
 export function mergeData(a, b) {
   const s = (b.settingsAt || 0) > (a.settingsAt || 0) ? b : a;
   const map = new Map(a.cycles.map(c => [c.id, c]));
   for (const c of b.cycles) if (!map.has(c.id) || (c.updatedAt || 0) > (map.get(c.id).updatedAt || 0)) map.set(c.id, c);
-  return { ...emptyData(), checkinDay: s.checkinDay, checkinTime: s.checkinTime, paused: s.paused, settingsAt: s.settingsAt || 0, own: [...new Map([...(a.own || []), ...(b.own || [])].map(q => [q.id, q])).values()], cycles: [...map.values()].sort((x, y) => x.n - y.n || x.start.localeCompare(y.start)) };
+  const calibration = (b.calibration?.at || 0) > (a.calibration?.at || 0) ? b.calibration : a.calibration || emptyCalibration();
+  const sectors = (b.sectors?.at || 0) > (a.sectors?.at || 0) ? b.sectors : a.sectors || emptySectors();
+  return { ...emptyData(), sectors, calibration, loops: newest(a.loops, b.loops), checkinDay: s.checkinDay, checkinTime: s.checkinTime, paused: s.paused, settingsAt: s.settingsAt || 0, own: [...new Map([...(a.own || []), ...(b.own || [])].map(q => [q.id, q])).values()], cycles: [...map.values()].sort((x, y) => x.n - y.n || x.start.localeCompare(y.start)) };
 }
 
 // ---------- the documents: plain Markdown, one "## question" per answer, readable and editable in Pages ----------

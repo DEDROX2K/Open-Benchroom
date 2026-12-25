@@ -94,3 +94,10 @@ const cursors = /const CURSORS = (\{.*?\}), CELLS = 16/s.exec(fs.readFileSync(pa
 if (!cursors) { console.error('Could not read the cursor shapes from cursors/cursors.js.'); process.exit(1); }
 fs.writeFileSync(path.join(ROOT, 'web', 'pixel-cursor-shapes.js'), `${HEAD}export const CURSORS = ${cursors[1]};\n`);
 console.log(`Wrote ${Object.keys(out).length} icons and ${Object.keys(JSON.parse(cursors[1])).length} cursors.`);
+
+// Every icon in the pack, for copying into Figma from #/styleguide. Only the style guide loads this.
+const everyDir = path.join(PACK, 'icons', '14');
+const every = Object.fromEntries(fs.readdirSync(everyDir).filter(f => f.endsWith('.svg')).sort()
+  .map(f => [f.slice(0, -4), /<path d="([^"]+)"/.exec(fs.readFileSync(path.join(everyDir, f), 'utf8'))[1]]));
+fs.writeFileSync(path.join(ROOT, 'web', 'icons-all.js'), `${HEAD}// name -> path on a 14 px box.\nexport const ALL_ICONS = ${JSON.stringify(every)};\n`);
+console.log(`Wrote all ${Object.keys(every).length} pack icons.`);

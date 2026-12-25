@@ -84,7 +84,7 @@ export function canvasSink(store) {
       await store.applyOps(t.canvasId, [{
         op: 'patchNode', id: ctx.nodeId, noHistory: true,
         patch: { text: ctx.text, status: 'done', error: null, thinking: t.thinking ? ctx.thinkingText : undefined,
-          generation: { requestId: ctx.requestId, runId: ctx.runId, model: ctx.requestBody.model, settings: { temperature: t.temperature, maxTokens: t.maxTokens, thinking: t.thinking }, contextScope: { ancestors: true, linkedNodes: false, voices: t.voice ? [t.voice.id] : [] }, contextPacketPath: ctx.contextPacketPath,
+          generation: { requestId: ctx.requestId, runId: ctx.runId, model: ctx.requestBody.model, settings: { temperature: t.temperature, maxTokens: t.maxTokens, thinking: t.thinking }, contextScope: { ancestors: true, linkedNodes: false, voices: t.voice ? [t.voice.id] : [] }, contextPacketPath: null,
             usage: ctx.usage ? { prompt: ctx.usage.prompt_tokens ?? null, completion: ctx.usage.completion_tokens ?? null } : null } },
       }], { source: 'pipeline' });
       return { canvasId: t.canvasId, nodeId: ctx.nodeId };

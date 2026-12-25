@@ -6,7 +6,8 @@
 
 /* Self-hosted, latin subset, variable weight (SIL OFL 1.1; see docs/third-party/fonts/README.md). */
 @font-face { font-family: "Chivo Mono"; font-weight: 100 900; font-style: normal; font-display: swap; src: url(fonts/ChivoMono-latin.woff2) format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 100 900; font-style: normal; font-display: swap; src: url(fonts/Inter-latin.woff2) format("woff2"); }
+@font-face { font-family: "Chivo"; font-weight: 100 900; font-style: normal; font-display: swap; src: url(fonts/Chivo-latin.woff2) format("woff2"); }
+@font-face { font-family: "Chivo"; font-weight: 100 900; font-style: italic; font-display: swap; src: url(fonts/Chivo-Italic-latin.woff2) format("woff2"); }
 
 :root:root:root {
   --bg: #000CB7; --bg-deep: #00085F; --bg-up: #0A1BD0;
@@ -29,9 +30,9 @@
   --scroll: rgba(218, 221, 240, .2); --scroll-hover: rgba(218, 221, 240, .4);
   --sh-1: 0 0 0 1px var(--line); --sh-2: none; --sh-3: none; /* no shadows anywhere: depth is a border or a background step */
   --r-sm: 0; --r-md: 0; --r-lg: 0;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+  --sans: "Chivo", system-ui, sans-serif;
   --display: var(--sans);
-  --mono: "Chivo Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --mono: "Chivo Mono", monospace;
   --ls: -0.05em;
   color-scheme: dark;
 }
@@ -258,7 +259,7 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
 .cv-edges path.e.k-root { stroke-dasharray: 2 5; opacity: .7; }
 .cv.blank .cv-banner { opacity: .9; }
 /* nodes are small title-tab windows */
-.node { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-ink); border-radius: 0; margin-top: 0; }
+.node { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-ink); border-radius: 4px; margin-top: 0; }
 .node .nh { background: var(--bg-deep); color: var(--ink); height: 26px; padding: 0 8px; border-bottom: 1px solid var(--paper-ink); }
 .node .nh .hl { color: var(--ink) !important; background: none !important; font: 12px var(--sans); text-transform: none; padding: 0; }
 .node .nb, .node .nb p { color: var(--paper-ink); }
@@ -266,7 +267,7 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
 .node .nf .fb:hover { background: var(--paper-ink); color: var(--paper); }
 .node.selected { outline: 2px solid var(--hot); outline-offset: 2px; box-shadow: none; }
 .node.s-streaming .nh { background: var(--hot); }
-.node textarea.edit { background: var(--paper); color: var(--paper-ink); border: 1px dashed var(--paper-2); border-radius: 0; }
+.node textarea.edit { background: var(--paper); color: var(--paper-ink); border: 1px dashed var(--paper-2); border-radius: 4px; }
 /* the old icon font is gone: .ms is plain mono text now (glyphs like + x v) */
 .ms { font: inherit !important; width: auto !important; height: auto !important; overflow: visible !important; font-variation-settings: normal !important; font-feature-settings: normal !important; }
 
@@ -485,7 +486,7 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .vchip, .cv .node .nh .who { font-family: var(--sans); }
 
 /* replying is minimal and square: who you answer, the text, Send; no model name, no round corners */
-.cv-world .hub.reply, .hub.reply .hub-panel, .hub.reply .vplus, .hub.reply .hub-send { border-radius: 0; }
+.cv-world .hub.reply, .hub.reply .hub-panel, .hub.reply .vplus, .hub.reply .hub-send { border-radius: 4px; }
 .hub.reply .hub-bottom, .hub.reply .hub-ghost { display: none; }
 .hub.reply .hub-send-row { border-bottom: 0; }
 
@@ -505,7 +506,7 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 
 /* ---------- document view: the page is centred and readable, the chat panels flank it ---------- */
 
-.cp .chip, .cp .chip.on, .cp-voices .chip { border-radius: 0; }
+.cp .chip, .cp .chip.on, .cp-voices .chip { border-radius: 4px; }
 
 /* ---------- tabs live in the top bar (the logo is Home) ---------- */
 :root { --tabs-h: 0px; }
@@ -536,7 +537,7 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 /* range sliders match the rest instead of the browser's own control */
 input[type="range"] { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; width: 180px; }
 input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: var(--paper-2); }
-input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 24px; margin-top: -10px; background: var(--hot); border: 2px solid var(--paper-ink); border-radius: 0; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 24px; margin-top: -10px; background: var(--hot); border: 2px solid var(--paper-ink); border-radius: 4px; }
 
 .tab-new { color: var(--ink); }
 .chrome .tab .tx { opacity: .85; }
@@ -564,7 +565,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 
 /* the old tab strip in style.css left margins, padding and gaps behind: clear them */
 .chrome .bar-tabs { margin: 0; padding: 0; gap: 0; }
-.chrome .tab { flex: 0 1 200px; min-width: 104px; margin: 0; border-radius: 0; height: auto; }
+.chrome .tab { flex: 0 1 200px; min-width: 104px; margin: 0; border-radius: 4px 4px 0 0; height: auto; }
 
 .chrome .tab .tk { display: grid; place-items: center; flex: none; color: var(--ink-3); font-size: 0; }
 .chrome .tab.on .tk { color: var(--hot); }

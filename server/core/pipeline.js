@@ -1,4 +1,4 @@
-// The Enter pipeline: 12 stages, each recorded for the Inspector.
+// The Enter pipeline: 12 stages, each kept in memory for the Inspector until the app closes. None of it is written to disk.
 // Dry run stops after stage 6 (the rest are recorded as skipped). Step mode pauses after stage 6
 // with the full request body; resume() sends it, with the user's edited messages.
 import { performance } from 'node:perf_hooks';
@@ -29,7 +29,7 @@ export class Pipeline {
   provide(name, fn) { this.providers[name] = fn; return () => { if (this.providers[name] === fn) delete this.providers[name]; }; }
 
   listRuns(limit = 50) { return [...this.runs.values()].slice(-limit).reverse().map(summary); }
-  async getRun(runId) { return this.runs.get(runId) || this.logger.readRun(runId); }
+  async getRun(runId) { return this.runs.get(runId) || null; }
 
   remember(rec) {
     this.runs.delete(rec.runId); this.runs.set(rec.runId, rec);
@@ -149,7 +149,6 @@ export class Pipeline {
     if (ctx.tokenEstimate != null) rec.tokenEstimate = ctx.tokenEstimate;
     if (!ctx.dryRun && !rec.writeFailed) this.live.delete(ctx.runId);
     if (ctx.dryRun) this.live.delete(ctx.runId);
-    await this.persist(ctx);
     this.events?.emit('run.finished', { runId: rec.runId, nodeId: rec.result.nodeId ?? null, status: rec.status });
     return rec;
   }
@@ -169,15 +168,8 @@ export class Pipeline {
       catch (err) { this.logger.log('Could not mark the reply as failed:', err); }
     }
     if (code === 'write') rec.writeFailed = true; else this.live.delete(ctx.runId);
-    await this.writeRequestLog(ctx, e).catch(err => this.logger.log('Request log failed:', err));
-    await this.persist(ctx);
     this.events?.emit('run.finished', { runId: rec.runId, nodeId: ctx.nodeId ?? null, status: rec.status, error: rec.error });
     return rec;
-  }
-
-  async persist(ctx) {
-    try { await this.logger.writeRun(ctx.rec, { isPrivate: !!ctx.target?.isPrivate }); }
-    catch (e) { this.logger.log('Could not save the run record:', e); }
   }
 
   requestBody(ctx) {
@@ -185,25 +177,6 @@ export class Pipeline {
     return this.gateway.buildBody({ messages: ctx.messages, model: t.model, temperature: t.temperature, maxTokens: ctx.request.inspect || t.thinking ? Math.max(t.maxTokens, 2400) : t.maxTokens, thinking: t.thinking, inspect: ctx.request.inspect }); // thinking needs room of its own
   }
 
-  async writeRequestLog(ctx, error = null) {
-    if (!ctx.requestBody) return null;
-    const record = {
-      requestId: ctx.requestId,
-      startedAt: ctx.sentAt || nowIso(),
-      endpoint: `POST ${this.gateway.url('/v1/chat/completions')}`,
-      requestBody: ctx.requestBody,
-      attempts: ctx.attempts || error?.attempts || [],
-      timing: ctx.timing || { queuedMs: ctx.queuedMs ?? null, firstTokenMs: null, totalMs: null },
-      usage: ctx.usage || null,
-      finishReason: ctx.finishReason || null,
-      responseText: ctx.text ?? null,
-      thinkingText: ctx.thinkingText ?? null,
-      error: error ? { code: error.code || 'error', message: error.message } : null,
-    };
-    const file = await this.logger.writeRequest(record, { isPrivate: !!ctx.target?.isPrivate });
-    ctx.requestLogPath = file;
-    return file;
-  }
 }
 
 const summary = r => ({ canvasId: r.canvasId ?? null, chatId: r.chatId ?? null, runId: r.runId, requestId: r.requestId, createdAt: r.createdAt, kind: r.kind, status: r.status, private: r.private, label: r.label, result: r.result, error: r.error });
@@ -420,17 +393,15 @@ async function stPostProcess(ctx, st) {
   st.output = { chars: text.length, text: clip(text, 300) };
 }
 
-// 11. write: the reply node (or chat message), request log and context packet.
+// 11. write: the reply node (or chat message).
 async function stWrite(ctx, st) {
   st.input = { sink: ctx.request.sink, chars: ctx.text.length };
   try {
-    await this.writeRequestLog(ctx);
-    ctx.contextPacketPath = await this.logger.writeContextPacket(contextPacket(this, ctx), { isPrivate: !!ctx.target.isPrivate });
     ctx.result = { status: 'done', ...(await ctx.sink.write(ctx)) };
   } catch (e) {
     throw new PipelineError('write', `Couldn’t save the reply: ${e.message}`, { cause: e });
   }
-  st.output = { ...ctx.result, requestLog: ctx.requestLogPath, contextPacket: ctx.contextPacketPath };
+  st.output = { ...ctx.result };
 }
 
 // 12. hooks: modules run after the save. A failing hook is logged and doesn't undo anything.
@@ -446,16 +417,3 @@ const STAGE_FNS = { resolve: stResolve, scope: stScope, compact: stCompact, buil
   queue: stQueue, send: stSend, receive: stReceive, postProcess: stPostProcess, write: stWrite, hooks: stHooks };
 
 function contextLimit(p, ctx) { return Number(ctx.settings.contextTokenLimit) || p.gateway.status.contextLength || null; }
-
-function contextPacket(p, ctx) {
-  return {
-    requestId: ctx.requestId,
-    nodeId: ctx.nodeId ?? null,
-    included: ctx.scoped.included.map(i => ({ nodeId: i.id, reason: i.reason, tokens: i.tokens })),
-    summarized: ctx.summarized || [],
-    excluded: ctx.scoped.excluded.map(x => ({ nodeId: x.id, reason: x.reason })),
-    tokenCount: ctx.usage?.prompt_tokens ?? ctx.tokenEstimate,
-    tokenLimit: contextLimit(p, ctx),
-    finalMessages: ctx.requestBody.messages,
-  };
-}

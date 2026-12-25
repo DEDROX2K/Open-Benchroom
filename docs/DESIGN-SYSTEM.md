@@ -6,9 +6,9 @@ Live reference: `#/styleguide` (needs no sign-in). Tokens and components: `web/d
 
 | Thing | Scale |
 |---|---|
-| Corners | `0`, `3px` (`--ds-r1`: chips, checkboxes, keys, buttons), `4px` (`--ds-r2`: cards, menus, windows, popups). `50%` only for true circles (dots, avatars). The one round end is `--ds-pill`: a row's name and its date, nowhere else. |
+| Corners | `4px` (`--ds-r1`, `--ds-r2`) on every box, the smallest there is (user, 2026-12-24). `0` only for edges that run off the screen. `50%` only for true circles (dots, avatars). The one round end is `--ds-pill`: a row's name and its date, nowhere else. |
 | Control heights | `28px` sm, `36px` md (default), `44px` lg |
-| Type | `11, 12, 14, 16, 20, 24, 28, 32` px. Everything mono (`--mono`) except headings (`--head`) and the Pages writing area: its headings are `--doc-head` (old-style serif), its text `--doc-sans`. The model's notes there stay mono. Pages titles are 56px, and the selection menu's rows are 23px, both from the user's design. |
+| Type | `11, 12, 14, 16, 20, 24, 28, 32` px. Three fonts only: Chivo Mono (`--mono`), Chivo (the sans) and IM Fell English. Everything mono except headings (`--head`, Chivo) and the Pages writing area: its headings are `--doc-head` (old-style serif), its text `--doc-sans`. The model's notes there stay mono. Pages titles are 56px, and the selection menu's rows are 23px, both from the user's design. |
 | Spacing | 4px grid: `4, 8, 12, 16, 24, 32` (`--ds-s1`..`--ds-s6`) |
 | Motion | `steps(3, end)` for every transition and animation (`--ds-step`). Exceptions: priority-badge gears, row-drag FLIP. |
 | Colour roles | `--ds-accent`, `--ds-ink`, `--ds-ink-2`, `--ds-surface`, `--ds-surface-hi`, `--ds-surface-lo`, `--ds-line`, `--ds-danger` |
@@ -65,3 +65,7 @@ Icons say things, so they answer (`web/icon-life.js` is the one place that decid
 - A button with a picture only keeps its words as a `title` (our bubble) and in a `.vh` span for screen readers. Keep the words on rare or risky actions.
 - Old operating system look: choppy, at most about 6 frames a second (160ms or more each), no tweening or fading.
 - Frames switch hard; `prefers-reduced-motion` turns all of it off.
+
+## Controls that answer
+
+`web/fields.js`, installed app-wide: a checkbox draws its tick and a radio fills its block in three 160ms frames, on a click only; a focused text field has a 3px blinking cobalt caret and no focus border. Key hints (`.ds-key`, `kbd`) are dark, like the hover bubble.

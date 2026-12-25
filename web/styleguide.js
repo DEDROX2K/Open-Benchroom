@@ -1,6 +1,53 @@
 // #/styleguide: the design system on one page (tokens in ds.css, rules in docs/DESIGN-SYSTEM.md).
 // Everything here uses the real classes, so if it looks wrong here it is wrong everywhere.
-import { h, icon } from './ui.js';
+import { h, icon, toast } from './ui.js';
+
+// Every icon in the pack, to paste into Figma: plain black SVG, each layer named after its icon.
+function iconSection(sec, row) {
+  const picked = new Set();
+  let ALL = {}, names = [], shown = [], tiles = [], size = 14;
+  const open = (w, hgt) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}" fill="#000">`;
+  // the paths are drawn on a 14 px box
+  const shape = name => `<path d="${ALL[name]}" transform="scale(${size / 14})"/>`;
+  const figma = list => {
+    if (list.length === 1) return `${open(size, size)}<g id="${list[0]}">${shape(list[0])}</g></svg>`;
+    // several: a sheet with one icon of space between, each kept at full size by an unpainted square
+    const step = size * 2, cols = Math.min(24, Math.ceil(Math.sqrt(list.length))), w = Math.min(cols, list.length) * step - size, hgt = Math.ceil(list.length / cols) * step - size;
+    return open(w, hgt) + list.map((name, i) =>
+      `<g id="${name}" transform="translate(${i % cols * step} ${Math.floor(i / cols) * step})"><rect width="${size}" height="${size}" fill="none"/>${shape(name)}</g>`).join('') + '</svg>';
+  };
+  const copy = list => navigator.clipboard.writeText(figma(list)).then(
+    () => toast(`Copied ${list.length === 1 ? list[0] : `${list.length} icons`}. Paste in Figma.`), () => toast('Copying is blocked in this browser.'));
+  const pick = (name, e) => {
+    const add = e.ctrlKey || e.metaKey || e.shiftKey, off = picked.has(name) && add;
+    if (!add) picked.clear();
+    if (off) picked.delete(name); else picked.add(name);
+    tiles.forEach((t, i) => { const on = picked.has(names[i]); t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); });
+    if (picked.size) copy([...picked]);
+  };
+  const grid = h('div.dsg-icons');
+  const all = h('button.ds-btn.sm.outline', { type: 'button', on: { click: () => { if (shown.length) copy(shown); } } }, 'Copy all');
+  const find = h('input.field', { type: 'search', placeholder: 'Search icons', 'aria-label': 'Search icons', style: 'width:200px' });
+  const filter = () => {
+    const q = find.value.trim().toLowerCase().replace(/\s+/g, '-');
+    shown = names.filter((name, i) => { const hit = name.includes(q); tiles[i].hidden = !hit; return hit; });
+    all.textContent = `Copy all ${shown.length}`;
+  };
+  find.addEventListener('input', filter);
+  // the drawings are loaded only when this page is opened
+  import('./icons-all.js').then(m => {
+    ALL = m.ALL_ICONS; names = Object.keys(ALL);
+    tiles = names.map(name => h('button.ds-icon-btn', { type: 'button', title: name, 'aria-label': name, 'aria-pressed': 'false', on: { click: e => pick(name, e) },
+      html: `<svg width="21" height="21" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="${ALL[name]}"/></svg>` }));
+    grid.append(...tiles);
+    filter();
+  }, () => grid.append('The icons didn’t load.'));
+  const sizes = [14, 21, 28].map(n => h('button.ds-btn.sm' + (n === size ? '.primary' : ''), { type: 'button', on: { click: () => { size = n; sizes.forEach(b => b.classList.toggle('primary', b.textContent === `${n}px`)); } } }, `${n}px`));
+  return sec('Icons',
+    h('p', 'Click to copy, then paste in Figma. Ctrl or Shift + click to copy several.'),
+    row(find, ...sizes, all),
+    grid);
+}
 
 const RADII = [['--ds-r1', '3px', 'chips, checkboxes, keys, buttons'], ['--ds-r2', '4px', 'cards, menus, windows, popups'], ['0', '0', 'full-bleed bars and cells'], ['50%', 'circle', 'dots and avatars only']];
 const HEIGHTS = [['sm', 28, 'dense rows, chips, menus'], ['md', 36, 'the default control'], ['lg', 44, 'primary action, phone']];
@@ -16,6 +63,8 @@ export function renderStyleguide(root) {
   root.append(h('div.screen', { style: 'overflow:auto' }, h('div.dsg',
     h('h1', 'Design system'),
     h('p.dsg-lede', 'Sharp corners (3px, 4px), three control heights, six type sizes, a 4px grid, choppy steps(3) motion. Tokens live in ds.css; the rules in docs/DESIGN-SYSTEM.md.'),
+
+    iconSection(sec, row),
 
     sec('Corners', row(...RADII.map(([v, n, use]) => h('div.dsg-card', h('div.dsg-box', { style: `border-radius:${v === '0' ? '0' : v === '50%' ? '50%' : `var(${v})`}` }), h('b', n), cap(use))))),
 

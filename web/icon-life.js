@@ -69,6 +69,8 @@ function motion(svg, data) {
   svg.setAttribute('viewBox', '0 0 7 7');
   running.set(svg, play(path, data, { done: () => { path.setAttribute('d', was); svg.setAttribute('viewBox', box); running.delete(svg); } }));
 }
+/** Play an icon's own motion now, without a pointer (the Compass game shows its buttons off). */
+export const moveIcon = svg => { const data = HOVER[svg?.dataset.i]; if (data) motion(svg, data); };
 function nudge(svg) {
   if (calm) return;
   svg.classList.remove('nudge'); svg.getBoundingClientRect(); svg.classList.add('nudge');

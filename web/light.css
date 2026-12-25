@@ -34,24 +34,24 @@ button:focus-visible, a:focus-visible, select:focus, input.field:focus, textarea
 /* ---------- cards (was: paper windows with a dark title tab) ---------- */
 .win, .menu, #toast, .notif { border: 1px solid var(--paper-line); border-radius: var(--r-md); background: #fff; color: var(--ink); }
 .win { margin-top: 30px; }
-.win-tab { left: 14px; bottom: calc(100% - 1px); height: 24px; padding: 0 12px; border: 0; border-radius: 3px 3px 0 0; background: var(--blue); color: #fff; font-size: 12px; line-height: 24px; letter-spacing: .02em; }
+.win-tab { left: 14px; bottom: calc(100% - 1px); height: 24px; padding: 0 12px; border: 0; border-radius: 4px 4px 0 0; background: var(--blue); color: #fff; font-size: 12px; line-height: 24px; letter-spacing: .02em; }
 .win-title { border-bottom: 1px solid var(--paper-line); font-size: 16px; }
 .win.bare { background: transparent; border-color: var(--line-2); }
 
 /* ---------- menus and the command palette ---------- */
-.opts > .on, .opts > button:hover, .opts > button:focus-visible { background: rgba(0, 13, 192, .08); color: var(--blue); border-radius: 3px; }
+.opts > .on, .opts > button:hover, .opts > button:focus-visible { background: rgba(0, 13, 192, .08); color: var(--blue); border-radius: 4px; }
 .opts > button::before, .menu button::before { display: none; }
 .opts, .menu { text-transform: none; }
 .cmd-win .opts { padding-left: 12px; }
 .cmd { background: rgba(237, 237, 239, .7); backdrop-filter: blur(3px); }
-.cmd-input { border: 1px solid var(--line-2); border-radius: 3px; text-transform: none; background: #fff; }
-.menu button:hover:not(:disabled) { background: rgba(0, 13, 192, .08); color: var(--blue); border-radius: 3px; }
+.cmd-input { border: 1px solid var(--line-2); border-radius: 4px; text-transform: none; background: #fff; }
+.menu button:hover:not(:disabled) { background: rgba(0, 13, 192, .08); color: var(--blue); border-radius: 4px; }
 .menu .menu-sep { background: var(--line); }
 .menu button.danger, .menu button.danger svg { color: #C4262E; } .menu button.danger:hover { color: #C4262E; background: rgba(196, 38, 46, .08); }
 .opts > .sep { background: var(--line-2); }
 
 /* ---------- controls ---------- */
-.btn { border: 1px solid var(--line-2); border-radius: 3px; background: #fff; color: var(--ink); text-transform: none; font-family: var(--sans); font-size: 14px; }
+.btn { border: 1px solid var(--line-2); border-radius: 4px; background: #fff; color: var(--ink); text-transform: none; font-family: var(--sans); font-size: 14px; }
 .btn:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
 .btn.primary { background: var(--hot); border-color: var(--hot); color: var(--on-hot); font-weight: 600; }
 .btn.primary:hover { background: color-mix(in srgb, var(--hot) 86%, #000); border-color: color-mix(in srgb, var(--hot) 86%, #000); color: var(--on-hot); }
@@ -62,15 +62,15 @@ button:focus-visible, a:focus-visible, select:focus, input.field:focus, textarea
 .win .btn:hover, .cp .btn:hover { background: var(--ink); color: #fff; }
 .win .btn.primary, .cp .btn.primary { background: var(--hot); border-color: var(--hot); color: var(--on-hot); }
 .icon-btn.on { background: var(--ink); color: #fff; }
-.chip { border-radius: 3px; border-color: var(--line-2); color: var(--ink-2); }
+.chip { border-radius: 4px; border-color: var(--line-2); color: var(--ink-2); }
 .chip.blue { background: var(--ink); border-color: var(--ink); color: #fff; }
 .stamp { text-transform: none; font-family: var(--sans); font-size: 12px; border-width: 1px; color: var(--ink-2); }
 .stamp.solid { background: var(--bg-deep); border-color: var(--bg-deep); color: #fff; }
 .stamp.hot { color: #C4262E; }
-input.field, textarea.field, select.field, .win input.field, .win textarea.field, .win select.field { background: #fff; color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; }
+input.field, textarea.field, select.field, .win input.field, .win textarea.field, .win select.field { background: #fff; color: var(--ink); border: 1px solid var(--line-2); border-radius: 4px; }
 .badge { border-width: 1px; }
-.kbd, kbd { border-width: 1px; border-radius: 3px; }
-.tg { border: 1px solid var(--line-2); border-radius: 3px; color: var(--ink); text-transform: none; font-family: var(--sans); }
+.kbd, kbd { border-width: 1px; border-radius: 4px; }
+.tg { border: 1px solid var(--line-2); border-radius: 4px; color: var(--ink); text-transform: none; font-family: var(--sans); }
 .tg[aria-checked="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 
  
@@ -87,7 +87,7 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 .chrome .bar-mark:hover { background: #0010E8; }
 .chrome .bar-mark[aria-expanded="true"] { background: #00096F; }
 .chrome .bell, .chrome .gear { color: var(--ink-2); } .chrome .bell:hover, .chrome .bell.has { color: var(--ink); }
-.bell-n { background: var(--blue); color: #fff; border-radius: 3px; }
+.bell-n { background: var(--blue); color: #fff; border-radius: 4px; }
 .ch-win, .ch-win.min, .ch-win.max, .ch-win.close { color: var(--ink-2); } .ch-win:hover { background: var(--hover); color: var(--ink); }
 .ch-win.close:hover { background: #C4262E; color: #fff; }
 .ch-winbox:hover .ch-win, .ch-winbox:hover .ch-win.min { color: var(--ink-2); }
@@ -102,7 +102,7 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 .tab .tk svg { display: none; }
 .tab.on .tk { background: var(--blue); }
 .chrome .tab .tx { margin-right: -8px; opacity: 0; } .chrome .tab:hover .tx, .chrome .tab.on .tx { opacity: .7; }
-.tab .tx:hover { background: var(--ink); color: #fff; border-radius: 3px; opacity: 1; }
+.tab .tx:hover { background: var(--ink); color: #fff; border-radius: 4px; opacity: 1; }
 .tab-new { border: 0; margin: 7px 0 0; width: 33px; height: 33px; align-self: flex-start; border-radius: 4px; color: var(--ink-2); }
 .tab-new:hover { background: #fff; color: var(--ink); }
 
@@ -119,7 +119,7 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 .node:hover { box-shadow: 0 0 0 1px var(--line-2); }
 
 /* canvas nodes: white card, coloured label tab on top (label colour stays whatever the voice picks) */
-.node, .cv-world .hub { border: 0; border-radius: 3px; background: #fff; color: var(--ink); }
+.node, .cv-world .hub { border: 0; border-radius: 4px; background: #fff; color: var(--ink); }
 .cv-world .hub { box-shadow: 0 1px 0 var(--line); }
 .node .nh { background: transparent; color: var(--ink); border-bottom: 0; }
 .node .nh .hl { color: var(--ink) !important; background: none !important; text-transform: none; font: 600 12px var(--sans); }
@@ -134,24 +134,24 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 /* document sheet and the chat panel beside it */
 
 .milkdown-slash-menu, .milkdown-toolbar, .milkdown-link-edit, .milkdown-link-preview { border: 1px solid var(--line-2) !important; }
-.milkdown-slash-menu, .milkdown-slash-menu *, .milkdown-toolbar, .milkdown-toolbar *, .milkdown-link-edit, .milkdown-link-edit *, .milkdown-link-preview, .milkdown-link-preview * { border-radius: 3px !important; }
+.milkdown-slash-menu, .milkdown-slash-menu *, .milkdown-toolbar, .milkdown-toolbar *, .milkdown-link-edit, .milkdown-link-edit *, .milkdown-link-preview, .milkdown-link-preview * { border-radius: 4px !important; }
 .milkdown-slash-menu li.selected, .milkdown-slash-menu .menu-item.selected, .milkdown-slash-menu li:hover { background: rgba(0, 13, 192, .08); color: var(--blue); }
-.cp-msg { border: 0; border-radius: 3px; background: #F4F4F6; }
+.cp-msg { border: 0; border-radius: 4px; background: #F4F4F6; }
 .cp-msg.me { background: var(--ink); color: #fff; }
 .cp-msg.err { box-shadow: 0 0 0 1px #C4262E; }
 .cp-voices .chip.on { background: var(--hot); color: var(--on-hot); }
 .cp-quote { border-left-color: var(--blue); background: rgba(0, 13, 192, .05); }
-.cp-foot textarea { border: 1px solid var(--line-2); border-radius: 3px; }
+.cp-foot textarea { border: 1px solid var(--line-2); border-radius: 4px; }
 .cp-head, .cp-foot, .ctx { border-color: var(--line); }
-.ctx-bar { border-color: var(--line-2); border-radius: 3px; }
-.ctx-row .sw { border-color: var(--line-2); border-radius: 3px; }
+.ctx-bar { border-color: var(--line-2); border-radius: 4px; }
+.ctx-row .sw { border-color: var(--line-2); border-radius: 4px; }
 .ctx-head, .ctx-row b.mono { color: var(--ink); }
 
 /* ---------- the left panel (opened by the logo) ---------- */
 body.nv-open { overflow: hidden; }
 
 /* corners: 2px everywhere (dots and avatars stay round); these had their own radii in blue.css / style.css */
-.cv-world .hub, .hub-panel, .hub-pill, .hub-len button, .cv.empty .composer, .cv.empty .composer .foot, .hero-pill .pill, .ch-tab, .node, .composer, .minimap, .zoomctl, .tools, .qpanel, .cp-msg, .chip, .stamp, .badge, .btn, .icon-btn, input.field, textarea.field, select.field { border-radius: 3px; }
+.cv-world .hub, .hub-panel, .hub-pill, .hub-len button, .cv.empty .composer, .cv.empty .composer .foot, .hero-pill .pill, .ch-tab, .node, .composer, .minimap, .zoomctl, .tools, .qpanel, .cp-msg, .chip, .stamp, .badge, .btn, .icon-btn, input.field, textarea.field, select.field { border-radius: 4px; }
 
 /* ---- Unslop pass: sentence case, 4px rhythm ---- */
 .chip, .stamp, .win-tab, .win-title, .opts, .opts *, .menu, .menu *, #toast, .nhead, .nempty, .cp-head, .cp-voices .chip, .cp-hint, li.pix, .hub-pet, .hub .win-tab, .hub .chip, .login-msg, .vchip, .hub-ghost, .sel-actions button, .ctx-head, .node .nh .who, .node .nh .hl,
@@ -240,7 +240,7 @@ body.nv-open { overflow: hidden; }
 .cv-world .hub.reply textarea { min-height: 52px; font-size: 16px; }
 .cv-world .hub textarea::placeholder { color: #BFC0C7; }
 .hub-send-row { position: absolute; right: 0; bottom: 0; padding: 0; border: 0; margin: 0; }
-.hub .hub-send, .hub.reply .hub-send { height: 38px; padding: 0 24px; border: 0; border-radius: 0; background: var(--hot); color: #000; font: 20px var(--sans); }
+.hub .hub-send, .hub.reply .hub-send { height: 38px; padding: 0 24px; border: 0; border-radius: 4px; background: var(--hot); color: #000; font: 20px var(--sans); }
 .hub.reply .hub-send { height: 34px; padding: 0 18px; font-size: 16px; }
 .hub-len { left: calc(100% + 12px); top: 0; gap: 6px; }
 .hub-len button { width: 44px; height: 62px; padding-top: 12px; border-radius: 4px; background: #F1F1F3; color: #C3C3C9; }
@@ -259,7 +259,7 @@ body.nv-open { overflow: hidden; }
 .side-ctx .ctx-body { padding-top: 8px; font-size: 12px; }
 
 /* ---------- Canvas type: what you write is in the system sans, what the model writes stays mono ---------- */
-:root { --sf: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, sans-serif; }
+:root { --sf: "Chivo", system-ui, sans-serif; }
 .cv .node.mine .nb, .cv .node.mine.root .nb, .cv .node.mine .nb p, .cv .node.mine .nb li { font: 400 14px/1.55 var(--sf); letter-spacing: 0; }
 .cv .node.mine .nb strong { font-weight: 600; }
 .cv .node.mine .nb code, .cv .node.mine .nb pre { font-family: var(--mono); }
@@ -362,7 +362,7 @@ body.nv-open { overflow: hidden; }
 
 /* reply cards */
 .cv .node.rc { background: transparent; }
-.cv .node.rc .nh { position: relative; display: flex; align-items: flex-start; justify-content: space-between; min-height: 48px; padding: 0; gap: 8px; background: #fff; color: var(--ink); clip-path: none; border-top: 6px solid var(--hc, var(--blue)); border-radius: 3px 3px 0 0; }
+.cv .node.rc .nh { position: relative; display: flex; align-items: flex-start; justify-content: space-between; min-height: 48px; padding: 0; gap: 8px; background: #fff; color: var(--ink); clip-path: none; border-top: 6px solid var(--hc, var(--blue)); border-radius: 4px 4px 0 0; }
 .cv .node.rc .nh::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 0; }
 .cv .node.rc .nh-l { display: flex; align-items: center; gap: 6px; padding: 10px 0 0 10px; }
 .cv .node.rc .nh-l .fb { width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 4px; background: #E8E8EB; color: var(--ink-3); }
@@ -444,7 +444,7 @@ body.nv-open { overflow: hidden; }
 
 /* ---------- one card look: yours and the model's share the reply card (tab, pin and task at the top, footer below) ---------- */
 .cv .node.card { background: transparent; }
-.cv .node.card .nh { position: relative; display: flex; align-items: flex-start; justify-content: space-between; min-height: 48px; padding: 0; gap: 8px; background: #fff; color: var(--ink); clip-path: none; border-top: 6px solid var(--hc, var(--blue)); border-radius: 3px 3px 0 0; }
+.cv .node.card .nh { position: relative; display: flex; align-items: flex-start; justify-content: space-between; min-height: 48px; padding: 0; gap: 8px; background: #fff; color: var(--ink); clip-path: none; border-top: 6px solid var(--hc, var(--blue)); border-radius: 4px 4px 0 0; }
 .cv .node.card .nh::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 0; }
 .cv .node.card .nh-l { display: flex; align-items: center; gap: 6px; padding: 10px 0 0 10px; }
 .cv .node.card .nh-l .fb { width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 4px; background: #E8E8EB; color: var(--ink-3); }
@@ -465,8 +465,8 @@ body.nv-open { overflow: hidden; }
 .cv .node.card .nh .mark svg { flex: none; }
 
 /* ---------- card geometry from the Figma file (text element canvas.svg): the node box IS the card ---------- */
-.cv .node.card { padding: 0; gap: 0; border-radius: 3px; }
-.cv .node.card .nh { min-height: 0; height: 32px; box-sizing: border-box; border-top: 6px solid var(--hc, var(--blue)); border-radius: 3px 3px 0 0; align-items: flex-start; }
+.cv .node.card { padding: 0; gap: 0; border-radius: 4px; }
+.cv .node.card .nh { min-height: 0; height: 32px; box-sizing: border-box; border-top: 6px solid var(--hc, var(--blue)); border-radius: 4px 4px 0 0; align-items: flex-start; }
 .cv .node.card .nh-l { padding: 2px 0 0 8px; gap: 4px; }
 .cv .node.card .nh-l .fb { width: 22px; height: 22px; border-radius: 4px; }
 .cv .node.card .nh-l .fb:nth-child(2) { border-radius: 4px; }
@@ -474,7 +474,7 @@ body.nv-open { overflow: hidden; }
 .cv .node.card .who-tab { height: 32px; margin: -6px 0 0 auto; padding: 0 22px 0 14px; max-width: 75%; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 22px, 100% 100%, 0 100%); }
 .cv .node.card .who-tab .who { font: 700 16px var(--sans); }
 .cv .node.card .who-tab .mark svg { width: 16px; height: 16px; }
-.cv .node.card .nb { padding: 14px 20px 14px; border-radius: 0 0 3px 3px; }
+.cv .node.card .nb { padding: 14px 20px 14px; border-radius: 0 0 4px 4px; }
 .cv .node.card.selected { outline: 2px solid var(--hot); outline-offset: 2px; }
 /* dashes from the Figma file: 34 long, 4 apart */
 .cv-edges path.e, .cv-edges path.e.k-root, .cv-edges path.e.k-lens, .cv-edges path.e.k-voice { stroke-dasharray: 34 4; }
@@ -503,12 +503,12 @@ body.nv-open { overflow: hidden; }
 .cv .node.txt.fixed .qt-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cv .node.txt.editing .qt-text { cursor: var(--cur-text); -webkit-user-select: text; user-select: text; }
 .qt-text::selection { background: rgba(13, 153, 255, .28); }
-.cv .node.txt::after { content: ''; position: absolute; inset: 0; border: calc(1.5px * var(--ui, 1)) solid transparent; border-radius: calc(3px * var(--ui, 1)); pointer-events: none; }
+.cv .node.txt::after { content: ''; position: absolute; inset: 0; border: calc(1.5px * var(--ui, 1)) solid transparent; border-radius: calc(4px * var(--ui, 1)); pointer-events: none; }
 .cv .node.txt:hover::after { border-color: color-mix(in srgb, var(--qt-blue) 55%, transparent); }
 .cv .node.txt.selected::after, .cv .node.txt.editing::after { border-color: var(--qt-blue); }
 .cv .node.txt.dragging .qt-h, .cv .node.txt.dragging .qt-barwrap, .cv .node.txt.resizing .qt-barwrap { display: none; }
 /* handles: sides set a width, corners scale the text */
-.qt-h { --hs: calc(8px * var(--ui, 1)); --ho: calc(-4px * var(--ui, 1)); position: absolute; z-index: 3; width: var(--hs); height: var(--hs); box-sizing: border-box; border: calc(1px * var(--ui, 1)) solid var(--qt-blue, #0D99FF); border-radius: calc(3px * var(--ui, 1)); background: #fff; }
+.qt-h { --hs: calc(8px * var(--ui, 1)); --ho: calc(-4px * var(--ui, 1)); position: absolute; z-index: 3; width: var(--hs); height: var(--hs); box-sizing: border-box; border: calc(1px * var(--ui, 1)) solid var(--qt-blue, #0D99FF); border-radius: calc(4px * var(--ui, 1)); background: #fff; }
 .qt-h-nw { left: var(--ho); top: var(--ho); cursor: var(--cur-nwse-resize); } .qt-h-ne { right: var(--ho); top: var(--ho); cursor: var(--cur-nesw-resize); }
 .qt-h-sw { left: var(--ho); bottom: var(--ho); cursor: var(--cur-nesw-resize); } .qt-h-se { right: var(--ho); bottom: var(--ho); cursor: var(--cur-nwse-resize); }
 .qt-h-w { left: var(--ho); top: calc(50% + var(--ho)); cursor: var(--cur-ew-resize); } .qt-h-e { right: var(--ho); top: calc(50% + var(--ho)); cursor: var(--cur-ew-resize); }
@@ -522,7 +522,7 @@ body.nv-open { overflow: hidden; }
 .qt-b:hover, .qt-b[aria-expanded="true"] { background: #444; }
 .qt-b[aria-pressed="true"] { background: #0D99FF; }
 .qt-b svg { width: 16px; height: 16px; }
-.qt-bold { font-weight: 800; } .qt-italic { font: italic 16px Georgia, serif; }
+.qt-bold { font-weight: 800; } .qt-italic { font: italic 400 16px var(--head); }
 .qt-chev { width: 0; height: 0; border: 4px solid transparent; border-top-color: rgba(255, 255, 255, .7); border-bottom: 0; }
 .qt-color i, .qt-sw i { display: block; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
 .qt-pop { position: absolute; top: calc(100% + 8px); padding: 8px; border-radius: 4px; background: #2C2C2C; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
@@ -620,7 +620,7 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 .qt-b:hover, .qt-b[aria-expanded="true"] { background: rgba(47, 51, 24, .12); }
 .qt-b[aria-pressed="true"] { background: #2F3318; color: #D9D9D9; }
 .qt-aa { font: 800 20px/1 var(--sf); letter-spacing: -.02em; }
-.qt-bold { font: 800 20px/1 var(--sf); } .qt-italic { font: italic 400 20px/1 Georgia, "Times New Roman", serif; }
+.qt-bold { font: 800 20px/1 var(--sf); } .qt-italic { font: italic 400 20px/1 var(--head); }
 .qt-b svg { width: 22px; height: 18px; }
 .qt-color { flex: none; width: 36px; height: 36px; min-width: 0; padding: 0; border-radius: 50%; background: #D9D9D9; box-shadow: 0 0 0 0 transparent; }
 .qt-color i { width: 36px; height: 36px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .22); border: 3px solid #444; box-sizing: border-box; }
@@ -676,16 +676,16 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 .cv .node.card .nb { margin-top: -1px; padding-top: 15px; position: relative; }
 
 /* ---- Ctrl+drag rectangle selection ---- */
-.cv-marquee { position: absolute; z-index: 40; pointer-events: none; border: 1px solid #3A3A40; background: rgba(58, 58, 64, .07); border-radius: 3px; }
+.cv-marquee { position: absolute; z-index: 40; pointer-events: none; border: 1px solid #3A3A40; background: rgba(58, 58, 64, .07); border-radius: 4px; }
 
 /* ---- Restart button: shows on hover and stays for 1.5 s after the pointer leaves, so you can reach it across the gap ---- */
-.cv .node.master .restart { visibility: hidden; opacity: 0; pointer-events: auto; border-radius: 3px;
+.cv .node.master .restart { visibility: hidden; opacity: 0; pointer-events: auto; border-radius: 4px;
   transition: opacity .2s ease 1.5s, transform .2s ease 1.5s, visibility 0s linear 1.7s, background-color .15s ease, color .15s ease; }
 .cv .node.master .restart::before { content: ''; position: absolute; left: -16px; top: -8px; bottom: -8px; width: 16px; } /* the pointer never falls into the gap */
 .cv .node.master:hover .restart, .cv .node.master .restart:hover, .cv .node.master .restart:focus-visible { visibility: visible; opacity: 1; transform: translate(100%, -50%); transition-delay: 0s; }
 
 /* ---- the first question's white box: a 2px corner, like every other box ---- */
-.cv .node.master, .cv .node.master .nb, .cv .node.mine.root.master .nb { border-radius: 3px !important; }
+.cv .node.master, .cv .node.master .nb, .cv .node.mine.root.master .nb { border-radius: 4px !important; }
 
 /* ---- selected node: a plain 1px rectangle with 4px of air around the card. Nothing else. ---- */
 .cv .node.selected:not(.txt), .cv .node.card.selected, .cv .node.master.selected { filter: none !important; box-shadow: none !important; outline: calc(1px * var(--ui, 1)) solid #3A3A40 !important; outline-offset: calc(4px * var(--ui, 1)) !important; }

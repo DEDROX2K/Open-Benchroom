@@ -40,9 +40,9 @@
   --fast: 140ms; --slow: 240ms;
   --chrome-h: 44px;
 
-  --sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --sans: "Chivo", system-ui, sans-serif;
   --display: var(--sans);
-  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  --mono: "Chivo Mono", monospace;
   color-scheme: light;
 }
 
@@ -514,7 +514,7 @@ body.quick-open .qpanel { transform: none; }
 .login h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
 .login-sub { margin: 0 0 14px; color: var(--ink-2); max-width: 320px; }
 .login-btn { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px; }
-.login-btn svg { background: #fff; border-radius: 3px; padding: 2px; box-sizing: content-box; }
+.login-btn svg { background: #fff; border-radius: 4px; padding: 2px; box-sizing: content-box; }
 .login-msg { min-height: 20px; margin: 6px 0 0; max-width: 360px; color: var(--bad); font-size: 12px; }
 
 /* ---------- home (Drive files) ---------- */
@@ -544,9 +544,6 @@ input.rename { width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 
 /* canvas: shown when a Drive canvas has no AI relay to talk to */
 .cv-banner { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); z-index: 5; max-width: calc(100% - 32px); padding: 6px 14px; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--sh-2); font-size: 12px; color: var(--ink-2); pointer-events: none; }
 
-/* Material Symbols icons (web/ui.js ms()) */
-.ms { display: inline-block; width: 1em; overflow: hidden; font: normal 16px/1 'Material Symbols Outlined'; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20; visibility: hidden; }
-html.ms-ready .ms { visibility: visible; }
 .ftype { display: inline-flex; color: var(--ink-2); }
 
 /* narrow windows (tablet and up is the target, 768 px and wider) */

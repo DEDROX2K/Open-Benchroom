@@ -27,6 +27,7 @@ import { renderCalendar } from './calendar.js';
 import { installCalendarReminders } from './calendar-store.js';
 import { installTextCursor, installSelectionPaint } from './textfx.js';
 import { installTooltips } from './tooltip.js';
+import { installFields } from './fields.js';
 import { setupInstall } from './install.js';
 import { isPhone } from './device.js';
 
@@ -230,8 +231,7 @@ addEventListener('keydown', e => {
 auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
 
 (async function boot() {
-  applyLook(); showBoot();
-  document.fonts?.load('20px "Material Symbols Outlined"').then(f => { if (f.length) document.documentElement.classList.add('ms-ready'); }).catch(() => {});
+  applyLook(); showBoot(); installFields();
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { renderHandoff($('#app'), handoff); return; }

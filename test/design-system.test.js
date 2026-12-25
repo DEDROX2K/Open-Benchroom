@@ -8,11 +8,11 @@ import path from 'node:path';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const FILES = readdirSync(WEB).filter(f => f.endsWith('.css') && !f.startsWith('cursors'));
-const RADII = new Set([0, 3, 4]);
+const RADII = new Set([0, 4]);
 const FONTS = new Set([11, 12, 14, 16, 20, 24, 28, 32]);
 const css = f => readFileSync(path.join(WEB, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
-test('corner radii stay on the scale (0, 3px, 4px, or a circle)', () => {
+test('corner radii stay on the scale (4px, 0 for edges that run off, or a circle)', () => {
   const bad = [];
   for (const f of FILES.filter(x => x !== 'tasks-custom.css')) for (const m of css(f).matchAll(/border(?:-[a-z]+){0,2}-radius\s*:\s*([^;}]*)/g))
     for (const n of m[1].matchAll(/(?<![\w.#-])(\d+(?:\.\d+)?)px/g)) if (!RADII.has(Number(n[1]))) bad.push(`${f}: ${m[0].trim()}`);
@@ -30,7 +30,7 @@ test('font sizes stay on the type scale', () => {
 
 test('the shared tokens and components exist', () => {
   const ds = css('ds.css');
-  for (const t of ['--ds-r1: 3px', '--ds-r2: 4px', '--ds-h-sm: 28px', '--ds-h-md: 36px', '--ds-h-lg: 44px', '.ds-btn', '.ds-check', 'input[type="checkbox"]']) assert.ok(ds.includes(t), t);
+  for (const t of ['--ds-r1: 4px', '--ds-r2: 4px', '--ds-h-sm: 28px', '--ds-h-md: 36px', '--ds-h-lg: 44px', '.ds-btn', '.ds-check', 'input[type="checkbox"]']) assert.ok(ds.includes(t), t);
 });
 
 test('no browser dialogs and no native selects in the app code', () => {

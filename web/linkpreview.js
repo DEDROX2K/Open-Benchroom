@@ -9,14 +9,14 @@ const CSS = `
 .lp { display: block; width: 100%; max-width: 440px; box-sizing: border-box; padding: 10px 16px 14px 14px; background: #F4F4F6; border-left: 4px solid var(--blue, #000DC0); border-radius: 4px; color: #16171F; text-decoration: none; font: 14px/1.4 var(--doc-sans, "Inter", system-ui, sans-serif); transition: background-color .18s; }
 .lp:hover { background: #ECECEF; }
 .lp-site { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: #6C6D78; font: 12px var(--mono, monospace); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-site img { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.lp-site img { width: 14px; height: 14px; border-radius: 4px; flex: none; }
 .lp-title { color: var(--blue, #000DC0); font-weight: 600; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .lp:hover .lp-title { text-decoration: underline; }
 .lp-desc { margin-top: 4px; color: #3D3E48; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .lp-pic { display: block; margin-top: 10px; max-width: 100%; max-height: 320px; width: auto; height: auto; border-radius: 4px; }
 .lp.is-pic { padding: 0; background: none; border: 0; }
 .lp.is-pic .lp-pic { margin: 0; }
-.lp.loading .lp-title, .lp.loading .lp-desc { background: #E3E3E7; color: transparent; border-radius: 2px; width: 60%; height: 14px; }
+.lp.loading .lp-title, .lp.loading .lp-desc { background: #E3E3E7; color: transparent; border-radius: 4px; width: 60%; height: 14px; }
 .lp.loading .lp-desc { width: 85%; }
 .lp.plain { padding: 8px 14px; width: auto; }
 .lp.plain .lp-site { margin: 0; color: var(--blue, #000DC0); }

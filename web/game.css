@@ -1,0 +1,105 @@
+/* The game-feel kit (web/game.js, docs/GAME-FEEL.md). Colours and shapes are from the user's pictures. */
+.gm-stage { --gm-w: min(672px, calc(100vw - 96px)); position: absolute; inset: 0; z-index: 2; overflow: hidden; background: #EDEDEF; padding-top: calc(38vh - 80px); }
+.gm-later { visibility: hidden; }
+.gm-strip { display: flex; align-items: stretch; gap: 7px; min-height: 137px; }
+.gm-sliver { flex: none; width: 48px; border-radius: 4px; background: #fff; }
+.gm-card { flex: none; display: flex; align-items: center; width: var(--gm-w); box-sizing: border-box; padding: 24px 40px; border-radius: 4px; background: #fff; }
+.gm-card :is(h1, h2) { margin: 0; font: 400 24px/24px var(--mono); letter-spacing: 0; color: #0F0F0A; }
+.gm-card.answered :is(h1, h2) { color: #9A9A9E; }
+.gm-pixels { flex: 1; min-width: 0; display: flex; gap: 7px; overflow: hidden; }
+.gm-col { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; width: 23px; }
+.gm-col i { flex: none; width: 23px; height: 23px; border-radius: 4px; background: #fff; }
+.gm-col i.gm-off { visibility: hidden; }
+/* the squares never set the card's height: a phone turned sideways mid-screen still has its many rows */
+.gm-strip > .gm-pixels { contain: size; }
+.gm-strip .gm-col:has(> i:nth-child(6)) { justify-content: flex-end; }
+.gm-answers { width: var(--gm-w); margin: 7px 0 0 55px; }
+.gm-choices { display: flex; justify-content: flex-end; gap: 8px; }
+.gm-choices[hidden], .gm-form[hidden] { display: none; }
+.gm-stage button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; font: 400 16px/1 var(--mono); cursor: var(--cur-pointer, pointer); }
+.gm-stage .gm-yes { width: 180px; height: var(--ds-h-lg); border-radius: var(--ds-pill); background: #00C875; color: #fff; }
+.gm-stage .gm-no { width: 64px; height: var(--ds-h-lg); border-radius: 4px; background: #DF2F4A; color: #fff; }
+.gm-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: min(280px, 100%); margin-left: auto; }
+.gm-stage input.gm-input { width: 100%; height: var(--ds-h-lg); box-sizing: border-box; padding: 0 20px; border: 0; border-radius: 4px; background: #0F0F0A; color: #fff; font: 400 16px/1 var(--mono); }
+.gm-stage input.gm-input::placeholder { color: #fff; opacity: 1; }
+.gm-stage .gm-send { width: 104px; height: var(--ds-h-sm); border-radius: var(--ds-pill); background: #00C875; color: #fff; font-family: var(--head); }
+.gm-ic { display: inline-flex; }
+/* our own caret, readable on the black box */
+body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
+/* Nothing pops in: it grows into place in three hard frames, and goes the same way. */
+.gm-stage .gm-sliver:not(.gm-later), .gm-stage .gm-card:not(.gm-later), .gm-stage input.gm-input:not(.gm-later) { animation: gm-wide .48s steps(3, end) both; }
+.gm-stage button:not(.gm-later), .gm-col i:not(.gm-later) { animation: gm-grow .48s steps(3, end) both; }
+.gm-stage .gm-shrink, .gm-stage.gm-leaving .gm-strip, .gm-stage.gm-leaving .gm-answers { animation: gm-gone .48s steps(3, end) both; }
+@keyframes gm-wide { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 0 0 0 round 4px); } }
+@keyframes gm-grow { from { transform: scale(0); } to { transform: none; } }
+@keyframes gm-gone { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+@media (prefers-reduced-motion: reduce) { .gm-stage * { animation: none !important; } }
+/* A phone: the squares own the top of the screen, the question sits under them, and the answers are under the thumb. */
+@media (max-width: 640px) {
+  .gm-stage { --gm-w: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .gm-strip { flex: 1; min-height: 0; flex-direction: column; }
+  .gm-sliver { display: none; }
+  .gm-pixels { order: -1; flex: 1; min-height: 0; justify-content: center; }
+  .gm-col { justify-content: flex-end; gap: 7px; }
+  .gm-col i { flex: none; }
+  .gm-card { width: auto; padding: 24px 20px; }
+  .gm-card :is(h1, h2) { font-size: 20px; line-height: 24px; }
+  .gm-answers { width: auto; margin: 0; }
+  .gm-stage .gm-yes, .gm-stage .gm-no { height: var(--ds-h-lg); }
+  .gm-stage .gm-yes { flex: 1; width: auto; }
+  .gm-stage .gm-no { width: 96px; }
+  .gm-form { width: 100%; align-items: stretch; }
+  .gm-stage .gm-send { width: 100%; height: var(--ds-h-lg); }
+  .gm-stage input.gm-input { flex: none; }
+}
+/* a phone on its side: less air above the question */
+@media (min-width: 641px) and (max-height: 500px) { .gm-stage { padding-top: 16px; } }
+
+/* A whole page of the game (sign-in): its own grey bar, and everything centred under it. */
+.gm-page { position: fixed; padding: 32px 0 0; display: flex; flex-direction: column; overflow: auto; }
+.gm-bar { position: absolute; top: 0; left: 0; right: 0; height: 32px; background: #D9D9D9; -webkit-app-region: drag; }
+.gm-center { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(560px, calc(100% - 32px)); padding: 16px 0; }
+.gm-logo { flex: none; height: 72px; }
+.gm-logo svg { overflow: visible; }
+.gm-logo .lg-h.gm-nod { transform: translateY(-4px); }
+.gm-logo .lg > :not(.gm-later) { animation: gm-rise .48s steps(3, end) backwards; transform-box: fill-box; }
+@keyframes gm-rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+.gm-page .gm-pixels { flex: none; width: 100%; height: 137px; justify-content: center; }
+.gm-page .gm-col { justify-content: space-between; gap: 5px; }
+/* the notes: one place, all of them stacked in it, one showing; swiped sideways */
+.gm-page .gm-notes { display: grid; width: 100%; padding: 24px; text-align: center; touch-action: pan-y; user-select: none; cursor: var(--cur-pointer, pointer); }
+.gm-slide { grid-area: 1 / 1; visibility: hidden; align-self: center; }
+.gm-slide.on { visibility: visible; }
+.gm-slide h1 { margin: 0 0 8px; font: 400 24px/28px var(--mono); letter-spacing: 0; color: #0F0F0A; }
+.gm-slide p { margin: 0; font: 400 16px/24px var(--mono); color: #0F0F0A; }
+.gm-slide:not(.on) .gm-word { visibility: hidden; }
+.gm-slide.gm-out-left { animation: gm-out-left .32s steps(2, end) both; }
+.gm-slide.gm-out-right { animation: gm-gone .32s steps(2, end) both; }
+@keyframes gm-out-left { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+.gm-nav { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.gm-stage .gm-nav button { width: var(--ds-h-sm); height: var(--ds-h-sm); padding: 0; background: none; color: #0F0F0A; }
+.gm-stage .gm-nav .gm-dot { width: 20px; }
+.gm-dot::before { content: ''; width: 12px; height: 12px; border-radius: 4px; background: #fff; }
+.gm-dot.on::before { background: #000DC0; }
+.gm-page .gm-answers { width: 100%; margin: 0; }
+.gm-page .gm-choices { justify-content: center; flex-wrap: wrap; }
+.gm-note { min-height: 40px; margin-top: 8px; text-align: center; }
+.gm-note p { margin: 0; font: 400 14px/20px var(--mono); color: #0F0F0A; }
+.gm-stage .gm-google { height: var(--ds-h-lg); gap: 12px; padding: 0 24px; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; }
+.gm-stage .gm-google:hover { background: #0F0F0A; color: #fff; }
+.gm-stage button:disabled { opacity: .5; }
+.gm-stage button:focus-visible { outline: 2px solid #000DC0; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .gm-page { padding: 32px 0 0; gap: 0; }
+  .gm-page .gm-pixels { order: 0; flex: none; }
+  .gm-page .gm-col i { flex: none; }
+  .gm-page .gm-card.gm-notes { padding: 20px 16px; }
+  .gm-slide h1 { font-size: 20px; line-height: 24px; }
+  .gm-slide p { font-size: 14px; line-height: 20px; }
+  .gm-page .gm-google { width: 100%; }
+}
+/* a wide window has room for the sizes in the user's pictures */
+@media (min-width: 1600px) {
+  .gm-stage { --gm-w: min(914px, calc(100vw - 260px)); }
+  .gm-strip .gm-card :is(h1, h2) { font-size: 32px; line-height: 32px; }
+}

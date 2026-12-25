@@ -7,11 +7,18 @@ import * as auth from '../auth.js';
 import * as store from './store.js';
 import { aiReady, followUp, moreQuestions } from './ai.js';
 import { STAGES, STAGE_NAMES, STAGE_LINES, PERIODS, PERIOD_PARTS, REQUIRED, LIBRARY, CHECKIN_REQUIRED, CHECKIN_OPTIONAL } from './questions.js';
-import { newCycle, currentCycle, cycleEnd, nextStartOf, phaseOf, weekStates, dueCheckin, nextCheckin, wordCount, ymd, fromYmd, addDays } from './model.js';
+import { newCycle, currentCycle, cycleEnd, nextStartOf, phaseOf, liveLoops, weekStates, dueCheckin, nextCheckin, wordCount, ymd, fromYmd, addDays } from './model.js';
 import { crisisCount, hasCrisis, crisisLine } from './safety.js';
 import { startDrag } from './drag.js';
+import { startOnboarding } from './onboard.js';
+import { createHome } from './home.js';
+import { createLoopMap } from './loopmap.js';
+import { createCalibration } from './calibrate.js';
+import { STATEMENTS, emptyCalibration } from './traits.js';
+import { createSectors } from './sectors.js';
+import { SECTORS, emptySectors } from './sectors-data.js';
 
-const SIDE = 'benchroom.side', VIEW = 'benchroom.compass.view', HOLD = 'benchroom.compass.hold', REMINDED = 'benchroom.compass.reminded';
+const SIDE = 'benchroom.side', VIEW = 'benchroom.compass.view', HOLD = 'benchroom.compass.hold', NAME = 'benchroom.compass.name', REMINDED = 'benchroom.compass.reminded';
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const S = store.state;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -21,6 +28,7 @@ const when = d => `${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'nume
 export function installCompass(host) {
   let view = { screen: 'home', cycle: '', week: '', library: false, ...read(VIEW, {}) };
   let open = false, started = false, renderSeq = 0;
+  let intro = null, introDone = false; // the way in plays once each time the app is loaded
   const scrolls = {}, seen = new Map(), timers = new Map(), openPeriods = new Set([1]), proposals = { list: [], busy: false };
 
   const status = h('span.cm-status');
@@ -43,15 +51,25 @@ export function installCompass(host) {
   const paintToggle = () => { toggle.innerHTML = `${icon(open ? 'chevron-left' : 'flag', 14)}<span>${open ? 'Benchroom' : 'Compass'}</span>`; toggle.title = open ? 'Back to Benchroom' : 'Open Compass'; toggle.setAttribute('aria-pressed', String(open)); };
   const paintStatus = () => { status.textContent = S.status; };
 
+  function endIntro() {
+    intro?.destroy(); intro = null; scroller.inert = false; document.body.classList.remove('cm-game');
+  }
+  function playIntro() {
+    if (intro || introDone) return;
+    intro = startOnboarding({ name: localStorage.getItem(NAME) || '', onNo: () => close(), onName: name => localStorage.setItem(NAME, name), onDone: () => { introDone = true; endIntro(); go('home', { cycle: '' }); } });
+    side.append(intro.el); scroller.inert = true; document.body.classList.add('cm-game');
+  }
+  addEventListener('keydown', e => { if (e.key === 'Escape' && open && intro) close(); });
+
   async function show() {
     open = true; localStorage.setItem(SIDE, 'compass');
-    document.body.classList.add('compass-open'); side.inert = false; document.getElementById('app').inert = true; paintToggle();
+    document.body.classList.add('compass-open'); side.inert = false; document.getElementById('app').inert = true; paintToggle(); playIntro();
     store.refreshDocs(); render();
     if (!started) { started = true; try { await store.load(); } catch (e) { if (!(e instanceof auth.AuthError)) toast(`Compass couldn’t load: ${e.message}`); } }
   }
   function close() {
     if (!open) return;
-    open = false; localStorage.setItem(SIDE, 'app');
+    open = false; localStorage.setItem(SIDE, 'app'); endIntro();
     document.body.classList.remove('compass-open'); side.inert = true; document.getElementById('app').inert = false; paintToggle();
     store.flush();
   }
@@ -258,36 +276,92 @@ export function installCompass(host) {
     drawer.scrollTop = top;
   }
 
+  let loops = null;
+  const loopRow = id => {
+    let r = S.data.loops.find(x => x.id === id);
+    if (!r) S.data.loops.push(r = { id, habit: '', trigger: '', lie: '', pos: Math.max(0, ...S.data.loops.map(x => x.pos || 0)) + 1, at: Date.now() });
+    return r;
+  };
+  const touch = (r, patch) => { Object.assign(r, patch, { at: Date.now() }); store.save(); };
+  function loopScreen() {
+    if (!loops) {
+      for (const r of liveLoops(S.data)) for (const f of ['habit', 'trigger', 'lie']) seen.set(`loop/${r.id}/${f}`, crisisCount(r[f] || '')); // old words don't stop you again
+      loops = createLoopMap({
+        rows: () => liveLoops(S.data), scroller, host: side, back: () => go('home'),
+        add: () => { const r = loopRow(`l${Math.random().toString(36).slice(2, 9)}`); store.save(); return r.id; },
+        change: (id, field, text) => { touch(loopRow(id), { [field]: text }); watch(`loop/${id}/${field}`, text); },
+        reorder: ids => { ids.forEach((id, i) => { const r = S.data.loops.find(x => x.id === id); if (r && r.pos !== i + 1) Object.assign(r, { pos: i + 1, at: Date.now() }); }); store.save(); },
+        remove: id => {
+          const r = S.data.loops.find(x => x.id === id);
+          if (!r) return;
+          const was = { ...r };
+          touch(r, { gone: true, habit: '', trigger: '', lie: '' });
+          if (was.habit || was.trigger || was.lie) toast('Loop removed', { label: 'Undo', run: () => { touch(loopRow(id), { ...was, gone: false }); render(); } });
+        },
+      });
+    } else loops.update();
+    if (loops.el.parentNode !== body) body.replaceChildren(loops.el);
+  }
+
+  let calibration = null;
+  function calibrationScreen() {
+    const data = () => (S.data.calibration ||= emptyCalibration());
+    const save = () => { data().at = Date.now(); store.save(); };
+    if (!calibration) {
+      for (const s of STATEMENTS) seen.set(`why/${s.id}`, crisisCount(data().why[s.id] || '')); // old words don't stop you again
+      calibration = createCalibration({
+        data, back: () => go('home'),
+        answer: (id, n) => { data().answers[id] = n; save(); },
+        why: (id, text) => { data().why[id] = text; save(); watch(`why/${id}`, text); },
+        pick: (kind, list) => { data()[kind] = list; save(); },
+        retake: () => { const was = data(); S.data.calibration = emptyCalibration(); save(); return () => { S.data.calibration = was; save(); }; },
+      });
+    }
+    if (calibration.el.parentNode !== body) body.replaceChildren(calibration.el);
+    calibration.update();
+  }
+
+  let sectors = null;
+  function sectorsScreen() {
+    const data = () => (S.data.sectors ||= emptySectors());
+    if (!sectors) {
+      for (const { id } of SECTORS) for (const f of ['now', 'ideal', 'step']) seen.set(`sector/${id}/${f}`, crisisCount(data().rows[id]?.[f] || '')); // old words don't stop you again
+      sectors = createSectors({
+        rows: () => data().rows, back: () => go('home'),
+        change: (id, field, value) => { (data().rows[id] ||= {})[field] = value; data().at = Date.now(); store.save(); if (typeof value === 'string') watch(`sector/${id}/${field}`, value); },
+      });
+    }
+    if (sectors.el.parentNode !== body) body.replaceChildren(sectors.el);
+    sectors.update();
+  }
+
+  let home = null;
+  /** The home is built once and then kept up to date, so it arrives only once. It waits for the way in to finish. */
   function homeScreen(c, seq) {
-    const ended = phaseOf(c) === 'ended', current = c === currentCycle(S.data), next = nextCheckin(S.data), due = dueCheckin(S.data);
-    const slots = STAGES.map(stage => {
-      const done = c.stages[stage]?.done, text = h('p.cm-slot-text');
-      const el = h('button.cm-slot' + (done ? '.done' : ''), { type: 'button', on: { click: () => go(stage) } }, h('h3', STAGE_NAMES[stage]), text);
-      if (!done) text.textContent = `Your reflection on your ${stage} will sit here once you mark that stage done.`;
-      else {
-        const d = store.openDoc(c, stage, headingsFor(c, stage));
-        const fill = () => { text.textContent = store.answer(d, 'Reflection') || 'Done. Write a few lines of reflection when you are ready.'; };
-        if (d.doc) fill(); else d.ready.then(() => { if (seq === renderSeq) fill(); }, () => { text.textContent = 'Couldn’t open this one just now.'; });
-      }
-      return el;
+    if (intro) return;
+    home ||= createHome({
+      stage: id => go(shown() ? id : 'timeline'), open: screen => go(screen), timeline: () => go('timeline'), next: () => startNext(shown()),
+      checkin: () => go('checkin', { week: dueCheckin(S.data)?.week.key || '' }), cycle: id => go('home', { cycle: id }), pause: () => pauseBtn.click(),
     });
-    const count = STAGES.filter(s => c.stages[s]?.done).length;
-    const history = S.data.cycles.filter(x => x !== c).slice().reverse();
-    body.replaceChildren(...[
-      h('div.cm-bar', h('h2', `Cycle ${c.n}`), h('span.cm-quiet', `${day(c.start)} to ${day(cycleEnd(c))}`)),
-      !current ? h('p.cm-quiet', 'An earlier cycle. ', h('button.btn.sm', { type: 'button', on: { click: () => go('home', { cycle: '' }) } }, 'Back to the current one')) : null,
-      current && ended ? h('section.cm-end',
-        h('h3', 'This cycle has ended'),
-        h('p', `${count ? `Done: ${STAGES.filter(s => c.stages[s]?.done).map(s => STAGE_NAMES[s]).join(', ')}.` : 'No stage was marked done.'} ${count} of 3 reflection cards exist. Anything unfinished stays open here.`),
-        h('p', `The next cycle opens ${day(nextStartOf(c))}.`),
-        h('div.cm-acts', h('button.btn.primary', { type: 'button', on: { click: () => startNext(c) } }, 'Start the next cycle now'), h('button.btn.ghost', { type: 'button', on: { click: () => go('timeline') } }, 'Change the date'))) : null,
-      current && !ended && phaseOf(c) === 'upcoming' ? h('p', `This cycle opens ${day(c.start)}. You can already write.`) : null,
-      current && due ? h('p.cm-next', 'This week’s check-in is open. ', h('button.btn.sm', { type: 'button', on: { click: () => go('checkin', { week: due.week.key }) } }, 'Check in'))
-        : current && next && !S.data.paused ? h('p.cm-next', `Next check-in: ${when(next.at)}.`) : null,
-      h('div.cm-slots', slots),
-      history.length ? h('section.cm-history', h('h2', 'Cycles'), history.map(x => h('button.cm-row', { type: 'button', on: { click: () => go('home', { cycle: x.id }) } },
-        h('span', `Cycle ${x.n}`), h('span.cm-quiet', `${day(x.start)} to ${day(cycleEnd(x))}`), h('span.cm-quiet', `${STAGES.filter(s => x.stages[s]?.done).length} of 3 done`)))) : null,
-    ].filter(Boolean));
+    const current = !!c && c === currentCycle(S.data), next = nextCheckin(S.data), ended = !!c && phaseOf(c) === 'ended';
+    const stages = STAGES.map(stage => {
+      const done = !!c?.stages[stage]?.done, item = { id: stage, label: STAGE_NAMES[stage], done, text: '' };
+      if (done) {
+        const d = store.openDoc(c, stage, headingsFor(c, stage));
+        if (d.doc) item.text = store.answer(d, 'Reflection');
+        else d.ready.then(() => { if (seq === renderSeq) render(); }, () => {});
+      }
+      return item;
+    });
+    const status = !c ? 'Not started yet. Pick past to begin.'
+      : [`Cycle ${c.n}, ${day(c.start)} to ${day(cycleEnd(c))}.`, ended ? `It has ended. The next one opens ${day(nextStartOf(c))}.` : next && !S.data.paused ? `Next check-in: ${when(next.at)}.` : ''].join(' ');
+    home.update({
+      name: localStorage.getItem(NAME) || '', stages, status, paused: !!S.data.paused,
+      checkin: current && !!dueCheckin(S.data), startNext: current && ended,
+      cycles: S.data.cycles.filter(x => x !== c).slice().reverse().map(x => ({ id: x === currentCycle(S.data) ? '' : x.id, label: `Cycle ${x.n}` })),
+    });
+    if (home.el.parentNode !== body) body.replaceChildren(home.el);
+    home.play();
   }
 
   function startNext(c) {
@@ -392,11 +466,17 @@ export function installCompass(host) {
   function render() {
     if (!open) return;
     const seq = ++renderSeq, c = shown(), top = scroller.scrollTop;
-    const screen = c ? view.screen : 'timeline';
+    const screen = c || ['timeline', 'loop', 'calibration', 'sectors'].includes(view.screen) ? view.screen : 'home';
+    const whole = !S.data.paused && ['home', 'loop', 'calibration', 'sectors'].includes(screen); // these take the whole side
+    side.classList.toggle('cm-at-home', whole);
+    document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'sectors'].includes(screen) && !S.data.paused));
+    if (screen !== 'loop' && loops) { loops.destroy(); loops = null; }
+    if (screen !== 'calibration' && calibration) { calibration.destroy(); calibration = null; }
+    if (screen !== 'sectors' && sectors) { sectors.destroy(); sectors = null; }
     paintStatus(); paintToggle();
     pauseBtn.textContent = S.data.paused ? 'Resume Compass' : 'Pause Compass';
     const tabs = [['home', 'Home'], ['timeline', 'Timeline'], ...STAGES.map(s => [s, STAGE_NAMES[s]]), ['checkin', 'Check-in']];
-    nav.replaceChildren(...tabs.map(([id, label]) => h('button.cm-tab' + (screen === id ? '.on' : ''), { type: 'button', disabled: !c && id !== 'timeline', 'aria-current': screen === id ? 'page' : null, on: { click: () => go(id, id === 'checkin' ? { week: '' } : {}) } }, label)));
+    nav.replaceChildren(...tabs.map(([id, label]) => h('button.cm-tab' + (screen === id ? '.on' : ''), { type: 'button', disabled: !c && id !== 'timeline' && id !== 'home', 'aria-current': screen === id ? 'page' : null, on: { click: () => go(id, id === 'checkin' ? { week: '' } : {}) } }, label)));
     const lib = !!c && STAGES.includes(screen) && view.library && !S.data.paused;
     drawer.hidden = !lib; side.classList.toggle('with-lib', lib);
     // keep the writing cursor where it was when the screen is rebuilt
@@ -404,6 +484,9 @@ export function installCompass(host) {
     if (S.data.paused) body.replaceChildren(h('h2', 'Compass is paused'), h('p.cm-lead', 'Nothing is asked and no check-in will alert you. Everything you wrote is kept.'), h('div.cm-acts', h('button.btn.primary', { type: 'button', on: { click: () => pauseBtn.click() } }, 'Resume')));
     else if (screen === 'timeline') timelineScreen(c);
     else if (screen === 'home') homeScreen(c, seq);
+    else if (screen === 'loop') loopScreen();
+    else if (screen === 'calibration') calibrationScreen();
+    else if (screen === 'sectors') sectorsScreen();
     else if (screen === 'checkin') checkinScreen(c, seq);
     else stageScreen(c, screen, seq);
     if (lib) library(c, screen);

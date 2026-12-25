@@ -6,7 +6,7 @@
    ========================================================================== */
 :root {
   /* corners: sharp. 0 is allowed, 50% only for true circles (dots, avatars) */
-  --ds-r1: 3px;                 /* small things: chips, checkboxes, keys, badges */
+  --ds-r1: 4px;                 /* small things: chips, checkboxes, keys, badges */
   --ds-r2: 4px;                 /* controls, cards, menus, windows */
   /* control heights */
   --ds-h-sm: 28px; --ds-h-md: 36px; --ds-h-lg: 44px;
@@ -79,7 +79,23 @@ input[type="radio"]::after { -webkit-mask-image: var(--i-circle); mask-image: va
 input[type="checkbox"]:hover, input[type="radio"]:hover, .ds-check:hover { color: var(--ds-ink); }
 input[type="checkbox"]:checked, input[type="radio"]:checked, .ds-check.on { color: var(--ds-accent); }
 input[type="checkbox"]:checked::after, .ds-check.on::after { -webkit-mask-image: var(--i-checkbox); mask-image: var(--i-checkbox); }
-input[type="radio"]:checked::after { -webkit-mask-image: var(--i-circle-dot); mask-image: var(--i-circle-dot); }
+input[type="radio"]:checked::after { -webkit-mask-image: var(--i-dot-3); mask-image: var(--i-dot-3); }
+/* the frames fields.js steps through when you click: a tick being drawn, a block growing */
+:root {
+  --i-tick-1: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%3E%3Cpath%20d%3D%22M0%200H8V2H2V12H12V6H14V14H0ZM4%205.5L5.5%204L7%205.5L5.5%207Z%22%2F%3E%3C%2Fsvg%3E");
+  --i-tick-2: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%3E%3Cpath%20d%3D%22M0%200H8V2H2V12H12V6H14V14H0ZM4%205.5L5.5%204L8.5%207L7.5%208H6.5Z%22%2F%3E%3C%2Fsvg%3E");
+  --i-tick-3: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%3E%3Cpath%20d%3D%22M0%200H8V2H2V12H12V6H14V14H0ZM4%205.5L5.5%204L7%205.5L9.5%203L11%204.5L7.5%208H6.5Z%22%2F%3E%3C%2Fsvg%3E");
+  --i-dot-1: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%3E%3Cpath%20d%3D%22M2%200H12V2H14V12H12V14H2V12H0V2H2ZM4%202V4H2V10H4V12H10V10H12V4H10V2ZM6%206H8V8H6Z%22%2F%3E%3C%2Fsvg%3E");
+  --i-dot-2: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%3E%3Cpath%20d%3D%22M2%200H12V2H14V12H12V14H2V12H0V2H2ZM4%202V4H2V10H4V12H10V10H12V4H10V2ZM6%204H8V6H10V8H8V10H6V8H4V6H6Z%22%2F%3E%3C%2Fsvg%3E");
+  --i-dot-3: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%3E%3Cpath%20d%3D%22M2%200H12V2H14V12H12V14H2V12H0V2H2ZM4%202V4H2V10H4V12H10V10H12V4H10V2ZM4%204H10V10H4Z%22%2F%3E%3C%2Fsvg%3E");
+}
+input[type="checkbox"][data-f], input[type="radio"][data-f] { color: var(--ds-accent); }
+input[type="checkbox"][data-f="1"]::after { -webkit-mask-image: var(--i-tick-1); mask-image: var(--i-tick-1); }
+input[type="radio"][data-f="1"]::after { -webkit-mask-image: var(--i-dot-1); mask-image: var(--i-dot-1); }
+input[type="checkbox"][data-f="2"]::after { -webkit-mask-image: var(--i-tick-2); mask-image: var(--i-tick-2); }
+input[type="radio"][data-f="2"]::after { -webkit-mask-image: var(--i-dot-2); mask-image: var(--i-dot-2); }
+input[type="checkbox"][data-f="3"]::after { -webkit-mask-image: var(--i-tick-3); mask-image: var(--i-tick-3); }
+input[type="radio"][data-f="3"]::after { -webkit-mask-image: var(--i-dot-3); mask-image: var(--i-dot-3); }
 input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .45; pointer-events: none; }
 
 /* ---------- Text fields, number and range: sharp, mono, no browser chrome ---------- */
@@ -104,7 +120,12 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
 /* ---------- Chip and tag ---------- */
 .ds-chip { display: inline-flex; align-items: center; gap: var(--ds-s1); height: var(--ds-h-sm); padding: 0 var(--ds-s3); box-sizing: border-box; border: 1px solid transparent; border-radius: var(--ds-r1); background: var(--ds-surface); color: var(--ds-ink); font: 400 var(--ds-fs-sm)/1 var(--mono); }
 .ds-chip.on { background: var(--ds-accent); color: var(--ds-on-accent); }
-.ds-key, kbd { display: inline-block; padding: 2px 6px; border: 1px solid var(--ds-line); border-radius: var(--ds-r1); background: var(--ds-surface-lo); font: 400 var(--ds-fs-xs)/1.2 var(--mono); }
+/* keys look like the hover bubble, not like buttons */
+.ds-key, kbd, .kbd { display: inline-block; padding: 2px 6px; border: 0; border-radius: var(--ds-r1); background: var(--ds-ink); color: #fff; opacity: 1; font: 400 var(--ds-fs-xs)/1.2 var(--mono); }
+/* our own caret (fields.js) */
+.own-caret { position: fixed; z-index: 100001; width: 3px; background: var(--ds-accent); pointer-events: none; }
+.own-caret.off { visibility: hidden; }
+.caret-mirror { position: fixed; left: 0; top: 0; visibility: hidden; overflow: hidden; border-style: solid; pointer-events: none; }
 
 /* ---------- Surfaces: menu, popup, card, dialog ---------- */
 .ds-menu, .ds-card { border: 1px solid var(--ds-line); border-radius: var(--ds-r2); background: var(--ds-surface-lo); color: var(--ds-ink); box-shadow: 0 8px 24px rgba(22, 23, 31, .14); }
@@ -130,6 +151,8 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- style guide page (#/styleguide) ---------- */
+.dsg-icons { display: flex; flex-wrap: wrap; gap: var(--ds-s1); }
+.dsg-icons > [hidden] { display: none; }
 .dsg { max-width: 920px; margin: 0 auto; padding: var(--ds-s6) var(--ds-s5) 96px; font: 400 var(--ds-fs-md)/1.5 var(--mono); color: var(--ds-ink); }
 .dsg h1 { margin: 0 0 var(--ds-s2); font: 600 var(--ds-fs-2xl)/1.2 var(--head, var(--mono)); }
 .dsg h2 { margin: 0 0 var(--ds-s3); font: 600 var(--ds-fs-xl)/1.2 var(--head, var(--mono)); }
@@ -153,6 +176,7 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
   --ds-block: #E5E5E7;          /* title blocks, bars, square cells */
   --ds-block-hi: #D8D8DD;
   --ds-block-ink: #4E4F58;      /* text on a block */
+    --ds-r-soft: 12px;            /* the trigger in the Loop map, from the user's picture */
   --ds-pill: 999px;             /* only the round end of a row's name, and dates */
   --ds-kind-page: #C9A0EE; --ds-kind-workbench: #8FBBFF; --ds-kind-canvas: #FF9A70;
 }

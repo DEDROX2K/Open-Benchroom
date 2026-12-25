@@ -124,7 +124,7 @@
   .wb-head .wb-tools { flex: none; align-items: center; }
   .wb-head .wb-find { width: 112px; }
   .wb-head .wb-bell, .wb-head .wb-more { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: #DCDCDF; }
-  .wb-bell__n { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 3px; background: var(--blue, #000DC0); color: #fff; font: 400 11px/14px var(--mono); font-style: normal; }
+  .wb-bell__n { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 4px; background: var(--blue, #000DC0); color: #fff; font: 400 11px/14px var(--mono); font-style: normal; }
   .wb-head .flt-pop { position: fixed; left: 8px; right: 8px; width: auto; min-width: 0; max-width: none; }
 
   .wb-root { --tk-h: 24px; --tk-fs: 11px; --tk-name: 200px; --tk-status: 104px; --tk-priority: 40px; --tk-date: 72px; --tk-num: 60px; --tk-pbs: .45; }

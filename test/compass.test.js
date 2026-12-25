@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonths, cycleEnd, emptyData, newCycle, checkins, weekStates, dueCheckin, nextCheckin, parseDoc, setAnswer, readAnswer, writeDoc, mergeData, wordCount, fromYmd, phaseOf } from '../web/compass/model.js';
+import { addMonths, cycleEnd, emptyData, newCycle, checkins, weekStates, dueCheckin, nextCheckin, parseDoc, setAnswer, readAnswer, writeDoc, mergeData, liveLoops, wordCount, fromYmd, phaseOf } from '../web/compass/model.js';
+import { scores } from '../web/compass/traits.js';
+import { gaps } from '../web/compass/sectors-data.js';
 import { hasCrisis, crisisCount, crisisLine } from '../web/compass/safety.js';
 
 const setup = () => { const d = emptyData(); d.checkinDay = 0; d.checkinTime = '18:00'; d.cycles = [newCycle('2027-01-04', 1, 1)]; return d; };
@@ -60,4 +62,23 @@ test('the safety words are caught, and ordinary writing is not', () => {
   assert.equal(crisisLine('Asia/Kolkata').number, '14416');
   assert.equal(crisisLine('', 'en-GB').name, 'Samaritans');
   assert.ok(crisisLine('Etc/UTC', 'xx').number.includes('112'));
+});
+
+test('loops: the newer copy of each wins, and a removed one stays removed', () => {
+  const a = emptyData(), b = emptyData();
+  a.loops = [{ id: 'x', habit: 'old', pos: 1, at: 1 }, { id: 'y', gone: true, pos: 2, at: 5 }];
+  b.loops = [{ id: 'x', habit: 'new', pos: 1, at: 2 }, { id: 'y', habit: 'back again', pos: 2, at: 3 }];
+  assert.deepEqual(liveLoops(mergeData(a, b)).map(r => r.habit), ['new']);
+});
+
+test('calibration: reversed statements flip, and the newer copy wins', () => {
+  assert.deepEqual(scores({ 1: 6, 6: 2 }), { O: null, C: null, E: 6, A: null, N: null });
+  const a = emptyData(), b = emptyData();
+  a.calibration = { answers: { 1: 2 }, why: {}, at: 1 }; b.calibration = { answers: { 1: 7 }, why: {}, at: 2 };
+  assert.equal(mergeData(a, b).calibration.answers[1], 7);
+  assert.equal(mergeData(b, a).calibration.answers[1], 7);
+});
+
+test('sector grid: widest gaps first, and only where both sides are rated', () => {
+  assert.deepEqual(gaps({ h: { nr: 3, ir: 9 }, w: { nr: 5, ir: 7 }, m: { ir: 9 }, l: { nr: 8, ir: 4 } }).map(s => [s.id, s.gap]), [['h', 6], ['w', 2]]);
 });

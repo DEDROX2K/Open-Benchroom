@@ -27,7 +27,7 @@ body.nv-open { overflow: hidden; }
 .nv-kids { display: flex; flex-direction: column; gap: 4px; margin-left: 16px; padding-left: 8px; border-left: 1px solid #D4D4DA; }
 .nv-item.nv-folder .grow { font-weight: 600; color: var(--ds-ink); }
 .nv-item.has-star { padding-right: 32px; }
-.nv-star { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; color: #6C6D78; opacity: 0; cursor: var(--cur-pointer, pointer); }
+.nv-star { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; color: #6C6D78; opacity: 0; cursor: var(--cur-pointer, pointer); }
 .nv-item.has-star:hover .nv-star, .nv-item.has-star:focus-within .nv-star, .nv-star.on { opacity: 1; }
 .nv-star.on { color: var(--blue); }
 .nv-star.on svg path { fill: currentColor; }
@@ -38,7 +38,7 @@ body.nv-open { overflow: hidden; }
 .nv-status .dot.ok { background: var(--blue); }
 .nv-status .mg { display: inline-flex; flex: none; }
 .nv-model { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.nv-snd { margin-left: auto; flex: none; height: 28px; padding: 0 8px; border: 0; border-radius: 3px; background: none; color: inherit; font: 400 11px var(--mono); cursor: var(--cur-pointer); }
+.nv-snd { margin-left: auto; flex: none; height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: inherit; font: 400 11px var(--mono); cursor: var(--cur-pointer); }
 .nv-snd:hover { background: #EAEAEE; color: #16171F; }
 .nv-install { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 0 12px; height: 36px; border: 1px solid #D4D4DA; border-radius: 4px; background: #fff; color: inherit; font: 400 12px var(--mono); cursor: var(--cur-pointer, pointer); }
 @media (hover: none) { .nv-star { opacity: 1; } }

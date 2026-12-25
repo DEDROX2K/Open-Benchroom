@@ -4,8 +4,8 @@
 // Pure functions only, so they run under node --test.
 
 export const MAX_NODES = 12;
-const SERIF = `Georgia, 'Iowan Old Style', 'Times New Roman', serif`;
-const SANS = `Inter, 'Segoe UI', system-ui, sans-serif`;
+const SERIF = `'IM Fell English', serif`;
+const SANS = `Chivo, system-ui, sans-serif`;
 const INK = '#1d1d22', SOFT = '#8b8b95', LINE = '#2b2b33';
 
 const str = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, max) : '');

@@ -95,7 +95,7 @@ export function hl(text, color = PALETTE.black, tag = 'span') {
 
 // The same label on a canvas: wraps to maxW, centred on x, the block's bottom edge at y (or top, below=true).
 export function drawLabel(g, text, x, y, { color = PALETTE.black, maxW = 230, size = 11.5, below = false, font, maxLines = 1 } = {}) {
-  g.font = font || `500 ${size}px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`;
+  g.font = font || `500 ${size}px "Chivo", sans-serif`;
   const words = String(text).split(/\s+/), lines = [];
   let line = '';
   for (const w of words) {

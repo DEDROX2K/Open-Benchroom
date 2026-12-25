@@ -159,7 +159,7 @@ export async function backupVault(vault, { now = new Date(), keep, zip = zipWith
   const dest = path.join(dir, name);
   let created = false;
   if (force || !fs.existsSync(dest)) {
-    const sources = (await fsp.readdir(vault.root)).filter(n => n !== 'backups' && !n.endsWith('.tmp')).map(n => path.join(vault.root, n));
+    const sources = (await fsp.readdir(vault.root)).filter(n => n !== 'backups' && n !== 'logs' && !n.endsWith('.tmp')).map(n => path.join(vault.root, n)); // logs/ is left out: older versions wrote conversations there
     if (sources.length) {
       // Compress-Archive insists on a .zip name, so the partial file is .partial.zip, renamed when complete.
       const partial = path.join(dir, `${localDate(now)}.partial.zip`);

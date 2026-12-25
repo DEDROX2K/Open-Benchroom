@@ -1,0 +1,84 @@
+// Compass home, as a game (docs/GAME-FEEL.md): your story (past, present, future) and the spaces you can open. The list
+// of spaces is the user's first draft (2026-12-24); the ones without `open` are not built yet and say "Soon".
+import { h, icon, toast } from '../ui.js';
+import { ALL_ICONS } from '../icons-all.js';
+import { game, late, show } from '../game.js';
+import { STAGE_SHAPES } from './onboard.js';
+
+export const GROUPS = [
+  { name: 'Start here', spaces: [
+    { name: 'Calibration', icon: 'user', open: 'calibration', line: 'Ten statements about you, drawn on the body as a five-trait map.' },
+  ] },
+  { name: 'Notice what repeats', spaces: [
+    { name: 'Loop Map', icon: 'loop', open: 'loop', line: 'Habit, trigger, and the lie that keeps it going.' },
+    { name: 'Weather Log', icon: 'cloud', line: 'The feeling you had, hour by hour.' },
+    { name: 'Body Map', icon: 'user', line: 'Where you feel it, and what it is.' },
+    { name: 'Energy Ledger', icon: 'battery', line: 'What drained you and what restored you.' },
+  ] },
+  { name: 'Say what it is', spaces: [
+    { name: 'Feeling Ladder', icon: 'ladder', line: 'Climb from “okay” to the exact feeling.' },
+    { name: 'Unsaid Board', icon: 'sticky-note', line: 'Things you would say, kept unsent.' },
+    { name: 'Rehearsal Room', icon: 'quick-chat', line: 'Practise a hard conversation.' },
+  ] },
+  { name: 'Weigh it', spaces: [
+    { name: 'Control Grid', icon: 'grid-2x2', line: 'What you can control, and what matters.' },
+    { name: 'Worst-Case Ladder', icon: 'warning', line: 'Test your fears against what is true.' },
+    { name: 'Sector Grid', icon: 'grid', open: 'sectors', line: 'Each part of life: now, and as you want it.' },
+  ] },
+  { name: 'Know yourself', spaces: [
+    { name: 'Role Wheel', icon: 'mask', line: 'The roles you play and what they cost.' },
+    { name: 'Life Timeline', icon: 'timeline', line: 'Your eras, their moments, how each felt.' },
+    { name: 'Permission Slips', icon: 'key', line: 'What you are waiting to be allowed to do.' },
+    { name: 'Comparison Trace', icon: 'users', line: 'Who you measure yourself against.' },
+  ] },
+];
+const picture = name => `<svg class="ic" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>`;
+
+/** `on`: { stage(id), open(screen), timeline(), checkin(), cycle(id), next(), pause() }. Returns { el, update(state), play() }. */
+export function createHome(on) {
+  const g = game(), { beat, alive } = g;
+
+  const tiles = [];
+  const groups = GROUPS.map(group => h('section.cmh-group', h('h3', group.name), h('div.cmh-tiles', group.spaces.map(space => {
+    const tile = late(h(`button.cmh-tile${space.open ? '' : '.soon'}`, { type: 'button', on: { click: () => (space.open ? on.open(space.open) : toast(`${space.name} isn’t built yet`)) } },
+      h('span.cmh-name', h('span.cmh-ic', { html: picture(space.icon) }), h('span', space.name), space.open ? null : h('em', 'Soon')),
+      h('small', space.line)));
+    tiles.push(tile);
+    return tile;
+  }))));
+
+  const story = h('section.cmh-story');
+  const foot = h('footer.cmh-foot');
+  const el = h('div.cmh', story, h('div.cmh-spaces', groups), foot);
+  const link = (label, iconName, click, cls = '') => h(`button.cmh-link${cls}`, { type: 'button', on: { click } }, h('span.cmh-ic', { html: icon(iconName, 16) }), h('span', label));
+
+  /** The parts that follow the data: the story, the check-in and the links under everything. */
+  function update(state) {
+    const stops = state.stages.map((s, i) => h(`button.cmh-stop${s.done ? '.done' : ''}`, { type: 'button', on: { click: () => on.stage(s.id) } },
+      h('span', s.label), h('i', { html: STAGE_SHAPES[i] }), s.text ? h('small', s.text) : h('small', s.done ? 'Done' : 'Write')));
+    story.replaceChildren(...[
+      h('h3', 'Your story'),
+      h('div.cmh-path', stops.flatMap((stop, i) => (i ? [h('b', { 'aria-hidden': 'true' }), stop] : [stop]))),
+      h('p', state.status),
+      state.checkin ? link('Check in for this week', 'check', on.checkin, '.go') : null,
+      state.startNext ? link('Start the next cycle', 'right', on.next, '.go') : null,
+    ].filter(Boolean));
+    foot.replaceChildren(...[
+      link('Dates and check-in day', 'calendar', on.timeline),
+      link(state.paused ? 'Resume Compass' : 'Pause Compass', 'clock', on.pause),
+      ...state.cycles.map(c => link(c.label, 'back', () => on.cycle(c.id))),
+    ]);
+  }
+
+  let started = false;
+  /** Everything arrives the first time the home is shown; after that it is simply there. */
+  async function play() {
+    if (started) return;
+    started = true;
+    await beat();
+    for (let i = 0; alive() && i < tiles.length; i += 2) { tiles.slice(i, i + 2).forEach(show); await beat(); }
+    g.showOff(el);
+  }
+
+  return { el, update, play };
+}

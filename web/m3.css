@@ -137,8 +137,8 @@ milkdown-toolbar .toolbar-item svg, .milkdown-toolbar .toolbar-item svg { width:
 milkdown-toolbar .toolbar-item:hover, .milkdown-toolbar .toolbar-item:hover { background: rgba(23, 23, 28, .08); }
 milkdown-toolbar .toolbar-item:active, .milkdown-toolbar .toolbar-item:active { border-radius: 4px; }
 milkdown-toolbar .toolbar-item.active, .milkdown-toolbar .toolbar-item.active { background: #E0E3FF; color: #00105C; }
-milkdown-toolbar .tb-g { font: 800 16px/1 var(--sans, system-ui, sans-serif); letter-spacing: 0; }
-milkdown-toolbar .tb-italic { font: italic 400 20px/1 Georgia, "Times New Roman", serif; }
+milkdown-toolbar .tb-g { font: 800 16px/1 var(--sans, sans-serif); letter-spacing: 0; }
+milkdown-toolbar .tb-italic { font: italic 400 20px/1 var(--head); }
 milkdown-toolbar .tb-strike { font-weight: 600; text-decoration: line-through; text-decoration-thickness: 2px; }
 milkdown-toolbar [data-toolbar-item="ask"], milkdown-toolbar [data-toolbar-item="rewrite"], milkdown-toolbar [data-toolbar-item="shorten"] { color: #00105C; }
 milkdown-toolbar [data-toolbar-item="ask"] { background: #E0E3FF; }
@@ -195,7 +195,7 @@ body.nv-instant #app, body.nv-instant .nv { transition: none !important; }
 /* hovering the button shows the panel over the page; clicking it docks it */
 
 /* ---------- type: the whole app is mono except headings; hints are our own bubble ---------- */
-:root:root:root:root { --sf: var(--mono); --head: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; --sans: var(--mono); --display: var(--head); }
+:root:root:root:root { --sf:"Chivo", system-ui, sans-serif; --head: "Chivo", system-ui, sans-serif; --sans:"Chivo", system-ui, sans-serif; --display: var(--head); }
 h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .section h2 { font-family: var(--head); }
 .ob-tip { position: fixed; z-index: 100000; left: 0; top: 0; max-width: 280px; padding: 6px 9px; border-radius: 4px; background: #16171F; color: #fff; font: 12px/1.35 var(--mono); letter-spacing: 0; text-transform: none; pointer-events: none; opacity: 0; transform: scale(.96); transition: opacity .12s, transform .12s; box-shadow: 0 6px 18px rgba(22, 23, 31, .28); }
 .ob-tip.on { opacity: 1; transform: none; }
@@ -204,7 +204,7 @@ h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .section h2 { font-f
 /* sign-in page: huge mono name, everything mono */
 
 /* ---------- docs are written in the sans font; code stays mono ---------- */
-:root { --doc-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+:root { --doc-sans: "Chivo", system-ui, sans-serif; }
 
 /* ---------- sidebar button: blue like the logo, and the icon changes with the panel ---------- */
 .chrome .nav-toggle, .chrome .nav-toggle.on { color: var(--blue); }

@@ -36,8 +36,6 @@ test('dry run runs stages 1 to 6, records all 12, and never calls the model', as
     assert.deepEqual(rec.stages.slice(6).map(s => s.status), Array(6).fill('skipped'));
     for (const s of rec.stages) for (const k of ['name', 'status', 'startedAt', 'durationMs', 'input', 'output', 'warnings']) assert.ok(k in s, `${s.name} has ${k}`);
     assert.equal(t.mock.state.requests.length, 0);
-    const day = fs.readdirSync(path.join(t.vault, 'logs')).find(d => /^\d{4}/.test(d));
-    assert.ok(fs.existsSync(path.join(t.vault, 'logs', day, `${rec.runId}.run.json`)), 'the run record is stored');
     const listed = await t.call('/api/runs');
     assert.ok(listed.some(r => r.runId === rec.runId && r.canvasId === t.canvas.id));
   } finally { await t.done(); }
@@ -52,7 +50,7 @@ test('empty input stops the run with no record', async () => {
   } finally { await t.done(); }
 });
 
-test('a send goes through all 12 stages and writes the reply, request log and context packet', async () => {
+test('a send goes through all 12 stages and writes the reply, and nothing of the conversation to the logs', async () => {
   const t = await boot();
   try {
     const rec = await t.call('/api/run', { wait: true, request: { canvasId: t.canvas.id, parentId: t.rootId, text: 'Should I move cities?' } });
@@ -73,24 +71,19 @@ test('a send goes through all 12 stages and writes the reply, request log and co
     assert.match(reply.text, /A first thought/);
     assert.equal(reply.generation.requestId, rec.requestId);
     assert.ok(canvas.edges.some(e => e.from === t.rootId && e.to === reply.id));
-    const day = fs.readdirSync(path.join(t.vault, 'logs')).find(d => /^\d{4}/.test(d));
-    const log = JSON.parse(fs.readFileSync(path.join(t.vault, 'logs', day, `${rec.requestId}.json`), 'utf8'));
-    for (const k of ['requestId', 'startedAt', 'endpoint', 'requestBody', 'attempts', 'timing', 'usage', 'finishReason', 'responseText', 'thinkingText', 'error']) assert.ok(k in log, `log has ${k}`);
-    const packet = JSON.parse(fs.readFileSync(path.join(t.vault, 'logs', day, `${rec.requestId}.context.json`), 'utf8'));
-    assert.equal(packet.tokenLimit, 8192, 'read from LM Studio');
-    assert.deepEqual(packet.finalMessages, body.messages);
+    const logs = fs.readdirSync(path.join(t.vault, 'logs'), { recursive: true }).map(String);
+    assert.deepEqual(logs.filter(f => f.endsWith('.json')), [], 'no request, context or run files');
+    for (const f of logs.filter(f => f.endsWith('.log'))) assert.doesNotMatch(fs.readFileSync(path.join(t.vault, 'logs', f), 'utf8'), /move cities|A first thought/);
   } finally { await t.done(); }
 });
 
-test('500 responses retry with the configured backoff and log each attempt', async () => {
+test('500 responses retry with the configured backoff and record each attempt', async () => {
   const t = await boot();
   try {
     t.mock.state.script.push({ status: 500, error: 'Model is loading' }, { status: 503, error: 'Model is loading' });
     const rec = await t.call('/api/run', { wait: true, request: { canvasId: t.canvas.id, parentId: t.rootId, text: 'Should I move cities?' } });
     assert.equal(rec.status, 'done');
-    const day = fs.readdirSync(path.join(t.vault, 'logs')).find(d => /^\d{4}/.test(d));
-    const log = JSON.parse(fs.readFileSync(path.join(t.vault, 'logs', day, `${rec.requestId}.json`), 'utf8'));
-    assert.deepEqual(log.attempts, [
+    assert.deepEqual(rec.stages.find(s => s.name === 'send').output.attempts, [
       { n: 1, status: 500, waitedMs: 10, reason: 'model loading' },
       { n: 2, status: 503, waitedMs: 20, reason: 'model loading' },
       { n: 3, status: 200, waitedMs: 0 },
