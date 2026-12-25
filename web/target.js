@@ -1,3 +1,5 @@
+// Drawings the designed screens share: the long arrow, and the mark.
+export const ARROW = '<svg class="si-arrow" viewBox="0 0 172 117" aria-hidden="true"><path d="M56 9L9 58.5L56 108M12 58.5H164" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 58.5L46 20V97Z" fill="currentColor"/></svg>';
 // The mark that sits on a place on the body: rings of rounded squares, a star, a dashed circle. Styled as .tc-target.
 const STAR = Array.from({ length: 14 }, (_, i) => {
   const a = (i / 14) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 46 : 88;

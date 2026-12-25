@@ -177,6 +177,7 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
   --ds-block-hi: #D8D8DD;
   --ds-block-ink: #4E4F58;      /* text on a block */
     --ds-r-soft: 12px;            /* the trigger in the Loop map, from the user's picture */
+  --ds-r-board: 24px;           /* the Life timeline's board, from the user's picture */
   --ds-pill: 999px;             /* only the round end of a row's name, and dates */
   --ds-kind-page: #C9A0EE; --ds-kind-workbench: #8FBBFF; --ds-kind-canvas: #FF9A70;
 }

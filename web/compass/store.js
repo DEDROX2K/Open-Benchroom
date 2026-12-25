@@ -58,8 +58,10 @@ function flushData() {
         const both = mergeData(state.data, theirs);
         state.data.cycles = both.cycles.map(c => state.data.cycles.find(x => x.id === c.id && x.updatedAt >= c.updatedAt) || c);
         state.data.loops = both.loops;
+        state.data.fears = both.fears;
         state.data.calibration = both.calibration;
         state.data.sectors = both.sectors;
+        state.data.timeline = both.timeline;
       }
       if (fileId) await drive.writeFile(fileId, state.data); else fileId = (await drive.createFile(FILE, state.data)).id;
       state.loaded = true; keep(); setStatus(dirty ? 'Saving…' : 'Saved');

@@ -7,6 +7,12 @@
   if (new URLSearchParams(location.search).has('signin')) { sessionStorage.removeItem('benchroom.auth'); localStorage.removeItem('benchroom.loginHint'); }
   else sessionStorage.setItem('benchroom.auth', JSON.stringify({ token: 'demo', expiresAt: Date.now() + 20 * 864e5, profile: { name: 'Sam Preview', email: 'sam@example.com' } }));
 
+  // "Continue With Google" goes straight into the sample app: this address isn't registered with Google, which would refuse.
+  window.google = { accounts: { oauth2: { initTokenClient: ({ callback, scope }) => ({ requestAccessToken() {
+    history.replaceState(null, '', location.pathname + location.hash); // so the reload doesn't sign out again
+    setTimeout(() => callback({ access_token: 'demo', expires_in: 20 * 86400, scope }), 400);
+  } }) } } };
+
   let files = null; // { id: { id, name, modifiedTime, appProperties, md5Checksum, mimeType, text?, b64? } }
   const save = () => localStorage.setItem(KEY, JSON.stringify(files));
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(16); };
@@ -63,6 +69,7 @@
   window.fetch = async (input, init = {}) => {
     const url = new URL(input?.url || input, location.href);
     if (url.hostname !== 'www.googleapis.com') return real(input, init);
+    if (url.pathname.endsWith('/userinfo')) return new Response(JSON.stringify({ name: 'Sam Preview', email: 'sam@example.com' }), { headers: { 'Content-Type': 'application/json' } });
     await ready;
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
     const method = init.method || 'GET', id = /\/files\/([^/]+)$/.exec(url.pathname)?.[1];

@@ -64,7 +64,7 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .si-art svg { display: block; width: 100%; }
 .si-art:not(.gm-later) { animation: si-in .96s steps(6, end) both; }
 .si-target { --tc: var(--si-red); left: 71.65vw; top: var(--si-ty); }
-.tc-target.si-target svg { stroke-width: 6; }
+.tc-target.si-target svg { stroke-width: 4; }
 .si-target .si-core { fill: var(--si-red); stroke: none; }
 .si-target .tc-ring:nth-of-type(-n+2) { rx: 50%; }
 .si-title .gm-slide:not(.on) { display: none; }
@@ -97,7 +97,9 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .gm-page .gm-choices { position: relative; justify-content: flex-end; flex-wrap: wrap; }
 .si-star { position: absolute; left: calc(100% + 12px); top: 4px; width: 40px; height: var(--ds-h-md); color: #DF3A34; animation: si-turn .64s steps(4, end) both; }
 .si-star svg { display: block; width: 100%; height: 100%; }
-.gm-choices:has(.gm-google:hover) .si-star { animation: si-turn 1.28s steps(4, end) .01s; }
+/* while the button is under the pointer the star keeps turning: two of its seven points a round, so it loops cleanly */
+.gm-choices:has(.gm-google:hover) .si-star { animation: si-spin .8s steps(4, end) infinite; }
+@keyframes si-spin { to { transform: rotate(102.857deg); } }
 @keyframes si-turn { to { transform: rotate(51.43deg); } }
 .gm-note { min-height: 40px; margin-top: 8px; text-align: right; }
 .gm-note p { margin: 0; font: 400 14px/20px var(--mono); color: #0F0F0A; }

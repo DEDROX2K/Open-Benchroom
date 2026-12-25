@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addMonths, cycleEnd, emptyData, newCycle, checkins, weekStates, dueCheckin, nextCheckin, parseDoc, setAnswer, readAnswer, writeDoc, mergeData, liveLoops, wordCount, fromYmd, phaseOf } from '../web/compass/model.js';
-import { scores } from '../web/compass/traits.js';
+import { scores, STATEMENTS } from '../web/compass/traits.js';
+import { blankFear, liveFears, draftFear, reached, pickBody } from '../web/compass/fear-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
+import { liveMoments, rangeFor, dateLabel } from '../web/compass/life-data.js';
 import { hasCrisis, crisisCount, crisisLine } from '../web/compass/safety.js';
 
 const setup = () => { const d = emptyData(); d.checkinDay = 0; d.checkinTime = '18:00'; d.cycles = [newCycle('2027-01-04', 1, 1)]; return d; };
@@ -72,7 +74,9 @@ test('loops: the newer copy of each wins, and a removed one stays removed', () =
 });
 
 test('calibration: reversed statements flip, and the newer copy wins', () => {
-  assert.deepEqual(scores({ 1: 6, 6: 2 }), { O: null, C: null, E: 6, A: null, N: null });
+  assert.equal(STATEMENTS.length, 60);
+  // 101 counts toward Openness, 102 counts against it; the short questionnaire's old ids count for nothing
+  assert.deepEqual(scores({ 1: 7, 101: 6, 102: 2 }), { O: 6, C: null, E: null, A: null, N: null });
   const a = emptyData(), b = emptyData();
   a.calibration = { answers: { 1: 2 }, why: {}, at: 1 }; b.calibration = { answers: { 1: 7 }, why: {}, at: 2 };
   assert.equal(mergeData(a, b).calibration.answers[1], 7);
@@ -81,4 +85,32 @@ test('calibration: reversed statements flip, and the newer copy wins', () => {
 
 test('sector grid: widest gaps first, and only where both sides are rated', () => {
   assert.deepEqual(gaps({ h: { nr: 3, ir: 9 }, w: { nr: 5, ir: 7 }, m: { ir: 9 }, l: { nr: 8, ir: 4 } }).map(s => [s.id, s.gap]), [['h', 6], ['w', 2]]);
+});
+
+test('life timeline: the newer copy of each moment wins, and ranges stay inside the life', () => {
+  const a = emptyData(), b = emptyData();
+  a.timeline = { born: 1990, lanes: 3, at: 5, moments: [{ id: 'x', from: 2001, text: 'old', at: 1 }, { id: 'y', gone: true, at: 9 }] };
+  b.timeline = { born: 1991, lanes: 2, at: 2, moments: [{ id: 'x', from: 2001, text: 'new', at: 2 }, { id: 'y', from: 2002, text: 'back', at: 3 }] };
+  const t = mergeData(a, b).timeline;
+  assert.equal(t.born, 1990); assert.equal(t.lanes, 3);
+  assert.deepEqual(liveMoments(t).map(m => m.text), ['new']);
+  assert.deepEqual(rangeFor(null, 1994, 2026), [1994, 2027]);
+  assert.deepEqual(rangeFor(3, 1994, 2026), [2024, 2027]);
+  assert.deepEqual(rangeFor([2010, 2005], 1994, 2026), [2005, 2011]);
+  assert.equal(dateLabel({ from: 2007.5, to: 2008.5 }), '2007/08');
+});
+
+test('fear: each part shows once the one before it is written, and removed ones stay removed', () => {
+  const f = { ...blankFear('a'), title: 'Being laid off' };
+  assert.deepEqual([reached(f).kinds, reached(f).heat, reached(f).body], [true, false, false]);
+  f.story = 'At my desk'; assert.equal(reached(f).heat, true);
+  f.heat = 4; assert.deepEqual([reached(f).body, reached(f).more], [true, false]);
+  f.types = ['Panic']; f.body = ['Dizziness']; assert.equal(reached(f).more, true);
+  assert.deepEqual(pickBody(['Dizziness'], '-None-'), ['-None-']);
+  assert.deepEqual(pickBody(['-None-'], 'Dizziness'), ['Dizziness']);
+  assert.equal(draftFear([f]).id, 'a'); assert.equal(liveFears([f]).length, 0);
+  const a = emptyData(), b = emptyData();
+  a.fears = [{ ...f, done: true, at: 1 }]; b.fears = [{ id: 'a', gone: true, at: 2 }];
+  assert.equal(liveFears(mergeData(a, b).fears).length, 0);
+  assert.equal(liveFears(mergeData(b, a).fears).length, 0);
 });

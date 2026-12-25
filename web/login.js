@@ -6,7 +6,7 @@ import { h } from './ui.js';
 import * as auth from './auth.js';
 import { game, late, show, still } from './game.js';
 import { play } from './sound.js';
-import { TARGET } from './target.js';
+import { TARGET, ARROW } from './target.js';
 
 const NOTES = [
   { head: 'Ask Your Own AI', text: 'It runs on your computer without internet - it is you and your subconscious. Bring it all out dear. This is the place to put down every bit of your fear and internal traits in an interactive palette.', art: ['00100', '01010', '10101', '01010', '00100'] },
@@ -17,10 +17,9 @@ const NOTES = [
   { head: 'Your Files Are Yours', text: 'They stay in a hidden folder in your own Google Drive.', art: ['01110', '01010', '11111', '11011', '11111'] },
 ];
 // The body lying on its side, head under the mark and the rest running off the edge (numbers from the design, 2000 wide).
-const K = 0.48;
-const BODY = `<svg viewBox="1420 75 580 280" aria-hidden="true"><image href="${new URL('./compass/body.png', import.meta.url).href}" width="565" height="1790" transform="translate(${1433 - 27 * K} ${215 + 282 * K}) rotate(-90) scale(${K})"/></svg>`;
-// the arrow and the star as the design draws them
-const ARROW = '<svg class="si-arrow" viewBox="0 0 172 117" aria-hidden="true"><path d="M56 9L9 58.5L56 108M12 58.5H164" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 58.5L46 20V97Z" fill="currentColor"/></svg>';
+const K = 0.385;
+const BODY = `<svg viewBox="1420 75 580 280" aria-hidden="true"><image href="${new URL('./compass/body.png', import.meta.url).href}" width="704" height="1995" transform="translate(${1433 - 34 * K} ${215 + 351 * K}) rotate(-90) scale(${K})"/></svg>`;
+// the star as the design draws it
 const STAR = '<svg viewBox="0 0 52 48" aria-hidden="true"><path d="M27.4578 47.0003C26.9544 48.3332 25.0456 48.3332 24.5422 47.0003L20.4144 36.0718C20.1225 35.2989 19.265 34.8915 18.4715 35.1487L6.8162 38.9267C5.41655 39.3804 4.22155 37.8373 5.03112 36.6217L11.384 27.0824C11.8701 26.3525 11.6432 25.3695 10.8848 24.9199L0.756742 18.9158C-0.520898 18.1584 -0.093899 16.2313 1.38724 16.0702L13.439 14.7601C14.2962 14.6669 14.9132 13.9027 14.8145 13.0564L13.4915 1.71749C13.3254 0.293949 15.0479 -0.559785 16.104 0.422599L24.9333 8.63527C25.5325 9.19263 26.4675 9.19263 27.0667 8.63527L35.896 0.422603C36.9521 -0.559781 38.6746 0.293947 38.5085 1.71749L37.1855 13.0564C37.0868 13.9027 37.7038 14.6669 38.561 14.7601L50.6128 16.0702C52.0939 16.2313 52.5209 18.1584 51.2433 18.9158L41.1153 24.9199C40.3568 25.3695 40.1299 26.3525 40.616 27.0824L46.9689 36.6217C47.7785 37.8373 46.5834 39.3804 45.1838 38.9267L33.5285 35.1487C32.735 34.8915 31.8775 35.2989 31.5856 36.0718L27.4578 47.0003Z" fill="currentColor"/></svg>';
 const MARK = TARGET.replace('</svg>', '<rect class="si-core" x="-11" y="-11" width="22" height="22" /></svg>');
 // the green clover under the signed-in card

@@ -7,7 +7,7 @@ import { STAGE_SHAPES } from './onboard.js';
 
 export const GROUPS = [
   { name: 'Start here', spaces: [
-    { name: 'Calibration', icon: 'user', open: 'calibration', line: 'Ten statements about you, drawn on the body as a five-trait map.' },
+    { name: 'Calibration', icon: 'user', open: 'calibration', line: 'Sixty statements about you, in five stops, drawn as a five-trait map.' },
   ] },
   { name: 'Notice what repeats', spaces: [
     { name: 'Loop Map', icon: 'loop', open: 'loop', line: 'Habit, trigger, and the lie that keeps it going.' },
@@ -21,20 +21,21 @@ export const GROUPS = [
     { name: 'Rehearsal Room', icon: 'voice-duo', line: 'Practise a hard conversation.' },
   ] },
   { name: 'Weigh it', spaces: [
+    { name: 'Fear', icon: 'fire', open: 'fear', line: 'Name it, rate it, and follow it down to what is beneath.' },
     { name: 'Control Grid', icon: 'grid-2x2', line: 'What you can control, and what matters.' },
     { name: 'Worst-Case Ladder', icon: 'warning', line: 'Test your fears against what is true.' },
     { name: 'Sector Grid', icon: 'grid', open: 'sectors', line: 'Each part of life: now, and as you want it.' },
   ] },
   { name: 'Know yourself', spaces: [
     { name: 'Role Wheel', icon: 'mask', line: 'The roles you play and what they cost.' },
-    { name: 'Life Timeline', icon: 'timeline', line: 'Your eras, their moments, how each felt.' },
+    { name: 'Life Timeline', icon: 'timeline', open: 'life', line: 'Your eras, their moments, how each felt.' },
     { name: 'Permission Slips', icon: 'key', line: 'What you are waiting to be allowed to do.' },
     { name: 'Comparison Trace', icon: 'users', line: 'Who you measure yourself against.' },
   ] },
 ];
 const picture = name => `<svg class="ic" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>`;
 
-/** `on`: { stage(id), open(screen), timeline(), checkin(), cycle(id), next(), pause() }. Returns { el, update(state), play() }. */
+/** `on`: { start(), stage(id), open(screen), timeline(), checkin(), cycle(id), next(), pause() }. Returns { el, update(state), play() }. */
 export function createHome(on) {
   const g = game(), { beat, alive } = g;
 
@@ -60,6 +61,7 @@ export function createHome(on) {
       h('h3', 'Your story'),
       h('div.cmh-path', stops.flatMap((stop, i) => (i ? [h('b', { 'aria-hidden': 'true' }), stop] : [stop]))),
       h('p', state.status),
+      state.start ? link('Start', 'right', on.start, '.go.start') : null,
       state.checkin ? link('Check in for this week', 'check', on.checkin, '.go') : null,
       state.startNext ? link('Start the next cycle', 'right', on.next, '.go') : null,
     ].filter(Boolean));

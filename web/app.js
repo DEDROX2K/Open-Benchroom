@@ -31,6 +31,7 @@ import { installTooltips } from './tooltip.js';
 import { installFields } from './fields.js';
 import { setupInstall } from './install.js';
 import { isPhone } from './device.js';
+import { waiting } from './loading.js';
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
   'frame.changed', 'canvas.updated', 'canvas.created', 'canvas.deleted', 'canvas.opened', 'mode.changed', 'request.queued', 'request.started', 'request.retry', 'request.done', 'request.error',
@@ -238,6 +239,11 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installIconLife(); renderHandoff($('#app'), handoff); return; }
   if (location.hash === '#/styleguide') { await route(); return; } // design reference, needs no sign-in
   if (!auth.isSignedIn()) { installSound(host); installIconLife(); renderLogin($('#app'), { appName: 'Open Benchroom' }); return; }
+  // Signed in: start the app. If that takes a while, the loading screen covers the wait.
+  await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', start(), { after: 600 });
+})();
+
+async function start() {
   await Promise.all([host.refreshStatus(), host.refreshSettings().catch(() => {})]);
   // The local server is optional: on the web (Cloudflare Pages) there is none and its URLs just return the page.
   host.state.serverless = !host.state.status;
@@ -257,4 +263,4 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   await route();
   // Compass is part of the web app too. On a computer its module switch in Settings can turn it off.
   if (host.state.serverless || host.has('compass')) installCompass(host);
-})();
+}
