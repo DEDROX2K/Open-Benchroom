@@ -2,7 +2,7 @@
 // you want it five years out, with one step for the week. Played one part at a time; the board of squares on the right
 // fills as you rate. After the last one, the whole grid: the widest gaps and the steps. Look shared with calibrate.js.
 import { h, icon, toast } from '../ui.js';
-import { game, late, show } from '../game.js';
+import { game, late, show, away } from '../game.js';
 import { SECTORS, written, gaps, asText } from './sectors-data.js';
 
 const SIDES = [
@@ -37,8 +37,22 @@ export function createSectors(io) {
     });
   }
 
-  function goTo(i) { at = i; whole = false; sector(); }
-  const seeAll = () => { whole = true; overview(); };
+  /** What is on show leaves, then `build` makes the next. Asked again meanwhile, the latest wins. */
+  let going = null;
+  function swap(build) {
+    const busy = going;
+    going = build;
+    if (busy) return;
+    main.style.pointerEvents = 'none';
+    away([['wipe', main.firstElementChild]]).then(() => {
+      if (!alive()) return;
+      const next = going;
+      going = null; main.style.pointerEvents = '';
+      next();
+    });
+  }
+  function goTo(i) { at = i; whole = false; swap(sector); }
+  const seeAll = () => { whole = true; swap(overview); };
   const arrow = (name, label, run, off) => h('button', { type: 'button', 'aria-label': label, title: label, disabled: off, html: icon(name, 16), on: { click: run } });
   const word = (iconName, label, run) => h('button.tc-write', { type: 'button', on: { click: run } }, h('span.tc-ic', { html: icon(iconName, 14) }), h('span', label));
 
@@ -122,9 +136,14 @@ export function createSectors(io) {
     /** Called once it is on the page, and again whenever the data may have changed elsewhere. */
     update() {
       if (!started) { started = true; whole ? overview() : sector(); play(); return; }
+      if (going) return;
       if (whole) return paintBoard();
       for (const box of main.querySelectorAll('[data-field]')) if (box !== document.activeElement) box.value = row(SECTORS[at].id)[box.dataset.field] || '';
       paintRates(); paintBoard();
+    },
+    async leave() {
+      el.style.pointerEvents = 'none';
+      await away([['wipe', [back, title]], ['roll', columns], ['wipe', [main.firstElementChild, board.querySelector('.sg-key')]]]);
     },
     destroy() { g.destroy(); el.remove(); },
   };

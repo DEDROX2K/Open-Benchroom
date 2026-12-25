@@ -22,6 +22,7 @@ import { installCompass } from './compass/compass.js';
 import { applyLook } from './look.js';
 import { showBoot } from './boot.js';
 import { installSound } from './sound.js';
+import { installEdgeFade } from './edge-fade.js';
 import { installNotifications } from './notify.js';
 import { renderCalendar } from './calendar.js';
 import { installCalendarReminders } from './calendar-store.js';
@@ -231,12 +232,12 @@ addEventListener('keydown', e => {
 auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
 
 (async function boot() {
-  applyLook(); showBoot(); installFields();
+  applyLook(); showBoot(); installFields(); installEdgeFade();
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
-  if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { renderHandoff($('#app'), handoff); return; }
+  if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installIconLife(); renderHandoff($('#app'), handoff); return; }
   if (location.hash === '#/styleguide') { await route(); return; } // design reference, needs no sign-in
-  if (!auth.isSignedIn()) { renderLogin($('#app'), { appName: 'Open Benchroom' }); return; }
+  if (!auth.isSignedIn()) { installSound(host); installIconLife(); renderLogin($('#app'), { appName: 'Open Benchroom' }); return; }
   await Promise.all([host.refreshStatus(), host.refreshSettings().catch(() => {})]);
   // The local server is optional: on the web (Cloudflare Pages) there is none and its URLs just return the page.
   host.state.serverless = !host.state.status;

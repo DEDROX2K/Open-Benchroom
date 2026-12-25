@@ -2,7 +2,7 @@
 // of spaces is the user's first draft (2026-12-24); the ones without `open` are not built yet and say "Soon".
 import { h, icon, toast } from '../ui.js';
 import { ALL_ICONS } from '../icons-all.js';
-import { game, late, show } from '../game.js';
+import { game, late, show, away } from '../game.js';
 import { STAGE_SHAPES } from './onboard.js';
 
 export const GROUPS = [
@@ -18,7 +18,7 @@ export const GROUPS = [
   { name: 'Say what it is', spaces: [
     { name: 'Feeling Ladder', icon: 'ladder', line: 'Climb from “okay” to the exact feeling.' },
     { name: 'Unsaid Board', icon: 'sticky-note', line: 'Things you would say, kept unsent.' },
-    { name: 'Rehearsal Room', icon: 'quick-chat', line: 'Practise a hard conversation.' },
+    { name: 'Rehearsal Room', icon: 'voice-duo', line: 'Practise a hard conversation.' },
   ] },
   { name: 'Weigh it', spaces: [
     { name: 'Control Grid', icon: 'grid-2x2', line: 'What you can control, and what matters.' },
@@ -70,15 +70,24 @@ export function createHome(on) {
     ]);
   }
 
-  let started = false;
-  /** Everything arrives the first time the home is shown; after that it is simply there. */
+  let run = 0, undo = null;
+  const around = () => [...el.querySelectorAll('.cmh-group h3'), foot];
+  /** Everything arrives each time the home is shown. */
   async function play() {
-    if (started) return;
-    started = true;
-    await beat();
-    for (let i = 0; alive() && i < tiles.length; i += 2) { tiles.slice(i, i + 2).forEach(show); await beat(); }
-    g.showOff(el);
+    const mine = ++run;
+    undo?.(); undo = null; el.style.pointerEvents = '';
+    const parts = [story, ...tiles, ...around()];
+    parts.forEach(late);
+    await beat(); if (mine !== run || !alive()) return;
+    show(story); around().forEach(show);
+    for (let i = 0; alive() && mine === run && i < tiles.length; i += 3) { tiles.slice(i, i + 3).forEach(show); await beat(); }
+    if (mine === run) g.showOff(el);
+  }
+  async function leave() {
+    ++run;
+    el.style.pointerEvents = 'none';
+    undo = await away([['wipe', story], ['wipe', around()], ['shrink', tiles]]);
   }
 
-  return { el, update, play };
+  return { el, update, play, leave };
 }

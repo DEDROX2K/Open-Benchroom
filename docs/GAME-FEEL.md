@@ -26,14 +26,15 @@ the sign-in page and the opening of Compass are built with it.
 ## Motion
 
 1. **Nothing pops in instantly.** A surface widens into place, a button or square grows, text forms word by word.
-2. **Things leave the way they came:** they shrink or wipe away, then they are removed.
+2. **Things leave the way they came:** they shrink or wipe away, then they are removed. Leaving is the arrival played backwards, last in first out (`away()` in `web/game.js`): use it for every way back, close, collapse and next.
 3. **Always stepped:** `steps(3, end)`. No easing, springs, fades or gliding.
 4. **A frame holds 160ms or longer.** The beat is 170ms. A grow or widen is 3 frames (480ms).
 5. **Nothing else shifts.** What is coming keeps its place while it is hidden.
 6. **Waiting is shown by the world:** the squares fill up and blink. No spinners.
-7. **Idle is alive, but quiet:** squares blink every 700ms (1 in 20), button icons move every 2.4s. One small thing at a time.
+7. **Idle is alive, but quiet:** squares blink every 700ms (1 in 20). Icons do not loop: each moves once as it arrives, then only under the pointer (user, 2026-12-25). One small thing at a time.
 8. **Never block on motion.** An input or button works as soon as it is there, and a sign-in or save starts on the click, not after the animation.
 9. **Reduced motion** (the system setting): everything is simply there, and nothing blinks or loops.
+10. **A scrolling screen fades out in square pixels** where there is more beyond (`web/edge-fade.js`).
 
 ## Look
 

@@ -1,12 +1,12 @@
 // The way into Compass after the name (user's pictures, 2026-12-24): what you will do, then the timeline, then Compass.
 // Played with the game-feel kit (../game.js, docs/GAME-FEEL.md).
 import { h, icon } from '../ui.js';
-import { moveIcon } from '../icon-life.js';
 import { game, late, show, still, BEAT } from '../game.js';
 import { addDays, addMonths, fromYmd, ymd } from './model.js';
 import { startIntro } from './intro.js';
 
 const HOLD_STEPS = 7;      // frames a hold takes: about 1.2 seconds
+const READ = 5000;         // the words are there this long before the checklist and the way in
 const WORDS = 8;           // the two columns form this many words a frame, so reading never waits for them
 const LEFT = [
   'Writing is not merely recording what you already know; it is the act of thinking itself. It is how you pull the chaos out of your head and pin it to the page before it quietly consumes you.',
@@ -91,17 +91,29 @@ function aboutScreen({ name, agreed, onAgree, onBack, onNext }) {
   const box = h('span.ob-box', { html: icon('square', 24) });
   const check = late(h('button.ob-check', { type: 'button', role: 'checkbox', on: { click: () => tick(!agreed) } }, box, h('span', 'My Phone is face down - in another room')));
   const fill = h('span.ob-fill', { 'aria-hidden': 'true' });
-  const hold = g.button('button.ob-hold', null, 'Hold to enter', {}, { lead: fill, trail: h('span.ob-star', { html: icon('sparkles', 16) }) });
+  const hold = g.button('button.ob-hold', null, 'Hold to enter', {}, { lead: fill, trail: h('span.ob-star', { html: icon('send', 16) }) });
   const nav = arrows(() => leave(onBack), () => leave(onNext));
 
   const el = h('div.gm-stage.ob-screen.ob-about', head, h('div.ob-middle', path, columns, h('div.ob-enter', check, hold)), nav.el);
   const leave = leaver(g, el);
 
+  // the tick is drawn in three frames, and undrawn the same way; an already ticked box is simply ticked
+  let drawing = 0;
+  async function draw(value, animate) {
+    const mine = ++drawing;
+    const frame = n => { box.innerHTML = n ? `<i class="ob-tick" data-f="${n}"></i>` : icon('square', 24); };
+    for (const n of animate && !still() ? (value ? [1, 2, 3] : [2, 1, 0]) : [value ? 3 : 0]) {
+      if (mine !== drawing) return;
+      frame(n);
+      if (animate) await beat();
+    }
+  }
+
   function tick(value) {
+    const changed = value !== agreed;
     agreed = value; onAgree(value);
     check.setAttribute('aria-checked', String(value));
-    box.innerHTML = icon(value ? 'checkbox' : 'square', 24);
-    if (value) box.querySelectorAll('svg.ic').forEach(moveIcon);
+    draw(value, changed);
     hold.setAttribute('aria-disabled', String(!value));
     nav.next.disabled = !value;
     stop?.();
@@ -143,10 +155,13 @@ function aboutScreen({ name, agreed, onAgree, onBack, onNext }) {
     wings();
     await title.enter(); if (!alive()) return;
     for (const part of [stops[0], ...dashes, stops[1], line, stops[2]]) { show(part); await beat(); if (!alive()) return; }
-    write();
+    show(nav.back);
+    await write(); if (!alive()) return;
+    if (!agreed) await new Promise(done => setTimeout(done, READ)); // time to read before being asked (someone coming back has read it)
+    if (!alive()) return;
     show(check); await beat(2); if (!alive()) return;
     await hold.enter(); if (!alive()) return;
-    show(nav.back); show(nav.next);
+    show(nav.next);
     g.showOff(el);
   }
 

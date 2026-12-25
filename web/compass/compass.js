@@ -73,7 +73,16 @@ export function installCompass(host) {
     document.body.classList.remove('compass-open'); side.inert = true; document.getElementById('app').inert = false; paintToggle();
     store.flush();
   }
+  // the screen on show leaves before the next one comes; a second choice made meanwhile replaces the first
+  let pending = null;
   function go(screen, more = {}) {
+    if (pending) { pending = [screen, more]; return; }
+    const from = open && screen !== view.screen && [home, loops, calibration, sectors].find(x => x?.el.isConnected);
+    if (!from) return enter(screen, more);
+    pending = [screen, more];
+    from.leave().then(() => { const to = pending; pending = null; enter(...to); });
+  }
+  function enter(screen, more) {
     scrolls[view.screen] = scroller.scrollTop;
     view = { ...view, library: false, ...more, screen }; saveView(); proposals.list = [];
     render();
@@ -314,6 +323,7 @@ export function installCompass(host) {
         answer: (id, n) => { data().answers[id] = n; save(); },
         why: (id, text) => { data().why[id] = text; save(); watch(`why/${id}`, text); },
         pick: (kind, list) => { data()[kind] = list; save(); },
+        target: (trait, level) => { (data().targets ||= {})[trait] = level; save(); },
         retake: () => { const was = data(); S.data.calibration = emptyCalibration(); save(); return () => { S.data.calibration = was; save(); }; },
       });
     }
@@ -360,8 +370,7 @@ export function installCompass(host) {
       checkin: current && !!dueCheckin(S.data), startNext: current && ended,
       cycles: S.data.cycles.filter(x => x !== c).slice().reverse().map(x => ({ id: x === currentCycle(S.data) ? '' : x.id, label: `Cycle ${x.n}` })),
     });
-    if (home.el.parentNode !== body) body.replaceChildren(home.el);
-    home.play();
+    if (home.el.parentNode !== body) { body.replaceChildren(home.el); home.play(); }
   }
 
   function startNext(c) {

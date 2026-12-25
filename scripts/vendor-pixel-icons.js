@@ -99,5 +99,6 @@ console.log(`Wrote ${Object.keys(out).length} icons and ${Object.keys(JSON.parse
 const everyDir = path.join(PACK, 'icons', '14');
 const every = Object.fromEntries(fs.readdirSync(everyDir).filter(f => f.endsWith('.svg')).sort()
   .map(f => [f.slice(0, -4), /<path d="([^"]+)"/.exec(fs.readFileSync(path.join(everyDir, f), 'utf8'))[1]]));
+delete every['quick-chat']; // the user had this drawing removed (2026-12-25)
 fs.writeFileSync(path.join(ROOT, 'web', 'icons-all.js'), `${HEAD}// name -> path on a 14 px box.\nexport const ALL_ICONS = ${JSON.stringify(every)};\n`);
 console.log(`Wrote all ${Object.keys(every).length} pack icons.`);

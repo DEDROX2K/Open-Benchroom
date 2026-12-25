@@ -1,54 +1,74 @@
-// The sign-in page, played as a game (docs/GAME-FEEL.md). Shown instead of the app whenever there is no Google token.
-// Everything is centred. The Google button is there from the start; above it, notes about the app that the person
-// swipes through, each with its own little picture in squares.
-import { h, icon } from './ui.js';
+// The sign-in page, played as a game (docs/GAME-FEEL.md), in the user's design of 2026-12-25. Shown instead of the app
+// whenever there is no Google token. A card of notes the person turns with the arrows, squares running off to the right
+// (they redraw for each note, and fill again while Google is out), the body with its mark, and the
+// Google button, there from the start.
+import { h } from './ui.js';
 import * as auth from './auth.js';
-import { game, late, show } from './game.js';
-import { logoSvg } from './logo-anim.js';
+import { game, late, show, still } from './game.js';
+import { play } from './sound.js';
+import { TARGET } from './target.js';
 
-const BG = '#EDEDEF';   // the logo's lines are the background, so the figures are cut out of it
 const NOTES = [
-  { head: 'Open Benchroom', text: 'A thinking bench that is yours. Open source, forever.', art: ['11011', '10101', '01010', '10101', '11011'] },
-  { head: 'Write pages', text: 'Notes, plans and long thoughts, built block by block.', art: ['11110', '10011', '10101', '10001', '11111'] },
-  { head: 'Run your tasks', text: 'Lists, dates and a calendar, so today is one look away.', art: ['00001', '00011', '10110', '11100', '01000'] },
-  { head: 'Lay ideas on a board', text: 'Put thoughts side by side and draw the lines between them.', art: ['11000', '11000', '00100', '00011', '00011'] },
-  { head: 'Ask your own AI', text: 'It runs on your computer. What you two say is never tracked.', art: ['11111', '10001', '11111', '00100', '01100'] },
-  { head: 'Find your Compass', text: 'Write about your past, present and future, then check in each week.', art: ['00100', '01110', '11111', '01110', '00100'] },
-  { head: 'Your files are yours', text: 'They stay in a hidden folder in your own Google Drive.', art: ['01110', '01010', '11111', '11011', '11111'] },
+  { head: 'Ask Your Own AI', text: 'It runs on your computer without internet - it is you and your subconscious. Bring it all out dear. This is the place to put down every bit of your fear and internal traits in an interactive palette.', art: ['00100', '01010', '10101', '01010', '00100'] },
+  { head: 'Write Pages', text: 'Notes, plans and long thoughts, built block by block.', art: ['11110', '10011', '10101', '10001', '11111'] },
+  { head: 'Run Your Tasks', text: 'Lists, dates and a calendar, so today is one look away.', art: ['00001', '00011', '10110', '11100', '01000'] },
+  { head: 'Lay Ideas On A Board', text: 'Put thoughts side by side and draw the lines between them.', art: ['11000', '11000', '00100', '00011', '00011'] },
+  { head: 'Find Your Compass', text: 'Write about your past, present and future, then check in each week.', art: ['00100', '01110', '11111', '01110', '00100'] },
+  { head: 'Your Files Are Yours', text: 'They stay in a hidden folder in your own Google Drive.', art: ['01110', '01010', '11111', '11011', '11111'] },
 ];
+// The body lying on its side, head under the mark and the rest running off the edge (numbers from the design, 2000 wide).
+const K = 0.48;
+const BODY = `<svg viewBox="1420 75 580 280" aria-hidden="true"><image href="${new URL('./compass/body.png', import.meta.url).href}" width="565" height="1790" transform="translate(${1433 - 27 * K} ${215 + 282 * K}) rotate(-90) scale(${K})"/></svg>`;
+// the arrow and the star as the design draws them
+const ARROW = '<svg class="si-arrow" viewBox="0 0 172 117" aria-hidden="true"><path d="M56 9L9 58.5L56 108M12 58.5H164" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 58.5L46 20V97Z" fill="currentColor"/></svg>';
+const STAR = '<svg viewBox="0 0 52 48" aria-hidden="true"><path d="M27.4578 47.0003C26.9544 48.3332 25.0456 48.3332 24.5422 47.0003L20.4144 36.0718C20.1225 35.2989 19.265 34.8915 18.4715 35.1487L6.8162 38.9267C5.41655 39.3804 4.22155 37.8373 5.03112 36.6217L11.384 27.0824C11.8701 26.3525 11.6432 25.3695 10.8848 24.9199L0.756742 18.9158C-0.520898 18.1584 -0.093899 16.2313 1.38724 16.0702L13.439 14.7601C14.2962 14.6669 14.9132 13.9027 14.8145 13.0564L13.4915 1.71749C13.3254 0.293949 15.0479 -0.559785 16.104 0.422599L24.9333 8.63527C25.5325 9.19263 26.4675 9.19263 27.0667 8.63527L35.896 0.422603C36.9521 -0.559781 38.6746 0.293947 38.5085 1.71749L37.1855 13.0564C37.0868 13.9027 37.7038 14.6669 38.561 14.7601L50.6128 16.0702C52.0939 16.2313 52.5209 18.1584 51.2433 18.9158L41.1153 24.9199C40.3568 25.3695 40.1299 26.3525 40.616 27.0824L46.9689 36.6217C47.7785 37.8373 46.5834 39.3804 45.1838 38.9267L33.5285 35.1487C32.735 34.8915 31.8775 35.2989 31.5856 36.0718L27.4578 47.0003Z" fill="currentColor"/></svg>';
+const MARK = TARGET.replace('</svg>', '<rect class="si-core" x="-11" y="-11" width="22" height="22" /></svg>');
+// the green clover under the signed-in card
+const BLOB = `<svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><circle cx="32" cy="32" r="25"/>${[[32, 13], [51, 32], [32, 51], [13, 32]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join('')}</svg>`;
 
-/** The page: logo, squares, a card of notes with its dots, the answers. `notes` is one or more { head, text, art }. */
+/** The page. `notes` is one or more { head, text, art }. */
 function stage(root, notes) {
   const g = game();
-  const logo = h('div.gm-logo', { 'aria-hidden': 'true', html: logoSvg({ height: 72, fill: '#fff', line: BG }) });
-  const parts = [...logo.querySelectorAll('.lg > *')];
-  parts.forEach(late);
-  const squares = g.squares({ width: Math.min(560, innerWidth - 32) });
-  // every note sits in the same place, so the card is as tall as the longest and nothing shifts when one changes
+  const phone = matchMedia('(max-width: 640px)').matches;
+  const squares = g.squares(phone ? { width: innerWidth - 32 } : {});
+  // every note sits in the same place, so nothing shifts when one changes
   const pages = notes.map(n => {
-    const words = s => s.split(' ').map(w => late(h('span.gm-word', w)));
+    const words = t => t.split(' ').map(w => late(h('span.gm-word', w)));
     const head = words(n.head), body = words(n.text);
     const spaced = list => list.flatMap(w => [w, ' ']);
-    return { words: [...head, ...body], head: head.length, el: h('div.gm-slide', { 'aria-hidden': 'true' }, h('h1', spaced(head)), h('p', spaced(body))) };
+    return { head, body, title: h('div.gm-slide', { 'aria-hidden': 'true' }, h('h1', spaced(head))), el: h('div.gm-slide', { 'aria-hidden': 'true' }, h('p', spaced(body))) };
   });
-  const card = late(h('div.gm-card.gm-notes', { 'aria-live': 'polite' }, pages.map(p => p.el)));
-  const dots = notes.map((n, i) => h('button.gm-dot', { type: 'button', 'aria-label': `Note ${i + 1}: ${n.head}`, on: { click: () => go(i) } }));
-  const arrow = (name, label, step) => h('button.gm-arrow', { type: 'button', 'aria-label': label, html: icon(name, 16), on: { click: () => go(at + step) } });
-  const nav = notes.length > 1 ? h('div.gm-nav', arrow('chevron-left', 'Previous note', -1), dots, arrow('chevron-right', 'Next note', 1)) : null;
+  const title = late(h('div.si-title', pages.map(p => p.title)));
+  const card = late(h('div.si-card', { 'aria-live': 'polite' }, pages.map(p => p.el)));
+  const arrow = (cls, label, step) => h(`button.${cls}`, { type: 'button', 'aria-label': label, html: ARROW, on: { click: () => go(at + step) } });
+  const nav = notes.length > 1 ? late(h('div.si-arrows', arrow('si-prev', 'Previous note', -1), arrow('si-next', 'Next note', 1))) : null;
+  const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
   const choices = h('div.gm-choices');
   const note = h('div.gm-note', { role: 'status' });
-  const el = h('main.gm-stage.gm-page', h('div.gm-bar', { 'aria-hidden': 'true' }),
-    h('div.gm-center', logo, squares.el, card, nav, h('div.gm-answers', choices, note)));
+  const tag = late(h('div.si-tag', 'Open_Benchroom'));
+  const art = late(h('div.si-art', { html: BODY }));
+  const mark = late(h('div.tc-target.si-target'));
+  const el = h('main.gm-stage.gm-page', h('div.gm-bar', { 'aria-hidden': 'true' }), tag, art, mark,
+    h('div.si-main', h('div.si-head', title, nav), h('div.si-strip', sliver, card, squares.el), h('div.gm-answers', choices, note)));
   root.replaceChildren(el);
 
+  /** The squares take the note's little picture, over and over, a few columns a frame. */
+  let painting = 0;
+  async function paint(art, animate = true) {
+    const mine = ++painting, columns = [...squares.el.children];
+    const seen = Math.min(columns.length, Math.ceil((squares.el.clientWidth || innerWidth) / 28) + 1), jump = Math.ceil(seen / 6);
+    for (let x = 0; x < columns.length; x += x < seen ? jump : columns.length) {
+      if (mine !== painting || !g.alive()) return;
+      columns.slice(x, x < seen ? x + jump : undefined).forEach((col, i) => [...col.children].forEach((c, y) => c.classList.toggle('w', art[y]?.[(x + i) % 5] === '1')));
+      if (animate && x < seen) await g.beat();
+    }
+  }
+
   let at = 0, run = 0;
-  /** Words form: the heading one a frame, the rest two a frame. */
+  /** Words form: the heading one a frame, the rest three a frame. */
   async function form(page, mine) {
-    for (let i = 0; g.alive() && mine === run && i < page.words.length;) {
-      const n = i < page.head ? 1 : 2;
-      page.words.slice(i, i + n).forEach(show);
-      i += n;
-      await g.beat();
+    for (const [list, n] of [[page.head, 1], [page.body, 3]]) {
+      for (let i = 0; g.alive() && mine === run && i < list.length; i += n) { list.slice(i, i + n).forEach(show); await g.beat(); }
     }
   }
   /** Show note `to` (it goes round): the old one leaves, the new one forms, the squares redraw. */
@@ -57,18 +77,16 @@ function stage(root, notes) {
     if (next === at && old.el.classList.contains('on')) return;
     const mine = ++run;
     at = next;
-    dots.forEach((d, i) => d.classList.toggle('on', i === at));
     if (old !== pages[at] && old.el.classList.contains('on')) {
-      old.el.classList.add(back ? 'gm-out-right' : 'gm-out-left');
+      for (const e of [old.el, old.title]) e.classList.add(back ? 'gm-out-right' : 'gm-out-left');
       await g.beat(2);
       if (mine !== run || !g.alive()) return;
     }
-    for (const p of pages) { p.el.classList.remove('on', 'gm-out-right', 'gm-out-left'); p.el.setAttribute('aria-hidden', 'true'); }
+    for (const p of pages) for (const e of [p.el, p.title]) { e.classList.remove('on', 'gm-out-right', 'gm-out-left'); e.setAttribute('aria-hidden', 'true'); }
     const page = pages[at];
-    page.words.forEach(late);
-    page.el.classList.add('on');
-    page.el.removeAttribute('aria-hidden');
-    squares.pattern(notes[at].art);
+    [...page.head, ...page.body].forEach(late);
+    for (const e of [page.el, page.title]) { e.classList.add('on'); e.removeAttribute('aria-hidden'); }
+    paint(notes[at].art);
     await form(page, mine);
   }
 
@@ -85,37 +103,44 @@ function stage(root, notes) {
   const keys = e => { if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1); };
   if (notes.length > 1) { addEventListener('keydown', keys); g.onEnd(() => removeEventListener('keydown', keys)); }
 
-  /** The table sets itself, one person at a time, then heads nod now and then. */
-  async function arrive() {
-    for (const p of parts) { if (!g.alive()) return; show(p); await g.beat(); }
-    const heads = [...logo.querySelectorAll('.lg-h')];
-    let up = null;
-    g.every(510, () => { up?.classList.remove('gm-nod'); up = heads[Math.floor(Math.random() * heads.length)]; up.classList.add('gm-nod'); });
-  }
   /** The line under the button. */
   async function remark(text) {
     if (!text) return note.replaceChildren();
-    const words = g.say('p', text);
-    note.replaceChildren(words);
-    await words.enter();
+    const line = g.say('p', text);
+    note.replaceChildren(line);
+    await line.enter();
   }
-  function open() {
-    arrive();
-    show(card);
+  /** Surface, then words, then squares; the body and its wire come after. */
+  async function open() {
+    show(tag); await g.beat();
+    show(sliver); show(title); show(card); await g.beat(2);
+    if (nav) show(nav);
     go(0);
+    paint(notes[0].art, false);
+    squares.fill();
     g.showOff(el);
+    await g.beat(3); if (!g.alive()) return;
+    show(art); await g.beat(3); if (!g.alive()) return;
+    show(mark); mark.innerHTML = MARK;
   }
-  return { g, el, squares, choices, remark, open };
+  /** While Google is out: the squares empty and fill again, red. */
+  function busy(on) {
+    squares.el.classList.toggle('si-busy', on);
+    squares.settle(); squares.fill();
+  }
+  return { g, el, busy, choices, remark, open };
 }
 
-const googleButton = (g, onClick) => g.button('button.gm-google', null, 'Continue with Google', { on: { click: onClick } },
+const googleButton = (g, onClick) => g.button('button.gm-google', null, 'Continue With Google', { on: { click: onClick } },
   { lead: h('img.gm-g', { src: 'google-g.svg', alt: '', width: 16, height: 16 }) });
 
 /** The button is there at once, word and all: no waiting for the page to finish playing. */
 function offer(s, button) {
-  s.choices.append(button);
+  s.choices.append(button, h('span.si-star', { 'aria-hidden': 'true', html: STAR }));
   button.enter();
   button.querySelectorAll('.gm-later').forEach(show);
+  button.classList.add('si-quiet'); // focused so Enter works; the ring waits for a key
+  addEventListener('keydown', () => button.classList.remove('si-quiet'), { once: true });
   button.focus({ preventScroll: true });
 }
 
@@ -139,12 +164,12 @@ export function renderLogin(root, { notice = '' } = {}) {
         s.choices.append(cancel); cancel.enter();
         s.remark('Finish signing in in your browser, then come back here.');
       } else wait = auth.signIn();
-      s.squares.fill();
+      s.busy(true);
       await wait;
       s.el.classList.add('gm-leaving'); await g.beat(3);
       location.reload();
     } catch (e) {
-      s.squares.pattern();
+      s.busy(false);
       google.disabled = false; cancel.remove(); late(cancel);
       s.remark(e.code === 'popup_closed' || e.code === 'cancelled' || /cancel/i.test(e.message) ? '' : e.message);
     }
@@ -155,6 +180,47 @@ export function renderLogin(root, { notice = '' } = {}) {
   s.open();
 }
 
+/** After the desktop app's sign-in went through (the user's design): the same figure, everything green, the squares
+ * rolling by in a wave. Each thing arrives, then keeps moving in jumps. */
+export function renderSignedIn(root, { appName = 'Open Benchroom' } = {}) {
+  const g = game();
+  const phone = matchMedia('(max-width: 640px)').matches;
+  const squares = g.squares(phone ? { width: innerWidth - 32 } : {});
+  const art = late(h('div.si-art', { html: BODY }));
+  const mark = late(h('div.tc-target.si-target'));
+  const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
+  const tag = late(h('div.si-name', 'Open_Benchroom'));
+  const words = g.say('p', `You’re signed in. Go back to ${appName}; you can close this tab.`);
+  const card = late(h('div.si-card', { role: 'status' }, words));
+  const blob = late(h('span.si-blob', { 'aria-hidden': 'true', html: BLOB }));
+  const el = h('main.gm-stage.gm-page.si-done', h('div.gm-bar', { 'aria-hidden': 'true' }), art, mark,
+    h('div.si-main', tag, h('div.si-strip', sliver, card, squares.el), h('div.si-foot', blob)));
+  // the white diamonds, the same little picture the first note draws
+  [...squares.el.children].forEach((col, x) => [...col.children].forEach((c, y) => c.classList.toggle('w', NOTES[0].art[y]?.[x % 5] === '1')));
+  root.replaceChildren(el);
+
+  /** Every other block of five columns sits a square lower; the blocks travel along, a column at a time. */
+  function wave() {
+    const columns = [...squares.el.children];
+    let t = 0;
+    const step = () => columns.forEach((c, x) => c.classList.toggle('low', Math.floor((x + t) / 5) % 2 === 1));
+    step();
+    if (!still()) g.every(320, () => { t++; step(); });
+  }
+  (async () => {
+    play('done');
+    show(sliver); await g.beat();
+    show(tag); await g.beat();
+    show(card); await g.beat(2);
+    wave(); squares.fill();
+    if (still()) [...words.children].forEach(show); else await words.enter();
+    if (!g.alive()) return;
+    show(art); await g.beat(3); if (!g.alive()) return;
+    show(mark); mark.innerHTML = MARK; await g.beat(3); if (!g.alive()) return;
+    show(blob);
+  })();
+}
+
 // The page the desktop app opens in the user's browser: sign in with Google, pass the token to the app, done.
 export function renderHandoff(root, nonce, { appName = 'Open Benchroom' } = {}) {
   const s = stage(root, [{ head: appName, text: 'This signs in the desktop app on this computer.', art: NOTES[0].art }]), { g } = s;
@@ -162,13 +228,13 @@ export function renderHandoff(root, nonce, { appName = 'Open Benchroom' } = {}) 
     google.disabled = true; s.remark('');
     try {
       const wait = auth.signIn();
-      s.squares.fill();
+      s.busy(true);
       await wait;
       await auth.handOff(nonce);
-      s.choices.classList.add('gm-shrink'); await g.beat(3); s.choices.replaceChildren();
-      await s.remark(`You’re signed in. Go back to ${appName}; you can close this tab.`);
+      s.el.classList.add('gm-leaving'); await g.beat(3); g.destroy();
+      renderSignedIn(root, { appName });
     } catch (e) {
-      s.squares.pattern(); google.disabled = false;
+      s.busy(false); google.disabled = false;
       s.remark(/cancel/i.test(e.message) ? '' : e.message);
     }
   });

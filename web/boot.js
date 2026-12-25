@@ -11,7 +11,11 @@ const LINES = [
   'READY_',
 ];
 
+// Switched off for now (user, 2026-12-25): set to false to bring back the screen and its row in Settings.
+export const BOOT_HIDDEN = true;
+
 export function showBoot() {
+  if (BOOT_HIDDEN) return;
   if (!look().boot || sessionStorage.getItem('benchroom.booted') || /styleguide/.test(location.hash)) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   sessionStorage.setItem('benchroom.booted', '1');

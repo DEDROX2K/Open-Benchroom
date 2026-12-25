@@ -1,5 +1,6 @@
 // Settings: one page of blocks and rows, split into tabs, with a search across all of them. Account, Look and sound
 // always show; the model, vault, modules and logs need the local server. #/settings/<tab> opens a tab.
+import { BOOT_HIDDEN } from './boot.js';
 import { api, h, toast, dropdown } from './ui.js';
 import * as auth from './auth.js';
 import { isPhone } from './device.js';
@@ -57,7 +58,7 @@ export async function renderSettings(root, host, wanted) {
   const vol = h('input.set-range', { type: 'range', min: 0, max: 100, value: Math.round(soundVolume() * 100), 'aria-label': 'Volume', on: { input: e => setVolume(e.target.value / 100), change: () => play('select') } });
   section('look', 'Look',
     row('Accent colour', swatches, 'The bright colour used for selections and stamps.'),
-    row('Startup screen', toggle(look().boot, v => setLook({ boot: v }), 'Startup screen'), 'A short typed boot sequence, once each time you open the app. Any key skips it.'),
+    !BOOT_HIDDEN && row('Startup screen', toggle(look().boot, v => setLook({ boot: v }), 'Startup screen'), 'A short typed boot sequence, once each time you open the app. Any key skips it.'),
     phone ? null : row('Summary on Home', toggle(briefingAuto(), v => setBriefingAuto(v), 'Summary on Home'), 'Writes the AI summary by itself when Home opens (it needs the model). Off: press Summarize my day when you want it.'));
   section('look', 'Sound',
     row('Sound effects', toggle(soundOn(), v => setSound(v), 'Sound effects'), 'Soft, low sounds for what you do, made live by tonette. You can also switch it at the bottom of the left panel.'),

@@ -65,3 +65,34 @@ export function reading(answers) {
     virtues: VIRTUE_RULES.filter(([hi, lo]) => fits(hi, lo)).map(r => r[2]).slice(0, 3),
   };
 }
+
+// What someone can do to move a trait, for the levels they choose on their map. Small, ordinary things, in order: the
+// further the wanted level is from today's, the more of them are shown. A place to start, not a prescription.
+export const STEPS = {
+  O: {
+    up: ['Once a week, do one ordinary thing a new way: another route, another food, another kind of book.', 'Ask one person how they see something you feel sure about, and only listen.', 'Give an idea that sounds strange to you an hour before you judge it.'],
+    down: ['Pick one idea you already have and do nothing new until it is finished.', 'Write the plain version first. Decorate only if it is still needed.', 'Keep one routine exactly the same for two weeks.'],
+  },
+  C: {
+    up: ['Each evening, write down the one thing tomorrow is for. Do it first.', 'Make it small: ten minutes at the same time every day beats a long day now and then.', 'Tell someone what you will finish by Friday, and show them.'],
+    down: ['Leave one low-stakes thing at good enough and notice what happens.', 'Keep one evening a week with no plan in it.', 'Before redoing something, ask who would notice.'],
+  },
+  E: {
+    up: ['Start one short conversation a day that you don’t need to have.', 'Say your view early in a meeting, before it feels ready.', 'Put one regular thing with people in the week, and go even when unsure.'],
+    down: ['Book an hour alone this week and keep it like any appointment.', 'Let someone else speak first, and count to three before answering.', 'Do one thing you enjoy without telling anyone about it.'],
+  },
+  A: {
+    up: ['Before answering, say back what you heard the other person mean.', 'Do one helpful thing a day that nobody asked for.', 'When you disagree, name one thing they have right first.'],
+    down: ['Once this week, say no without giving a long reason.', 'Ask for what you want in one sentence.', 'Before agreeing, say you will answer tomorrow.'],
+  },
+  N: {
+    up: ['Notice one thing that bothers you each day and write it down as it is.', 'Before shrugging something off, ask what it might be telling you.', 'Ask someone close what they see you brush past.'],
+    down: ['When a worry loops, write it once, with the next small step under it.', 'Move your body before you decide anything you feel strongly about.', 'Protect your sleep for a week and watch what the same worries weigh.'],
+  },
+};
+/** What to show for a wanted level (0.5 to 7) against today's. */
+export function steps(trait, now, want) {
+  const gap = want - now;
+  if (Math.abs(gap) < 0.5) return ['This is about where you are now. Keep doing what you do.'];
+  return STEPS[trait][gap > 0 ? 'up' : 'down'].slice(0, Math.abs(gap) <= 1 ? 1 : Math.abs(gap) <= 2.5 ? 2 : 3);
+}

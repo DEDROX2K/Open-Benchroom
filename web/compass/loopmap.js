@@ -1,7 +1,7 @@
 // The Loop map (user's picture, 2026-12-24): a habit, what triggers it, and the lie told to keep it, one loop a row.
 // Played with the game-feel kit (docs/GAME-FEEL.md). Rows are lifted and dragged like everything else (drag.js).
 import { h, icon } from '../ui.js';
-import { game, late, show } from '../game.js';
+import { game, late, show, away } from '../game.js';
 import { startDrag } from './drag.js';
 
 export const FIELDS = [
@@ -23,8 +23,12 @@ export function createLoopMap(io) {
   const search = h('input', { type: 'text', placeholder: 'Search', 'aria-label': 'Search your loops', autocomplete: 'off', on: { input: e => { query = e.target.value.trim().toLowerCase(); filter(); } } });
   const searchBox = late(h('label.lm-search', h('span', { html: icon('search', 16) }), search));
   const foldIcon = h('span', { html: icon('collapse', 16) }), foldWord = h('span', 'Collapse');
-  const fold = late(h('button.lm-fold', { type: 'button', 'aria-pressed': 'false', on: { click: () => {
-    folded = !folded; el.classList.toggle('folded', folded);
+  const fold = late(h('button.lm-fold', { type: 'button', 'aria-pressed': 'false', on: { click: async () => {
+    const closing = !folded;
+    folded = closing;
+    const gone = closing ? await away([['wipe', [...el.querySelectorAll('.lm-trigger, .lm-lie')]]]) : null;
+    el.classList.toggle('folded', folded);
+    gone?.();
     fold.setAttribute('aria-pressed', String(folded));
     foldWord.textContent = folded ? 'Expand' : 'Collapse';
     foldIcon.innerHTML = icon(folded ? 'expand' : 'collapse', 16);
@@ -58,7 +62,7 @@ export function createLoopMap(io) {
     const node = h('div.lm-grid.lm-row', { 'data-card': id, 'data-id': id },
       grip, h('i.lm-leaf', { html: LEAF }),
       FIELDS.map((f, i) => late(h(`label.lm-cell.lm-${f.id}`, h('span.lm-tag', f.head), inputs[i]))),
-      h('button.lm-drop', { type: 'button', 'aria-label': 'Remove this loop', title: 'Remove', html: icon('x', 16), on: { click: () => { io.remove(id); update(); } } }));
+      h('button.lm-drop', { type: 'button', 'aria-label': 'Remove this loop', title: 'Remove', html: icon('x', 16), on: { click: async () => { node.style.pointerEvents = 'none'; await away([['wipe', node]]); io.remove(id); update(); } } }));
     grip.addEventListener('pointerdown', e => { if (!query && blank !== id) startDrag(e, { item: node, list, scroller: io.scroller, host: io.host, onDrop: save }); });
     grip.addEventListener('keydown', e => {
       const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
@@ -105,5 +109,9 @@ export function createLoopMap(io) {
 
   update();
   play();
-  return { el, update, destroy() { g.destroy(); el.remove(); } };
+  async function leave() {
+    el.style.pointerEvents = 'none';
+    await away([['wipe', [back, title, count, searchBox, fold]], ['wipe', [...heads, ...list.querySelectorAll('.lm-cell')]], ['shrink', more]]);
+  }
+  return { el, update, leave, destroy() { g.destroy(); el.remove(); } };
 }

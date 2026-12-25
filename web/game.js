@@ -9,13 +9,31 @@ const ROWS = 5, COLS = 120;  // beside the card; wide enough for any window, wha
 const TALL = 48;             // on a phone the squares rise above the card instead: more rows than any phone shows
 const TICK = 700;            // how often filled squares blink
 const BLINK = 0.05;          // how many of them go dark on a tick
-const SHOW_OFF = 2400;       // how often button icons move on their own
 const GLYPH = ['11011', '10101', '01010', '10101', '11011']; // the little pattern, one string per row
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Keeps its place while hidden, so nothing shifts when it appears. */
 export const late = el => { el.classList.add('gm-later'); return el; };
 export const show = el => el.classList.remove('gm-later');
+
+// the reach past the box keeps what hangs outside it (the colour bar, the star) from being cut off
+const AWAY = {
+  wipe: [{ clipPath: 'inset(-48px -48px -48px -100vw)' }, { clipPath: 'inset(-48px 100% -48px -100vw)' }],
+  roll: [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }],
+  shrink: [{ transform: 'none' }, { transform: 'scale(0)' }],
+};
+
+/**
+ * Leaving is arriving played backwards. `groups` are [how, elements] in the order they arrived: the last to come goes
+ * first, a group a beat. Resolves, when all are gone, to a function that puts them back (for whatever stays).
+ */
+export function away(groups) {
+  if (still()) return Promise.resolve(() => {});
+  const running = [...groups].reverse().flatMap(([how, parts], i) => [parts].flat().filter(el => el && !el.classList.contains('gm-later'))
+    .map(el => el.animate(AWAY[how], { duration: BEAT * 3, delay: BEAT * i, easing: 'steps(3, end)', fill: 'forwards' })));
+  const ms = BEAT * (groups.length + 2);
+  return new Promise(done => setTimeout(() => done(() => running.forEach(a => a.cancel())), ms));
+}
 
 /**
  * One screen of the game. `alive()` turns false after `destroy()`, so a sequence stops where it is.
@@ -71,10 +89,17 @@ export function game() {
           [...columns[gx + x].children].slice(gy).forEach((c, y) => { if (art[y][x] === '1') { c.classList.add('g'); show(c); } });
           await beat();
         }
+        // then it lives, as the filled squares do: one of its own blinks off now and then
+        if (!alive || mine !== run || still()) return;
+        const lit = [...el.querySelectorAll('i.g')];
+        let out = null;
+        stop = every(TICK, () => { out?.classList.remove('gm-off'); out = lit[Math.floor(Math.random() * lit.length)]; out?.classList.add('gm-off'); });
       },
       // sideways, upwards on a phone, or outwards from the middle; a few lines a frame
       async fill() {
         const mine = ++run;
+        stop?.(); stop = null;
+        for (const c of el.querySelectorAll('i.gm-off')) c.classList.remove('gm-off');
         const mid = (cols - 1) / 2;
         const lines = width ? Array.from({ length: mid + 1 }, (_, i) => [...new Set([columns[mid - i], columns[mid + i]])].flatMap(c => [...c.children]))
           : phone ? Array.from({ length: rows }, (_, i) => columns.map(c => c.children[rows - 1 - i])) : columns.map(c => [...c.children]);
@@ -102,8 +127,8 @@ export function game() {
   return {
     beat, every, say, button, squares,
     alive: () => alive,
-    /** Buttons under `el` move their icons now and then. */
-    showOff(el) { if (!still()) every(SHOW_OFF, () => el.querySelectorAll('button svg.ic').forEach(moveIcon)); },
+    /** Buttons under `el` move their icons once, as the screen arrives. After that only the pointer moves them. */
+    showOff(el) { if (!still()) el.querySelectorAll('button svg.ic').forEach(moveIcon); },
     onEnd: fn => cleanups.push(fn),
     destroy() { alive = false; timers.forEach(clearInterval); cleanups.forEach(fn => fn()); },
   };
