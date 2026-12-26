@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: [site/**, web/**, scripts/site-app.js, scripts/demo-boot.js, .github/workflows/pages.yml]
+    paths: [site/**, web/**, scripts/site-app.js, scripts/demo-boot.js, scripts/site-show.js, .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read

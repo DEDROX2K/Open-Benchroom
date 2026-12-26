@@ -27,12 +27,19 @@
     (function () {
       var t = null;
       try { t = localStorage.getItem('ob.site.theme'); } catch (e) {}
+      try {
+        if (!localStorage.getItem('ob.site.welcomed') && location.hash.length <= 1) {
+          document.documentElement.classList.add('ld-boot');
+          setTimeout(function () { document.documentElement.classList.remove('ld-boot'); }, 8000);
+        }
+      } catch (e) {}
       document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     })();
   </script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
+  <div class="ld ld-first" aria-hidden="true"><div class="ld-mid"><div class="ld-cone"><svg viewBox="0 0 136 148" width="136" height="148"><defs><clipPath id="ld-cone0"><path d="M55 9Q57 0 66 0H74Q83 0 85 9L106 129Q109 140 121 140H132Q136 140 136 144T132 148H4Q0 148 0 144T4 140H18Q30 140 33 129Z"/></clipPath></defs><path d="M55 9Q57 0 66 0H74Q83 0 85 9L106 129Q109 140 121 140H132Q136 140 136 144T132 148H4Q0 148 0 144T4 140H18Q30 140 33 129Z" fill="#FF3B00"/><g clip-path="url(#ld-cone0)" class="ld-band" stroke-width="8"><path d="M20 48.5L120 13.5"/><path d="M20 75.5L120 40.5"/><path d="M20 102.5L120 67.5"/><path d="M20 129.5L120 94.5"/></g></svg></div></div></div>
   <a class="skip vh" href="#pages">Skip to content</a>
 
   <header class="top">
@@ -72,8 +79,8 @@
       <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Tasks</h2><div class="gh-bar">Lists, dates and a calendar</div></div>
       <div class="col">
         <h3 class="say">Today, one look away.</h3>
-        <p class="lead a">This is the app. Tap, type, add a task.</p>
-        <figure class="live a" style="--kind:#14D3A8"><iframe data-src="app/index.html#/workbench/demo0" aria-label="The Benchroom task list, with sample tasks you can try"></iframe></figure>
+        <p class="lead a">This is the app. Tap a task to change it.</p>
+        <figure class="live a" style="--kind:#14D3A8"><iframe data-src="app/index.html?show#/workbench/demo0" aria-label="Benchroom tasks being written, ready to try"></iframe></figure>
       </div>
     </section>
 

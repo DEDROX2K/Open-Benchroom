@@ -677,6 +677,10 @@ body:not(.compass-open) .lt-age, .lt-age[hidden] { display: none; }
 
 /* ---------- the loading screen (web/loading.js), from the user's picture ---------- */
 .ld { position: fixed; inset: 0; z-index: 80; overflow: hidden; background: #EDEDEF; color: #2D2D2D; font-family: var(--mono); animation: gm-open .24s steps(3, end) backwards; }
+/* the frame already in the page on a first visit, so the loading screen is the very first thing seen (web/first.js) */
+.ld-first { display: none; animation: none; }
+html.ld-boot .ld-first { display: block; }
+.ld-first .ld-mid { animation: none; }
 .ld p { margin: 0; letter-spacing: 0; }
 .ld-drag { position: absolute; top: 0; left: 0; right: 0; height: 32px; background: #D9D9D9; -webkit-app-region: drag; }
 .ld-note { position: absolute; color: #8A8A8E; font-size: 12px; line-height: 16px; white-space: nowrap; }

@@ -249,9 +249,9 @@ html body main .faq details.a[open] :is(p, a) { color: inherit; }
 .space-ic { display: inline-block; margin-right: 8px; vertical-align: -2px; line-height: 0; }
 
 /* the app itself, to try */
-.live { margin: 0; padding: 8px; border-top: 6px solid var(--kind); border-radius: 4px; background: #fff; }
-.live iframe { display: block; width: 100%; height: max(420px, calc(100svh - 56px - 250px)); border: 0; border-radius: 4px; background: #EDEDEF; }
-[data-theme="dark"] .live { background: #25252A; }
+.live { margin: 0; padding: 24px 8px; border-radius: 4px; background: #F7F7F8; }
+#tasks .say, #tasks .lead { text-align: center; margin-left: auto; margin-right: auto; }
+.live iframe { display: block; width: 100%; height: 216px; border: 0; background: transparent; color-scheme: light; }
 
 /* the arrow that matches the way you are going */
 html body .pager button.hit { background: #14D3A8; color: #06503F; }
@@ -270,3 +270,4 @@ html body .pager button.hit { background: #14D3A8; color: #06503F; }
 .vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 20px; margin-top: -8px; border: 0; border-radius: 4px; background: #14D3A8; }
 .vol input::-moz-range-track { height: 4px; border-radius: 4px; background: #9A9AA0; }
 .vol input::-moz-range-thumb { width: 12px; height: 20px; border: 0; border-radius: 4px; background: #14D3A8; }
+@media (max-width: 700px) { .live { padding: 16px 0; } .live iframe { height: 300px; } }

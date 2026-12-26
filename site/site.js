@@ -380,4 +380,5 @@ openHero = once(() => hero($('#hero'), NOTES, '#pages'));
 openCompass = once(() => hero($('#compass-hero'), COMPASS_NOTES, '#compass-look'));
 if (document.documentElement.dataset.side === 'compass') openCompass();
 // someone who has been here before, or came by a link to one screen, goes straight in
-if (keep(SEEN) || location.hash.length > 1) openHero(); else welcome();
+// a first visit starts on the loading screen (already in the page), then the welcome
+if (keep(SEEN) || location.hash.length > 1) openHero(); else waiting('Benchroom', () => {}, { after: 0, least: 2000 }).then(welcome);

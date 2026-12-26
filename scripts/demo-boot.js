@@ -31,8 +31,15 @@
     board.nodes = [['note', 80, 80, 'Welcome screen asks one question'], ['prompt', 480, 200, 'What should the first run show?'], ['note', 80, 320, 'Skip sign-up until the first save'], ['note', 880, 120, 'Show a sample list instead of an empty one']]
       .map(([type, x, y, text], i) => ops.newNode({ id: `n_${i + 1}`, type, x, y, text }));
 
+    // ?show (the website): one short section, every task with a status, a priority and a date, to be written one by one
+    const shown = () => {
+      const g = group(0, 'This week', [['Write the announcement', 'st_work', 0], ['Fix sign-in on phones', 'st_stuck', 0], ['Record the demo video', 'st_done', 1], ['Reply to early testers', 'st_work', 2]]);
+      ['pr_high', 'pr_crit', 'pr_med', 'pr_low'].forEach((p, i) => { g.items[i].priority = p; });
+      return list('Launch plan', g);
+    };
+
     const rows = [
-      ['Launch plan.workbench', list('Launch plan',
+      ['Launch plan.workbench', new URLSearchParams(location.search).has('show') ? shown() : list('Launch plan',
         group(0, 'This week', [['Write the announcement', 'st_work', 0], ['Record the demo video', 'st_done', 0], ['Fix sign-in on phones', 'st_stuck', -1], ['Price page copy', null, 0], ['Reply to early testers', 'st_work', 2]]),
         group(1, 'Later', [['Set up the changelog', null, 9], ['A very long task name about checking every screen on a small phone before the announcement goes out', null, null]])), { fav: '1' }],
       ['Pricing notes.md', '# Pricing notes\n\n## Three plans\n\nStart with a **free plan** for one person, then charge per seat.\n\n- Team plan per seat\n- Yearly discount of 20%\n- [ ] Ask five people what they would pay\n- [x] Look at what similar apps charge\n\n## Open questions\n\n> What happens to shared files when someone leaves the team?\n\n| Plan | Price | Seats |\n| --- | --- | --- |\n| Free | $0 | 1 |\n| Team | $8 | 2 to 20 |\n', { tags: 'work,ideas' }],

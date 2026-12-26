@@ -261,7 +261,7 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
     installSound(host); installIconLife(); renderLogin($('#app'), { appName: 'Benchroom' }); return;
   }
   // Signed in: start the app. If that takes a while, the loading screen covers the wait.
-  await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', first ? start : start(), first ? { after: 0, least: 2000 } : { after: 600 });
+  await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', first ? start : start(), first ? { after: 0, least: 2000 } : { after: 600, unless: () => $('#app').childElementCount > 0 });
 })();
 
 async function start() {

@@ -32,6 +32,7 @@ await fs.cp(path.join(ROOT, 'web'), OUT, { recursive: true, filter: f => !f.ends
 const boot = await fs.readFile(path.join(ROOT, 'scripts', 'demo-boot.js'), 'utf8');
 // only the files it loads: the paths it compares requests against stay as they are
 await fs.writeFile(path.join(OUT, 'demo-boot.js'), boot.replace(/'\/([\w./-]+\.js)'/g, "'./$1'"));
+await fs.copyFile(path.join(ROOT, 'scripts', 'site-show.js'), path.join(OUT, 'site-show.js'));
 const html = await fs.readFile(path.join(OUT, 'index.html'), 'utf8');
-await fs.writeFile(path.join(OUT, 'index.html'), html.replace('<head>', `<head>\n  <meta name="robots" content="noindex">\n  ${ALONE}\n  <script src="demo-boot.js"></script>`));
+await fs.writeFile(path.join(OUT, 'index.html'), html.replace('<head>', `<head>\n  <meta name="robots" content="noindex">\n  ${ALONE}\n  <script src="demo-boot.js"></script>\n  <script src="site-show.js"></script>`));
 console.log('site/app/ built from web/');

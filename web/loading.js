@@ -22,23 +22,25 @@ let up = false; // one at a time
  * It only appears if the work takes longer than `after` ms (0: at once), and stays at least `least` ms once it has.
  * `back` gives it a way out. Resolves when the work is done and the screen has rolled away.
  */
-export async function waiting(name, work, { after = 400, least = 900, back = null } = {}) {
+export async function waiting(name, work, { after = 400, least = 900, back = null, unless = null } = {}) {
   let settled = false, running = null;
   const run = () => (running = Promise.resolve(typeof work === 'function' ? work() : work).finally(() => { settled = true; }));
   if (after) {
     run();
     await Promise.race([running.catch(() => {}), sleep(after)]);
   }
-  if (up || (after && settled)) return running || run();
+  if (up || (after && settled) || unless?.()) return running || run();
   up = true;
 
   const g = game(), { alive, every } = g;
+  const cover = document.querySelector('.ld-first'); // already on screen from the page itself: carry on from it
   const home = late(back ? h('button.ld-home', { type: 'button', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: () => { leave(); back(); } } }) : h('i.ld-home'));
   const title = late(h('p.ld-title', 'Loading'));
   const bar = late(h('p.ld-bar', WORDS));
   const pixels = h('div.ld-pixels', { 'aria-hidden': 'true' }, Array.from({ length: 40 }, (_, i) => h('i' + (PIXELS[i] === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 13) * 230}ms` })));
   const corner = late(h('p.ld-note.ld-corner', WORDS));
-  const picture = late(h('div.ld-cone', { html: cone }));
+  const picture = h('div.ld-cone', { html: cone });
+  if (!cover) late(picture);
   const dots = Array.from({ length: DOTS }, () => h('i'));
   const meter = late(h('div.ld-dots', { role: 'progressbar', 'aria-label': `Loading ${name}`, 'aria-valuemin': 0, 'aria-valuemax': DOTS, 'aria-valuenow': 0 }, dots));
   const word = late(h('p.ld-word', { 'aria-hidden': 'true' }, '*LOADING'));
@@ -47,7 +49,10 @@ export async function waiting(name, work, { after = 400, least = 900, back = nul
   const stripes = late(h('div.ld-stripes', { 'aria-hidden': 'true' }));
   const el = h('div.ld', h('div.ld-drag'), corner, h('header.ld-top', home, title, bar, pixels),
     h('div.ld-mid', picture, meter), word, breath, again, stripes);
+  if (cover) for (const part of [el, el.querySelector('.ld-mid')]) part.style.animation = 'none';
   document.body.append(el);
+  cover?.remove();
+  document.documentElement.classList.remove('ld-boot');
 
   let gone = null;
   function leave() {
