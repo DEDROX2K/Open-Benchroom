@@ -80,7 +80,7 @@ export function renderStyleguide(root) {
       row(demoCheck(false, 'Unchecked'), demoCheck(true, 'Checked'), h('label.dsg-opt', h('input', { type: 'radio', name: 'dsg', checked: true }), 'Radio on'), h('label.dsg-opt', h('input', { type: 'radio', name: 'dsg' }), 'Radio off'))),
 
     sec('Fields',
-      row(h('input.field', { placeholder: 'Text field', style: 'width:200px' }), h('input.field', { type: 'number', value: 20, style: 'width:96px' }), h('input', { type: 'range', value: 40, style: 'width:160px' }), h('input', { type: 'color', value: '#000DC0' }))),
+      row(h('input.field', { placeholder: 'Text field', style: 'width:200px' }), h('input.field', { type: 'number', value: 20, style: 'width:96px' }), h('input', { type: 'range', value: 40, style: 'width:160px' }), h('input', { type: 'color', value: '#06705A' }))),
 
     sec('Chips, keys, menu',
       row(h('span.ds-chip', 'Chip'), h('span.ds-chip.on', 'Selected'), h('span.ds-key', 'Ctrl K'), h('kbd', 'Esc')),

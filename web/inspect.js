@@ -46,7 +46,7 @@ export function createInspector({ host, dock, screen, closeChat, onResize }) {
         const r = await api(`/api/runs/${id}`);
         if (gone || id !== runId) return;
         rec = r;
-      } catch (e) { problem = e.status === 404 ? 'There is no record of that request any more.' : 'Open Benchroom isn’t reachable on this computer.'; return render(); }
+      } catch (e) { problem = e.status === 404 ? 'There is no record of that request any more.' : 'Benchroom isn’t reachable on this computer.'; return render(); }
       render();
       if (rec.status === 'running' || rec.status === 'queued') timer = setTimeout(again, 350);
     };
@@ -72,7 +72,7 @@ export function createInspector({ host, dock, screen, closeChat, onResize }) {
     if (!nodes.length && !answer) return [note(running() ? 'Waiting for the model…' : rec.error?.message || 'Nothing came back.')];
     return [
       nodes.length ? h('ul.in-tree', nodes.map((n, i) => branch(n, [i])))
-        : note(rec.requestBody?.reasoning_effort === 'none' ? 'Thinking was off for this one. Turn Think on and ask again to see it.' : running() ? 'No thinking yet.' : 'This model sent no thinking for this request. If Open Benchroom has been running since before the Inspector was added, restart it.'),
+        : note(rec.requestBody?.reasoning_effort === 'none' ? 'Thinking was off for this one. Turn Think on and ask again to see it.' : running() ? 'No thinking yet.' : 'This model sent no thinking for this request. If Benchroom has been running since before the Inspector was added, restart it.'),
       answer ? h('div.in-answer', h('span.in-label', 'Answer'), h('div', answer)) : null,
       nodes.length && !running() ? note('This is the model’s own account of its thinking, not proof of how it decided.') : null,
     ];

@@ -1,4 +1,4 @@
-# Game feel: how Open Benchroom moves
+# Game feel: how Benchroom moves
 
 The whole app is being remade this way, screen by screen (user, 2026-12-24). The kit is `web/game.js` and `web/game.css`;
 the sign-in page and the opening of Compass are built with it.

@@ -1,8 +1,8 @@
 /* The document editor, scaled down for notes inside other screens (task drawer, canvas nodes). */
 .embed-editor { --crepe-color-background: transparent; --crepe-color-on-background: var(--ink, #16171F); --crepe-color-surface: #fff; --crepe-color-surface-low: #F2F2F4;
-  --crepe-color-on-surface: var(--ink, #16171F); --crepe-color-on-surface-variant: var(--ink-2, #6C6D78); --crepe-color-outline: rgba(22, 23, 31, .14); --crepe-color-primary: var(--blue, #000DC0);
+  --crepe-color-on-surface: var(--ink, #16171F); --crepe-color-on-surface-variant: var(--ink-2, #6C6D78); --crepe-color-outline: rgba(22, 23, 31, .14); --crepe-color-primary: var(--blue, #06705A);
   --crepe-color-secondary: #E6E6EA; --crepe-color-on-secondary: var(--ink, #16171F); --crepe-color-inverse: #16171F; --crepe-color-on-inverse: #fff;
-  --crepe-color-hover: #F2F2F4; --crepe-color-selected: #E6E6EA; --crepe-color-inline-area: #F2F2F4; --crepe-color-inline-code: var(--blue, #000DC0);
+  --crepe-color-hover: #F2F2F4; --crepe-color-selected: #E6E6EA; --crepe-color-inline-area: #F2F2F4; --crepe-color-inline-code: var(--blue, #06705A);
   --crepe-font-title: var(--sans, sans-serif); --crepe-font-default: var(--sans, sans-serif); --crepe-font-code: var(--mono, monospace);
   --crepe-shadow-1: none; --crepe-shadow-2: 0 6px 24px rgba(22, 23, 31, .12);
   flex: 1; min-height: 0; overflow: auto; color: var(--ink, #16171F); }
@@ -11,8 +11,8 @@
 .embed-editor .milkdown .ProseMirror h1, .embed-editor .milkdown .ProseMirror h2, .embed-editor .milkdown .ProseMirror h3 { font-weight: 600; letter-spacing: -0.01em; margin: 1.1em 0 .4em; }
 .embed-editor .milkdown .ProseMirror h1 { font-size: 1.5em; } .embed-editor .milkdown .ProseMirror h2 { font-size: 1.25em; } .embed-editor .milkdown .ProseMirror h3 { font-size: 1.1em; }
 .embed-editor .milkdown .ProseMirror p { margin: .5em 0; }
-.embed-editor .milkdown .ProseMirror a { color: var(--blue, #000DC0); text-decoration-color: rgba(0, 13, 192, .4); }
-.embed-editor .milkdown .ProseMirror blockquote { border-left: 3px solid var(--blue, #000DC0); }
+.embed-editor .milkdown .ProseMirror a { color: var(--blue, #06705A); text-decoration-color: rgba(6, 112, 90, .4); }
+.embed-editor .milkdown .ProseMirror blockquote { border-left: 3px solid var(--blue, #06705A); }
 .embed-editor .milkdown .ProseMirror code, .embed-editor .milkdown pre { font-family: var(--mono, monospace); font-size: .92em; }
 .embed-editor .milkdown .ProseMirror p.crepe-placeholder::before, .embed-editor .milkdown .ProseMirror .crepe-placeholder::before { color: #9A9BA5; }
 .embed-editor .milkdown-toolbar, .embed-editor .milkdown-slash-menu, .embed-editor .milkdown-link-edit, .embed-editor .milkdown-link-preview, .embed-editor .milkdown-block-handle { border-radius: 4px; }
@@ -35,12 +35,12 @@ milkdown-toolbar .toolbar-item, .milkdown-toolbar .toolbar-item {
 milkdown-toolbar .toolbar-item svg, .milkdown-toolbar .toolbar-item svg { width: 20px; height: 20px; fill: currentColor; }
 milkdown-toolbar .toolbar-item:hover, .milkdown-toolbar .toolbar-item:hover { background: rgba(23, 23, 28, .08); }
 milkdown-toolbar .toolbar-item:active, .milkdown-toolbar .toolbar-item:active { border-radius: 4px; }
-milkdown-toolbar .toolbar-item.active, .milkdown-toolbar .toolbar-item.active { background: #E0E3FF; color: #00105C; }
+milkdown-toolbar .toolbar-item.active, .milkdown-toolbar .toolbar-item.active { background: #D5F5ED; color: #06503F; }
 milkdown-toolbar .tb-g { font: 800 16px/1 var(--sans, sans-serif); letter-spacing: 0; }
 milkdown-toolbar .tb-italic { font: italic 400 20px/1 var(--head); }
 milkdown-toolbar .tb-strike { font-weight: 600; text-decoration: line-through; text-decoration-thickness: 2px; }
-milkdown-toolbar [data-toolbar-item="ask"], milkdown-toolbar [data-toolbar-item="rewrite"], milkdown-toolbar [data-toolbar-item="shorten"] { color: #00105C; }
-milkdown-toolbar [data-toolbar-item="ask"] { background: #E0E3FF; }
+milkdown-toolbar [data-toolbar-item="ask"], milkdown-toolbar [data-toolbar-item="rewrite"], milkdown-toolbar [data-toolbar-item="shorten"] { color: #06503F; }
+milkdown-toolbar [data-toolbar-item="ask"] { background: #D5F5ED; }
 .embed-editor .milkdown :focus-visible { outline-color: #C9C9C9; }
 
 /* menus are as wide as their longest entry */

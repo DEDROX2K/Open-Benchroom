@@ -1,6 +1,6 @@
 // The Life timeline (user's pictures, 2026-12-25): a life on lines. Click a line for a moment, drag along it for a stretch
 // of time; each has words, a shape and a colour. Point at one to read it, drag it to move it, drag a stretch's ends to
-// change how long it was. Collapse leaves only the shapes. Game feel: ../game.js. Data: life-data.js.
+// change how long it was. Scroll over the lines to zoom, down to months; Collapse folds the white space away. Game feel: ../game.js. Data: life-data.js.
 import { h, icon, menu, toast } from '../ui.js';
 import { play as sound } from '../sound.js';
 import { game, late, show, away } from '../game.js';
@@ -24,13 +24,19 @@ function shape(name, pic) {
   return `<svg class="lt-shape" viewBox="0 0 24 24" aria-hidden="true">${PATHS[name] || PATHS.circle}${inside}</svg>`;
 }
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthOf = year => { const m = Math.round(year * 12); return [MONTHS[((m % 12) + 12) % 12], Math.floor(m / 12)]; };
+const monthName = year => monthOf(year).join(' ');
 
 /** `io`: { data(), born(year), lanes(n), save(moment), remove(id), back() }. Returns { el, update(), leave(), destroy() }. */
 export function createLife(io) {
   const g = game(), { beat, alive } = g;
   let choice = null, collapsed = false, editing = null, arrived = false, busy = false;
   const born = () => io.data().born;
-  const range = () => rangeFor(choice, born(), NOW);
+  let view = null; // [from, to] while zoomed; otherwise the picked range
+  const range = () => view || rangeFor(choice, born(), NOW);
+  const inMonths = () => { const [a, b] = range(); return (axis.clientWidth - 80) / ((b - a) * 12) >= 16; };
+  const label = m => (!inMonths() ? dateLabel(m) : m.to == null ? monthName(m.from) : `${monthName(m.from)} – ${monthName(m.to - 1 / 12)}`);
   const find = id => io.data().moments.find(m => m.id === id);
 
   const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
@@ -64,7 +70,7 @@ export function createLife(io) {
   const prev = shift(-1, 'Earlier'), next = shift(1, 'Later');
   const scroll = h('div.lt-scroll', h('div.lt-wide', axis, board));
   const more = late(h('button.lt-add', { type: 'button', 'aria-label': 'Add a line', title: 'Add a line', html: icon('plus', 16), on: { click: addLane } }));
-  const hint = late(h('p.lt-hint', 'Click a line to mark a moment. Drag along it for a stretch of time.'));
+  const hint = late(h('p.lt-hint', 'Click a line to mark a moment. Drag along it for a stretch of time. Scroll to zoom in to months.'));
   const main = h('div.lt-main', h('div.lt-tools', custom, fold, star, pickRange), h('div.lt-frame', prev, scroll, next), h('div.lt-under', more, hint));
   const question = h('div.lt-question', { hidden: true });
   const el = h('div.tc.lt', h('header.tc-top', back, title, bar, pixels), question, main);
@@ -78,7 +84,7 @@ export function createLife(io) {
       e.preventDefault();
       const y = Number(input.value);
       if (!Number.isInteger(y) || y < 1900 || y > NOW) return toast(`Type a year between 1900 and ${NOW}.`);
-      io.born(y); choice = null; rangeWord.textContent = 'Select Range';
+      io.born(y); choice = null; view = null; rangeWord.textContent = 'Select Range';
       question.hidden = true; main.hidden = false;
       paint(); arrive();
     } } }, words, input, h('button', { type: 'submit' }, 'Start')));
@@ -125,7 +131,7 @@ export function createLife(io) {
     node.classList.remove('held');
     node.style.setProperty('--c', color);
     node.style.removeProperty('--drop');
-    node.setAttribute('aria-label', `${words || 'Unnamed moment'}, ${dateLabel(m)}. Enter to edit, arrows to move`);
+    node.setAttribute('aria-label', `${words || 'Unnamed moment'}, ${label(m)}. Enter to edit, arrows to move`);
     if (period) {
       const left = pct(Math.max(a, m.from));
       node.style.left = `${left}%`; node.style.width = `${pct(Math.min(b, m.to)) - left}%`;
@@ -135,7 +141,7 @@ export function createLife(io) {
       const glyph = node.firstChild, look = `${m.shape}/${m.icon || ''}`;
       if (glyph.dataset.look !== look) { glyph.dataset.look = look; glyph.innerHTML = shape(m.shape, m.icon); }
     }
-    node.querySelector('.lt-year').textContent = dateLabel(m);
+    node.querySelector('.lt-year').textContent = label(m);
     const bubble = node.querySelector('.lt-bubble');
     bubble.textContent = words; bubble.hidden = !words;
     return node;
@@ -151,10 +157,9 @@ export function createLife(io) {
       line.addEventListener('click', e => tap(e, line));
       lanes.append(arrived ? lane : late(lane));
     }
-    const [a, b] = range();
+    paintTicks();
     [...lanes.children].forEach((lane, i) => {
-      const line = lane.lastChild;
-      line.style.setProperty('--year', `${100 / (b - a)}%`);
+      const line = lane.querySelector('.lt-line');
       let busyLane = false;
       for (const m of moments) {
         if (Math.min(m.lane, count - 1) !== i) continue;
@@ -191,12 +196,26 @@ export function createLife(io) {
     }
   }
 
+  /** The faint ticks along each line: one a year, or one a month once zoomed far enough. */
+  function paintTicks() {
+    const [a, b] = range(), width = lanes.querySelector('.lt-line')?.clientWidth || axis.clientWidth - 80 || 800;
+    const unit = inMonths() ? 1 / 12 : 1;
+    lanes.style.setProperty('--year', `${(width * unit) / (b - a)}px`);
+    lanes.style.setProperty('--off', `${((Math.ceil(a / unit - 1e-6) * unit - a) / (b - a)) * width}px`);
+  }
   function paintAxis() {
     const [a, b] = range(), width = axis.clientWidth - 80 || 800;
-    const every = Math.max(1, Math.ceil(48 / (width / (b - a))));
-    axis.replaceChildren(h('div.lt-years', Array.from({ length: Math.round(b - a) }, (_, i) => h('span', { style: `left:${pct(a + i)}%` }, (a + i) % every === 0 ? String(a + i) : ''))));
-    prev.disabled = choice === null || a <= born();
-    next.disabled = choice === null || b >= NOW + 1;
+    const months = inMonths(), unit = months ? 12 : 1, room = width / ((b - a) * unit);
+    const every = months ? (room >= 44 ? 1 : room >= 22 ? 2 : 3) : Math.max(1, Math.ceil(48 / room));
+    const spans = [];
+    for (let i = Math.ceil(a * unit - 1e-6); i < b * unit - 1e-6; i++) {
+      const jan = months && i % 12 === 0;
+      const word = !months ? (i % every === 0 ? String(i) : '') : jan ? String(i / 12) : (i % 12) % every === 0 ? MONTHS[i % 12] : '';
+      spans.push(h(`span${jan ? '.yr' : ''}`, { style: `left:${pct(i / unit)}%` }, word));
+    }
+    axis.replaceChildren(h('div.lt-years', spans));
+    prev.disabled = a <= born() + 1e-6;
+    next.disabled = b >= NOW + 1 - 1e-6;
   }
 
   function paint() {
@@ -210,13 +229,44 @@ export function createLife(io) {
     if (busy) return;
     busy = true; close();
     const gone = await away([['shrink', [...lanes.querySelectorAll('.lt-mark')]], ['wipe', axis]]);
-    choice = value; rangeWord.textContent = word;
+    choice = value; view = null; rangeWord.textContent = word;
     clear(); paint(); gone(); busy = false;
   }
-  function pan(dir) {
-    const [a, b] = range(), x = clamp(a + dir, born(), NOW + 1 - (b - a));
-    setRange([x, x + (b - a) - 1], `${x} – ${x + (b - a) - 1}`);
+  // Zoom and slide: any stretch from one year to the whole life, its ends on whole months.
+  function show_(a, b) {
+    const all = NOW + 1 - born(), span = clamp(snap(b - a), Math.min(1, all), all), from = clamp(snap(a), born(), NOW + 1 - span);
+    const [was, to] = range();
+    if (Math.abs(from - was) < 1e-6 && Math.abs(from + span - to) < 1e-6) return;
+    close(true);
+    choice = null;
+    view = span >= all - 1e-6 ? null : [from, from + span];
+    const end = from + span - 1 / 12;
+    rangeWord.textContent = !view ? 'Select Range' : span <= 2 ? `${monthName(from)} – ${monthName(end)}` : `${monthOf(from)[1]} – ${monthOf(end)[1]}`;
+    paintAxis(); paintLanes();
+    sound('select');
   }
+  function pan(dir) {
+    const [a, b] = range(), span = b - a, step = span <= 2 ? Math.max(1 / 12, snap(span / 6)) : 1;
+    show_(a + dir * step, b + dir * step);
+  }
+  // one step for each notch of the wheel (a trackpad's trickle is added up), at most one a frame of the old machine
+  let rolled = 0, last = 0;
+  function wheel(e) {
+    if (busy || !born()) return;
+    e.preventDefault();
+    const sideways = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    rolled += sideways ? e.deltaX || e.deltaY : e.deltaY;
+    if (Math.abs(rolled) < 40 || performance.now() - last < 80) return;
+    const dir = Math.sign(rolled);
+    rolled = 0; last = performance.now();
+    if (sideways) return pan(dir);
+    // the year under the pointer stays under it
+    const r = (lanes.querySelector('.lt-line') || axis).getBoundingClientRect(), [a, b] = range();
+    const at = clamp((e.clientX - r.left) / r.width, 0, 1), span = (b - a) * (dir > 0 ? 1.4 : 1 / 1.4);
+    const from = a + (b - a) * at - span * at;
+    show_(from, from + span);
+  }
+  scroll.addEventListener('wheel', wheel, { passive: false });
   async function collapse() {
     if (busy) return;
     busy = true; close();
@@ -374,7 +424,7 @@ export function createLife(io) {
   addEventListener('keydown', keys, true);
 
   let width = 0;
-  const watcher = new ResizeObserver(() => { if (born() && board.clientWidth !== width) { width = board.clientWidth; paintAxis(); crowd(); place(); } });
+  const watcher = new ResizeObserver(() => { if (born() && board.clientWidth !== width) { width = board.clientWidth; paintAxis(); paintTicks(); crowd(); place(); } });
   watcher.observe(board);
   g.onEnd(() => { removeEventListener('pointerdown', outside); removeEventListener('keydown', keys, true); watcher.disconnect(); age.remove(); });
 

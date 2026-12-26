@@ -5,11 +5,12 @@ import { h, icon } from './kit/ui.js';
 import { game, late, show, still } from './kit/game.js';
 import { beat, arrive, leave, words, type, untype } from './motion.js';
 import { buildScreens, buildViewers } from './screens.js';
+import { waiting } from './kit/loading.js';
 import { installTheme } from './theme.js';
 import { installSound, play, soundOn, setSound, onSoundChange } from './kit/sound.js';
 import { installIconLife } from './kit/icon-life.js';
 import { installTooltips } from './kit/tooltip.js';
-import { TARGET, ARROW } from './kit/target.js';
+import { TARGET } from './kit/target.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -45,13 +46,13 @@ soundButton.addEventListener('click', () => setSound(!soundOn()));
 
 // ---------- the first screen: the app's sign-in page, with its notes ----------
 const NOTES = [
-  { head: 'A Thinking Bench', text: 'For the model running on your own PC. Write pages, run your tasks, lay ideas on a board and find your compass. Free, forever.', art: ['11111', '10001', '10101', '10001', '11111'] },
-  { head: 'Ask Your Own AI', text: 'It runs on your computer without internet - it is you and your subconscious. Bring it all out dear. This is the place to put down every bit of your fear and internal traits in an interactive palette.', art: ['00100', '01010', '10101', '01010', '00100'] },
-  { head: 'Write Pages', text: 'Notes, plans and long thoughts, built block by block.', art: ['11110', '10011', '10101', '10001', '11111'] },
-  { head: 'Run Your Tasks', text: 'Lists, dates and a calendar, so today is one look away.', art: ['00001', '00011', '10110', '11100', '01000'] },
-  { head: 'Lay Ideas On A Board', text: 'Put thoughts side by side and draw the lines between them.', art: ['11000', '11000', '00100', '00011', '00011'] },
-  { head: 'Find Your Compass', text: 'Write about your past, present and future, then check in each week.', art: ['00100', '01110', '11111', '01110', '00100'] },
-  { head: 'Your Files Are Yours', text: 'They stay in a hidden folder in your own Google Drive.', art: ['01110', '01010', '11111', '11011', '11111'] },
+  { head: 'A Thinking Bench', icon: 'sparkles', text: 'For the model running on your own PC. Write pages, run your tasks, lay ideas on a board and find your compass. Free, forever.', art: ['11111', '10001', '10101', '10001', '11111'] },
+  { head: 'Ask Your Own AI', icon: 'ai-chat', text: 'It runs on your computer without internet - it is you and your subconscious. Bring it all out dear. This is the place to put down every bit of your fear and internal traits in an interactive palette.', art: ['00100', '01010', '10101', '01010', '00100'] },
+  { head: 'Write Pages', icon: 'page-new', text: 'Notes, plans and long thoughts, built block by block.', art: ['11110', '10011', '10101', '10001', '11111'] },
+  { head: 'Run Your Tasks', icon: 'tasks-new', text: 'Lists, dates and a calendar, so today is one look away.', art: ['00001', '00011', '10110', '11100', '01000'] },
+  { head: 'Lay Ideas On A Board', icon: 'board-new', text: 'Put thoughts side by side and draw the lines between them.', art: ['11000', '11000', '00100', '00011', '00011'] },
+  { head: 'Find Your Compass', icon: 'compass', text: 'Write about your past, present and future, then check in each week.', art: ['00100', '01110', '11111', '01110', '00100'] },
+  { head: 'Your Files Are Yours', icon: 'folder', text: 'They stay in a hidden folder in your own Google Drive.', art: ['01110', '01010', '11111', '11011', '11111'] },
 ];
 const BODY = '<svg viewBox="1420 75 580 280" aria-hidden="true"><image href="img/body.png" width="704" height="1995" transform="translate(1419.91 350.135) rotate(-90) scale(0.385)"/></svg>';
 const MARK = TARGET.replace('</svg>', '<rect class="si-core" x="-11" y="-11" width="22" height="22" /></svg>');
@@ -63,24 +64,23 @@ function hero(root) {
   const pages = NOTES.map(n => {
     const words = t => t.split(' ').map(w => late(h('span.gm-word', w)));
     const head = words(n.head), body = words(n.text), spaced = list => list.flatMap(w => [w, ' ']);
-    return { head, body, title: h('div.gm-slide', { 'aria-hidden': 'true' }, h('h1', spaced(head))), el: h('div.gm-slide', { 'aria-hidden': 'true' }, h('p', spaced(body))) };
+    return { head, body, title: h('div.gm-slide', { 'aria-hidden': 'true' }, h('h1', spaced(head))), el: h('div.gm-slide', { 'aria-hidden': 'true' }, h('span.si-pic', { html: icon(n.icon, 28) }), h('p', spaced(body))) };
   });
   const title = late(h('div.si-title', pages.map(p => p.title)));
   const labelled = btn => { const label = words(btn.lastElementChild); late(btn); return { btn, label }; };
   const card = late(h('div.si-card', { 'aria-live': 'polite' }, pages.map(p => p.el)));
-  const arrow = (cls, label, step) => h(`button.${cls}`, { type: 'button', 'aria-label': label, html: ARROW, on: { click: () => go(at + step) } });
+  const arrow = (cls, label, step) => h(`button.${cls}`, { type: 'button', 'aria-label': label, html: icon(step < 0 ? 'chevron-left' : 'chevron-right', 28), on: { click: () => go(at + step) } });
   const arrows = [late(arrow('si-prev', 'Previous note', -1)), late(arrow('si-next', 'Next note', 1))];
   const nav = h('div.si-arrows', arrows);
   const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
-  const tag = late(h('div.si-tag', 'Open_Benchroom'));
   const art = late(h('div.si-art', { html: BODY }));
   const mark = late(h('div.tc-target.si-target'));
   const around = h('button.gm-google', { type: 'button', on: { click: () => welcome() } }, h('span.gm-ic', { html: icon('right', 16) }), h('span', 'Show me around'));
   const download = h('button.gm-google.off', { type: 'button', 'data-download': true, 'aria-disabled': 'true', title: 'Not ready yet' }, h('span.gm-ic', { html: icon('download', 16) }), h('span', 'Download · soon'));
   const down = late(h('a.down', { href: '#pages' }, 'Scroll to look inside ↓'));
-  const online = h('a.gm-google.go', { href: 'https://open-benchroom.pages.dev' }, h('span.gm-ic', { html: icon('right', 16) }), h('span', 'Open the app'));
+  const online = h('a.gm-google.go', { href: 'https://open-benchroom.pages.dev' }, h('span.gm-ic', { html: icon('hand-raised', 16) }), h('span', 'Open the app'));
   const choices = [labelled(online), labelled(around), labelled(download)];
-  const el = h('div.gm-stage.gm-page', tag, art, mark,
+  const el = h('div.gm-stage.gm-page', art, mark,
     h('div.si-main', h('div.si-head', title, nav), h('div.si-strip', sliver, card, squares.el), h('div.gm-answers', h('div.gm-choices', online, around, download))),
     down);
   root.replaceChildren(el);
@@ -102,16 +102,22 @@ function hero(root) {
     }
   }
 
-  let at = 0, run = 0;
+  // the heading and the note leave to one side and the next come in from the other, each inside its own edges
+  const moved = [title, card];
+  const slide = (from, to) => moved.map(el => el.animate([from, to], { duration: 240, easing: 'steps(3, end)', fill: 'forwards' }));
+  const beside = dir => ({ transform: `translateX(${dir * 100}%)`, clipPath: dir > 0 ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)' });
+  const HOME = { transform: 'none', clipPath: 'inset(0 0 0 0)' };
+  let at = 0, run = 0, sliding = [];
   async function go(to) {
     const next = (to + pages.length) % pages.length, old = pages[at];
     if (next === at && old.el.classList.contains('on')) return;
     const mine = ++run;
+    const turning = old !== pages[next] && old.el.classList.contains('on') && !still(), dir = to > at ? 1 : -1;
     at = next;
-    // the old note is taken back word by word, last word first, then its heading
-    if (old !== pages[at] && old.el.classList.contains('on')) {
-      await untype(old.body, 8);
-      await untype(old.head, 2);
+    sliding.forEach(a => a.cancel());
+    if (turning) {
+      sliding = slide(HOME, beside(-dir));
+      await g.beat(3);
       if (mine !== run) return;
     }
     for (const p of pages) for (const e of [p.el, p.title]) { e.classList.remove('on'); e.setAttribute('aria-hidden', 'true'); }
@@ -119,18 +125,16 @@ function hero(root) {
     [...page.head, ...page.body].forEach(late);
     for (const e of [page.el, page.title]) { e.classList.add('on'); e.removeAttribute('aria-hidden'); }
     paint(NOTES[at].art);
+    arrive(page.el.firstChild, 'grow');
+    if (turning) { // it arrives already written
+      [...page.head, ...page.body].forEach(show);
+      sliding.forEach(a => a.cancel());
+      sliding = slide(beside(dir), HOME);
+      return;
+    }
     for (const [list, n] of [[page.head, 1], [page.body, 3]]) for (let i = 0; mine === run && i < list.length; i += n) { list.slice(i, i + n).forEach(show); await g.beat(); }
   }
 
-  let from = null;
-  card.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY }; card.setPointerCapture(e.pointerId); });
-  card.addEventListener('pointerup', e => {
-    if (!from) return;
-    const dx = e.clientX - from.x, dy = e.clientY - from.y;
-    from = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(at + (dx < 0 ? 1 : -1));
-  });
-  card.addEventListener('pointercancel', () => { from = null; });
   addEventListener('keydown', e => {
     if ($('.welcome') || scrollY > innerHeight / 2) return;
     if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1);
@@ -138,7 +142,6 @@ function hero(root) {
 
   return async function open() {
     openBar();
-    show(tag); await g.beat();
     show(sliver); await g.beat();
     show(card); await g.beat(2);
     show(title); await g.beat(2);
@@ -153,6 +156,9 @@ function hero(root) {
   };
 }
 
+// each side and the way into the app carry their own drawing
+for (const [selector, name] of [['.sides a[data-side="bench"]', 'eye'], ['.sides a[data-side="compass"]', 'compass'], ['.top > .open', 'hand-raised'], ['.end-actions .pill.go', 'hand-raised']]) $(selector).insertAdjacentHTML('afterbegin', icon(name, 16));
+
 // the top bar is put together one piece at a time too
 const bar = $$('.top > .brand, .sides a, .top nav a, .top > .open, .top > button');
 if (!still()) bar.forEach(late);
@@ -162,8 +168,8 @@ async function openBar() {
 
 // ---------- the welcome: the app has two sides, and you pick which one to see ----------
 const SIDES = [
-  { cls: 'bench', name: 'Open Benchroom', mark: 'page-new', to: '#top', line: 'Your workbench. Write, plan and get things done, with an AI that runs on your own computer.', has: 'Pages · Tasks · Calendar · Board · Your AI' },
-  { cls: 'compass', name: 'Compass', mark: 'flag', to: '#compass', line: 'The side about you. Look at your past, present and future, one question at a time.', has: 'Calibration · Sector grid · Loop map · Fear · Life timeline' },
+  { cls: 'bench', name: 'Benchroom', mark: 'eye', to: '#top', line: 'Your workbench. Write, plan and get things done, with an AI that runs on your own computer.', has: 'Pages · Tasks · Calendar · Board · Your AI' },
+  { cls: 'compass', name: 'Compass', mark: 'compass', to: '#compass', line: 'The side about you. Look at your past, present and future, one question at a time.', has: 'Calibration · Sector grid · Loop map · Fear · Life timeline' },
 ];
 let openHero = () => {};
 
@@ -175,7 +181,7 @@ function welcome() {
   const squares = g.squares();
   late(sliver); late(card);
   const skip = h('button.skipit', { type: 'button', on: { click: () => close() } }, 'Skip');
-  const el = h('div.gm-stage.welcome', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Welcome to Open Benchroom' }, skip, h('div.gm-strip', sliver, card, squares.el), answers);
+  const el = h('div.gm-stage.welcome', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Welcome to Benchroom' }, skip, h('div.gm-strip', sliver, card, squares.el), answers);
   document.body.append(el);
   rest.forEach(n => { n.inert = true; });
   document.documentElement.style.overflow = 'hidden';
@@ -251,11 +257,11 @@ function welcome() {
 }
 $('[data-welcome]').addEventListener('click', welcome);
 
-// ---------- two sides: Open Benchroom and Compass, one shown at a time ----------
+// ---------- two sides: Benchroom and Compass, one shown at a time ----------
 // "Your files", "Set up" and the end belong to both, so going to one of them stays on the side you are on.
 function setSide(hash) {
   const root = document.documentElement;
-  const side = hash === '#compass' ? 'compass' : ['#yours', '#setup'].includes(hash) ? root.dataset.side || 'bench' : 'bench';
+  const side = hash === '#compass' ? 'compass' : ['#yours', '#setup', '#faq'].includes(hash) ? root.dataset.side || 'bench' : 'bench';
   root.dataset.side = side;
   for (const a of $$('.sides a')) a.dataset.side === side ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 }
@@ -265,7 +271,13 @@ function go(hash) {
   if (hash === '#top' || hash === '#compass' || !hash) scrollTo({ top: 0 });
   else document.getElementById(hash.slice(1))?.scrollIntoView();
 }
-function visit(hash) { if (location.hash !== hash) history.pushState(null, '', hash); go(hash); }
+function visit(hash) {
+  if (location.hash !== hash) history.pushState(null, '', hash);
+  // the first time back from Compass, the loading screen covers the switch; after that it is immediate
+  const root = document.documentElement, toBench = root.dataset.side === 'compass' && !['#compass', '#yours', '#setup', '#faq'].includes(hash);
+  if (toBench && !keep('ob.site.switched')) { keep('ob.site.switched', '1'); waiting('Benchroom', () => go(hash), { after: 0, least: 2000 }); }
+  else go(hash);
+}
 addEventListener('click', e => {
   const link = e.target.closest?.('a[href^="#"]');
   if (!link || link.classList.contains('skip') || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -273,6 +285,20 @@ addEventListener('click', e => {
   visit(link.getAttribute('href'));
 });
 addEventListener('popstate', () => go(location.hash));
+
+// ---------- up and down, a slide at a time ----------
+const slides = () => $$('#hero, main > section').filter(s => s.offsetHeight);
+const pager = $$('.pager button');
+for (const button of pager) {
+  button.innerHTML = icon(button.dataset.step < 0 ? 'chevron-up' : 'chevron-down');
+  button.addEventListener('click', () => {
+    const list = slides(), top = $('.top').offsetHeight;
+    // the slide under the top bar now: the last one that has reached it
+    const at = list.findLastIndex(s => s.getBoundingClientRect().top <= top + 8);
+    const next = list[Math.max(0, Math.min(list.length - 1, at + Number(button.dataset.step)))];
+    scrollTo({ top: next.getBoundingClientRect().top + scrollY - top, behavior: 'instant' });
+  });
+}
 go(location.hash);
 
 // ---------- the Compass spaces, as the app lists them; the ones not built say Soon ----------
@@ -285,7 +311,7 @@ const GROUPS = [
 ];
 $('#spaces').append(...GROUPS.flatMap(([name, list]) => [
   h('h4.a', name),
-  h('ul.cards', list.map(([space, line, built]) => h(`li.a${built ? '' : '.soon'}`, h('b', space, built ? null : h('em', 'Soon')), line))),
+  h('ul.cards', list.map(([space, , built]) => h(`li.a${built ? '' : '.soon'}`, h('b', space, built ? null : h('em', 'Soon'))))),
 ]));
 
 buildViewers();

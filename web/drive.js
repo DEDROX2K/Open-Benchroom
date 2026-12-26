@@ -11,10 +11,10 @@ export class DriveError extends Error {
 }
 
 // Documents are Markdown ("Essay.md"); older ones are "Essay.page" JSON and are converted when opened (page.js).
-export const TYPES = ['canvas', 'workbench', 'page', 'md'];
+export const TYPES = ['canvas', 'workbench', 'page', 'md', 'plan'];
 /** "Plan.workbench" -> "workbench", "Essay.md" and "Essay.page" -> "page", anything else -> null. */
 export const kindOf = name => { const m = /\.([a-z]+)$/.exec(name || ''); return m && TYPES.includes(m[1]) ? (m[1] === 'md' ? 'page' : m[1]) : null; };
-export const titleOf = name => String(name || '').replace(/\.(canvas|workbench|page|md)$/, '');
+export const titleOf = name => String(name || '').replace(/\.(canvas|workbench|page|md|plan)$/, '');
 export const isMarkdown = name => /\.md$/i.test(name || '');
 
 async function call(url, init = {}, retry = true) {

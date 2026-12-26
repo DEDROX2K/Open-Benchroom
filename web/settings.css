@@ -21,9 +21,6 @@ button.set-act.danger:hover { background: var(--ds-danger); color: #fff; }
 .set-clip { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
 .set-bad { color: var(--ds-danger); white-space: normal; }
 .set-error { margin: 0; padding: var(--ds-s3) var(--ds-s4); border-radius: var(--ds-r2); background: var(--ds-surface-lo); color: var(--ds-danger); font: 400 var(--ds-fs-md)/20px var(--mono); }
-.set-swatches { display: flex; flex-wrap: wrap; gap: var(--ds-s2); }
-.set-swatch { width: var(--ds-h-lg); height: var(--ds-h-lg); padding: 0; border: 3px solid transparent; border-radius: var(--ds-r2); }
-.set-swatch.on { border-color: var(--ds-ink); }
 .set-range { width: 240px; max-width: 100%; }
 .set-bar { height: 8px; background: var(--ds-block); border-radius: var(--ds-r1); overflow: hidden; }
 .set-bar i { display: block; height: 100%; width: 0; background: var(--ds-accent); }
@@ -34,7 +31,7 @@ button.set-act.danger:hover { background: var(--ds-danger); color: #fff; }
 @media (max-width: 700px) {
   .set-row { padding-bottom: var(--ds-s1); }
   .set-row .tk-name { flex: 1 1 0; }
-  .set-row .set-swatches, .set-row .tk-input:not(.num) { width: 100%; }
+  .set-row .tk-input:not(.num) { width: 100%; }
 }
 
 /* ---------- the look: after the shared tk- rules, so more specific ---------- */
@@ -44,7 +41,7 @@ button.set-act.danger:hover { background: var(--ds-danger); color: #fff; }
 .set-pic { display: inline-flex; margin-right: var(--ds-s2); }
 .screen.tk-page.set-page .set-tabs { gap: var(--ds-s1); }
 .screen.tk-page.set-page .set-tab { display: inline-flex; align-items: center; height: var(--ds-h-md); padding: 0 16px; border: 0; border-radius: var(--ds-pill); background: #2D2D2D; color: #fff; font: 400 var(--ds-fs-sm)/16px var(--mono); cursor: var(--cur-pointer, pointer); }
-.screen.tk-page.set-page .set-tab.on { border-radius: 4px; background: #00C875; color: #06503F; }
+.screen.tk-page.set-page .set-tab.on { border-radius: 4px; background: #14D3A8; color: #06503F; }
 .screen.tk-page.set-page .set-pane { gap: 32px; }
 .screen.tk-page.set-page .tk-sec { gap: var(--ds-s1); }
 .screen.tk-page.set-page .tk-bar { margin: 0 0 var(--ds-s2); align-items: center; gap: var(--ds-s3); }
@@ -59,10 +56,10 @@ button.set-act.danger:hover { background: var(--ds-danger); color: #fff; }
 .screen.tk-page.set-page .tk-date { width: 72px; justify-content: flex-end; background: none; border-radius: 0; }
 .screen.tk-page.set-page .set-q { border-radius: 50%; background: #EDEDEF; }
 .screen.tk-page.set-page button.set-act { flex: none; white-space: nowrap; padding: 0 16px; border: 0; border-radius: var(--ds-pill); background: #0F0F0A; color: #fff; }
-.screen.tk-page.set-page button.set-act:hover { background: #00C875; color: #06503F; }
+.screen.tk-page.set-page button.set-act:hover { background: #14D3A8; color: #06503F; }
 .screen.tk-page.set-page button.set-act.danger:hover { background: #E03C34; color: #fff; }
 .screen.tk-page.set-page button.set-toggle { width: 72px; border: 0; border-radius: var(--ds-pill); background: #D9D9D9; color: #0F0F0A; }
-.screen.tk-page.set-page button.set-toggle[aria-checked="true"] { border-radius: 4px; background: #00C875; color: #06503F; }
+.screen.tk-page.set-page button.set-toggle[aria-checked="true"] { border-radius: 4px; background: #14D3A8; color: #06503F; }
 .screen.tk-page.set-page .set-pane .tk-input { border: 0; border-radius: 4px; background: #EDEDEF; box-shadow: none; }
 .screen.tk-page.set-page .set-form { padding: var(--ds-s4); border-radius: 4px; background: #fff; }
 .screen.tk-page.set-page .set-fine { margin-top: var(--ds-s3); }

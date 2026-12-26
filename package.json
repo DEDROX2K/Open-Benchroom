@@ -1,7 +1,7 @@
 {
   "name": "open-benchroom",
   "version": "0.3.0",
-  "description": "Open Benchroom: a local thinking bench for the model on your own PC. Canvases, voices, journal and an Inspector that shows every step.",
+  "description": "Benchroom: a local thinking bench for the model on your own PC. Canvases, voices, journal and an Inspector that shows every step.",
   "private": true,
   "type": "module",
   "main": "electron/main.js",

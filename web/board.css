@@ -17,8 +17,8 @@
 .cv .cv-world .node.card .nh .who-tab, .cv .cv-world .node.rc .nh .who-tab { clip-path: none; margin-left: auto; padding: 0; background: none; color: var(--hi, #0F0F0A); }
 .cv .cv-world .node > .nh + * { border-radius: 0; }
 .cv .cv-world .node > :last-child { border-radius: 0 0 4px 4px; }
-.cv .cv-world .node.root:not(:has(.nh)) { border-top: 8px solid #00C875; border-radius: 4px; }
-.cv .cv-world .node.selected { outline: 3px solid #00C875; outline-offset: 3px; }
+.cv .cv-world .node.root:not(:has(.nh)) { border-top: 8px solid #14D3A8; border-radius: 4px; }
+.cv .cv-world .node.selected { outline: 3px solid #14D3A8; outline-offset: 3px; }
 
 .cv-find { top: 64px; right: 8px; border: 0; }
 .cv.gm-arrive .tb-left, .cv.gm-arrive .tools { animation: gm-open .24s steps(3, end) backwards; }

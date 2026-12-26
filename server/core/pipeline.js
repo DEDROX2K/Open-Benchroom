@@ -279,7 +279,7 @@ async function stBuildPrompt(ctx, st) {
   const parts = [];
   if (t.voice?.systemPrompt) parts.push({ source: `voice:${t.voice.id}`, text: t.voice.systemPrompt });
   if (t.lens?.systemPrompt) parts.push({ source: `lens:${t.lens.id}`, text: t.lens.systemPrompt });
-  if (!parts.length) parts.push({ source: 'default', text: 'You are a thoughtful assistant on Open Benchroom, a local thinking bench. Be concrete and specific to what the user wrote.' });
+  if (!parts.length) parts.push({ source: 'default', text: 'You are a thoughtful assistant on Benchroom, a local thinking bench. Be concrete and specific to what the user wrote.' });
   if (q.memory) parts.push({ source: 'memory', text: `What to remember about the user (from their memory file; use it quietly, don't recite it):\n${q.memory}` });
   if (this.providers.modeRules) for (const r of (await this.providers.modeRules(ctx)) || []) parts.push(r);
   for (const ins of t.tweaks?.instructions || []) parts.push({ source: `tweak:${ins.control}`, text: ins.text });

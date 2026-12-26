@@ -18,10 +18,11 @@ import { normalizeWorkbench, doneId } from './workbench-model.js';
 import { loadCalendar, saveCalendar } from './calendar-store.js';
 import { occurrences, startTimer, stopTimers, dayOf, duration } from './calendar-model.js';
 import { localDay, addDays } from './due.js';
+import { normalizePlan, isAhead, dayIndex, dateOf, prettyDay, spanLabel, openOn } from './plan-model.js';
 
 const clock = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const shortDate = v => (v === localDay() ? 'Today' : v === addDays(new Date(), -1) ? 'Yesterday' : new Date(`${v}T00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-const FILTERS = [['', 'All'], ['fav', 'Starred'], ['page', 'Pages'], ['workbench', 'Tasks'], ['canvas', 'Boards']];
+const FILTERS = [['', 'All'], ['fav', 'Starred'], ['plan', 'Plans'], ['page', 'Pages'], ['workbench', 'Tasks'], ['canvas', 'Boards']];
 
 export async function renderHome(root, host) {
   const phone = isPhone();   // no boards and no model on a phone
@@ -37,12 +38,12 @@ export async function renderHome(root, host) {
 
   // ---------- header ----------
   const find = h('input.tk-input.home-find', { placeholder: 'Find a file', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
-  const newBtn = (kind, label, cls = '') => h(`button.btn${cls}`, { type: 'button', 'data-make': '', on: { click: make(kind) } }, h('span.home-pic', { html: icon(`${kind === 'workbench' ? 'tasks' : kind === 'canvas' ? 'board' : 'page'}-new`, 14) }), label);
+  const newBtn = (kind, label, cls = '') => h(`button.btn${cls}`, { type: 'button', 'data-make': '', on: { click: make(kind) } }, h('span.home-pic', { html: icon({ plan: 'calendar', workbench: 'tasks-new', canvas: 'board-new', page: 'page-new' }[kind], 14) }), label);
   const findBox = h('span.home-search', { html: icon('search', 14) });
   findBox.append(find);
   const title = h('span.home-title', { html: './home' + hello() });
   const head = screenHead(title, h('span', new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })));
-  const tools = sec('home-head', 1, findBox, newBtn('page', 'New page', '.primary'), newBtn('workbench', 'New tasks'), phone ? null : newBtn('canvas', 'New board'));
+  const tools = sec('home-head', 1, findBox, newBtn('plan', 'Plan days off', '.primary'), newBtn('page', 'New page'), newBtn('workbench', 'New tasks'), phone ? null : newBtn('canvas', 'New board'));
 
   // ---------- the day in one line, with the AI summary behind it ----------
   const line = h('span.home-line', ' ');
@@ -92,6 +93,31 @@ export async function renderHome(root, host) {
     try { showBrief(await makeBriefing(host, files || [], { signal: briefCtl.signal, onUpdate: t => { briefBody.innerHTML = markdown(t); } })); }
     catch (e) { if (!briefCtl?.signal.aborted) { briefBody.textContent = `Couldn’t make it: ${e.message}`; againBtn.hidden = false; } }
     finally { briefCtl = null; }
+  }
+
+  // ---------- plans: days off that are on now or still to come, above everything else ----------
+  const plans = h('section.home-plans', { hidden: true });
+  const planSeen = new Map(); // id -> { at, plan }
+  async function paintPlans() {
+    const mine = (files || []).filter(f => drive.kindOf(f.name) === 'plan');
+    const read = await Promise.all(mine.map(async f => {
+      let hit = planSeen.get(f.id);
+      if (!hit || hit.at !== f.modifiedTime) planSeen.set(f.id, hit = { at: f.modifiedTime, plan: drive.readFile(f.id).then(normalizePlan).catch(() => null) });
+      return { f, plan: await hit.plan };
+    }));
+    if (gone) return;
+    const today = localDay();
+    const ahead = read.filter(x => x.plan && isAhead(x.plan, today)).sort((a, b) => (a.plan.start || '').localeCompare(b.plan.start || ''));
+    plans.hidden = !!q || !ahead.length;
+    plans.replaceChildren(...ahead.map(({ f, plan }) => {
+      const i = plan.days.length ? dayIndex(plan, today) : -1, day = plan.days[Math.max(0, i)];
+      const left = day ? openOn(plan, Math.max(0, i)) : [];
+      const when = !day ? 'Not set up yet' : i >= 0 ? `Today · day ${i + 1} of ${plan.days.length}` : `Starts ${prettyDay(dateOf(plan, 0))}`;
+      return h('button.home-plan', { type: 'button', on: { click: () => open(f.id, 'plan') } },
+        h('span.home-plan-when', when),
+        h('span.home-plan-name', drive.titleOf(f.name)),
+        h('span.home-meta', !day ? 'Open it to choose the days' : [spanLabel(plan), day.name, left.length ? `${left.length} to do` : ''].filter(Boolean).join(' · ')));
+    }));
   }
 
   // ---------- today: overdue and due tasks, then the calendar's blocks ----------
@@ -191,7 +217,7 @@ export async function renderHome(root, host) {
     return notes.length ? notes.map(n => h('p.home-note', plain(n.text).slice(0, 80))) : [h('p.home-meta', 'Empty board')];
   }
   function paintLatest() {
-    const three = shown().filter(f => f.name !== 'Memory.md' && !/^Compass (Past|Present|Future|Check-ins),/.test(f.name)).slice(0, 3); // what you write in Compass is never previewed
+    const three = shown().filter(f => f.name !== 'Memory.md' && drive.kindOf(f.name) !== 'plan' && !/^Compass (Past|Present|Future|Check-ins),/.test(f.name)).slice(0, 3); // what you write in Compass is never previewed
     latest.hidden = !!q || !three.length;
     latest.replaceChildren(...three.map(f => {
       const kind = drive.kindOf(f.name), body = h('span.home-peek');
@@ -237,7 +263,7 @@ export async function renderHome(root, host) {
     const rows = shown().filter(f => (!only || (only === 'fav' ? drive.isFavourite(f) : drive.kindOf(f.name) === only)) && (!q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q))));
     const empty = text => h('p.home-empty', { html: `${clip('empty-shrug', { size: 35 })}<span>${text}</span>` });
     list.replaceChildren(...(rows.length ? rows.map(fileRow) : [!files ? h('p.home-empty', { html: `${clip('loading-walk', { size: 35, loop: true })}<span>Loading your files…</span>` }) : q || only ? empty('Nothing matches') : empty('Nothing here yet. Make a page, tasks or a board above.')]));
-    paintLatest();
+    paintLatest(); paintPlans();
   }
 
   async function star(f) {
@@ -289,7 +315,7 @@ export async function renderHome(root, host) {
   // ---------- put it together ----------
   latest.classList.add('gm-a'); latest.style.setProperty('--n', 3);
   todaySec.classList.add('gm-a'); todaySec.style.setProperty('--n', 4);
-  const page = h('div.screen.tk-page.home-page', head, h('div.tk-col', tools,
+  const page = h('div.screen.tk-page.home-page', head, h('div.tk-col', plans, tools,
     sec('home-day', 2, h('div.home-bar', line, sumBtn), briefBox),
     latest, todaySec, sec('home-sec', 5, filesBar, list)));
   arrive(page);

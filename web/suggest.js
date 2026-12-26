@@ -10,8 +10,8 @@ const ROW = 36, REACH = 56; // how far apart the three sit, and how far from the
 let told = false; // a problem is said once, not once per page or per pause
 
 /** What to tell the writer when asking failed. */
-export const whySuggestFailed = e => e?.status === 404 ? 'Suggestions need a newer Open Benchroom. Quit it and start it again.'
-  : 'No suggestions: check that Open Benchroom is running and a model is loaded.';
+export const whySuggestFailed = e => e?.status === 404 ? 'Suggestions need a newer Benchroom. Quit it and start it again.'
+  : 'No suggestions: check that Benchroom is running and a model is loaded.';
 
 export function createSuggest({ host, stage, view, title }) {
   let on = localStorage.getItem(KEY) === '1', timer = 0, asked = '', shown = [], ctl = null, gone = false;

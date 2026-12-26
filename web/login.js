@@ -44,7 +44,7 @@ function stage(root, notes) {
   const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
   const choices = h('div.gm-choices');
   const note = h('div.gm-note', { role: 'status' });
-  const tag = late(h('div.si-tag', 'Open_Benchroom'));
+  const tag = late(h('div.si-tag', 'Benchroom'));
   const art = late(h('div.si-art', { html: BODY }));
   const mark = late(h('div.tc-target.si-target'));
   const el = h('main.gm-stage.gm-page', h('div.gm-bar', { 'aria-hidden': 'true' }), tag, art, mark,
@@ -181,14 +181,14 @@ export function renderLogin(root, { notice = '' } = {}) {
 
 /** After the desktop app's sign-in went through (the user's design): the same figure, everything green, the squares
  * rolling by in a wave. Each thing arrives, then keeps moving in jumps. */
-export function renderSignedIn(root, { appName = 'Open Benchroom' } = {}) {
+export function renderSignedIn(root, { appName = 'Benchroom' } = {}) {
   const g = game();
   const phone = matchMedia('(max-width: 640px)').matches;
   const squares = g.squares(phone ? { width: innerWidth - 32 } : {});
   const art = late(h('div.si-art', { html: BODY }));
   const mark = late(h('div.tc-target.si-target'));
   const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
-  const tag = late(h('div.si-name', 'Open_Benchroom'));
+  const tag = late(h('div.si-name', 'Benchroom'));
   const words = g.say('p', `You’re signed in. Go back to ${appName}; you can close this tab.`);
   const card = late(h('div.si-card', { role: 'status' }, words));
   const blob = late(h('span.si-blob', { 'aria-hidden': 'true', html: BLOB }));
@@ -221,7 +221,7 @@ export function renderSignedIn(root, { appName = 'Open Benchroom' } = {}) {
 }
 
 // The page the desktop app opens in the user's browser: sign in with Google, pass the token to the app, done.
-export function renderHandoff(root, nonce, { appName = 'Open Benchroom' } = {}) {
+export function renderHandoff(root, nonce, { appName = 'Benchroom' } = {}) {
   const s = stage(root, [{ head: appName, text: 'This signs in the desktop app on this computer.', art: NOTES[0].art }]), { g } = s;
   const google = googleButton(g, async () => {
     google.disabled = true; s.remark('');

@@ -5,7 +5,7 @@ import { h } from './ui.js';
 import { memoryText } from './prefs.js';
 import { tokens, breakdown } from './context-math.js';
 
-const DEFAULT_SYSTEM = 'You are a thoughtful assistant on Open Benchroom, a local thinking bench. Be concrete and specific to what the user wrote.';
+const DEFAULT_SYSTEM = 'You are a thoughtful assistant on Benchroom, a local thinking bench. Be concrete and specific to what the user wrote.';
 const fmt = n => n >= 10000 ? `${(n / 1000).toFixed(1)}K` : n >= 1000 ? `${(n / 1000).toFixed(2)}K` : String(Math.round(n));
 const pct = (n, of) => of ? `${(n / of * 100).toFixed(n / of < 0.1 ? 1 : 0)}%` : '';
 

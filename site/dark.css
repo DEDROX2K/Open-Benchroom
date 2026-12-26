@@ -3,13 +3,13 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ground: #161619; --top: #25252A; --block: #313138; --square: #37373F; --lit: #5A5A66;
-  --ink: #EDEDEF; --ink-2: #A6A6AF; --blue: #8C96FF;
+  --ink: #EDEDEF; --ink-2: #A6A6AF; --blue: #4FE0BF;
 }
 [data-theme="dark"], [data-theme="dark"] body, [data-theme="dark"] .top, [data-theme="dark"] .gm-stage { background: var(--ground); }
 [data-theme="dark"] ::-webkit-scrollbar-thumb { background: #4A4A54; background-clip: padding-box; }
 
 /* what sits on top */
-[data-theme="dark"] :is(.brand, .icon-btn, .top nav a.on, .sides a:not([aria-current]), .dl em, .tabs button, .cards li, .promise, .rows span.run, .faq details, .down, .shot, .pill, .skipit, #spaces .cards li),
+[data-theme="dark"] :is(.icon-btn, .top nav a.on, .sides a:not([aria-current]), .dl em, .tabs button, .cards li, .promise, .rows span.run, .faq details:not([open]), .down, .shot, .pill, .skipit, #spaces .cards li),
 [data-theme="dark"] .rows li > span,
 [data-theme="dark"] :is(.gm-sliver, .gm-card, .gh-title, .gh-bar, .si-title, .welcome .gm-side) { background: var(--top); color: var(--ink); }
 [data-theme="dark"] .rows span.run { background: none; }
@@ -47,3 +47,7 @@
 .sweep { position: fixed; inset: 0; z-index: 100001; display: grid; }
 .sweep i { margin: -1px; visibility: hidden; }
 .sweep i.on { visibility: visible; }
+
+/* the one way in stays red in the dark */
+[data-theme="dark"] #hero .gm-stage a.gm-google.go { background: #14D3A8; color: #06503F; }
+[data-theme="dark"] .brand img { filter: invert(1); }

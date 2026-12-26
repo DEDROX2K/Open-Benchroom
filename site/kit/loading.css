@@ -1,0 +1,47 @@
+/* ---------- the loading screen (web/loading.js), from the user's picture ---------- */
+.ld { position: fixed; inset: 0; z-index: 80; overflow: hidden; background: #EDEDEF; color: #2D2D2D; font-family: var(--mono); animation: gm-open .24s steps(3, end) backwards; }
+.ld p { margin: 0; letter-spacing: 0; }
+.ld-drag { position: absolute; top: 0; left: 0; right: 0; height: 32px; background: #D9D9D9; -webkit-app-region: drag; }
+.ld-note { position: absolute; color: #8A8A8E; font-size: 12px; line-height: 16px; white-space: nowrap; }
+.ld-corner { top: 8px; right: 160px; z-index: 1; }
+.ld .ld-breath, .ld .ld-code { color: #2D2D2D; bottom: 112px; }
+.ld-breath { right: 8.4%; }
+.ld-code { left: 8.4%; bottom: 104px; }
+.ld-top { position: absolute; top: 40px; left: 0; right: 0; display: flex; align-items: stretch; gap: 8px; height: 64px; }
+.ld .ld-home.gm-later { visibility: hidden; }
+.ld .ld-home { width: 40px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 0 4px 4px 0; background: #D9D9D9; color: #2D2D2D; box-shadow: none; }
+.ld .ld-title { flex: none; display: flex; align-items: center; padding: 0 40px; border-radius: 4px; background: #fff; color: #0F0F0A; font-size: 24px; white-space: nowrap; }
+.ld .ld-bar { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; padding: 0 32px; border-radius: 4px; background: #D9D9D9; color: #B4B4B6; font-size: 24px; white-space: nowrap; }
+.ld-pixels { flex: none; display: grid; grid-template-columns: repeat(8, 11px); grid-auto-rows: 11px; gap: 2px; align-content: center; padding-right: 4px; }
+.ld-pixels i { border-radius: 4px; background: #fff; animation: tc-blink 3s steps(1, end) infinite; }
+.ld:not(.dark) .ld-pixels i.no { visibility: hidden; animation: none; }
+.ld-mid { position: absolute; left: 50%; top: 46%; width: 136px; height: 148px; margin: -74px 0 0 -68px; }
+.ld-mid svg { display: block; }
+.ld-band { stroke: #9CFF66; stroke-width: 8; }
+.ld-dots { position: absolute; left: 116px; top: 0; display: flex; gap: 2px; }
+.ld-dots i { width: 10px; height: 10px; box-sizing: border-box; border: 1px solid #2D2D2D; border-radius: 50%; }
+.ld-dots i.on { background: #2D2D2D; }
+.ld .ld-word { position: absolute; left: 0; right: 0; top: calc(46% + 104px); text-align: center; font-size: 32px; line-height: 40px; white-space: pre; }
+.ld-stripes { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: repeating-linear-gradient(135deg, transparent 0 14.5px, #B9B9BB 14.5px 17px); background-size: 24px 24px; animation: ld-march .6s steps(3, end) infinite; }
+@keyframes ld-march { to { background-position: 24px 0; } }
+.ld-mid:not(.gm-later) { animation: gm-grow .24s steps(3, end) backwards; }
+.ld-top > :not(.gm-later, .ld-pixels), .ld-note:not(.gm-later), .ld-word:not(.gm-later), .ld-stripes:not(.gm-later) { animation: gm-open .24s steps(3, end) backwards; }
+.ld-stripes:not(.gm-later) { animation: ld-march .6s steps(3, end) infinite; }
+/* the dark look, for when the app gets its dark mode: add .dark to the screen */
+.ld.dark { background: #212121; color: #fff; }
+.ld.dark .ld-drag { background: none; }
+.ld.dark :is(.ld-breath, .ld-code) { color: #8A8A8E; }
+.ld.dark .ld-band { stroke: #ABABAB; }
+.ld.dark .ld-dots i { border-color: #D9D9D9; }
+.ld.dark .ld-dots i.on { background: #D9D9D9; }
+@media (prefers-reduced-motion: reduce) { .ld, .ld * { animation: none !important; } }
+@media (max-width: 640px) {
+  .ld-bar, .ld-pixels, .ld-corner { display: none !important; }
+  .ld .ld-title { flex: 1; padding: 0 12px; font-size: 16px; }
+  .ld-top { height: 48px; }
+  .ld .ld-word { font-size: 24px; }
+  .ld-breath { right: 24px; }
+  .ld-code { left: 24px; }
+}
+
+@keyframes tc-blink { 0%, 90% { opacity: 1; } 91%, 100% { opacity: 0; } }

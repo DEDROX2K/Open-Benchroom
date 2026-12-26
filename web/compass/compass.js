@@ -52,7 +52,7 @@ export function installCompass(host) {
   document.querySelector('header.chrome .bell')?.before(toggle);
 
   const saveView = () => localStorage.setItem(VIEW, JSON.stringify(view));
-  const paintToggle = () => { toggle.innerHTML = `${icon(open ? 'chevron-left' : 'flag', 14)}<span>${open ? 'Benchroom' : 'Compass'}</span>`; toggle.title = open ? 'Back to Benchroom' : 'Open Compass'; toggle.setAttribute('aria-pressed', String(open)); };
+  const paintToggle = () => { toggle.innerHTML = `${icon(open ? 'eye' : 'compass', 14)}<span>${open ? 'Benchroom' : 'Compass'}</span>`; toggle.title = open ? 'Back to Benchroom' : 'Open Compass'; toggle.setAttribute('aria-pressed', String(open)); };
   const paintStatus = () => { status.textContent = S.status; };
 
   function endIntro() {
@@ -85,7 +85,11 @@ export function installCompass(host) {
   }
   const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', sectors: 'Sector Grid', life: 'Life Timeline', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
   const hold = screen => { if (arriving && !intro) waiting(TITLES[screen] || 'Compass', arriving, { back: () => close() }).catch(() => {}); };
-  const toBenchroom = () => waiting('Benchroom', close, { after: 0 });
+  const toBenchroom = () => { // the loading screen covers the first switch back, and no other
+    if (localStorage.getItem('benchroom.switched')) return close();
+    localStorage.setItem('benchroom.switched', '1');
+    return waiting('Benchroom', close, { after: 0, least: 2000 });
+  };
   function close() {
     if (!open) return;
     open = false; localStorage.setItem(SIDE, 'app'); endIntro();

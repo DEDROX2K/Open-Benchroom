@@ -15,7 +15,7 @@ import { isPhone } from './device.js';
 import { logoSvg } from './logo-anim.js';
 import { soundOn, setSound, onSoundChange } from './sound.js';
 
-const SUFFIX = /\s*—\s*Open Benchroom$/;
+const SUFFIX = /\s*—\s*Benchroom$/;
 
 // The model's name and a small icon for its state: bouncing bars = loaded and running, an error badge = not loaded,
 // the two loaders taking turns = loading, an unplugged server = LM Studio is off.
@@ -38,7 +38,7 @@ export function mountChrome(host) {
   const navBtn = h('button.nav-toggle', { type: 'button', 'aria-label': 'Expand sidebar', 'aria-expanded': 'false', 'aria-controls': 'nv', on: { click: () => toggleNav() } },
     h('span.nav-ic', { html: icon('panel-open', 20) }));
   const wordmark = h('button.bar-mark', { type: 'button', title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } },
-    h('span.bar-logo', { html: logoSvg({ height: 24, fill: 'var(--blue)', line: '#fff' }) }));
+    h('span.bar-logo', { html: logoSvg({ height: 24, fill: 'var(--ink)' }) }));
 
   const win = window.benchroomWindow;
   const G = name => icon(name, 14);                       // the window buttons use the same icon pack as everything else
@@ -91,11 +91,11 @@ export function mountChrome(host) {
   document.body.prepend(bar);
 
   // ---------- tabs: every file you open stays in a row under the bar, so you can jump between them ----------
-  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Page', workbench: 'Tasks', canvas: 'Board' }, KIND_ICON = { page: 'file', workbench: 'list', canvas: 'canvas' };
+  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Page', workbench: 'Tasks', canvas: 'Board', plan: 'Plan' }, KIND_ICON = { plan: 'calendar', page: 'file', workbench: 'list', canvas: 'canvas' };
   let tabs = [];
   try { tabs = (JSON.parse(localStorage.getItem(TABS_KEY)) || []).filter(t => t && TAG[t.k] && t.id); } catch { tabs = []; }
 
-  const hereOf = () => { const m = location.hash.match(/^#\/(page|workbench|canvas)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
+  const hereOf = () => { const m = location.hash.match(/^#\/(page|workbench|canvas|plan)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
   const saveTabs = () => localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
   const goTab = t => host.navigate(`#/${t.k}/${encodeURIComponent(t.id)}`);
   const closed = [];                       // tabs you closed, newest last: Ctrl+Shift+T brings the last one back
@@ -132,7 +132,7 @@ export function mountChrome(host) {
   }
   function syncTabTitle() {
     const here = hereOf(), t = here && tabs.find(x => x.k === here.k && x.id === here.id), name = document.title.replace(SUFFIX, '').trim();
-    if (t && name && name !== 'Open Benchroom' && t.t !== name) { t.t = name; saveTabs(); paintTabs(); }
+    if (t && name && name !== 'Benchroom' && t.t !== name) { t.t = name; saveTabs(); paintTabs(); }
   }
   // ---------- keyboard: move between tabs like a browser ----------
   // Ctrl+Tab / Ctrl+Shift+Tab or Ctrl+PageDown / PageUp: next / previous (Home counts as the first stop).
@@ -183,7 +183,7 @@ export function mountChrome(host) {
 
   // ---------- title follows the screen ----------
   const titleNow = () => document.title.replace(SUFFIX, '').trim();
-  const paintTitle = () => { const t = titleNow(); titleEl.textContent = !t || t === 'Open Benchroom' ? 'Home' : t; syncTabTitle(); };
+  const paintTitle = () => { const t = titleNow(); titleEl.textContent = !t || t === 'Benchroom' ? 'Home' : t; syncTabTitle(); };
   host.on('routed', parts => { paintTitle(); if (!parts.length) titleEl.textContent = 'Home'; });
   new MutationObserver(paintTitle).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
 
@@ -269,9 +269,9 @@ export function mountChrome(host) {
     const links = [link('home', 'Home', !here && !route), link('calendar', 'Calendar', route === 'calendar'), link('chat', 'Quick chat', false)].filter(Boolean);
     if (host.compass) links.push(item('flag', 'Compass', () => host.compass.show()));
     const settings = link('settings', 'Settings', route === 'settings');
-    const newBtn = h('button.nv-new', { type: 'button', title: 'New page, tasks or board', html: `${icon('plus', 16)}<span>New</span>`, on: { click: go(openCmd) } });
+    const newBtn = h('button.nv-new', { type: 'button', title: 'New plan, page, tasks or board', html: `${icon('plus', 16)}<span>New</span>`, on: { click: go(openCmd) } });
     const starSec = h('div.nv-group'), tree = h('div.nv-group', h('div.nv-empty', { html: `${clip('loading-walk', { loop: true })} Loading…` }));
-    const TYPES = [['page', 'Pages', 'file'], ['workbench', 'Tasks', 'list'], ['canvas', 'Boards', 'canvas']].filter(t => !(isPhone() && t[0] === 'canvas'));
+    const TYPES = [['plan', 'Plans', 'calendar'], ['page', 'Pages', 'file'], ['workbench', 'Tasks', 'list'], ['canvas', 'Boards', 'canvas']].filter(t => !(isPhone() && t[0] === 'canvas'));
     if (!navOpenKinds) { try { navOpenKinds = new Set(JSON.parse(localStorage.getItem('benchroom.navOpen')) || ['workbench']); } catch { navOpenKinds = new Set(['workbench']); } }
     if (here) navOpenKinds.add(here.k);   // the file you are on is never hidden in a closed group
     const fileRow = (f, child = false) => {
@@ -301,7 +301,7 @@ export function mountChrome(host) {
     if (host.state.serverless) { const on = !!host.state.relay; dot.className = 'dot' + (on ? ' ok' : ''); stateText.textContent = on ? 'AI on' : 'AI off'; }
     else { const mi = modelInfo(host.state.status); dot.innerHTML = modelGlyph(mi.state); dot.title = mi.title; stateText.textContent = mi.text; stateText.title = mi.title; }
     nav.replaceChildren(...[
-      navDocked || navPeek ? null : h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22, fill: 'var(--blue)', line: '#fff' }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: () => closeNav() } })),
+      navDocked || navPeek ? null : h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22, fill: 'var(--ink)' }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: () => closeNav() } })),
       h('div.nv-body', newBtn, h('div.nv-group', ...links), starSec, tree),
       installBtn(),
       h('div.nv-foot', settings, h('div.nv-status', isPhone() ? null : dot, isPhone() ? null : stateText, soundBtn()))].filter(Boolean));
@@ -334,6 +334,7 @@ export function mountChrome(host) {
       { tag: 'Go', label: 'Home', run: go('#/') },
       { tag: 'Go', label: 'Calendar', run: go('#/calendar') },
       isPhone() ? null : { tag: 'New', label: 'New board', run: () => make('canvas') },
+      { tag: 'New', label: 'New plan', run: () => make('plan') },
       { tag: 'New', label: 'New page', run: () => make('page') },
       { tag: 'New', label: 'New tasks', run: () => make('workbench') },
       host.openQuick ? { tag: 'Go', label: 'Quick chat', run: () => host.toggleQuick() } : null,

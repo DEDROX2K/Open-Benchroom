@@ -1,4 +1,4 @@
-// Open Benchroom server: one local HTTP server on 127.0.0.1 for the API and the web UI.
+// Benchroom server: one local HTTP server on 127.0.0.1 for the API and the web UI.
 // The desktop app is electron/main.js (`npm start`), which runs this server in-process.
 // `npm run dev` (= node server/index.js --open) also opens the local build in your browser; `node server/index.js` runs the server alone (dev); `--app` also opens an Edge app window as a fallback.
 import http from 'node:http';
@@ -366,7 +366,7 @@ async function main() {
   try { await listen(app, Number(arg('port')) || 4317); }
   catch (e) {
     if (e.code === 'ALREADY_RUNNING') {
-      app.logger.log(`Open Benchroom is already running on port ${e.port}.`);
+      app.logger.log(`Benchroom is already running on port ${e.port}.`);
       if (APP_MODE && !RECONNECT) app.desktop.openWindow(`http://127.0.0.1:${e.port}/`);
       else if (OPEN) openInBrowser(`http://127.0.0.1:${e.port}/`);
       setTimeout(() => process.exit(0), 300);
@@ -376,7 +376,7 @@ async function main() {
   }
   await startServices(app);
   const url = `http://127.0.0.1:${app.port}/`;
-  app.logger.log(`Open Benchroom ${VERSION} running at ${url} (vault: ${app.vault.root})`);
+  app.logger.log(`Benchroom ${VERSION} running at ${url} (vault: ${app.vault.root})`);
   if (OPEN && !APP_MODE) { app.logger.log(`Opening ${url} in your browser. This local build talks to LM Studio directly, so the AI features work here (the hosted site can't reach it).`); openInBrowser(url); }
   process.on('uncaughtException', e => app.logger.log('Unexpected error (kept running):', e));
   process.on('unhandledRejection', e => app.logger.log('Unexpected error (kept running):', e));

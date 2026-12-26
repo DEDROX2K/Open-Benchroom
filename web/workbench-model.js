@@ -7,8 +7,9 @@ export const COLS = { status: 'Status', priority: 'Priority' };
 export const COL_ORDER = ['name', 'status', 'priority', 'date'];     // 'name' is the task names (the cards); every column, that one too, can be moved
 export const EXTRA_COLS = ['cost', 'number'];           // optional columns, switched on in the columns menu
 export const COMPUTED_COLS = ['progress'];            // worked out from the tasks themselves, never typed
-export const ALL_COLS = [...COL_ORDER, ...EXTRA_COLS, ...COMPUTED_COLS];
-export const COL_NAMES = { status: 'Status', priority: 'Priority', date: 'Deadline', cost: 'Cost', number: 'Number', progress: 'Progress', name: 'Cards' };
+export const TIME_COL = 'time';                       // the deadline's time of day, "14:30"
+export const ALL_COLS = [...COL_ORDER, TIME_COL, ...EXTRA_COLS, ...COMPUTED_COLS];
+export const COL_NAMES = { status: 'Status', priority: 'Priority', date: 'Deadline', time: 'Time', cost: 'Cost', number: 'Number', progress: 'Progress', name: 'Cards' };
 export const parseNum = v => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Number(String(v).replace(/[^0-9.+-]/g, '')); return Number.isFinite(n) ? n : null; };
 export const fmtNum = v => (v == null ? '' : v.toLocaleString(undefined, { maximumFractionDigits: 2 }));
 
@@ -42,6 +43,14 @@ export const newItem = name => ({ id: uid(), name, sub: false, status: null, pri
 const str = (v, d = '') => (typeof v === 'string' ? v : d);
 const hex = (v, d) => (/^#[0-9a-f]{3,8}$/i.test(v) ? v : d);
 const day = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+/** "2pm", "14:30", "9.15 am" as "HH:MM", or null. */
+export const parseTime = v => {
+  const m = /^\s*(\d{1,2})(?:[:.]?(\d{2}))?\s*([ap])?\.?m?\.?\s*$/i.exec(String(v ?? ''));
+  if (!m) return null;
+  let h = Number(m[1]); const min = Number(m[2] || 0);
+  if (m[3]) { if (h < 1 || h > 12) return null; h = (h % 12) + (m[3].toLowerCase() === 'p' ? 12 : 0); }
+  return h < 24 && min < 60 ? `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}` : null;
+};
 const when = v => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : iso());
 
 /** Field by field: bad or missing values become safe defaults, label ids that no longer exist become null, unknown fields are dropped. */
@@ -69,7 +78,7 @@ export function normalizeWorkbench(raw) {
     items: (Array.isArray(g.items) ? g.items : []).filter(i => i && typeof i === 'object').map(i => ({
       id: str(i.id) || uid(), name: str(i.name), sub: !!i.sub,
       status: has('status', i.status) ? i.status : null, priority: has('priority', i.priority) ? i.priority : null,
-      date: day(i.date), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
+      date: day(i.date), ...(parseTime(i.time) ? { time: parseTime(i.time) } : {}), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
       ...(typeof i.doneAt === 'string' && i.doneAt ? { doneAt: i.doneAt } : {}), // when it was finished (absent for tasks done before this was recorded)
       ...(i.source && typeof i.source === 'object' && str(i.source.canvasId) ? { source: { canvasId: str(i.source.canvasId), nodeId: str(i.source.nodeId), title: str(i.source.title) } } : {}),
     })),

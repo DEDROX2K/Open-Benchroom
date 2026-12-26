@@ -1,4 +1,4 @@
-# Open Benchroom hotkey helper. Started (hidden) by the server; exits when the server closes its stdin.
+# Benchroom hotkey helper. Started (hidden) by the server; exits when the server closes its stdin.
 # Registers the global quick-chat hotkey and prints "hotkey" on each press. Reads commands on stdin:
 #   topmost <window title>     keep that window above others
 #   notopmost <window title>   stop keeping it on top

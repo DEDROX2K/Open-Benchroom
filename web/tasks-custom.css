@@ -72,7 +72,7 @@
   .group .tbl { --cols: 0px 36px calc(100vw - 180px) 32px var(--wcols, var(--w-status) var(--w-priority) var(--w-date)); }
   .group .row--item > .open { display: flex; grid-column: 4; grid-row: 1; align-items: center; justify-content: center; }
   .group .row--item > .open button { opacity: 1; width: 32px; height: 36px; background: #FAFAFA; }
-  .group .row--item > .open button.has { color: var(--blue, #000DC0); }
+  .group .row--item > .open button.has { color: var(--blue, #06705A); }
   .drawer__head { padding-left: 16px; }
   .drawer__head .x { width: 36px; height: 36px; }
   .drawer__props { padding: 12px 16px; }
@@ -96,15 +96,15 @@
 .is-dragging-sec, .is-dragging-sec * { cursor: var(--cur-grabbing, grabbing) !important; user-select: none; }
 .is-dragging-sec .ggrip { opacity: 0; }
 .is-dragging-sec .sheet .group .tbl > :not(.row--ghead) { display: none !important; }
-.sheet .group.is-placeholder .row--ghead { background: rgba(0, 13, 192, .07); border-radius: 4px; box-shadow: inset 0 0 0 2px rgba(0, 13, 192, .26); }
+.sheet .group.is-placeholder .row--ghead { background: rgba(6, 112, 90, .07); border-radius: 4px; box-shadow: inset 0 0 0 2px rgba(6, 112, 90, .26); }
 .sheet .group.is-placeholder .row--ghead > * { visibility: hidden; }
-.wb-secghost .row--ghead { background: #fff; border-radius: 4px; box-shadow: 0 16px 36px rgba(22, 23, 31, .24), 0 2px 8px rgba(22, 23, 31, .14), 0 0 0 1px rgba(0, 13, 192, .22); }
+.wb-secghost .row--ghead { background: #fff; border-radius: 4px; box-shadow: 0 16px 36px rgba(22, 23, 31, .24), 0 2px 8px rgba(22, 23, 31, .14), 0 0 0 1px rgba(6, 112, 90, .22); }
 .wb-secghost .ggrip { opacity: 1; }
 
 /* moving a task in the calendar: the same lift and gap as a row */
 .cal-chip { cursor: var(--cur-grab); touch-action: none; }
-.cal-chip.wb-chipghost { position: fixed; left: 0; top: 0; z-index: 120; margin: 0; pointer-events: none; background: #fff; border-radius: 4px; box-shadow: 0 16px 36px rgba(22, 23, 31, .24), 0 2px 8px rgba(22, 23, 31, .14), 0 0 0 1px rgba(0, 13, 192, .22); will-change: transform; }
-.cal-chip.is-placeholder { background: rgba(0, 13, 192, .07); border-color: transparent; color: transparent; text-decoration: none; box-shadow: inset 0 0 0 2px rgba(0, 13, 192, .26); }
+.cal-chip.wb-chipghost { position: fixed; left: 0; top: 0; z-index: 120; margin: 0; pointer-events: none; background: #fff; border-radius: 4px; box-shadow: 0 16px 36px rgba(22, 23, 31, .24), 0 2px 8px rgba(22, 23, 31, .14), 0 0 0 1px rgba(6, 112, 90, .22); will-change: transform; }
+.cal-chip.is-placeholder { background: rgba(6, 112, 90, .07); border-color: transparent; color: transparent; text-decoration: none; box-shadow: inset 0 0 0 2px rgba(6, 112, 90, .26); }
 
 /* the add buttons show only in the section being pointed at (or typed in), so there isn't a plus under every one */
 @media (hover: hover) {
@@ -124,7 +124,7 @@
   .wb-head .wb-tools { flex: none; align-items: center; }
   .wb-head .wb-find { width: 112px; }
   .wb-head .wb-bell, .wb-head .wb-more { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: #DCDCDF; }
-  .wb-bell__n { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 4px; background: var(--blue, #000DC0); color: #fff; font: 400 11px/14px var(--mono); font-style: normal; }
+  .wb-bell__n { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 4px; background: var(--blue, #06705A); color: #fff; font: 400 11px/14px var(--mono); font-style: normal; }
   .wb-head .flt-pop { position: fixed; left: 8px; right: 8px; width: auto; min-width: 0; max-width: none; }
 
   .wb-root { --tk-h: 24px; --tk-fs: 11px; --tk-name: 200px; --tk-status: 104px; --tk-priority: 40px; --tk-date: 72px; --tk-num: 60px; --tk-pbs: .45; }
@@ -189,14 +189,14 @@
   /* the floating bar: quick find, filter, collapse */
   .wb-dock { display: flex; gap: 8px; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; }
   .wb-dock__find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 3px; box-sizing: border-box; border: 1px solid #454547; border-radius: 12px; background: #2A2A2C; box-shadow: 0 8px 24px rgba(22, 23, 31, .24); }
-  .wb-dock__ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #3F5BFF; color: #fff; }
+  .wb-dock__ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #06705A; color: #fff; }
   .wb-dock__find input { flex: 1; min-width: 0; height: 36px; padding: 0; border: 0; background: none; color: #fff; font: 400 16px var(--mono); outline: 0; }
   .wb-dock__find input::placeholder { color: #fff; opacity: .9; }
   .wb-dock__find input::-webkit-search-cancel-button { -webkit-appearance: none; }
-  .wb-dock__find:focus-within { border-color: #3F5BFF; }
+  .wb-dock__find:focus-within { border-color: #06705A; }
   .wb-dock__btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #454547; border-radius: 12px; background: #2A2A2C; color: #fff; box-shadow: 0 8px 24px rgba(22, 23, 31, .24); }
   .wb-dock__btn[hidden] { display: none; }
-  .wb-dock__btn.has-on { background: #3F5BFF; border-color: #3F5BFF; }
+  .wb-dock__btn.has-on { background: #06705A; border-color: #06705A; }
   .wb-head .flt-pop { top: auto; bottom: calc(64px + env(safe-area-inset-bottom)); max-height: 60vh; overflow: auto; }
   .bulk { bottom: calc(68px + env(safe-area-inset-bottom)); }
   .add-group { margin-top: 0; }

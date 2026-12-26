@@ -3,6 +3,8 @@ import { h } from './kit/ui.js';
 import { still, late, show, BEAT } from './kit/game.js';
 import { beat, arrive, words, type, untype, tiles } from './motion.js';
 
+import { playDemo } from './demos.js';
+
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
@@ -51,6 +53,10 @@ const MAKERS = [
       await cover.uncover();
     } };
   }],
+  ['.demo', el => {
+    late(el);
+    return { el, lead: 4, async play() { arrive(el); await beat(3); playDemo(el); } };
+  }],
   ['.tabs', el => {
     const buttons = $$('button', el);
     const labels = buttons.map(b => words(b));
@@ -89,7 +95,7 @@ const MAKERS = [
 ];
 
 export function buildScreens() {
-  if (still() || !('IntersectionObserver' in window)) return;
+  if (still() || !('IntersectionObserver' in window)) return $$('.demo').forEach(playDemo);
   const blocks = new Map();
   for (const [selector, make] of MAKERS) for (const el of $$(selector.split(', ').map(s => (s === '.foot' ? s : `main ${s}`)).join(', '))) blocks.set(el, make(el));
 

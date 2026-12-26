@@ -1,10 +1,12 @@
 // What a new file of each type starts as, and the names used for them on Drive and on screen.
 import * as drive from './drive.js';
 import { defaultLabels, newGroup } from './workbench-model.js';
+import { emptyPlan } from './plan-model.js';
 
 const now = () => new Date().toISOString();
 
 export const KINDS = {
+  plan: { label: 'Plan', plural: 'Plans', tag: 'Plan', icon: 'calendar', ms: 'event' },
   canvas: { label: 'Board', plural: 'Boards', tag: 'Board', icon: 'canvas', ms: 'dashboard' },
   workbench: { label: 'Tasks', plural: 'Tasks', tag: 'Tasks', icon: 'list', ms: 'table_rows' },
   page: { label: 'Page', plural: 'Pages', tag: 'Page', icon: 'file', ms: 'article' },
@@ -13,6 +15,7 @@ export const KINDS = {
 /** The empty document for a new file. */
 export function scaffold(kind, title = 'Untitled') {
   const t = now();
+  if (kind === 'plan') return emptyPlan(title);
   if (kind === 'canvas') return { format: 'benchroom-canvas', version: 1, id: `c_${crypto.randomUUID().slice(0, 8)}`, title, mode: 'free', private: false, createdAt: t, updatedAt: t, view: { x: 0, y: 0, zoom: 1 }, nodes: [], edges: [], frames: [] };
   if (kind === 'workbench') return { kind: 'airpaste-workbench', version: 1, title, labels: defaultLabels(), groups: [newGroup(0)] };
   if (kind === 'page') return { kind: 'airpaste-page', version: 1, title, blocks: [{ id: crypto.randomUUID(), type: 'paragraph', content: '', attrs: {} }], createdAt: t, updatedAt: t };

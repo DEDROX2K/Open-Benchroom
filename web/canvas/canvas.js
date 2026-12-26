@@ -63,7 +63,7 @@ class CanvasScreen {
     const { canvas, readOnly } = await this.store.load();
     this.c = canvas; this.readOnly = readOnly;
     this.view = { x: canvas.view?.x ?? 0, y: canvas.view?.y ?? 0, z: canvas.view?.zoom ?? 1 };
-    document.title = `${canvas.title} — Open Benchroom`;
+    document.title = `${canvas.title} — Benchroom`;
 
     this.stage = h('div.cv-stage');
     this.world = h('div.cv-world');
@@ -78,7 +78,7 @@ class CanvasScreen {
 
     this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom());
     const mm = h('canvas.minimap');
-    if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Open Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
+    if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     root.append(this.el);
     arrive(this.el);
     this.el.chatCtx = { getDoc: () => this.c.nodes.filter(n => n.text).map(n => `[${n.type}] ${n.text}`).join('\n\n') };
@@ -132,7 +132,7 @@ class CanvasScreen {
       h1.contentEditable = 'false';
       const t = h1.textContent.trim().slice(0, 200);
       if (!save || !t || t === this.c.title) { h1.textContent = this.c.title; return; }
-      this.c.title = t; document.title = `${t} — Open Benchroom`;
+      this.c.title = t; document.title = `${t} — Benchroom`;
       await this.ops([{ op: 'patchCanvas', patch: { title: t } }]);
     };
     h1.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } if (e.key === 'Escape') finish(false); });
@@ -151,7 +151,7 @@ class CanvasScreen {
     this.sideBtn = h('button.icon-btn', { title: 'Context and inspector', html: icon('inspector'), on: { click: () => this.toggleSide() } });
     return topbar(this.host,
       h('div.tb-left', h1,
-        this.readOnly ? h('span.chip.readonly-badge', { title: 'Made by a newer version of Open Benchroom' }, 'read-only') : null,
+        this.readOnly ? h('span.chip.readonly-badge', { title: 'Made by a newer version of Benchroom' }, 'read-only') : null,
         this.c.private ? h('span.chip', { title: 'Private board', html: icon('lock', 13) + '<span>private</span>' }) : null,
         this.modeChip),
       h('span.grow'),
@@ -886,7 +886,7 @@ class CanvasScreen {
     if (!ok) return;
     const ids = this.c.nodes.map(n => n.id);
     this.c.nodes = []; this.c.edges = []; this.sel = null; this.edgeDrawn?.clear();
-    this.c.title = 'Untitled'; this.titleEl.textContent = 'Untitled'; document.title = 'Untitled — Open Benchroom';
+    this.c.title = 'Untitled'; this.titleEl.textContent = 'Untitled'; document.title = 'Untitled — Benchroom';
     this.renderAll();
     await this.ops([...ids.map(id => ({ op: 'deleteNode', id })), { op: 'patchCanvas', patch: { title: 'Untitled' } }]);
     this.showHub?.(null); this.input.focus();
@@ -898,7 +898,7 @@ class CanvasScreen {
       if (!(await this.aiReady())) return;
       const t = (await oneShot(this.host, 'Give the question below a title of two to five words that says what it is about. No quotes, no full stop, no preamble.', text.slice(0, 600))).split('\n')[0].replace(/^["'“]+|["'”.]+$/g, '').trim().slice(0, 60);
       if (!t || t.split(/\s+/).length > 9 || this.c.title !== guess || this.c.nodes.length === 0) return; // renamed, restarted or nonsense: leave it
-      this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Open Benchroom`;
+      this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Benchroom`;
       await this.ops([{ op: 'patchCanvas', patch: { title: t } }]);
     } catch { /* the words-based title stays */ }
   }
@@ -921,7 +921,7 @@ class CanvasScreen {
     if (!parent && !this.c.nodes.length && this.c.title === 'Untitled') {
       const t = suggestTitle(text) || text.replace(/\s+/g, ' ').slice(0, 60).trim();
       ops.push({ op: 'patchCanvas', patch: { title: t } });
-      this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Open Benchroom`;
+      this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Benchroom`;
       this.namingGuess = t; this.namingText = text;
     }
     this.c.nodes.push({ ...node, createdAt: new Date().toISOString(), tags: [], history: [] });
@@ -1061,7 +1061,7 @@ class CanvasScreen {
 
   // AI needs the local server. A Drive canvas is lent to it first; with no server, say so and carry on.
   async aiReady() {
-    if (this.host.state.serverless && !(await this.host.connectRelay())) { toast('Couldn’t reach the Open Benchroom app on this computer. Start it (with LM Studio) and try again.'); return false; }
+    if (this.host.state.serverless && !(await this.host.connectRelay())) { toast('Couldn’t reach the Benchroom app on this computer. Start it (with LM Studio) and try again.'); return false; }
     this.el.querySelector('.cv-banner')?.remove();
     try { await this.store.lend(); return true; }
     catch (e) { toast(`Couldn’t reach the AI relay: ${e.message}`); return false; }
@@ -1203,7 +1203,7 @@ class CanvasScreen {
       else if (e.key === '-' || e.key === '_') this.zoomAt(0.8);
       else if (e.key.startsWith('Arrow') && this.sel && !this.readOnly) { e.preventDefault(); this.nudge(e); }
       else if (e.key === 'g' || e.key === 'G') this.toggleGraph();
-      else if (e.key === 'i' || e.key === 'I') { if (this.sideEl) this.toggleSide(); else toast('The Inspector needs the Open Benchroom app on this computer.'); }
+      else if (e.key === 'i' || e.key === 'I') { if (this.sideEl) this.toggleSide(); else toast('The Inspector needs the Benchroom app on this computer.'); }
       else if (e.key === 'f' || e.key === 'F') this.fit();
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.multi.size && !this.readOnly) { e.preventDefault(); this.deleteMulti(); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && !this.readOnly) { if (this.isMaster(this.node(this.sel))) this.restart(); else this.remove([this.sel]); }

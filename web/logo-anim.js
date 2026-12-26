@@ -1,66 +1,16 @@
-// The Open Benchroom logo as code: five people round a table. Each person is a body and a head; the heads nod and the
-// arms sway a little, so the logo can be alive (on the sign-in page, on hover in the bar) and can also be drawn frame by
-// frame into a canvas (the ASCII picture on the sign-in page). Shapes are the ones in the logo file; nothing else is invented.
-const S = 2.77405, BLUE = '#000DC0';
-// bodies: fill path, outline path, and the point they pivot on (their feet)
-export const BODIES = [
-  { id: 'a', fill: 'M92.2236 61.7988H119.271L148.9 113.119H124.805H108.161H79.0469L92.2236 61.7988Z', line: 'M108.161 113.119H79.0469L92.2236 61.7988H119.271L148.9 113.119H124.805M108.161 113.119V72.895L114.403 69.4275L124.805 113.119M108.161 113.119H124.805', pivot: [112, 113] },
-  { id: 'b', fill: 'M59.8527 61.7988H86.8997V83.604L88.4289 82.6492L94.3025 88.1748L86.8997 95.435V113.119H68.8687H56.6936L51.3047 93.7004L59.8527 61.7988Z', line: 'M68.8687 113.119H56.6936L51.3047 93.7004L59.8527 61.7988H86.8997V83.604M68.8687 113.119H86.8997V95.435M86.8997 83.604L88.4289 82.6492L94.3025 88.1748L86.8997 95.435L68.8687 113.119M86.8997 83.604L72.8036 93.7004L67.2555 89.5393', pivot: [70, 113] },
-  { id: 'c', fill: 'M210.812 92.3137L202.264 60.4121H186.54L184.346 79.4837L179.897 80.524L180.298 111.732H193.248H205.424L210.812 92.3137Z', line: 'M193.248 111.732H205.424L210.812 92.3137L202.264 60.4121H186.54L184.346 79.4837M184.346 79.4837L179.897 80.524L180.298 111.732H193.248M193.248 111.732L179.897 80.524M196.942 95.7813L186.54 79.137L184.346 79.4837', pivot: [195, 112] },
+// The Benchroom head as code. Its eye changes shape in a loop, one whole frame at a time (light.css). Add an eye to
+// EYES (and a frame to the keyframes) for a new variation.
+const HEAD = 'M0 22.3455V58H25.9638V45.5H48.2052V32.6751H58.0006C58.0006 19.2745 59.5486 0 28.0012 0C7.15572 0 0 11.4574 0 22.3455Z';
+const EYES = [
+  'M37.6 9.7C31.19 9.7 26 14.89 26 21.3C26 27.71 31.19 32.9 37.6 32.9C44.01 32.9 49.2 27.71 49.2 21.3C49.2 14.89 44.01 9.7 37.6 9.7Z',
+  'M34.939 10.085C34.853 8.611 36.973 8.283 37.336 9.714L38.318 13.598C38.571 14.593 39.864 14.849 40.476 14.026L42.867 10.811C43.747 9.625 45.582 10.737 44.94 12.067L43.197 15.674C42.751 16.598 43.577 17.626 44.575 17.389L48.472 16.462C49.909 16.121 50.6 18.152 49.254 18.758L45.599 20.4C44.664 20.821 44.636 22.14 45.553 22.6L49.134 24.395C50.454 25.057 49.679 27.057 48.258 26.655L44.402 25.565C43.415 25.286 42.546 26.278 42.953 27.22L44.542 30.897C45.128 32.253 43.248 33.286 42.417 32.065L40.165 28.752C39.589 27.903 38.284 28.105 37.991 29.088L36.845 32.927C36.421 34.342 34.317 33.925 34.466 32.455L34.87 28.47C34.975 27.449 33.846 26.765 32.99 27.33L29.643 29.533C28.41 30.346 27.065 28.673 28.125 27.643L30.996 24.85C31.732 24.135 31.307 22.886 30.288 22.768L26.308 22.305C24.842 22.135 24.887 19.989 26.36 19.881L30.355 19.587C31.379 19.512 31.856 18.282 31.151 17.536L28.4 14.624C27.386 13.551 28.799 11.937 29.998 12.8L33.247 15.143C34.08 15.743 35.235 15.108 35.174 14.084L34.939 10.085Z',
+  'M35.212 11.718C35.345 10.801 36.586 10.609 36.99 11.444L40.3 18.276C40.464 18.614 40.813 18.823 41.188 18.806L50.12 18.42C51.243 18.371 51.491 19.976 50.405 20.269L41.774 22.598C41.411 22.696 41.142 23 41.088 23.371L39.996 30.884C39.862 31.802 38.622 31.994 38.217 31.159L34.908 24.327C34.744 23.989 34.396 23.78 34.02 23.797L25.088 24.183C23.965 24.232 23.717 22.627 24.802 22.334L33.434 20.005C33.796 19.907 34.066 19.603 34.12 19.232L35.212 11.718Z',
+  'M33.704 9.65C33.766 8.912 34.729 8.654 35.152 9.262L38.888 14.643C39.109 14.96 39.531 15.071 39.883 14.904L45.863 12.075C46.54 11.755 47.242 12.451 46.919 13.121L44.062 19.042C43.893 19.391 44.005 19.808 44.326 20.027L49.761 23.726C50.375 24.144 50.115 25.098 49.369 25.159L42.776 25.699C42.387 25.731 42.077 26.038 42.044 26.423L41.499 32.951C41.438 33.689 40.475 33.948 40.052 33.339L36.316 27.958C36.094 27.641 35.673 27.53 35.32 27.697L29.34 30.526C28.664 30.846 27.961 30.15 28.285 29.481L31.142 23.559C31.31 23.21 31.198 22.793 30.877 22.574L25.442 18.875C24.828 18.457 25.088 17.503 25.835 17.442L32.428 16.902C32.817 16.87 33.126 16.563 33.159 16.178L33.704 9.65Z',
 ];
-export const TABLE = { d: 'M42.2344 103.594H259.127L259.126 153.452H42.2352L42.2344 103.594Z' };
-export const LATE = [ // drawn after the table
-  { id: 'd', fill: 'M211.501 80.9789L223.375 60.4121H235.874L248.965 70.1213L245.04 83.9915V103.41H239.544L238.562 106.877L229.373 103.41H201.959L206.39 91.0461L197.289 88.6075L200.148 77.9371L211.501 80.9789Z', line: 'M239.544 103.41L238.562 106.877L229.373 103.41L211.5 96.7601L214.375 86.032L231.627 91.6202L233.708 86.032M239.544 103.41L245.04 83.9915L248.965 70.1213L235.874 60.4121H223.375L211.501 80.9789L200.148 77.9371L197.289 88.6075L206.39 91.0461L201.959 103.41H229.373M245.04 83.9915V103.41H239.544', pivot: [225, 104] },
-  { id: 'e', fill: 'M125.508 89.54L134.524 76.3633H164.691L171.626 86.0725L188.617 101.33L175.788 107.571L170.586 102.37H125.508L111.637 108.958L101.234 101.33L125.508 89.54Z', line: 'M170.586 102.37L175.788 107.571L188.617 101.33L171.626 86.0725L164.691 76.3633H134.524L125.508 89.54L101.234 101.33L111.637 108.958L125.508 102.37L134.524 98.5557M125.508 102.37H170.586M170.586 102.37L164.691 96.4752', pivot: [145, 102], arms: true },
-];
-export const HEADS = [ // [id, x, y]; r is the same for all
-  ['b', 75.5775, 52.7839], ['a', 103.32, 54.1706], ['c', 189.312, 54.1706], ['d', 228.156, 54.1706], ['e', 147.702, 62.4928],
-];
-export const HEAD_R = 13.1767;
-export const VIEW = { x: 38, y: 38, w: 225, h: 118 };
 
-/** The logo as an SVG string. Figures are white with blue outlines (the outline matches the blue behind it). */
-export function logoSvg({ height = 24, live = false, fill = '#fff', line = BLUE } = {}) {
-  const body = b => `<g class="lg-b lg-${b.id}" style="transform-origin:${b.pivot[0]}px ${b.pivot[1]}px"><path d="${b.fill}" fill="${fill}"/><path d="${b.line}" fill="none" stroke="${line}" stroke-width="${S}"/></g>`;
-  const head = ([id, x, y]) => `<circle class="lg-h lg-h${id}" cx="${x}" cy="${y}" r="${HEAD_R}" fill="${fill}" stroke="${line}" stroke-width="${S}" style="transform-origin:${x}px ${y + HEAD_R}px"/>`;
-  const w = Math.round(height * VIEW.w / VIEW.h);
-  return `<svg class="lg${live ? ' live' : ''}" xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}" width="${w}" height="${height}" aria-hidden="true">`
-    + BODIES.map(body).join('')
-    + `<path d="${TABLE.d}" fill="${fill}" stroke="${line}" stroke-width="${S}"/>`
-    + LATE.map(body).join('') + HEADS.map(head).join('') + '</svg>';
-}
-
-/** Where each part is at time t (seconds): the same motion the CSS animation shows, for the canvas version. */
-export function pose(t) {
-  const p = { a: 0.0, b: 1.7, c: 3.1, d: 4.4, e: 2.4 };
-  const out = { body: {}, head: {} };
-  for (const k of Object.keys(p)) {
-    out.head[k] = { dy: Math.sin(t * 2.2 + p[k]) * 2.4, rot: Math.sin(t * 1.3 + p[k]) * 0.07 };
-    out.body[k] = { rot: Math.sin(t * 1.6 + p[k]) * 0.018, dx: 0, dy: 0 };
-  }
-  out.body.e = { rot: Math.sin(t * 2.6) * 0.035, dx: Math.sin(t * 2.6) * 3.2, dy: Math.sin(t * 5.2) * 0.8 };
-  return out;
-}
-
-/** Draw one frame of the logo into a 2d canvas context, white figures with black outlines on black (for sampling). */
-export function drawFrame(ctx, scale, t) {
-  const P = pose(t), all = [...BODIES, ...LATE];
-  const paths = Object.fromEntries(all.map(b => [b.id, { fill: new Path2D(b.fill), line: new Path2D(b.line), pivot: b.pivot }]));
-  ctx.save(); ctx.scale(scale, scale); ctx.translate(-VIEW.x, -VIEW.y);
-  ctx.fillStyle = '#000'; ctx.fillRect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
-  ctx.lineWidth = S; ctx.lineJoin = 'round';
-  const body = id => {
-    const b = paths[id], m = P.body[id];
-    ctx.save(); ctx.translate(b.pivot[0] + m.dx, b.pivot[1] + m.dy); ctx.rotate(m.rot); ctx.translate(-b.pivot[0], -b.pivot[1]);
-    ctx.fillStyle = '#fff'; ctx.fill(b.fill); ctx.strokeStyle = '#000'; ctx.stroke(b.line); ctx.restore();
-  };
-  for (const b of BODIES) body(b.id);
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; const tb = new Path2D(TABLE.d); ctx.fill(tb); ctx.stroke(tb);
-  for (const b of LATE) body(b.id);
-  for (const [id, x, y] of HEADS) {
-    const m = P.head[id];
-    ctx.save(); ctx.translate(x, y + HEAD_R + m.dy); ctx.rotate(m.rot); ctx.translate(-x, -(y + HEAD_R));
-    ctx.beginPath(); ctx.arc(x, y, HEAD_R, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); ctx.restore();
-  }
-  ctx.restore();
+/** The head as an SVG string: one path a frame, only one showing at a time. */
+export function logoSvg({ height = 24, fill = 'currentColor' } = {}) {
+  const frames = EYES.map((eye, i) => `<path class="lg-f lg-f${i}" d="${HEAD}${eye}" fill-rule="evenodd" fill="${fill}"/>`).join('');
+  const w = Math.round(height * 58.5 / 58);
+  return `<svg class="lg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 58.5 58" width="${w}" height="${height}" aria-hidden="true">${frames}</svg>`;
 }

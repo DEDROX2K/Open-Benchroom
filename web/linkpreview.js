@@ -1,16 +1,16 @@
 // Live link previews under a text: every web link in the writing becomes a small card with the page's picture, title and
-// description. The page is read by the Open Benchroom app on this computer (GET /api/preview), never by the browser tab itself.
+// description. The page is read by the Benchroom app on this computer (GET /api/preview), never by the browser tab itself.
 import { api } from './ui.js';
 
 const URL_RE = /https?:\/\/[^\s<>()\[\]"'`]+[^\s<>()\[\]"'`.,;:!?*_]/g;
 const CSS = `
 .lp-list { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 14px 0 0; }
 /* a Discord-style embed: a coloured edge, the site, the title as a link, a short description, then the picture at its own proportions */
-.lp { display: block; width: 100%; max-width: 440px; box-sizing: border-box; padding: 10px 16px 14px 14px; background: #F4F4F6; border-left: 4px solid var(--blue, #000DC0); border-radius: 4px; color: #16171F; text-decoration: none; font: 14px/1.4 var(--doc-sans, "Inter", system-ui, sans-serif); transition: background-color .18s; }
+.lp { display: block; width: 100%; max-width: 440px; box-sizing: border-box; padding: 10px 16px 14px 14px; background: #F4F4F6; border-left: 4px solid var(--blue, #06705A); border-radius: 4px; color: #16171F; text-decoration: none; font: 14px/1.4 var(--doc-sans, "Inter", system-ui, sans-serif); transition: background-color .18s; }
 .lp:hover { background: #ECECEF; }
 .lp-site { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: #6C6D78; font: 12px var(--mono, monospace); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp-site img { width: 14px; height: 14px; border-radius: 4px; flex: none; }
-.lp-title { color: var(--blue, #000DC0); font-weight: 600; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lp-title { color: var(--blue, #06705A); font-weight: 600; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .lp:hover .lp-title { text-decoration: underline; }
 .lp-desc { margin-top: 4px; color: #3D3E48; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .lp-pic { display: block; margin-top: 10px; max-width: 100%; max-height: 320px; width: auto; height: auto; border-radius: 4px; }
@@ -19,7 +19,7 @@ const CSS = `
 .lp.loading .lp-title, .lp.loading .lp-desc { background: #E3E3E7; color: transparent; border-radius: 4px; width: 60%; height: 14px; }
 .lp.loading .lp-desc { width: 85%; }
 .lp.plain { padding: 8px 14px; width: auto; }
-.lp.plain .lp-site { margin: 0; color: var(--blue, #000DC0); }
+.lp.plain .lp-site { margin: 0; color: var(--blue, #06705A); }
 .lp.plain:hover .lp-site { text-decoration: underline; }
 `;
 

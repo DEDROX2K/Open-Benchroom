@@ -61,6 +61,17 @@ if (typeof customElements !== 'undefined' && !customElements.get('px-clip')) {
 export const clip = (name, { size = 21, loop = false } = {}) => `<px-clip name="${name}" size="${size}"${loop ? ' loop' : ''}></px-clip>`;
 
 // ---------- an icon's own motion ----------
+// The pack draws none for the three kinds of file, so theirs are ours: a page gets written, a list fills, a board's cards light.
+const PAGE = 'M1 0H7V7H1V6H0V5H1V4H0V3H1V2H0V1H1ZM2 1V6H6V1Z', TICKS = 'M0 1H1V2H0ZM0 3H1V4H0ZM0 5H1V6H0Z';
+const LINE = y => `M2 ${y}H7V${y + 1}H2Z`;
+const CARDS = ['M0 0H3V7H0Z', 'M4 0H7V3H4Z', 'M4 4H7V7H4Z'], HOLES = ['M2 1H1V6H2Z', 'M6 1H5V2H6Z', 'M6 5H5V6H6Z'];
+const board = lit => CARDS.map((card, i) => card + (i === lit ? '' : HOLES[i])).join('');
+const MOTIONS = {
+  ...HOVER,
+  file: [[160, 160, 160], [PAGE + 'M3 2H5V3H3Z', PAGE + 'M3 2H5V3H3ZM3 4H5V5H3Z', PAGE]],
+  list: [[160, 160, 160], [TICKS + LINE(1), TICKS + LINE(1) + LINE(3), TICKS + LINE(1) + LINE(3) + LINE(5)]],
+  canvas: [[160, 160, 160], [board(0), board(1), board(2)]],
+};
 const running = new WeakMap();
 function motion(svg, data) {
   const path = svg.querySelector('path');
@@ -70,7 +81,7 @@ function motion(svg, data) {
   running.set(svg, play(path, data, { done: () => { path.setAttribute('d', was); svg.setAttribute('viewBox', box); running.delete(svg); } }));
 }
 /** Play an icon's own motion now, without a pointer (the Compass game shows its buttons off). */
-export const moveIcon = svg => { const data = HOVER[svg?.dataset.i]; if (data) motion(svg, data); };
+export const moveIcon = svg => { const data = MOTIONS[svg?.dataset.i]; if (data) motion(svg, data); };
 function nudge(svg) {
   if (calm) return;
   svg.classList.remove('nudge'); svg.getBoundingClientRect(); svg.classList.add('nudge');
@@ -131,7 +142,7 @@ export function installIconLife() {
     want.hover = on(AI) ? CURSOR.ai : on(MAKE) ? CURSOR.make : null; dress();
     if (b === over) return;
     over = b;
-    b?.querySelectorAll('svg.ic[data-i]').forEach(svg => HOVER[svg.dataset.i] && motion(svg, HOVER[svg.dataset.i]));
+    b?.querySelectorAll('svg.ic[data-i]').forEach(moveIcon);
   }, { capture: true, passive: true });
 
   document.documentElement.addEventListener('pointerleave', () => { want.hover = null; dress(); });
@@ -145,7 +156,7 @@ export function installIconLife() {
     const svg = b?.querySelector('svg.ic[data-i]') || e.composedPath().find(n => n instanceof Element && n.matches('svg.ic[data-i]'));
     if (!svg) return;
     const name = svg.dataset.i;
-    if (HOVER[name]) motion(svg, HOVER[name]);
+    if (MOTIONS[name]) motion(svg, MOTIONS[name]);
     else nudge(svg);
   }, true);
 

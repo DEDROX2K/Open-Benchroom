@@ -91,7 +91,7 @@ export default function register(host) {
         const state = m.state || 'unknown';
         const word = { loaded: 'Loaded and running', loading: 'Loading', unloaded: 'Not loaded', offline: 'LM Studio is not running' }[state] || 'Checking…';
         const parts = [h('div.mstate', h('span.mdot.' + state), h('b', m.model ? String(m.model).split('/').pop() : 'No model'), h('span.grow'), h('span.chip', word))];
-        if (host.state.serverless) parts.push(h('div.faint', 'This page talks to the model through the Open Benchroom app on your computer.'));
+        if (host.state.serverless) parts.push(h('div.faint', 'This page talks to the model through the Benchroom app on your computer.'));
         parts.push(h('h5', 'Now'), kv('Model id', m.model), kv('Context window', m.contextLength ? `${m.contextLength} tokens` : null), kv('Token limit used', st?.contextTokenLimit || null), kv('Waiting in the queue', st?.queueDepth), kv('Answering now', st?.active), m.error ? kv('Problem', m.error) : null);
         if (m.available?.length) parts.push(h('h5', 'Other models LM Studio offers'), h('div.faint', m.available.filter(x => x !== m.model).join(', ') || '—'));
         parts.push(h('div.row', { style: { marginTop: '10px' } }, h('button.btn.sm', { type: 'button', on: { click: () => host.navigate('#/settings/ai') } }, 'Open model settings')));

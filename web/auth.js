@@ -13,7 +13,7 @@ const KEY = 'benchroom.auth';          // sessionStorage: { token, expiresAt, pr
 const HINT = 'benchroom.loginHint';    // localStorage: last email, so the next sign-in skips the account chooser
 
 const ASK = 'benchroom.askDrive';      // localStorage: Drive wasn't allowed last time, so show Google's permission screen again
-export const DRIVE_NOTICE = 'Open Benchroom needs your Drive to keep your files. Continue again, and tick the Drive box on Google’s screen.';
+export const DRIVE_NOTICE = 'Benchroom needs your Drive to keep your files. Continue again, and tick the Drive box on Google’s screen.';
 
 export class AuthError extends Error { constructor(message, code = 'auth') { super(message); this.name = 'AuthError'; this.code = code; } }
 

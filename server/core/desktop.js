@@ -72,7 +72,7 @@ export class Desktop {
   }
 
   // Brings an app window to the front (the Edge fallback can only find the home page by its title).
-  focusApp() { return this.helperCommand('focus', 'Open Benchroom'); }
+  focusApp() { return this.helperCommand('focus', 'Benchroom'); }
 
   // Commands the helper understands: topmost|notopmost|focus <window title>
   openExternal(url) { openExternal(url); }

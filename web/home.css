@@ -4,8 +4,15 @@
 .home-page .tk-col { display: flex; flex-direction: column; gap: 32px; box-sizing: border-box; padding: 32px 48px 0; }
 .home-page .tk-col > [hidden], .home-page [hidden] { display: none; }
 .home-title { display: inline-flex; align-items: center; gap: 8px; }
+.home-page [data-kind="plan"] { --kind: #3B7BD9; }
+.home-plans { display: flex; flex-direction: column; gap: var(--ds-s1); }
+.home-plans[hidden] { display: none; }
+.home-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 24px; border: 0; border-radius: 4px; background: #3B7BD9; color: #fff; font: 400 var(--ds-fs-md)/20px var(--mono); text-align: left; cursor: var(--cur-pointer, pointer); }
+.home-plan:hover { background: #2D2D2D; }
+.home-plan-name { font: 400 var(--ds-fs-xl)/32px var(--head); }
+.home-page .home-plan .home-meta, .home-plan-when { color: #fff; }
 .home-page [data-kind="page"] { --kind: #6B3FCB; }
-.home-page [data-kind="workbench"] { --kind: #00C875; }
+.home-page [data-kind="workbench"] { --kind: #14D3A8; }
 .home-page [data-kind="canvas"] { --kind: #E03C34; }
 .home-page [data-kind="block"] { --kind: #3B7BD9; }
 
@@ -16,15 +23,15 @@
 .home-page .home-search .home-find { width: 288px; height: var(--ds-h-lg); padding-left: 40px; border: 0; border-radius: 4px; background: #fff; box-shadow: none; font: 400 var(--ds-fs-md)/1 var(--mono); }
 .home-pic { display: inline-flex; margin-right: var(--ds-s2); }
 .home-page .home-head .btn { display: inline-flex; align-items: center; justify-content: center; height: var(--ds-h-lg); padding: 0 20px; border: 0; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; font: 400 var(--ds-fs-md)/1 var(--mono); }
-.home-page .home-head .btn.primary { background: #0F0F0A; color: #fff; }
-.home-page .home-head .btn:hover { background: #00C875; color: #06503F; }
+.home-page .home-head .btn.primary { background: var(--ds-primary); color: var(--ds-on-primary); }
+.home-page .home-head .btn:hover { background: #14D3A8; color: #06503F; }
 
 /* the day, said plainly, with the summary behind it */
 .home-day { display: flex; flex-direction: column; gap: var(--ds-s1); }
 .home-day > .home-bar { gap: var(--ds-s1); flex-wrap: wrap; }
 .home-line { flex: 1; min-width: 240px; padding: 12px 24px; border-radius: 4px; background: #D9D9D9; font: 400 var(--ds-fs-xl)/24px var(--mono); color: #0F0F0A; }
 .home-page .home-sum { align-self: stretch; height: auto; padding: 0 20px; border-radius: 4px; background: #14D3A8; color: #06503F; font-size: var(--ds-fs-md); }
-.home-page .home-sum:hover { background: #00C875; color: #06503F; }
+.home-page .home-sum:hover { background: #14D3A8; color: #06503F; }
 
 /* the latest three, as they look inside, each with its kind's colour on top */
 .home-latest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-s2); }
@@ -46,7 +53,7 @@
 .home-link, .home-tab { display: inline-flex; align-items: center; justify-content: center; height: var(--ds-h-sm); padding: 0 12px; border: 0; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; font: 400 var(--ds-fs-sm)/16px var(--mono); cursor: var(--cur-pointer, pointer); }
 .home-link:hover { background: #D9D9D9; }
 .home-tab { background: #2D2D2D; color: #fff; }
-.home-tab.on { border-radius: 4px; background: #00C875; color: #06503F; }
+.home-tab.on { border-radius: 4px; background: #14D3A8; color: #06503F; }
 .home-rows { display: flex; flex-direction: column; gap: var(--ds-s1); }
 .home-row { display: flex; align-items: stretch; gap: var(--ds-s1); min-height: var(--ds-h-lg); font: 400 var(--ds-fs-md)/20px var(--mono); }
 .home-lead { flex: none; width: 44px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: #D9D9D9; color: #0F0F0A; font-size: var(--ds-fs-xs); }

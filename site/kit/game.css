@@ -17,12 +17,12 @@
 .gm-choices { display: flex; justify-content: flex-end; gap: 8px; }
 .gm-choices[hidden], .gm-form[hidden] { display: none; }
 .gm-stage button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; font: 400 16px/1 var(--mono); cursor: var(--cur-pointer, pointer); }
-.gm-stage .gm-yes { width: 180px; height: var(--ds-h-lg); border-radius: var(--ds-pill); background: #00C875; color: #fff; }
+.gm-stage .gm-yes { width: 180px; height: var(--ds-h-lg); border-radius: var(--ds-pill); background: #14D3A8; color: #06503F; }
 .gm-stage .gm-no { width: 64px; height: var(--ds-h-lg); border-radius: 4px; background: #DF2F4A; color: #fff; }
 .gm-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: min(280px, 100%); margin-left: auto; }
 .gm-stage input.gm-input { width: 100%; height: var(--ds-h-lg); box-sizing: border-box; padding: 0 20px; border: 0; border-radius: 4px; background: #0F0F0A; color: #fff; font: 400 16px/1 var(--mono); }
 .gm-stage input.gm-input::placeholder { color: #fff; opacity: 1; }
-.gm-stage .gm-send { width: 104px; height: var(--ds-h-sm); border-radius: var(--ds-pill); background: #00C875; color: #fff; font-family: var(--head); }
+.gm-stage .gm-send { width: 104px; height: var(--ds-h-sm); border-radius: var(--ds-pill); background: #14D3A8; color: #06503F; font-family: var(--head); }
 .gm-ic { display: inline-flex; }
 /* our own caret, readable on the black box */
 body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
@@ -115,10 +115,10 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .gm-stage .gm-google { height: var(--ds-h-lg); gap: 12px; padding: 0 40px; border-radius: calc(var(--ds-h-lg) / 2) 4px 4px calc(var(--ds-h-lg) / 2); background: #fff; color: #0F0F0A; font-size: 24px; }
 .gm-stage .gm-google:hover { background: #0F0F0A; color: #fff; }
 .gm-stage button:disabled { opacity: .5; }
-.gm-stage button:focus-visible { outline: 2px solid #000DC0; outline-offset: 2px; }
+.gm-stage button:focus-visible { outline: 2px solid #06705A; outline-offset: 2px; }
 .gm-stage .gm-google.si-quiet:focus-visible { outline: 0; }
 /* signed in (the desktop app's sign-in went through): the same page in green, the squares passing in a wave */
-.gm-stage.gm-page.si-done { --si-red: #00C875; }
+.gm-stage.gm-page.si-done { --si-red: #14D3A8; }
 .si-done .si-main { top: max(280px, 45vh); }
 .si-name { width: max-content; margin: 0 0 8px var(--si-l); padding: 0 24px; border-radius: 4px; background: var(--si-grey); color: #4A4A4F; font: 400 28px/44px var(--mono); }
 .si-name:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }

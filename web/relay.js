@@ -1,4 +1,4 @@
-// The AI relay: the Open Benchroom app on this computer (it talks to LM Studio). The hosted web app can't reach LM Studio
+// The AI relay: the Benchroom app on this computer (it talks to LM Studio). The hosted web app can't reach LM Studio
 // itself, but a page may call the app on the same machine at localhost, which allows this site through CORS (see
 // server/index.js RELAY_ROUTES). Nothing here runs when the page itself is served by that app.
 import { NODE_SERVER } from './config.js';

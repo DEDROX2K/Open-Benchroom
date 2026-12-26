@@ -1,6 +1,6 @@
-![Open Benchroom](docs/brand/banner.png)
+![Benchroom](docs/brand/banner.png)
 
-# Open Benchroom (alpha)
+# Benchroom (alpha)
 
 A thinking bench for the model running on your own PC: pages, tasks, boards, a calendar and Compass, with an AI that stays on your computer.
 

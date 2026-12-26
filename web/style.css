@@ -1,9 +1,9 @@
-/* Open Benchroom: the nodes-view language. Cobalt logo block and title bar, mono tabs, a light grey canvas,
+/* Benchroom: the nodes-view language. Cobalt logo block and title bar, mono tabs, a light grey canvas,
    white cards with hairlines and small radii, thin grey octilinear traces, shapes for thoughts, and
    highlight labels: solid blocks of colour behind each line of text, like iOS text backgrounds.
    One set of tokens drives every screen; the themes module swaps them for dark. System fonts only. */
 :root {
-  --brand: #000DC0; --brand-2: #7F82E0; --brand-3: #C7C8F2; --brand-deep: #00099A;
+  --brand: #06705A; --brand-2: #6FBFAE; --brand-3: #C2EBE0; --brand-deep: #045443;
   --blue: var(--brand); /* older name, still used by modules */
   --hl-black: #111111; --hl-black-ink: #ffffff;
   --red: #E5372F; --yellow: #FFBE55; --green: #6CCB45;
@@ -25,7 +25,7 @@
   --fill: #f1f1f1;
   --edge: #c8c8c8;
   --accent: var(--brand);
-  --accent-soft: rgba(0, 13, 192, 0.12);
+  --accent-soft: rgba(6, 112, 90, 0.12);
   --primary: var(--brand); --primary-ink: #ffffff; --primary-hover: var(--brand-deep);
   --code-bg: #e8e9fb; --code: var(--brand);
   --tile: #dadada; --tile-2: #cbcbcb;
@@ -309,7 +309,7 @@ button.list-row:hover { background: var(--hover); }
   --c: var(--ink-3); transition: box-shadow var(--fast) var(--ease);
 }
 .node:hover { box-shadow: 0 0 0 1px var(--line-2), 0 4px 14px rgba(0, 0, 0, .05); }
-.node.selected { box-shadow: 0 0 0 1.5px var(--brand), 0 6px 18px rgba(0, 13, 192, .08); }
+.node.selected { box-shadow: 0 0 0 1.5px var(--brand), 0 6px 18px rgba(6, 112, 90, .08); }
 .node.dragging { z-index: 5; box-shadow: 0 0 0 1px var(--line-2), 0 16px 40px rgba(0, 0, 0, .12); }
 .node .nh { display: flex; align-items: center; gap: 7px; height: 36px; padding: 6px 10px 0 12px; cursor: var(--cur-grab); user-select: none; }
 .node .nh .mark { display: inline-flex; }

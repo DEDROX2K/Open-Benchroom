@@ -4,6 +4,7 @@ import { installIconLife, navigating } from './icon-life.js';
 import * as ui from './ui.js';
 import { confirmDialog } from './dialog.js';
 const { api, h, toast, $ } = ui;
+import { renderPlan } from './plan.js';
 import { renderHome } from './home.js';
 import { renderSettings } from './settings.js';
 import { renderCanvas } from './canvas/canvas.js';
@@ -101,7 +102,7 @@ export const host = {
     if (host.state.serverless) return; // nothing to quit on the web
     const st = await host.refreshStatus();
     const busy = (st?.active || 0) + (st?.queueDepth || 0);
-    if (busy && !(await confirmDialog({ title: 'Quit Open Benchroom?', message: `${busy} ${busy === 1 ? 'reply is' : 'replies are'} still being written. ${busy === 1 ? 'It' : 'They'} will be lost.`, confirm: 'Quit anyway', danger: true }))) return;
+    if (busy && !(await confirmDialog({ title: 'Quit Benchroom?', message: `${busy} ${busy === 1 ? 'reply is' : 'replies are'} still being written. ${busy === 1 ? 'It' : 'They'} will be lost.`, confirm: 'Quit anyway', danger: true }))) return;
     stopping = true;
     await api('/api/quit', { method: 'POST' }).catch(() => {});
     showStopped();
@@ -111,7 +112,7 @@ let stopping = false;
 // In the desktop app the window closes itself; a browser tab can't, so it says so.
 function showStopped() {
   es?.close();
-  document.body.replaceChildren(h('div.stopped', h('div', h('h1', 'Open Benchroom has stopped'), h('p.faint', 'You can close this tab. Start it again with OpenBenchroom.vbs or npm start.'))));
+  document.body.replaceChildren(h('div.stopped', h('div', h('h1', 'Benchroom has stopped'), h('p.faint', 'You can close this tab. Start it again with OpenBenchroom.vbs or npm start.'))));
 }
 window.benchroom = host; // handy in the console
 
@@ -184,7 +185,7 @@ async function route() {
   const live = key && views.get(key);
   if (live) { // already open: just show it again
     live.box.hidden = false; live.at = Date.now(); active = live;
-    document.title = live.title || 'Open Benchroom';
+    document.title = live.title || 'Benchroom';
     try { live.cleanup?.onShow?.(); } catch (e) { console.error(e); }
     host.emit('routed', parts);
     return;
@@ -195,7 +196,7 @@ async function route() {
   const veil = (parts[0] === 'page' || parts[0] === 'workbench' || parts[0] === 'canvas') && parts[1] ? coverView(root, parts[0]) : null;
   const mine = { box, key, cleanup: null, at: Date.now(), title: '' };
   active = mine;
-  document.title = 'Open Benchroom';
+  document.title = 'Benchroom';
   let cleanup = null, failed = false;
   try {
     if (!parts.length) cleanup = await renderHome(box, host);
@@ -203,6 +204,7 @@ async function route() {
     else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(box, host, parts[1]);
     else if (parts[0] === 'canvas' && parts[1] && isPhone()) { box.append(h('div.screen', h('div.settings', h('h1', 'Boards are for the web and desktop app'), h('p', 'Open this board on a computer. Pages and tasks work here.'), h('a', { href: '#/' }, 'Go home')))); }
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(box, host, parts[1]);
+    else if (parts[0] === 'plan' && parts[1]) cleanup = await renderPlan(box, host, parts[1]);
     else if (parts[0] === 'calendar') cleanup = await renderCalendar(box, host);
     else if (parts[0] === 'styleguide') cleanup = renderStyleguide(box);
     else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(box, host);
@@ -251,9 +253,15 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   const handoff = new URLSearchParams(location.search).get('handoff');
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installIconLife(); renderHandoff($('#app'), handoff); return; }
   if (location.hash === '#/styleguide') { await route(); return; } // design reference, needs no sign-in
-  if (!auth.isSignedIn()) { installSound(host); installIconLife(); renderLogin($('#app'), { appName: 'Open Benchroom' }); return; }
+  // The very first time on this device, the loading screen shows for two seconds, whatever there is to wait for.
+  const first = !localStorage.getItem('benchroom.seen');
+  localStorage.setItem('benchroom.seen', '1');
+  if (!auth.isSignedIn()) {
+    if (first) await waiting('Benchroom', () => {}, { after: 0, least: 2000 });
+    installSound(host); installIconLife(); renderLogin($('#app'), { appName: 'Benchroom' }); return;
+  }
   // Signed in: start the app. If that takes a while, the loading screen covers the wait.
-  await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', start(), { after: 600 });
+  await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', first ? start : start(), first ? { after: 0, least: 2000 } : { after: 600 });
 })();
 
 async function start() {

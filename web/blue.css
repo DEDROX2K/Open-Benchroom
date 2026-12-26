@@ -1,5 +1,5 @@
-/* Blue Screen: the Open Benchroom design language, loaded after style.css so it wins.
-   Flat #000CB7, light-grey mono text, paper "windows" with a dark title tab, chevron-cursor menus with a red
+/* Blue Screen: the Benchroom design language, loaded after style.css so it wins.
+   Flat #06705A, light-grey mono text, paper "windows" with a dark title tab, chevron-cursor menus with a red
    selected row, one hot strikethrough, oval stamps, a little grain. Zero radius, no shadows, -0.05em tracking, and every
    animation is choppy (stepped frames, no easing, no rotation), like an old machine.
    Reference: DOS-style OPTIONS menu + the YYPLUSPLUS poster. One theme only: dark.css is no longer linked. */
@@ -10,17 +10,17 @@
 @font-face { font-family: "Chivo"; font-weight: 100 900; font-style: italic; font-display: swap; src: url(fonts/Chivo-Italic-latin.woff2) format("woff2"); }
 
 :root:root:root {
-  --bg: #000CB7; --bg-deep: #00085F; --bg-up: #0A1BD0;
-  --ink: #DADDF0; --ink-2: #9AA0D0; --ink-3: #6B72AE;
+  --bg: #06705A; --bg-deep: #04281F; --bg-up: #078A6F;
+  --ink: #DDEFE9; --ink-2: #9CC4B8; --ink-3: #6E9A8D;
   --line: rgba(218, 221, 240, .28); --line-2: rgba(218, 221, 240, .46);
-  --hot: #000DC0; --on-hot: #FFFFFF;
-  --paper: #F2F3FA; --paper-ink: #000CB7; --paper-2: #5A60A0; --paper-line: #000CB7;
+  --hot: #06705A; --on-hot: #FFFFFF;
+  --paper: #F2F7F5; --paper-ink: #06705A; --paper-2: #4A6B62; --paper-line: #06705A;
 
   /* map every older token onto the new palette so untouched screens already look right */
   --brand: var(--paper); --brand-2: var(--ink-2); --brand-3: var(--bg-up); --brand-deep: var(--ink);
   --accent: var(--hot); --accent-soft: color-mix(in srgb, var(--hot) 22%, transparent);
   --card: var(--bg-deep); --panel: var(--bg-deep); --side: var(--bg-deep); --chrome: var(--bg-deep);
-  --tab: var(--bg-up); --tab-on: var(--bg-up); --rail: var(--bg-deep); --glass: rgba(0,8,95, .94);
+  --tab: var(--bg-up); --tab-on: var(--bg-up); --rail: var(--bg-deep); --glass: rgba(4, 40, 32, .94);
   --hover: rgba(218, 221, 240, .08); --press: rgba(218, 221, 240, .14); --fill: rgba(218, 221, 240, .1); --edge: var(--line-2);
   --primary: var(--paper); --primary-ink: var(--paper-ink); --primary-hover: #fff;
   --code-bg: rgba(218, 221, 240, .12); --code: var(--ink);
@@ -110,7 +110,7 @@ body::before {
 .menu button:hover:not(:disabled) { background: var(--hot); color: var(--on-hot); }
 .menu button.danger, .menu button.danger svg { color: var(--hot); }
 .menu button.danger:hover { color: #fff; }
-.menu .menu-sep { background: rgba(0,12,183, .25); }
+.menu .menu-sep { background: rgba(6, 112, 90, .25); }
 .menu .menu-head { color: var(--paper-2); }
 
 /* ---------- buttons, fields, chips ---------- */
@@ -243,7 +243,7 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
 .hub .win-tab { position: absolute; left: -1px; top: -22px; height: 22px; padding: 0 10px; display: flex; align-items: center; background: var(--bg-deep); color: var(--ink); font: 12px var(--sans); text-transform: none; border: 1px solid var(--ink-2); border-bottom: 0; }
 .hub .hub-voices { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 8px 10px 0; }
 .hub .chip { height: 24px; padding: 0 8px; border: 0; background: none; color: var(--paper-2); font: 12px var(--sans); text-transform: none; }
-.hub .chip:hover { background: rgba(0,12,183,.1); color: var(--paper-ink); }
+.hub .chip:hover { background: rgba(6, 112, 90,.1); color: var(--paper-ink); }
 .hub .chip.on { background: var(--hot); color: var(--on-hot); }
 .hub .ctx { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 6px 12px 0; font: 11px var(--mono); color: var(--paper-2); }
 .hub .ctx b { font-weight: 500; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--paper-ink); }
@@ -319,11 +319,6 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
 @media (pointer: coarse) { .btn, .chip, .tg { min-height: 36px; } }
 
 /* ---------- accent presets (Settings > Look) ---------- */
-html[data-accent="orange"]:root:root:root { --hot: #FF5A1F; --on-hot: #FFFFFF; }
-html[data-accent="pink"]:root:root:root { --hot: #FF3EA5; --on-hot: #FFFFFF; }
-html[data-accent="yellow"]:root:root:root { --hot: #FFD60A; --on-hot: #16171F; }
-html[data-accent="cyan"]:root:root:root { --hot: #00D5E0; --on-hot: #16171F; }
-html[data-accent="violet"]:root:root:root { --hot: #B58CFF; --on-hot: #16171F; }
 
 /* ---------- the hidden paper theme (type "paper" in the Ctrl+K menu) ---------- */
 html[data-look="paper"]:root:root:root {
@@ -342,7 +337,7 @@ html[data-look="paper"] .cv-stage { background-image: radial-gradient(circle, rg
 html[data-look="paper"] .win { border-color: var(--paper-ink); }
 
 /* ---------- boot screen ---------- */
-.boot { position: fixed; inset: 0; z-index: 10000; background: #00085F; color: #DADDF0; display: grid; place-items: center; font: 14px/1.7 var(--mono); }
+.boot { position: fixed; inset: 0; z-index: 10000; background: #04281F; color: #DDEFE9; display: grid; place-items: center; font: 14px/1.7 var(--mono); }
 .boot pre { margin: 0; font: inherit; width: min(420px, 86vw); white-space: pre-wrap; }
 .boot.out { opacity: 0; transition: opacity .3s cubic-bezier(.2,0,0,1); }
 
@@ -385,7 +380,7 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .cp-voices { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 8px 10px 0; }
 .cp-voices .chip { height: 24px; padding: 0 8px; border: 0; background: none; color: var(--paper-2); font: 12px var(--sans); text-transform: none; }
 .cp-voices .chip.on { background: var(--hot); color: var(--on-hot); }
-.cp-quote { margin: 8px 10px 0; padding: 6px 8px; border-left: 3px solid var(--hot); background: rgba(0,12,183,.07); font: 12px/1.4 var(--sans); display: flex; gap: 8px; }
+.cp-quote { margin: 8px 10px 0; padding: 6px 8px; border-left: 3px solid var(--hot); background: rgba(6, 112, 90,.07); font: 12px/1.4 var(--sans); display: flex; gap: 8px; }
 .cp-quote .cp-q { flex: 1; } .cp-quote button { border: 0; background: none; color: var(--paper-2); font: 12px var(--sans); }
 .cp-log { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .cp-hint { color: var(--paper-2); font: 12px/1.5 var(--sans); text-transform: none; }
@@ -403,7 +398,7 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .cp .btn { color: var(--paper-ink); border-color: var(--paper-ink); background: none; }
 .cp .btn:hover { background: var(--paper-ink); color: var(--paper); }
 .cp .btn.primary { background: var(--hot); border-color: var(--hot); color: var(--on-hot); }
-.cp-voices .chip:hover:not(.on) { background: rgba(0,12,183,.1); color: var(--paper-ink); }
+.cp-voices .chip:hover:not(.on) { background: rgba(6, 112, 90,.1); color: var(--paper-ink); }
 
 @media (max-width: 700px) {
   .cv-world .hub { width: calc(100vw - 24px); left: calc((100vw - 24px) / -2); }
@@ -439,8 +434,8 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .hub-pill .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--hot); }
 .hub-warn { display: grid; place-items: center; }
 .hub-len { position: absolute; left: calc(100% + 12px); top: 0; display: flex; flex-direction: column; gap: 8px; }
-.hub-len button { width: 40px; height: 66px; display: flex; justify-content: center; align-items: flex-start; padding: 12px 0 0; border: 0; border-radius: 4px; background: #5B67D3; color: #0B1488; }
-.hub-len button:hover { background: #7480E6; }
+.hub-len button { width: 40px; height: 66px; display: flex; justify-content: center; align-items: flex-start; padding: 12px 0 0; border: 0; border-radius: 4px; background: #14D3A8; color: #06503F; }
+.hub-len button:hover { background: #3FE0BC; }
 .hub-len button.on { background: #fff; color: #000; }
 @media (max-width: 700px) { .hub-len { left: auto; right: 6px; top: -40px; flex-direction: row; } .hub-len button { width: 44px; height: 34px; padding: 4px 0 0; } .hub-len svg { transform: scale(.6); transform-origin: top center; } }
 .menu { max-height: min(60vh, 440px); overflow-y: auto; }
@@ -522,7 +517,7 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 /* ---------- icons: a little heavier so the pixels read at small sizes ---------- */
 
 /* ---------- on-brand dialogs (replace the browser's confirm and prompt) ---------- */
-.dlg-scrim { position: fixed; inset: 0; z-index: 600; display: grid; place-items: center; padding: 16px; background: rgba(0, 8, 95, .66); }
+.dlg-scrim { position: fixed; inset: 0; z-index: 600; display: grid; place-items: center; padding: 16px; background: rgba(4, 40, 32, .66); }
 .dlg { width: min(460px, 100%); margin: 0; animation: menu-in .24s steps(3, end) backwards; }
 .dlg-body { padding: 20px 20px 8px; color: var(--paper-ink); }
 .dlg-title { font: 600 20px/1.25 var(--sans); letter-spacing: -.03em; }
@@ -575,14 +570,14 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 .sel-actions { position: fixed; z-index: 660; display: flex; gap: 4px; }
 .sel-actions button { height: 32px; padding: 0 12px; border: 0; background: var(--hot); color: var(--on-hot); font: 12px var(--sans); text-transform: none; letter-spacing: -.03em; }
 .sel-actions button:hover { background: var(--bg-deep); color: var(--ink); }
-.hub-quote { flex: 1 1 100%; display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-left: 3px solid var(--hot); background: rgba(0,12,183,.07); color: #17171C; font: 12px/1.45 var(--sans); letter-spacing: 0; }
+.hub-quote { flex: 1 1 100%; display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-left: 3px solid var(--hot); background: rgba(6, 112, 90,.07); color: #17171C; font: 12px/1.45 var(--sans); letter-spacing: 0; }
 .hub-quote span { flex: 1; }
 .hub-quote button { border: 0; background: none; color: #55555F; padding: 0; display: grid; place-items: center; }
 .hub-quote button:hover { color: #17171C; }
 
 /* ---------- answer length buttons: solid light blue tiles, like the reference ---------- */
-.hub-len button { background: #5B67D3; color: #0B1488; opacity: 1; backdrop-filter: none; }
-.hub-len button:hover { background: #7480E6; }
+.hub-len button { background: #14D3A8; color: #06503F; opacity: 1; backdrop-filter: none; }
+.hub-len button:hover { background: #3FE0BC; }
 .hub-len button.on { background: #fff; color: #000; }
 
 /* ---------- the chat box arrives piece by piece, each part easing out ---------- */

@@ -15,8 +15,10 @@
   /* spacing, a 4px grid */
   --ds-s1: 4px; --ds-s2: 8px; --ds-s3: 12px; --ds-s4: 16px; --ds-s5: 24px; --ds-s6: 32px;
   /* colour roles (they follow the theme's own variables, so a theme change still works) */
-  --ds-accent: var(--blue, #000DC0);
+  --ds-accent: var(--blue, #06705A);
   --ds-on-accent: #fff;
+  --ds-primary: #14D3A8;          /* the primary button, and its ink */
+  --ds-on-primary: #06503F;
   --ds-ink: var(--ink, #16171F);
   --ds-ink-2: #6C6D78;
   --ds-surface: #E7E7E7;        /* resting control and cell */
@@ -46,8 +48,8 @@ body .btn, body .win .btn, body .cp .btn, body .dlg .btn,
 }
 body .btn:hover, body .win .btn:hover, body .cp .btn:hover, body .dlg .btn:hover, .ds-btn:hover { background: var(--ds-surface-hi); color: var(--ds-ink); border-color: transparent; }
 body .btn:active, body .win .btn:active, body .cp .btn:active, body .dlg .btn:active, .ds-btn:active { border-radius: var(--ds-r1); transform: translateY(1px); }
-body .btn.primary, body .win .btn.primary, body .cp .btn.primary, body .dlg .btn.primary, .ds-btn.primary { background: var(--ds-accent); color: var(--ds-on-accent); border-color: transparent; font-weight: 500; }
-body .btn.primary:hover, body .win .btn.primary:hover, body .cp .btn.primary:hover, body .dlg .btn.primary:hover, .ds-btn.primary:hover { background: color-mix(in srgb, var(--ds-accent) 84%, #000); color: var(--ds-on-accent); }
+body .btn.primary, body .win .btn.primary, body .cp .btn.primary, body .dlg .btn.primary, .ds-btn.primary { background: var(--ds-primary); color: var(--ds-on-primary); border-color: transparent; font-weight: 500; }
+body .btn.primary:hover, body .win .btn.primary:hover, body .cp .btn.primary:hover, body .dlg .btn.primary:hover, .ds-btn.primary:hover { background: color-mix(in srgb, var(--ds-primary) 88%, #000); color: var(--ds-on-primary); }
 body .btn.ghost, body .win .btn.ghost, body .cp .btn.ghost, body .dlg .btn.ghost, .ds-btn.ghost { background: transparent; color: var(--ds-ink-2); border-color: transparent; }
 body .btn.ghost:hover, body .win .btn.ghost:hover, body .cp .btn.ghost:hover, body .dlg .btn.ghost:hover, .ds-btn.ghost:hover { background: var(--ds-surface); color: var(--ds-ink); }
 body .btn.outline, .ds-btn.outline { background: transparent; border-color: var(--ds-line); }

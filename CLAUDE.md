@@ -1,4 +1,4 @@
-# Open Benchroom
+# Benchroom
 
 The spec is `docs/BUILD_SPEC.md`. Read section 0 (builder rules) before changing anything, and build in the milestone order of section 14: a milestone starts only when every box of the previous one is ticked (`docs/CHECKLIST-v0.3.md` and later).
 

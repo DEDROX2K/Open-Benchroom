@@ -5,7 +5,7 @@ import { api, h, toast, dropdown, icon } from './ui.js';
 import * as auth from './auth.js';
 import { isPhone } from './device.js';
 import { relayAddress, setRelayAddress, probeRelay } from './relay.js';
-import { ACCENTS, look, setLook } from './look.js';
+import { look, setLook } from './look.js';
 import { remindersOn, setReminders } from './notify.js';
 import { briefingAuto, setBriefingAuto } from './briefing.js';
 import { soundOn, setSound, soundVolume, setVolume, play } from './sound.js';
@@ -55,12 +55,8 @@ export async function renderSettings(root, host, wanted) {
     row('Widest tab', h('input.tk-input.num', { type: 'number', min: 120, max: 480, step: 20, value: look().tabMax, 'aria-label': 'Widest tab', on: { change: e => { const v = Math.max(120, Math.min(480, Number(e.target.value) || look().tabMax)); e.target.value = v; setLook({ tabMax: v }); } } }), 'Tabs are as wide as their title, up to this many pixels.'));
 
   // ---------- Look and sound ----------
-  const swatches = h('div.set-swatches');
-  const paintSwatches = () => swatches.replaceChildren(...ACCENTS.map(a => h('button.set-swatch' + (look().accent === a.id ? '.on' : ''), { type: 'button', title: a.name, 'aria-label': a.name, 'aria-pressed': String(look().accent === a.id), style: { background: a.color }, on: { click: () => { setLook({ accent: a.id }); paintSwatches(); } } })));
-  paintSwatches();
   const vol = h('input.set-range', { type: 'range', min: 0, max: 100, value: Math.round(soundVolume() * 100), 'aria-label': 'Volume', on: { input: e => setVolume(e.target.value / 100), change: () => play('select') } });
   section('look', 'Look',
-    row('Accent colour', swatches, 'The bright colour used for selections and stamps.'),
     !BOOT_HIDDEN && row('Startup screen', toggle(look().boot, v => setLook({ boot: v }), 'Startup screen'), 'A short typed boot sequence, once each time you open the app. Any key skips it.'),
     phone ? null : row('Summary on Home', toggle(briefingAuto(), v => setBriefingAuto(v), 'Summary on Home'), 'Writes the AI summary by itself when Home opens (it needs the model). Off: press Summarize my day when you want it.'));
   section('look', 'Sound',
@@ -73,7 +69,7 @@ export async function renderSettings(root, host, wanted) {
     const paintAi = () => { const on = !!host.state.relay; state.textContent = on ? 'Found' : 'Not found'; state.style.background = on ? '#33D391' : '#FF8A98'; };
     const addr = h('input.tk-input', { type: 'text', value: relayAddress(), spellcheck: false, 'aria-label': 'Relay address' });
     section('ai', 'AI',
-      row('Desktop app', state, 'AI runs on your computer: the Open Benchroom desktop app talks to LM Studio.'),
+      row('Desktop app', state, 'AI runs on your computer: the Benchroom desktop app talks to LM Studio.'),
       row('Relay address', addr, 'Where the desktop app listens. Default is http://localhost:3000.'),
       row('Look for it again', act('Save and look', async e => {
         const b = e.currentTarget; b.disabled = true;
@@ -129,7 +125,7 @@ export async function renderSettings(root, host, wanted) {
     ...Object.values(panes), none));
   arrive(page);
   root.append(page);
-  document.title = 'Settings — Open Benchroom';
+  document.title = 'Settings — Benchroom';
 
   // A tab shows one pane. A search shows every pane, cut down to the rows and sections that match.
   function paint() {
@@ -164,7 +160,7 @@ export async function renderSettings(root, host, wanted) {
     if (gone) return;
 
     const save = async (patch, msg = 'Saved') => {
-      try { const r = await api('/api/settings', { method: 'PATCH', body: patch }); host.state.settings = r.settings; toast(r.restart ? 'Saved. Restart Open Benchroom to use the new vault folder.' : msg); return r; }
+      try { const r = await api('/api/settings', { method: 'PATCH', body: patch }); host.state.settings = r.settings; toast(r.restart ? 'Saved. Restart Benchroom to use the new vault folder.' : msg); return r; }
       catch (e) { toast(`Couldn’t save: ${e.message}`); throw e; }
     };
 

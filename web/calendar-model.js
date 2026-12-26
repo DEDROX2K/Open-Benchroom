@@ -1,7 +1,7 @@
 // The calendar's rules, no DOM and no Drive: time blocks, repeats, the timer, what was done, and merging two copies.
 // Times are local "YYYY-MM-DDTHH:mm". Tested in test/calendar-model.test.js.
 export const REPEATS = [['none', 'Once'], ['daily', 'Daily'], ['weekdays', 'Weekdays'], ['weekly', 'Weekly']];
-export const COLORS = ['#000DC0', '#1E7F4F', '#B26A00', '#C4262E', '#5B5C66'];
+export const COLORS = ['#06705A', '#1E7F4F', '#B26A00', '#C4262E', '#5B5C66'];
 const pad = n => String(n).padStart(2, '0');
 export const dayOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const stampOf = d => `${dayOf(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;

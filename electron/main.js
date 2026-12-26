@@ -1,4 +1,4 @@
-// Open Benchroom desktop app: Electron runs the same server in-process and shows it in its own windows.
+// Benchroom desktop app: Electron runs the same server in-process and shows it in its own windows.
 // Start with `npm start` (or OpenBenchroom.vbs). `node server/index.js` still runs the server alone for dev.
 // Options: --port=3000, --vault=<path>, --profile=<dir> (window data; a different one allows a second,
 // separate instance, e.g. a test copy next to the one you use).
@@ -40,7 +40,7 @@ async function main() {
   } catch (e) {
     // An older `node server/index.js` is already serving: just show it.
     if (e.code !== 'ALREADY_RUNNING') throw e;
-    app.logger.log(`Open Benchroom is already running on port ${e.port}; opening a window on it.`);
+    app.logger.log(`Benchroom is already running on port ${e.port}; opening a window on it.`);
     desktop.openWindow(`http://127.0.0.1:${e.port}/`);
     electron.on('window-all-closed', () => electron.quit());
     return;
@@ -49,7 +49,7 @@ async function main() {
   process.on('uncaughtException', e => app.logger.log('Unexpected error (kept running):', e));
   process.on('unhandledRejection', e => app.logger.log('Unexpected error (kept running):', e));
   await startServices(app);
-  app.logger.log(`Open Benchroom ${VERSION} (Electron ${process.versions.electron}) running at ${url} (vault: ${app.vault.root})`);
+  app.logger.log(`Benchroom ${VERSION} (Electron ${process.versions.electron}) running at ${url} (vault: ${app.vault.root})`);
   desktop.openWindow(url);
 
   electron.on('second-instance', () => desktop.openWindow(url));

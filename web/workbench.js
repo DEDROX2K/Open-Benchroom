@@ -20,35 +20,38 @@ import { isPhone } from './device.js';
 import { ChatPanel } from './doc-chat.js';
 import { mountEditor, editorSheets } from './editor.js';
 import {
-  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
+  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, parseTime, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
 
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
 let cssPromise = null;
 const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'workbench.css', 'tasks-custom.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return c; });
 
-export async function renderWorkbench(root, host, fileId) {
+// `embed` puts the same table inside another file (a plan): { state, save(state), drag: { move(x, y, task), drop(x, y, task), leave() }, changed(),
+// filter(task) for what is on show, added(task) for a task made here }. It is always drawn Small there.
+// The tasks then live in that file: nothing is read or written here, and they stay out of reminders.
+export async function renderWorkbench(root, host, fileId, embed = null) {
   const screen = document.createElement('div');
-  screen.className = 'screen';
+  screen.className = embed ? 'screen wb-embed' : 'screen';
   root.append(screen);
   screen.chatCtx = { getDoc: () => `The task list "${S.title}", as CSV:\n${toCsv(S)}` };
 
   let S, meta;
   try {
-    [meta, S] = await Promise.all([drive.getFile(fileId), drive.readFile(fileId).then(normalizeWorkbench), sheetCss()]);
+    [meta, S] = embed ? [{ name: '' }, embed.state] : await Promise.all([drive.getFile(fileId), drive.readFile(fileId).then(normalizeWorkbench), sheetCss()]);
   } catch (e) {
     if (e instanceof auth.AuthError) return;
     const msg = e.status === 404 ? 'These tasks don’t exist any more.' : `Couldn’t open these tasks: ${e.message}`;
     screen.innerHTML = `<div class="placeholder"><h2>Tasks not found</h2><p>${esc(msg)}</p><a href="#/">Back to home</a></div>`;
     return;
   }
-  document.title = `${S.title || 'Untitled'} — Open Benchroom`;
+  if (!embed) document.title = `${S.title || 'Untitled'} — Benchroom`;
   const finished = doneSet(S); // so a task's finish time is noted when it becomes done, not for old ones
 
   const shadow = screen.attachShadow({ mode: 'open' });
   shadow.adoptedStyleSheets = [await sheetCss()];
-  document.documentElement.classList.add('wb-bare');   // on a phone the Tasks header stands in for the top bar
-  shadow.innerHTML = `<div class="wb-root"><div class="app"><main class="sheet" id="sheet"></main></div></div>`;
+  if (!embed) document.documentElement.classList.add('wb-bare');   // on a phone the Tasks header stands in for the top bar
+  shadow.innerHTML = `<div class="wb-root${embed ? ' is-embed' : ''}"><div class="app"><main class="sheet" id="sheet"></main></div></div>`;
   const wb = shadow.querySelector('.wb-root');
   const dock = document.createElement('div');
   dock.className = 'wb-dock';
@@ -83,6 +86,7 @@ export async function renderWorkbench(root, host, fileId) {
   // ---------- saving ----------
   function save() {
     dirty = true;
+    if (embed) queueMicrotask(() => embed.changed?.());
     setSaved('Saving…');
     clearTimeout(saveT);
     saveT = setTimeout(flush, 400);
@@ -92,6 +96,7 @@ export async function renderWorkbench(root, host, fileId) {
     if (!dirty || gone) return writing;
     dirty = false;
     stampDone(S, finished);
+    if (embed) { dirty = false; embed.save(S); setSaved('Saved'); return writing; }
     const snapshot = JSON.stringify(S);
     const title = cleanTitle(S.title);
     writing = writing.then(async () => {
@@ -114,6 +119,7 @@ export async function renderWorkbench(root, host, fileId) {
   const label = (col, id) => S.labels[col].find(l => l.id === id) || null;
   const touch = i => { i.updatedAt = iso(); };
   const matches = i => {
+    if (embed?.filter && !embed.filter(i)) return false;
     if (query && !`${i.name}\n${i.notes}`.toLowerCase().includes(query.toLowerCase())) return false;
     for (const col of ['status', 'priority']) {
       const on = [...flt].filter(k => k.startsWith(`${col}:`)).map(k => k.slice(col.length + 1));
@@ -123,7 +129,7 @@ export async function renderWorkbench(root, host, fileId) {
   };
 
   // ---------- render ----------
-  const COL_ICON = { status: 'droplet', priority: 'flag', date: 'calendar', cost: 'cost', number: 'hash', progress: 'progress' };
+  const COL_ICON = { status: 'droplet', priority: 'flag', date: 'calendar', time: 'clock', cost: 'cost', number: 'hash', progress: 'progress' };
   const lum = hex => { const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 1; const n = parseInt(m[1], 16); const [r, g, b] = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
   const hex6 = c => { const m = /^#([0-9a-f]{3})$/i.exec(c || ''); return m ? '#' + [...m[1]].map(x => x + x).join('') : (/^#[0-9a-f]{6}/i.test(c || '') ? c.slice(0, 7) : '#579bfc'); };
   let badgeIn = null;      // { id, col }: the task whose priority was just set, so its badge turns in
@@ -158,6 +164,7 @@ export async function renderWorkbench(root, host, fileId) {
       <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Deadline">${i.date ? fmtDate(i.date) : 'Set date'}</button>
       ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date">${icon('x', 14)}</button>` : ''}
     </span>` : ''}
+    ${S.colOrder.includes('time') ? `<span class="timecell col-time"><input class="timein" data-field="time" data-id="${i.id}" value="${esc(i.time || '')}" placeholder="--:--" autocomplete="off" aria-label="Deadline time" size="5"></span>` : ''}
     ${S.colOrder.includes('cost') ? numCell('cost', i) : ''}${S.colOrder.includes('number') ? numCell('number', i) : ''}${S.colOrder.includes('progress') ? progCell(g, i) : ''}
   </div>`;
   }
@@ -190,7 +197,7 @@ export async function renderWorkbench(root, host, fileId) {
     return S.labels[col].filter(l => counts.has(l.id)).map(l => `<span class="seg-b" data-lid="${l.id}" style="flex:${before ? (before.get(l.id) || 0) : counts.get(l.id)};background:${l.color}" data-to="${counts.get(l.id)}" title="${esc(l.name)}: ${counts.get(l.id)}"></span>`).join('');
   };
   const sumCell = (g, c) => c === 'name' ? '' : c === 'progress' ? `<span class="sumpill sumpill--prog col-progress">${sumProgress(g)}</span>` : EXTRA_COLS.includes(c) ? `<span class="sumpill sumpill--tot col-${c}${total(g, c) === '–' ? ' is-empty' : ''}" data-key="${g.id}:${c}" data-v="${rawTotal(g, c)}">${sumTotal(g, c)}</span>`
-    : c === 'date' ? `<span class="sumpill sumpill--none col-date"></span>` : `<span class="sumpill sumpill--bar col-${c}">${spread(g, c)}</span>`;
+    : c === 'date' || c === 'time' ? `<span class="sumpill sumpill--none col-${c}"></span>` : `<span class="sumpill sumpill--bar col-${c}">${spread(g, c)}</span>`;
   const rawTotal = (g, c) => { const v = g.items.map(i => i[c]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : ''; };
   const total = (g, c) => { const v = g.items.map(i => i[c]).filter(x => x != null); return v.length ? fmtNum(v.reduce((a, b) => a + b, 0)) : '–'; };
 
@@ -223,6 +230,8 @@ export async function renderWorkbench(root, host, fileId) {
   function calcDims() {
     const d = { '--dw-name': 360, '--w-status': 180, '--w-priority': 126, '--w-date': 152 };
     for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = c === 'progress' ? 136 : c === 'cost' ? 124 : 112;
+    if (S.colOrder.includes('time')) d['--w-time'] = 84;
+    if (embed) Object.assign(d, { '--dw-name': 188, '--w-status': 104, '--w-priority': 56, '--w-date': 84, '--w-time': 56 });
     // the whole table: handle, checkbox, name, open button, the chosen columns and the 8px gaps between them; the same folded or open
     const chosen = S.colOrder.filter(c => c !== 'name'), cols = chosen.reduce((n, c) => n + d[`--w-${c}`], 0);   // the name has its own place in the sum
     d['--tbl-w'] = 46 + 39 + d['--dw-name'] + 28 + cols + 8 * (3 + chosen.length);
@@ -279,6 +288,7 @@ export async function renderWorkbench(root, host, fileId) {
     t.value = '';                                         // a second focusout during the redraw must find nothing to add
     if (!name || !g) return null;
     const item = newItem(name);
+    embed?.added?.(item);
     g.items.push(item); justAdded = item.id; save(); play('add');
     return item;
   }
@@ -323,7 +333,7 @@ export async function renderWorkbench(root, host, fileId) {
     const shown = g.items.filter(matches);
     const allSel = shown.length && shown.every(i => sel.has(i.id));
     const n = g.items.length;
-    const countText = flt.size || query ? `${shown.length}/${n}` : `${n}`;
+    const countText = embed?.filter ? `${shown.length}` : flt.size || query ? `${shown.length}/${n}` : `${n}`;
     const folded = g.collapsed && !query; // a search looks inside closed sections too
     const sum = `<div class="row row--sum"><span class="addcell"><button class="addbtn" data-act="addopen" data-g="${g.id}" aria-label="Add a task to ${esc(g.name)}" title="Add a task">${icon('plus', 16)}</button><input class="add-input" data-field="add" data-g="${g.id}" placeholder="Add here" aria-label="Add task to ${esc(g.name)}" tabindex="-1"></span>${S.colOrder.map(c => sumCell(g, c)).join('')}</div>`;
     return `<section class="group${folded ? ' is-collapsed' : ''}" style="--g:${g.color};${tblStyle(g)}" data-g="${g.id}">
@@ -389,7 +399,7 @@ export async function renderWorkbench(root, host, fileId) {
   function render(focus) {
     const scrollTop = screen.scrollTop;
     sheet.innerHTML = `
-    <header class="wb-head"><button class="wb-back" data-act="back" aria-label="Back to Home">${icon('chevron-left', 20)}</button><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name">${collapseHtml()}<span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? clip('saving', { size: 14, loop: true }) : ''}</span>${toolsHtml()}</header>
+    ${embed ? '' : `<header class="wb-head"><button class="wb-back" data-act="back" aria-label="Back to Home">${icon('chevron-left', 20)}</button><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name">${collapseHtml()}<span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? clip('saving', { size: 14, loop: true }) : ''}</span>${toolsHtml()}</header>`}
     ${view === 'cal' ? calHtml() : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
     <button class="add-group" data-act="addgroup"><span class="add-group__plus">${icon('plus', 20)}</span><span class="add-group__txt">Create Section</span></button>
   `;
@@ -719,7 +729,7 @@ export async function renderWorkbench(root, host, fileId) {
   const SIZE_KEY = 'benchroom.taskSize';
   const sizes = () => { try { return JSON.parse(localStorage.getItem(SIZE_KEY)) || {}; } catch { return {}; } };
   const device = () => (wide.matches ? 'desktop' : 'phone');
-  const size = () => sizes()[device()] || (wide.matches ? 'm' : 's');
+  const size = () => (embed ? 's' : null) || sizes()[device()] || (wide.matches ? 'm' : 's');
   const applySize = () => { wb.dataset.size = size(); };
   const setSize = v => { localStorage.setItem(SIZE_KEY, JSON.stringify({ ...sizes(), [device()]: v })); applySize(); render(); };
   const openFind = () => { if (!wide.matches) { dock.querySelector('input').focus(); return; } findOpen = true; render(focusFind); };
@@ -836,7 +846,14 @@ export async function renderWorkbench(root, host, fileId) {
     d.ghost = ghost; d.lifted = true;
     d.row.classList.add('is-placeholder'); wb.classList.add('is-dragging-row');
     document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
-    const tick = () => { if (!rowDrag) return; autoScroll(); paintGhost(); reorderRow(); d.raf = requestAnimationFrame(tick); };
+    const tick = () => {
+      if (!rowDrag) return;
+      autoScroll(); paintGhost();
+      // carried out of the table, onto whatever holds it: the row goes back to where it was while the other side shows where it would land
+      if (embed?.drag?.move(d.x, d.y, findItem(d.id).i)) { if (d.home.parent.isConnected && (d.row.parentNode !== d.home.parent || d.row.nextSibling !== d.home.next)) flipRows(d.row, () => d.home.parent.insertBefore(d.row, d.home.next)); }
+      else reorderRow();
+      d.raf = requestAnimationFrame(tick);
+    };
     d.raf = requestAnimationFrame(tick);
   }
   const paintGhost = () => { const d = rowDrag; if (d?.ghost) d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.y - d.dy}px, 0) scale(1.015) rotate(.35deg)`; };
@@ -875,6 +892,11 @@ export async function renderWorkbench(root, host, fileId) {
     if (!d.lifted) return;
     const { row, ghost } = d; if (ghost) play('drop');
     if (ghost) play('drop');
+    embed?.drag?.leave();
+    if (commit && embed?.drag?.drop(d.x, d.y, findItem(d.id).i)) {
+      ghost.remove(); wb.classList.remove('is-dragging-row'); row.classList.remove('is-placeholder'); render();
+      return;
+    }
     if (commit) {
       const to = S.groups.find(x => x.id === row.closest('.group')?.dataset.g), { g: from, i } = findItem(d.id);
       if (to && i) {
@@ -1274,7 +1296,7 @@ export async function renderWorkbench(root, host, fileId) {
     if (f === 'title') {
       S.title = t.value; save();
       const c = sheet.querySelector('.wb-crumb b'); if (c) c.textContent = `${t.value || 'Untitled'}.workbench`;
-      document.title = `${t.value || 'Untitled'} — Open Benchroom`;
+      document.title = `${t.value || 'Untitled'} — Benchroom`;
     } else if (f === 'gname') { S.groups.find(g => g.id === t.dataset.g).name = t.value; save(); fitGroupOf(t); }
     else if (f === 'add') { const gEl = t.closest('.group'); if (gEl) gEl.style.setProperty('--add-w', px(Math.min(360, Math.max(160, textWidth(t.value || t.placeholder, t) + 44)))); }
     else if (f === 'name' || f === 'notes') {
@@ -1308,6 +1330,12 @@ export async function renderWorkbench(root, host, fileId) {
     const t = e.target;
     if (t.dataset?.field === 'cost' || t.dataset?.field === 'number') { const { i } = findItem(t.dataset.id); t.value = fmtNum(i?.[t.dataset.field]); fitGroupOf(t); spreadNum(t); return; }
     if (t.dataset?.bulk) { if (t.value.trim()) { change(t.dataset.id, { [t.dataset.bulk]: parseNum(t.value) }); t.value = ''; render(); } return; }
+    if (t.dataset?.field === 'time') {
+      const { i } = findItem(t.dataset.id); if (!i) return;
+      const v = parseTime(t.value);
+      if (v) i.time = v; else delete i.time;
+      t.value = i.time || ''; touch(i); save(); return;
+    }
     if (t.dataset?.field === 'date') { const { i } = findItem(t.dataset.id); i.date = t.value || null; touch(i); save(); render(); }
   }
 
@@ -1367,6 +1395,7 @@ export async function renderWorkbench(root, host, fileId) {
   screen.addEventListener('scroll', reposition);
 
   render();
+  embed?.ready?.({ render: () => render(), flush });
 
   const cleanup = () => {
     document.removeEventListener('click', onDocClick);
@@ -1374,6 +1403,7 @@ export async function renderWorkbench(root, host, fileId) {
     document.removeEventListener('pointerdown', onDocDown, true); document.removeEventListener('pointerdown', onColorOutside, true); document.removeEventListener('keydown', onColorKey, true);
     document.removeEventListener('visibilitychange', onHide);
     removeEventListener('resize', reposition);
+    endRowDrag(false);
     wide.removeEventListener('change', onWide); removeEventListener('keydown', onFindKey, true);
     closeAi();
     flush(); // best effort: the write continues after this screen is gone

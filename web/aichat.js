@@ -21,7 +21,7 @@ export class AiThread {
 
   /** Send `text` (with an optional quoted `excerpt`). Resolves with the reply text; onUpdate(text) fires while it is written. */
   async ask(text, { excerpt = '', onUpdate, signal, inspect = false, thinking, onRun } = {}) {
-    if (this.host.state.serverless && !(await this.host.connectRelay())) throw new Error('Couldn’t reach the Open Benchroom app on this computer. Start it (with LM Studio) and try again.');
+    if (this.host.state.serverless && !(await this.host.connectRelay())) throw new Error('Couldn’t reach the Benchroom app on this computer. Start it (with LM Studio) and try again.');
     const prompt = newNode({ type: 'prompt', text, status: 'done', w: 380, h: 90, x: 0, y: this.canvas.nodes.length * 220 });
     this.canvas.nodes.push(prompt);
     if (this.last) this.canvas.edges.push(newEdge(this.last, prompt.id));
