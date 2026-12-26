@@ -1,6 +1,7 @@
 // Workbench screen (#/workbench/<driveFileId>): groups of tasks with Status / Priority labels and a date.
 // Ported from the AirPaste prototype. It draws inside a shadow root with workbench.css so its class names can't
 // clash with the rest of the app. Saves to Drive 400 ms after the last change, and flushes when you leave.
+import { themeSheet } from './theme.js';
 import { play } from './sound.js';
 import { clip } from './icon-life.js';
 import * as drive from './drive.js';
@@ -25,7 +26,7 @@ import {
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
 let cssPromise = null;
-const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'workbench.css', 'tasks-custom.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return c; });
+const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'workbench.css', 'tasks-custom.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return themeSheet(c); });
 
 // `embed` puts the same table inside another file (a plan): { state, save(state), drag: { move(x, y, task), drop(x, y, task), leave() }, changed(),
 // filter(task) for what is on show, added(task) for a task made here }. It is always drawn Small there.

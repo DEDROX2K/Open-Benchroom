@@ -10,7 +10,7 @@ import { installTheme } from './theme.js';
 import { installSound, play, soundOn, setSound, soundVolume, setVolume, onSoundChange } from './kit/sound.js';
 import { installIconLife } from './kit/icon-life.js';
 import { installTooltips } from './kit/tooltip.js';
-import { TARGET } from './kit/target.js';
+import { figure } from './figure.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -66,8 +66,6 @@ const COMPASS_NOTES = [
   { head: 'Fear', icon: 'c-fire', text: 'Name it, rate it, follow it down.', art: ['00100', '00110', '01110', '11111', '01110'] },
   { head: 'Life Timeline', icon: 'c-timeline', text: 'Your eras, their moments, how each felt.', art: ['10000', '10000', '11111', '00001', '00001'] },
 ];
-const BODY = '<svg viewBox="1420 75 580 280" aria-hidden="true"><image href="img/body.png" width="704" height="1995" transform="translate(1419.91 350.135) rotate(-90) scale(0.385)"/></svg>';
-const MARK = TARGET.replace('</svg>', '<rect class="si-core" x="-11" y="-11" width="22" height="22" /></svg>');
 
 function hero(root, notes, next) {
   const g = game();
@@ -85,14 +83,13 @@ function hero(root, notes, next) {
   const arrows = [late(arrow('si-prev', 'Previous note', -1)), late(arrow('si-next', 'Next note', 1))];
   const nav = h('div.si-arrows', arrows);
   const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
-  const art = late(h('div.si-art', { html: BODY }));
-  const mark = late(h('div.tc-target.si-target'));
+  const art = figure();
   const around = h('button.gm-google', { type: 'button', on: { click: () => welcome() } }, h('span.gm-ic', { html: icon('right', 16) }), h('span', 'Show me around'));
   const download = h('button.gm-google.off', { type: 'button', 'data-download': true, 'aria-disabled': 'true', title: 'Not ready yet' }, h('span.gm-ic', { html: icon('download', 16) }), h('span', 'Download · soon'));
   const down = late(h('a.down', { href: next }, 'Scroll to look inside ↓'));
   const online = h('a.gm-google.go', { href: 'https://open-benchroom.pages.dev' }, h('span.gm-ic', { html: icon('hand-raised', 16) }), h('span', 'Open the app'));
   const choices = [labelled(online), labelled(around), labelled(download)];
-  const el = h('div.gm-stage.gm-page', art, mark,
+  const el = h('div.gm-stage.gm-page', art.el,
     h('div.si-main', h('div.si-head', title, nav), h('div.si-strip', sliver, card, squares.el), h('div.gm-answers', h('div.gm-choices', online, around, download))),
     down);
   root.replaceChildren(el);
@@ -161,8 +158,7 @@ function hero(root, notes, next) {
     for (const a of arrows) { show(a); await g.beat(); }
     for (const { btn, label } of choices) { show(btn); await g.beat(2); await type(label); }
     g.showOff(el);
-    show(art); await g.beat(3);
-    show(mark); mark.innerHTML = MARK;
+    art.arrive(); await g.beat(3);
     await g.beat(3);
     arrive(down, 'grow');
   };

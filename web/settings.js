@@ -1,5 +1,6 @@
 // Settings: one page of blocks and rows, split into tabs, with a search across all of them. Account, Look and sound
 // always show; the model, vault, modules and logs need the local server. #/settings/<tab> opens a tab.
+import { theme, setTheme } from './theme.js';
 import { BOOT_HIDDEN } from './boot.js';
 import { api, h, toast, dropdown, icon } from './ui.js';
 import * as auth from './auth.js';
@@ -57,6 +58,7 @@ export async function renderSettings(root, host, wanted) {
   // ---------- Look and sound ----------
   const vol = h('input.set-range', { type: 'range', min: 0, max: 100, value: Math.round(soundVolume() * 100), 'aria-label': 'Volume', on: { input: e => setVolume(e.target.value / 100), change: () => play('select') } });
   section('look', 'Look',
+    row('Dark mode', toggle(theme() === 'dark', v => setTheme(v ? 'dark' : 'light'), 'Dark mode'), 'Until you choose, it follows your computer.'),
     !BOOT_HIDDEN && row('Startup screen', toggle(look().boot, v => setLook({ boot: v }), 'Startup screen'), 'A short typed boot sequence, once each time you open the app. Any key skips it.'),
     phone ? null : row('Summary on Home', toggle(briefingAuto(), v => setBriefingAuto(v), 'Summary on Home'), 'Writes the AI summary by itself when Home opens (it needs the model). Off: press Summarize my day when you want it.'));
   section('look', 'Sound',

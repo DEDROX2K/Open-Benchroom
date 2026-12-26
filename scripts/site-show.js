@@ -8,7 +8,7 @@
   page.textContent = 'body { visibility: hidden; }';
   document.head.append(page);
   const clear = document.createElement('style');
-  clear.textContent = ':root { color-scheme: light !important; } html, body, body::before, #app, .screen { background: transparent !important; } #app { top: 0 !important; }';
+  clear.textContent = ':root { --pill: #fff; color-scheme: light; } html, body, body::before, #app, .screen { background: transparent !important; } #app { top: 0 !important; }';
   document.head.append(clear);
 
   // only the task rows; everything else in the app is put away. On a phone each task takes two lines, so none of it
@@ -20,7 +20,7 @@
     .group { margin: 0 !important; border: 0 !important; background: transparent !important; }
     html, .wb-root, .app, .sheet { background: transparent !important; }
     .wb-root { padding: 0 !important; }
-    .group .name, .group .date { background: #fff !important; }
+    .group .name, .group .date { background: var(--pill) !important; }
     @media (min-width: 701px) {
       .group .tbl { display: block !important; width: max-content !important; min-width: 0 !important; margin: 0 auto !important; border: 0 !important; }
       .group .tbl .row--item { display: flex !important; align-items: center; gap: 12px; }
@@ -45,6 +45,17 @@
     const root = [...document.querySelectorAll('*')].find(el => el.shadowRoot?.querySelector('.wb-root'))?.shadowRoot;
     return root?.querySelector('.row--item') ? root : null;
   };
+
+  // the rows are light or dark as the website around them is, and change with its switch
+  async function follow() {
+    let site;
+    try { site = parent.document.documentElement; } catch { return; }
+    const { setTheme } = await import('./theme.js');
+    const match = () => setTheme(site.dataset.theme === 'dark' ? 'dark' : 'light');
+    new MutationObserver(match).observe(site, { attributes: true, attributeFilter: ['data-theme'] });
+    match();
+  }
+  addEventListener('DOMContentLoaded', follow);
 
   async function show() {
     let shadow;

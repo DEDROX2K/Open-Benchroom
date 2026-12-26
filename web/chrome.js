@@ -1,5 +1,6 @@
 // The shell: one thin bar (wordmark = home, current screen's title, a status stamp, MENU) and the command menu
 // The logo opens the blue left panel: Home, new files, open files, recent files, Settings. Window buttons only appear in the desktop app, which has no native title bar.
+import { themeButton } from './theme.js';
 import { play } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, toast, vanish } from './ui.js';
@@ -85,7 +86,7 @@ export function mountChrome(host) {
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
   tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
-  const bar = h('header.chrome', h('div.bar-brand', navBtn, wordmark), tabsEl, newTabBtn, h('div.ch-drag'), bell, stamp, winBox);
+  const bar = h('header.chrome', h('div.bar-brand', navBtn, wordmark), tabsEl, newTabBtn, h('div.ch-drag'), themeButton(), bell, stamp, winBox);
   document.body.classList.add('has-chrome');
   if (win) document.body.classList.add('frameless');
   document.body.prepend(bar);

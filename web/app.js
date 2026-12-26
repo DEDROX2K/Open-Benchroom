@@ -22,6 +22,7 @@ import { installAppChat } from './chat-dock.js';
 import { renderStyleguide } from './styleguide.js';
 import { installCompass } from './compass/compass.js';
 import { applyLook } from './look.js';
+import { installTheme } from './theme.js';
 import { showBoot } from './boot.js';
 import { installSound } from './sound.js';
 import { installEdgeFade } from './edge-fade.js';
@@ -162,12 +163,12 @@ host.dropView = (kind, id) => {
 };
 const KIND_NAME = { page: 'Page', workbench: 'Tasks', canvas: 'Board' };
 function coverView(root, kind) {
-  const blue = h('div.veil-blue'), grey = h('div.veil', h('div.veil-kind', KIND_NAME[kind] || ''), h('div.veil-word', 'Loading'), h('i.veil-bar'));
-  root.append(blue, grey);
-  const drop = () => { blue.remove(); grey.remove(); };
+  const grey = h('div.veil', h('div.veil-kind', KIND_NAME[kind] || ''), h('div.veil-word', 'Loading'), h('i.veil-bar'));
+  root.append(grey);
+  const drop = () => grey.remove();
   const born = performance.now();
   return { drop, reveal() {
-    const go = () => { blue.classList.add('out'); grey.classList.add('out'); setTimeout(drop, 340); };
+    const go = () => { grey.classList.add('out'); setTimeout(drop, 340); };
     const left = 260 - (performance.now() - born);        // never a flash: the cover stays long enough to read as a deliberate screen
     left > 0 ? setTimeout(go, left) : go();
   } };
@@ -248,7 +249,7 @@ addEventListener('keydown', e => {
 auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
 
 (async function boot() {
-  applyLook(); showBoot(); installFields(); installEdgeFade();
+  applyLook(); installTheme(); showBoot(); installFields(); installEdgeFade();
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installIconLife(); renderHandoff($('#app'), handoff); return; }

@@ -3,3 +3,13 @@ if (!localStorage.getItem('benchroom.seen') && !/handoff=|styleguide/.test(locat
   document.documentElement.classList.add('ld-boot');
   setTimeout(() => document.documentElement.classList.remove('ld-boot'), 8000); // never left covering a page that failed to start
 }
+
+// the dark is there from the first frame (web/theme.js does the rest once the app is up)
+let kept = null;
+try { kept = localStorage.getItem('benchroom.theme'); } catch { /* private window */ }
+if (kept === 'dark' || (!kept && matchMedia('(prefers-color-scheme: dark)').matches)) {
+  document.documentElement.dataset.theme = 'dark';
+  const ground = document.createElement('style');
+  ground.textContent = 'html { background: #161619; color-scheme: dark; }';
+  document.head.append(ground);
+}
