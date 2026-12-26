@@ -10,3 +10,6 @@ web/fonts/Google_Sans.zip
 
 # built from web/ by scripts/site-app.js
 site/app/
+
+# built by scripts/pack-win.js
+dist/
