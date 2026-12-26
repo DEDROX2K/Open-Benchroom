@@ -29,9 +29,9 @@
 [data-theme="dark"] .gm-page .gm-col i.w { background: var(--lit); }
 
 /* the first screen's controls, and the black typing box */
-[data-theme="dark"] #hero .gm-stage .gm-google { background: var(--top); color: var(--ink); }
-[data-theme="dark"] #hero .gm-stage .gm-google:hover { background: var(--ink); color: var(--ground); }
-[data-theme="dark"] #hero .gm-stage .gm-google.off { background: var(--block); color: var(--ink-2); }
+[data-theme="dark"] :is(#hero, #compass-hero) .gm-stage .gm-google { background: var(--top); color: var(--ink); }
+[data-theme="dark"] :is(#hero, #compass-hero) .gm-stage .gm-google:hover { background: var(--ink); color: var(--ground); }
+[data-theme="dark"] :is(#hero, #compass-hero) .gm-stage .gm-google.off { background: var(--block); color: var(--ink-2); }
 [data-theme="dark"] .gm-stage .si-arrows button { background: var(--block); color: var(--ink-2); }
 [data-theme="dark"] .gm-stage .si-arrows button:hover { background: var(--ink); color: var(--ground); }
 [data-theme="dark"] .gm-stage input.gm-input { background: #000; color: #fff; }
@@ -49,5 +49,5 @@
 .sweep i.on { visibility: visible; }
 
 /* the one way in stays red in the dark */
-[data-theme="dark"] #hero .gm-stage a.gm-google.go { background: #14D3A8; color: #06503F; }
+[data-theme="dark"] :is(#hero, #compass-hero) .gm-stage a.gm-google.go { background: #14D3A8; color: #06503F; }
 [data-theme="dark"] .brand img { filter: invert(1); }

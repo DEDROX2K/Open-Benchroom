@@ -9,6 +9,11 @@
   <meta property="og:title" content="Benchroom">
   <meta property="og:description" content="A thinking bench for the model running on your own PC.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dedrox2k.github.io/Open-Benchroom/">
+  <meta property="og:image" content="https://dedrox2k.github.io/Open-Benchroom/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icon-192.png">
   <link rel="preload" href="fonts/ChivoMono-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -31,13 +36,16 @@
   <a class="skip vh" href="#pages">Skip to content</a>
 
   <header class="top">
-    <a class="brand" href="#top"><img src="img/mark.svg" alt="Home" width="28" height="28"></a>
+    <a class="brand" href="#top"><img src="img/mark.svg" alt="Home" width="36" height="36"></a>
     <div class="sides" role="group" aria-label="The two sides">
       <a href="#top" data-side="bench">Benchroom</a>
       <a href="#compass" data-side="compass">Compass</a>
     </div>
     <button type="button" id="theme" class="icon-btn" aria-label="Switch theme" hidden></button>
-    <button type="button" id="sound" class="icon-btn" title="Sound" aria-label="Sound" aria-pressed="true" hidden></button>
+    <div class="vol">
+      <button type="button" id="sound" class="icon-btn" aria-label="Sound" aria-pressed="true" hidden></button>
+      <div class="vol-pop"><input type="range" id="volume" min="0" max="100" aria-label="Volume"></div>
+    </div>
     <a class="open" href="https://open-benchroom.pages.dev">Open the app</a>
   </header>
 
@@ -48,13 +56,15 @@
     </noscript>
   </div>
 
+  <div id="compass-hero"></div>
+
   <main>
     <section id="pages" class="screen">
       <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Pages</h2><div class="gh-bar">Notes, plans and long thoughts</div></div>
       <div class="col">
         <h3 class="say">Write it down.</h3>
         <p class="lead a">Plain Markdown, always yours.</p>
-        <figure class="demo a" data-demo="pages" style="--kind:#6D3FCB" role="img" aria-label="A page being written, its checklist ticked, and the model answering in the margin"></figure>
+        <figure class="shot a" style="--kind:#6D3FCB"><img src="img/shots/page.jpg" width="1800" height="1125" loading="lazy" alt="A page called Pricing notes, with a list, a checklist and a table"></figure>
       </div>
     </section>
 
@@ -62,8 +72,8 @@
       <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Tasks</h2><div class="gh-bar">Lists, dates and a calendar</div></div>
       <div class="col">
         <h3 class="say">Today, one look away.</h3>
-        <p class="lead a">Sections, statuses and dates.</p>
-        <figure class="demo a" data-demo="tasks" style="--kind:#14D3A8" role="img" aria-label="Tasks being added, finished and dragged into a new order"></figure>
+        <p class="lead a">This is the app. Tap, type, add a task.</p>
+        <figure class="live a" style="--kind:#14D3A8"><iframe data-src="app/index.html#/workbench/demo0" aria-label="The Benchroom task list, with sample tasks you can try"></iframe></figure>
       </div>
     </section>
 
@@ -72,7 +82,7 @@
       <div class="col">
         <h3 class="say">Let a thought branch.</h3>
         <p class="lead a">Draw lines, reply, ask.</p>
-        <figure class="demo a" data-demo="board" style="--kind:#DF2F4A" role="img" aria-label="A question on a board branching into replies, one from the model"></figure>
+        <figure class="shot a" style="--kind:#DF2F4A"><img src="img/shots/board.jpg" width="1800" height="1125" loading="lazy" alt="A board with a question in the middle and three notes around it"></figure>
       </div>
     </section>
 

@@ -3,7 +3,6 @@ import { h } from './kit/ui.js';
 import { still, late, show, BEAT } from './kit/game.js';
 import { beat, arrive, words, type, untype, tiles } from './motion.js';
 
-import { playDemo } from './demos.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -14,6 +13,8 @@ function headSquares(head) {
   head.append(box);
   return box;
 }
+
+const openLive = figure => { const frame = $('iframe', figure); if (!frame.getAttribute('src')) frame.src = frame.dataset.src; };
 
 // Each maker hides its block's parts now, and returns { el, lead, play }: `lead` is how many beats before the next block starts.
 const MAKERS = [
@@ -53,9 +54,9 @@ const MAKERS = [
       await cover.uncover();
     } };
   }],
-  ['.demo', el => {
+  ['.live', el => {
     late(el);
-    return { el, lead: 4, async play() { arrive(el); await beat(3); playDemo(el); } };
+    return { el, lead: 4, async play() { arrive(el); await beat(3); openLive(el); } };
   }],
   ['.tabs', el => {
     const buttons = $$('button', el);
@@ -95,7 +96,7 @@ const MAKERS = [
 ];
 
 export function buildScreens() {
-  if (still() || !('IntersectionObserver' in window)) return $$('.demo').forEach(playDemo);
+  if (still() || !('IntersectionObserver' in window)) return $$('.live').forEach(openLive);
   const blocks = new Map();
   for (const [selector, make] of MAKERS) for (const el of $$(selector.split(', ').map(s => (s === '.foot' ? s : `main ${s}`)).join(', '))) blocks.set(el, make(el));
 

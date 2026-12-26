@@ -15,7 +15,7 @@ const FLOOR = 220;    // Hz: lower than this is lost on small speakers
 const CUT = 1600;     // Hz: nothing above this is let through
 const soften = s => ({
   ...s,
-  volume: (s.volume ?? 0.6) * 0.85,
+  volume: Math.min(1, (s.volume ?? 0.6) * 1.7),
   pitch: Math.max(Math.round((s.pitch ?? 440) * PITCH), Math.min(s.pitch ?? 440, FLOOR)),
   clickTone: Math.min((s.clickTone ?? 3000) * 0.5, 1200),
   click: (s.click ?? 0) * 0.6,

@@ -7,7 +7,7 @@ import { beat, arrive, leave, words, type, untype } from './motion.js';
 import { buildScreens, buildViewers } from './screens.js';
 import { waiting } from './kit/loading.js';
 import { installTheme } from './theme.js';
-import { installSound, play, soundOn, setSound, onSoundChange } from './kit/sound.js';
+import { installSound, play, soundOn, setSound, soundVolume, setVolume, onSoundChange } from './kit/sound.js';
 import { installIconLife } from './kit/icon-life.js';
 import { installTooltips } from './kit/tooltip.js';
 import { TARGET } from './kit/target.js';
@@ -38,8 +38,12 @@ addEventListener('click', e => {
 });
 
 const soundButton = $('#sound');
-const paintSound = on => { soundButton.innerHTML = icon(on ? 'sound' : 'mute'); soundButton.setAttribute('aria-pressed', String(on)); soundButton.title = on ? 'Sound is on' : 'Sound is off'; soundButton.setAttribute('data-tip', soundButton.title); soundButton.removeAttribute('title'); };
+const paintSound = on => { soundButton.innerHTML = icon(on ? 'sound' : 'mute'); soundButton.setAttribute('aria-pressed', String(on)); soundButton.setAttribute('data-tip', soundButton.title); soundButton.removeAttribute('title'); };
 soundButton.hidden = false;
+const volume = $('#volume');
+volume.value = Math.round(soundVolume() * 100);
+volume.addEventListener('input', () => setVolume(volume.value / 100));
+volume.addEventListener('change', () => play('select'));
 paintSound(soundOn());
 onSoundChange(paintSound);
 soundButton.addEventListener('click', () => setSound(!soundOn()));
@@ -54,17 +58,25 @@ const NOTES = [
   { head: 'Find Your Compass', icon: 'compass', text: 'Write about your past, present and future, then check in each week.', art: ['00100', '01110', '11111', '01110', '00100'] },
   { head: 'Your Files Are Yours', icon: 'folder', text: 'They stay in a hidden folder in your own Google Drive.', art: ['01110', '01010', '11111', '11011', '11111'] },
 ];
+const COMPASS_NOTES = [
+  { head: 'Find Your Compass', icon: 'compass', text: 'The side about you: past, present and future.', art: ['00100', '01110', '11111', '01110', '00100'] },
+  { head: 'Calibration', icon: 'c-user', text: 'Sixty statements, drawn as a five-trait map.', art: ['00100', '01010', '10001', '01010', '00100'] },
+  { head: 'Sector Grid', icon: 'c-grid', text: 'Each part of life: now, and as you want it.', art: ['11011', '11011', '00000', '11011', '11011'] },
+  { head: 'Loop Map', icon: 'c-loop', text: 'Habit, trigger, and the lie that keeps it going.', art: ['01110', '10001', '10101', '10000', '01111'] },
+  { head: 'Fear', icon: 'c-fire', text: 'Name it, rate it, follow it down.', art: ['00100', '00110', '01110', '11111', '01110'] },
+  { head: 'Life Timeline', icon: 'c-timeline', text: 'Your eras, their moments, how each felt.', art: ['10000', '10000', '11111', '00001', '00001'] },
+];
 const BODY = '<svg viewBox="1420 75 580 280" aria-hidden="true"><image href="img/body.png" width="704" height="1995" transform="translate(1419.91 350.135) rotate(-90) scale(0.385)"/></svg>';
 const MARK = TARGET.replace('</svg>', '<rect class="si-core" x="-11" y="-11" width="22" height="22" /></svg>');
 
-function hero(root) {
+function hero(root, notes, next) {
   const g = game();
   const phone = matchMedia('(max-width: 640px)').matches;
   const squares = g.squares(phone ? { width: innerWidth - 32 } : {});
-  const pages = NOTES.map(n => {
+  const pages = notes.map(n => {
     const words = t => t.split(' ').map(w => late(h('span.gm-word', w)));
     const head = words(n.head), body = words(n.text), spaced = list => list.flatMap(w => [w, ' ']);
-    return { head, body, title: h('div.gm-slide', { 'aria-hidden': 'true' }, h('h1', spaced(head))), el: h('div.gm-slide', { 'aria-hidden': 'true' }, h('span.si-pic', { html: icon(n.icon, 28) }), h('p', spaced(body))) };
+    return { head, body, title: h('div.gm-slide', { 'aria-hidden': 'true' }, h('h1', spaced(head))), el: h('div.gm-slide', { 'aria-hidden': 'true' }, h('span.si-pic', { html: icon(n.icon, 16) }), h('p', spaced(body))) };
   });
   const title = late(h('div.si-title', pages.map(p => p.title)));
   const labelled = btn => { const label = words(btn.lastElementChild); late(btn); return { btn, label }; };
@@ -77,7 +89,7 @@ function hero(root) {
   const mark = late(h('div.tc-target.si-target'));
   const around = h('button.gm-google', { type: 'button', on: { click: () => welcome() } }, h('span.gm-ic', { html: icon('right', 16) }), h('span', 'Show me around'));
   const download = h('button.gm-google.off', { type: 'button', 'data-download': true, 'aria-disabled': 'true', title: 'Not ready yet' }, h('span.gm-ic', { html: icon('download', 16) }), h('span', 'Download · soon'));
-  const down = late(h('a.down', { href: '#pages' }, 'Scroll to look inside ↓'));
+  const down = late(h('a.down', { href: next }, 'Scroll to look inside ↓'));
   const online = h('a.gm-google.go', { href: 'https://open-benchroom.pages.dev' }, h('span.gm-ic', { html: icon('hand-raised', 16) }), h('span', 'Open the app'));
   const choices = [labelled(online), labelled(around), labelled(download)];
   const el = h('div.gm-stage.gm-page', art, mark,
@@ -124,7 +136,7 @@ function hero(root) {
     const page = pages[at];
     [...page.head, ...page.body].forEach(late);
     for (const e of [page.el, page.title]) { e.classList.add('on'); e.removeAttribute('aria-hidden'); }
-    paint(NOTES[at].art);
+    paint(notes[at].art);
     arrive(page.el.firstChild, 'grow');
     if (turning) { // it arrives already written
       [...page.head, ...page.body].forEach(show);
@@ -136,7 +148,7 @@ function hero(root) {
   }
 
   addEventListener('keydown', e => {
-    if ($('.welcome') || scrollY > innerHeight / 2) return;
+    if ($('.welcome') || !root.offsetHeight || scrollY > innerHeight / 2) return;
     if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1);
   });
 
@@ -145,7 +157,7 @@ function hero(root) {
     show(sliver); await g.beat();
     show(card); await g.beat(2);
     show(title); await g.beat(2);
-    go(0); paint(NOTES[0].art, false); squares.fill();
+    go(0); paint(notes[0].art, false); squares.fill();
     for (const a of arrows) { show(a); await g.beat(); }
     for (const { btn, label } of choices) { show(btn); await g.beat(2); await type(label); }
     g.showOff(el);
@@ -157,12 +169,24 @@ function hero(root) {
 }
 
 // each side and the way into the app carry their own drawing
-for (const [selector, name] of [['.sides a[data-side="bench"]', 'eye'], ['.sides a[data-side="compass"]', 'compass'], ['.top > .open', 'hand-raised'], ['.end-actions .pill.go', 'hand-raised']]) $(selector).insertAdjacentHTML('afterbegin', icon(name, 16));
+for (const [selector, name] of [['.sides a[data-side="bench"]', 'eye'], ['.sides a[data-side="compass"]', 'compass']]) {
+  const link = $(selector), label = link.textContent;
+  link.setAttribute('aria-label', label);
+  link.title = label;
+  link.replaceChildren();
+  link.innerHTML = icon(name, 16) + `<span class="lbl">${label}</span>`;
+}
+for (const selector of ['.top > .open', '.end-actions .pill.go']) $(selector).insertAdjacentHTML('afterbegin', icon('hand-raised', 16));
 
 // the top bar is put together one piece at a time too
 const bar = $$('.top > .brand, .sides a, .top nav a, .top > .open, .top > button');
 if (!still()) bar.forEach(late);
+let barOpen = false;
 async function openBar() {
+  if (barOpen) return;
+  barOpen = true;
+  setTimeout(() => $('.sides').classList.add('named'), 5000);
+  setTimeout(() => $('.sides').classList.remove('named'), 15000);
   for (const piece of bar) { arrive(piece, 'grow'); await beat(); }
 }
 
@@ -171,7 +195,7 @@ const SIDES = [
   { cls: 'bench', name: 'Benchroom', mark: 'eye', to: '#top', line: 'Your workbench. Write, plan and get things done, with an AI that runs on your own computer.', has: 'Pages · Tasks · Calendar · Board · Your AI' },
   { cls: 'compass', name: 'Compass', mark: 'compass', to: '#compass', line: 'The side about you. Look at your past, present and future, one question at a time.', has: 'Calibration · Sector grid · Loop map · Fear · Life timeline' },
 ];
-let openHero = () => {};
+let openHero = () => {}, openCompass = () => {};
 
 function welcome() {
   if ($('.welcome')) return;
@@ -261,15 +285,16 @@ $('[data-welcome]').addEventListener('click', welcome);
 // "Your files", "Set up" and the end belong to both, so going to one of them stays on the side you are on.
 function setSide(hash) {
   const root = document.documentElement;
-  const side = hash === '#compass' ? 'compass' : ['#yours', '#setup', '#faq'].includes(hash) ? root.dataset.side || 'bench' : 'bench';
+  const side = ['#compass', '#compass-look'].includes(hash) ? 'compass' : ['#yours', '#setup', '#faq'].includes(hash) ? root.dataset.side || 'bench' : 'bench';
   root.dataset.side = side;
+  if (side === 'compass') openCompass();
   for (const a of $$('.sides a')) a.dataset.side === side ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 }
 /** Show the side a link belongs to, then go there: a side starts at the top, anything else at its own heading. */
 function go(hash) {
   setSide(hash);
   if (hash === '#top' || hash === '#compass' || !hash) scrollTo({ top: 0 });
-  else document.getElementById(hash.slice(1))?.scrollIntoView();
+  else document.getElementById(hash === '#compass-look' ? 'compass' : hash.slice(1))?.scrollIntoView();
 }
 function visit(hash) {
   if (location.hash !== hash) history.pushState(null, '', hash);
@@ -287,7 +312,7 @@ addEventListener('click', e => {
 addEventListener('popstate', () => go(location.hash));
 
 // ---------- up and down, a slide at a time ----------
-const slides = () => $$('#hero, main > section').filter(s => s.offsetHeight);
+const slides = () => $$('#hero, #compass-hero, main > section').filter(s => s.offsetHeight);
 const pager = $$('.pager button');
 for (const button of pager) {
   button.innerHTML = icon(button.dataset.step < 0 ? 'chevron-up' : 'chevron-down');
@@ -299,6 +324,15 @@ for (const button of pager) {
     scrollTo({ top: next.getBoundingClientRect().top + scrollY - top, behavior: 'instant' });
   });
 }
+let lastY = scrollY;
+addEventListener('scroll', () => {
+  const moved = scrollY - lastY;
+  lastY = scrollY;
+  const button = pager[moved > 0 ? 1 : 0];
+  if (!moved || button.classList.contains('hit')) return;
+  pager.forEach(b => b.classList.toggle('hit', b === button));
+  setTimeout(() => button.classList.remove('hit'), 480);
+}, { passive: true });
 go(location.hash);
 
 // ---------- the Compass spaces, as the app lists them; the ones not built say Soon ----------
@@ -309,9 +343,10 @@ const GROUPS = [
   ['Weigh it', [['Fear', 'Name it, rate it, and follow it down to what is beneath.', true], ['Control Grid', 'What you can control, and what matters.'], ['Worst-Case Ladder', 'Test your fears against what is true.'], ['Sector Grid', 'Each part of life: now, and as you want it.', true]]],
   ['Know yourself', [['Role Wheel', 'The roles you play and what they cost.'], ['Life Timeline', 'Your eras, their moments, how each felt.', true], ['Permission Slips', 'What you are waiting to be allowed to do.'], ['Comparison Trace', 'Who you measure yourself against.']]],
 ];
+const SPACE_ICONS = { Calibration: 'user', 'Loop Map': 'loop', 'Weather Log': 'cloud', 'Body Map': 'user', 'Energy Ledger': 'battery', 'Feeling Ladder': 'ladder', 'Unsaid Board': 'sticky-note', 'Rehearsal Room': 'voice-duo', Fear: 'fire', 'Control Grid': 'grid-2x2', 'Worst-Case Ladder': 'warning', 'Sector Grid': 'grid', 'Role Wheel': 'mask', 'Life Timeline': 'timeline', 'Permission Slips': 'key', 'Comparison Trace': 'users' };
 $('#spaces').append(...GROUPS.flatMap(([name, list]) => [
   h('h4.a', name),
-  h('ul.cards', list.map(([space, , built]) => h(`li.a${built ? '' : '.soon'}`, h('b', space, built ? null : h('em', 'Soon'))))),
+  h('ul.cards', list.map(([space, , built]) => h(`li.a${built ? '' : '.soon'}`, h('b', h('span.space-ic', { html: icon('c-' + SPACE_ICONS[space], 16) }), space, built ? null : h('em', 'Soon'))))),
 ]));
 
 buildViewers();
@@ -340,6 +375,9 @@ if ('IntersectionObserver' in window) {
   $$('main > section[id]').forEach(s => spy.observe(s));
 }
 
-openHero = (() => { const open = hero($('#hero')); let done = false; return () => { if (!done) { done = true; open(); } }; })();
+const once = make => { let open, done = false; return () => { if (done) return; done = true; open = make(); open(); }; };
+openHero = once(() => hero($('#hero'), NOTES, '#pages'));
+openCompass = once(() => hero($('#compass-hero'), COMPASS_NOTES, '#compass-look'));
+if (document.documentElement.dataset.side === 'compass') openCompass();
 // someone who has been here before, or came by a link to one screen, goes straight in
 if (keep(SEEN) || location.hash.length > 1) openHero(); else welcome();
