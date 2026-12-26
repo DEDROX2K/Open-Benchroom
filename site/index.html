@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Open Benchroom · A thinking bench for your own AI</title>
-  <meta name="description" content="Pages, tasks, boards and a compass for your life, with an AI that runs on your own computer. Free forever. Download coming soon.">
+  <meta name="description" content="Pages, tasks, boards and a compass for your life, with an AI that runs on your own computer. Free forever. Use it in your browser now; the desktop download is coming soon.">
   <meta name="theme-color" content="#EDEDEF">
   <meta property="og:title" content="Open Benchroom">
   <meta property="og:description" content="A thinking bench for the model running on your own PC.">
@@ -30,24 +30,28 @@
 
   <header class="top">
     <a class="brand" href="#top"><img src="img/icon.svg" alt="" width="28" height="28"><span>Open_Benchroom</span></a>
+    <div class="sides" role="group" aria-label="The two sides">
+      <a href="#top" data-side="bench">Open Benchroom</a>
+      <a href="#compass" data-side="compass">Compass</a>
+    </div>
     <nav aria-label="Sections">
       <a href="#pages">Pages</a>
       <a href="#tasks">Tasks</a>
       <a href="#board">Board</a>
-      <a href="#compass">Compass</a>
       <a href="#ai">Your AI</a>
       <a href="#yours">Your files</a>
       <a href="#setup">Set up</a>
     </nav>
     <button type="button" id="theme" class="icon-btn" aria-label="Switch theme" hidden></button>
     <button type="button" id="sound" class="icon-btn" title="Sound" aria-label="Sound" aria-pressed="true" hidden></button>
+    <a class="open" href="https://open-benchroom.pages.dev">Open the app</a>
     <button type="button" class="dl" data-download aria-disabled="true" title="Not ready yet">Download<em>soon</em></button>
   </header>
 
   <div id="top"></div>
   <div id="hero">
     <noscript>
-      <div class="col"><h1>Open Benchroom</h1><p>A thinking bench for the model running on your own PC. The download is not ready yet.</p></div>
+      <div class="col"><h1>Open Benchroom</h1><p>A thinking bench for the model running on your own PC. <a href="https://open-benchroom.pages.dev">Open it in your browser</a>. The desktop download is not ready yet.</p></div>
     </noscript>
   </div>
 
@@ -139,6 +143,22 @@
       </div>
     </section>
 
+    <section id="model" class="screen">
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">The model</h2><div class="gh-bar">The one we suggest</div></div>
+      <div class="col">
+        <h3 class="say">Get it running in LM Studio.</h3>
+        <p class="lead a">We suggest <a href="https://huggingface.co/OBLITERATUS/gemma-4-E4B-it-OBLITERATED" rel="noopener">Gemma 4 E4B OBLITERATED</a>. It is a download of about 5 GB, and then it runs on your computer.</p>
+        <ol class="rows">
+          <li class="a"><i>1</i><span>Install <a href="https://lmstudio.ai" rel="noopener">LM Studio</a> and open it.</span></li>
+          <li class="a"><i>2</i><span>Open the model search and paste in <b>OBLITERATUS/gemma-4-E4B-it-OBLITERATED</b></span></li>
+          <li class="a"><i>3</i><span>Choose the file ending in <b>Q4_K_M</b> and press Download.</span></li>
+          <li class="a"><i>4</i><span>Load the model.</span></li>
+          <li class="a"><i>5</i><span>In the Developer tab, start the server. Open Benchroom uses whatever model is loaded.</span></li>
+        </ol>
+        <p class="promise a">This model has had its refusals removed: it will answer almost anything, including things that are wrong or harmful. Check what it tells you. Any other chat model in LM Studio works too.</p>
+      </div>
+    </section>
+
     <section id="yours" class="screen">
       <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Your files</h2><div class="gh-bar">They belong to you</div></div>
       <div class="col">
@@ -168,17 +188,18 @@
     </section>
 
     <section id="setup" class="screen">
-      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Set up</h2><div class="gh-bar">When the download is ready</div></div>
+      <div class="gh a"><i class="gh-end" aria-hidden="true"></i><h2 class="gh-title">Set up</h2><div class="gh-bar">Online now, desktop soon</div></div>
       <div class="col">
         <h3 class="say">What you will need.</h3>
         <ol class="rows">
-          <li class="a"><i>1</i><span>A Windows 11 computer.</span></li>
-          <li class="a"><i>2</i><span><a href="https://lmstudio.ai" rel="noopener">LM Studio</a>, with a chat model downloaded and its server started.</span></li>
-          <li class="a"><i>3</i><span>A Google account, for your files.</span></li>
-          <li class="a"><i>4</i><span>Open Benchroom. The download is not ready yet.</span></li>
+          <li class="a"><i>1</i><span><a href="https://open-benchroom.pages.dev">Open it in your browser</a> and sign in with Google.</span></li>
+          <li class="a"><i>2</i><span>Write, plan and use Compass straight away. Boards need a computer screen.</span></li>
+          <li class="a"><i>3</i><span>For the AI: a Windows 11 computer with <a href="https://lmstudio.ai" rel="noopener">LM Studio</a>, <a href="#model">a model loaded</a> and its server started.</span></li>
+          <li class="a"><i>4</i><span>And the Open Benchroom desktop app, running on that computer. The download is not ready yet.</span></li>
         </ol>
         <h3 class="say">Questions</h3>
         <div class="faq">
+          <details class="a"><summary>Can I use it without downloading anything?</summary><p>Yes. <a href="https://open-benchroom.pages.dev">Open it in your browser</a> and sign in with Google. It is an early alpha, so keep a copy of anything you can’t lose. The AI needs the desktop app.</p></details>
           <details class="a"><summary>When can I download it?</summary><p>Not yet. We are still building it, so the button is switched off until it is ready.</p></details>
           <details class="a"><summary>Does it cost anything?</summary><p>No. Free, forever.</p></details>
           <details class="a"><summary>Do I need the internet?</summary><p>The AI runs on your computer. Signing in and keeping your files in Google Drive need the internet.</p></details>
@@ -190,9 +211,10 @@
 
     <section class="end screen">
       <div class="col">
-        <h3 class="say">Your bench is nearly ready.</h3>
+        <h3 class="say">Your bench is ready in the browser.</h3>
         <div class="squares a" aria-hidden="true"></div>
         <div class="end-actions a">
+          <a class="pill go" href="https://open-benchroom.pages.dev">Open the app</a>
           <button type="button" class="pill off" data-download aria-disabled="true" title="Not ready yet">Download · coming soon</button>
           <button type="button" class="pill" data-welcome>Play the welcome again</button>
         </div>
@@ -204,7 +226,7 @@
     <span>Open Benchroom</span>
     <a href="https://github.com/DEDROX2K/Open-Benchroom" rel="noopener">GitHub</a>
     <a href="privacy.html">Privacy</a>
-    <span>This site keeps only your name, theme, sound and welcome choices, in your browser.</span>
+    <span>This site keeps only your theme, sound and welcome choices, in your browser.</span>
   </footer>
   <div id="toast" role="status" hidden></div>
 </body>

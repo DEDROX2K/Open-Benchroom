@@ -1,4 +1,5 @@
 // Shell: router, live events from the server, and the host that module web files plug into.
+import './focus-ring.js';
 import { installIconLife, navigating } from './icon-life.js';
 import * as ui from './ui.js';
 import { confirmDialog } from './dialog.js';

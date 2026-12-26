@@ -1,5 +1,6 @@
 // The website, played like the app. The kit in kit/ is copied from web/ (only kit/ui.js is written for the site).
 // Nothing is sent anywhere: the only things kept are in this browser's own storage.
+import './kit/focus-ring.js';
 import { h, icon } from './kit/ui.js';
 import { game, late, show, still } from './kit/game.js';
 import { beat, arrive, leave, words, type, untype } from './motion.js';
@@ -12,7 +13,7 @@ import { TARGET, ARROW } from './kit/target.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-const SEEN = 'ob.site.welcomed', NAME = 'ob.site.name';
+const SEEN = 'ob.site.welcomed';
 // a browser with storage switched off must still get the site
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 
@@ -77,9 +78,10 @@ function hero(root) {
   const around = h('button.gm-google', { type: 'button', on: { click: () => welcome() } }, h('span.gm-ic', { html: icon('right', 16) }), h('span', 'Show me around'));
   const download = h('button.gm-google.off', { type: 'button', 'data-download': true, 'aria-disabled': 'true', title: 'Not ready yet' }, h('span.gm-ic', { html: icon('download', 16) }), h('span', 'Download · soon'));
   const down = late(h('a.down', { href: '#pages' }, 'Scroll to look inside ↓'));
-  const choices = [labelled(around), labelled(download)];
+  const online = h('a.gm-google.go', { href: 'https://open-benchroom.pages.dev' }, h('span.gm-ic', { html: icon('right', 16) }), h('span', 'Open the app'));
+  const choices = [labelled(online), labelled(around), labelled(download)];
   const el = h('div.gm-stage.gm-page', tag, art, mark,
-    h('div.si-main', h('div.si-head', title, nav), h('div.si-strip', sliver, card, squares.el), h('div.gm-answers', h('div.gm-choices', around, download))),
+    h('div.si-main', h('div.si-head', title, nav), h('div.si-strip', sliver, card, squares.el), h('div.gm-answers', h('div.gm-choices', online, around, download))),
     down);
   root.replaceChildren(el);
 
@@ -152,25 +154,28 @@ function hero(root) {
 }
 
 // the top bar is put together one piece at a time too
-const bar = $$('.top > .brand, .top nav a, .top > button');
+const bar = $$('.top > .brand, .sides a, .top nav a, .top > .open, .top > button');
 if (!still()) bar.forEach(late);
 async function openBar() {
   for (const piece of bar) { arrive(piece, 'grow'); await beat(); }
 }
 
-// ---------- the welcome: one question, and your answer opens the next ----------
-const WANTS = [['Pages', 'page-new', '#pages'], ['Tasks', 'tasks-new', '#tasks'], ['Board', 'board-new', '#board'], ['Compass', 'flag', '#compass'], ['My own AI', 'ai-chat', '#ai']];
+// ---------- the welcome: the app has two sides, and you pick which one to see ----------
+const SIDES = [
+  { cls: 'bench', name: 'Open Benchroom', mark: 'page-new', to: '#top', line: 'Your workbench. Write, plan and get things done, with an AI that runs on your own computer.', has: 'Pages · Tasks · Calendar · Board · Your AI' },
+  { cls: 'compass', name: 'Compass', mark: 'flag', to: '#compass', line: 'The side about you. Look at your past, present and future, one question at a time.', has: 'Calibration · Sector grid · Loop map · Fear · Life timeline' },
+];
 let openHero = () => {};
 
 function welcome() {
   if ($('.welcome')) return;
   const g = game(), back = document.activeElement;
   const rest = $$('body > :not(#toast):not(script)');
-  const said = h('div.said'), card = h('div.gm-card'), answers = h('div.gm-answers'), sliver = h('i.gm-sliver', { 'aria-hidden': 'true' });
+  const card = h('div.gm-card'), answers = h('div.gm-answers'), sliver = h('i.gm-sliver', { 'aria-hidden': 'true' });
   const squares = g.squares();
   late(sliver); late(card);
   const skip = h('button.skipit', { type: 'button', on: { click: () => close() } }, 'Skip');
-  const el = h('div.gm-stage.welcome', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Welcome to Open Benchroom' }, skip, said, h('div.gm-strip', sliver, card, squares.el), answers);
+  const el = h('div.gm-stage.welcome', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Welcome to Open Benchroom' }, skip, h('div.gm-strip', sliver, card, squares.el), answers);
   document.body.append(el);
   rest.forEach(n => { n.inert = true; });
   document.documentElement.style.overflow = 'hidden';
@@ -179,7 +184,7 @@ function welcome() {
   /** What is being asked goes, in the opposite order it came: answers last first, then the words. */
   async function clear() {
     answers.inert = true;
-    const parts = $$('.gm-choices > button, .gm-note, .gm-send, .gm-input', answers).reverse();
+    const parts = $$('.gm-side', answers).reverse();
     for (const part of parts) { leave(part, 'grow'); await g.beat(); }
     if (parts.length) await g.beat(2);
     await untype($$('.gm-word', card), 3);
@@ -193,7 +198,6 @@ function welcome() {
     el.style.pointerEvents = 'none';
     await clear();
     leave(skip, 'grow');
-    for (const line of [...said.children].reverse()) { leave(line); await g.beat(); }
     const cells = [...squares.el.querySelectorAll('i.g:not(.gm-later)')];
     squares.settle();
     for (let i = 0; i < cells.length; i += 3) { cells.slice(i, i + 3).forEach(c => leave(c, 'grow')); await g.beat(); }
@@ -203,7 +207,7 @@ function welcome() {
     removeEventListener('keydown', esc);
     rest.forEach(n => { n.inert = false; });
     document.documentElement.style.overflow = '';
-    if (to) location.hash === to ? $(to).scrollIntoView() : (location.hash = to);
+    if (to) visit(to);
     else back?.focus?.({ preventScroll: true });
     openHero();
   }
@@ -224,51 +228,52 @@ function welcome() {
     answers.replaceChildren(...parts.map(p => p.el));
     for (const p of parts) { if (gone()) return; await p.enter(); }
   }
-  const answered = (question, reply) => {
-    const line = h('p', `${question} · ${reply}`), list = words(line);
-    said.append(line);
-    g.beat(2).then(() => type(list, 3));
-  };
-  const row = (...buttons) => ({ el: h('div.gm-choices', buttons), enter: async () => { for (const b of buttons) await b.enter(); buttons[0].focus({ preventScroll: true }); } });
-  const button = (cls, iconName, label, click) => g.button(`button.${cls}`, iconName, label, { on: { click } });
-
-  const hello = () => ask('Hello. Shall I show you around?', [row(
-    button('gm-yes', 'check', 'Yes, show me', () => { answered('Shall I show you around?', 'Yes'); name(); }),
-    button('gm-no', 'x', 'No', () => close()),
-  )], NOTES[1].art);
-
-  function name() {
-    const input = h('input.gm-input', { type: 'text', maxlength: 24, placeholder: 'Your name', 'aria-label': 'Your name', autocomplete: 'off', value: keep(NAME) || '' });
-    const send = h('button.gm-send', { type: 'submit' }, 'That’s me');
-    const form = h('form.gm-form', { on: { submit: e => {
-      e.preventDefault();
-      const value = input.value.trim();
-      keep(NAME, value);
-      play('send');
-      answered('What should I call you?', value || 'Let’s skip that');
-      want(value);
-    } } });
-    const note = h('div.gm-note', 'It stays in this browser. Leave it empty if you like.'), small = words(note);
-    late(input); late(send);
-    form.append(input, send, note);
-    ask('What should I call you?', [{ el: form, enter: async () => {
-      show(input); input.focus({ preventScroll: true }); await g.beat(2);
-      show(send); await g.beat(2);
-      await type(small, 3);
-    } }], NOTES[2].art);
+  /** One side: what it is called, what it is for and what is in it. */
+  function side({ cls, name, mark, to, line, has }) {
+    const title = h('b', h('span.gm-ic', { html: icon(mark, 16) }), name), about = h('span', line), inside = h('small', has);
+    const lines = [words(about), words(inside)];
+    const el = late(h(`button.gm-side.${cls}`, { type: 'button', on: { click: () => { play('complete'); close(to); } } }, title, about, inside));
+    return { el, enter: async () => { show(el); await g.beat(3); for (const list of lines) await type(list, 3); } };
   }
 
-  function want(who) {
-    const go = (label, to) => { play('complete'); close(to); };
-    ask(who ? `What did you come for, ${who}?` : 'What did you come for?', [row(
-      ...WANTS.map(([label, iconName, to]) => button('gm-pick', iconName, label, () => go(label, to))),
-      button('gm-yes', 'right', 'Everything', () => go('Everything', '#pages')),
-    )], NOTES[5].art);
+  function hello() {
+    const [bench, compass] = SIDES.map(side);
+    const pair = h('div.gm-sides', bench.el, compass.el);
+    ask('Hello. There are two sides here. Which would you like to see?', [{ el: pair, enter: async () => {
+      bench.enter();
+      bench.el.focus({ preventScroll: true });
+      await g.beat(2);
+      await compass.enter();
+    } }], NOTES[1].art);
   }
 
   g.beat().then(hello);
 }
 $('[data-welcome]').addEventListener('click', welcome);
+
+// ---------- two sides: Open Benchroom and Compass, one shown at a time ----------
+// "Your files", "Set up" and the end belong to both, so going to one of them stays on the side you are on.
+function setSide(hash) {
+  const root = document.documentElement;
+  const side = hash === '#compass' ? 'compass' : ['#yours', '#setup'].includes(hash) ? root.dataset.side || 'bench' : 'bench';
+  root.dataset.side = side;
+  for (const a of $$('.sides a')) a.dataset.side === side ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+}
+/** Show the side a link belongs to, then go there: a side starts at the top, anything else at its own heading. */
+function go(hash) {
+  setSide(hash);
+  if (hash === '#top' || hash === '#compass' || !hash) scrollTo({ top: 0 });
+  else document.getElementById(hash.slice(1))?.scrollIntoView();
+}
+function visit(hash) { if (location.hash !== hash) history.pushState(null, '', hash); go(hash); }
+addEventListener('click', e => {
+  const link = e.target.closest?.('a[href^="#"]');
+  if (!link || link.classList.contains('skip') || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  visit(link.getAttribute('href'));
+});
+addEventListener('popstate', () => go(location.hash));
+go(location.hash);
 
 // ---------- the Compass spaces, as the app lists them; the ones not built say Soon ----------
 const GROUPS = [

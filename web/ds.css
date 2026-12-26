@@ -234,3 +234,6 @@ svg.ic.nudge { animation: ic-nudge .48s steps(3, end); }
 
 /* everything answers a press, pictures or not (translate, so it composes with any transform) */
 :is(button, [role="button"]):active:not(:disabled) { translate: 0 1px; }
+
+/* a ring only once the keyboard is in use (web/focus-ring.js) */
+:root:not([data-keys]) :is(button, a, summary, [role="button"], [role="tab"]):focus-visible { outline: none !important; }

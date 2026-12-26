@@ -1023,3 +1023,6 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 .pop--labels .lmenu, .pop--labels .licons { opacity: 0; transform: translateY(-8px); transition: opacity .24s steps(3, end), transform .24s steps(3, end), display .24s steps(3, end) allow-discrete; }
 .pop--labels .edit-row.is-menu .lmenu, .pop--labels .edit-row.is-icons .licons { opacity: 1; transform: none; }
 @starting-style { .pop--labels .edit-row.is-menu .lmenu, .pop--labels .edit-row.is-icons .licons { opacity: 0; transform: translateY(-8px); } }
+
+/* the same inside the task list's shadow root (web/focus-ring.js) */
+:host-context(:root:not([data-keys])) :is(button, a, [role="button"], [role="tab"]):focus-visible { outline: none !important; }
