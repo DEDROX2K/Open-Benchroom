@@ -2,11 +2,19 @@
 // so going back and forth loses nothing on either side.
 import { h, icon, dropdown, toast } from '../ui.js';
 import { confirmDialog } from '../dialog.js';
+import { logoSvg } from '../logo-anim.js';
+import { typer } from '../typer.js';
 import { addNoticeSource, pokeNotify, remindersOn } from '../notify.js';
 import * as auth from '../auth.js';
 import * as store from './store.js';
-import { aiReady, followUp, moreQuestions } from './ai.js';
+import { aiReady, followUp, moreQuestions, rehearse } from './ai.js';
+import { createRehearsal } from './rehearse.js';
+import { emptyRehearse } from './rehearse-data.js';
 import { STAGES, STAGE_NAMES, STAGE_LINES, PERIODS, PERIOD_PARTS, REQUIRED, LIBRARY, CHECKIN_REQUIRED, CHECKIN_OPTIONAL } from './questions.js';
+import { createReview } from './review.js';
+import { createCompare } from './compare.js';
+import { emptyCompare } from './compare-data.js';
+import { hasCycle, keepCycle, keepWeek, passedWeeks, latest } from './review-data.js';
 import { newCycle, currentCycle, cycleEnd, nextStartOf, phaseOf, liveLoops, weekStates, dueCheckin, nextCheckin, wordCount, ymd, fromYmd, addDays } from './model.js';
 import { crisisCount, hasCrisis, crisisLine } from './safety.js';
 import { startDrag } from './drag.js';
@@ -15,7 +23,7 @@ import { createHome } from './home.js';
 import { createLoopMap } from './loopmap.js';
 import { createCalibration } from './calibrate.js';
 import { createFear } from './fear.js';
-import { STATEMENTS, emptyCalibration, complete, scores } from './traits.js';
+import { STATEMENTS, emptyCalibration, complete, scores, calibrated } from './traits.js';
 import { createSectors } from './sectors.js';
 import { SECTORS, emptySectors } from './sectors-data.js';
 import { createLife } from './life.js';
@@ -47,6 +55,8 @@ export function installCompass(host) {
   const drawer = h('aside.cm-lib', { 'aria-label': 'Card library', hidden: true });
   const safety = h('div.cm-safety', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Compass is paused', hidden: true });
   const side = h('div.cm-side', { inert: true }, scroller, drawer, safety);
+  // the styles need to know a file is open; asked of :has() it slowed every page in the app
+  new MutationObserver(() => document.body.classList.toggle('cm-tc', !!side.querySelector('.tc'))).observe(side, { childList: true, subtree: true });
   document.body.append(side);
   // one button to the other side of the app (user, 2026-12-26): it names where it takes you
   const toggle = h('button.cm-toggle', { type: 'button', on: { click: () => (open ? toBenchroom() : enterCompass()) } });
@@ -60,10 +70,17 @@ export function installCompass(host) {
     endIntro(); go('home', { cycle: '' }); scroller.scrollTop = 0;
   }, true);
 
+  // a question the model has just asked is written out; an older one is simply there
+  let justAsked = '';
+  const asked = text => {
+    const p = h('p', text);
+    if (text === justAsked) { justAsked = ''; typer(p, t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')).finish(text); }
+    return p;
+  };
   const saveView = () => localStorage.setItem(VIEW, JSON.stringify(view));
   const paintToggle = () => {
     const [to, pic] = open ? ['Benchroom', 'benchroom'] : ['Compass', 'compass'];
-    toggle.innerHTML = `${icon(pic, 14)}<span>${to}</span>`; toggle.title = `Go to ${to}`; toggle.setAttribute('aria-label', `Go to ${to}`);
+    toggle.innerHTML = `${open ? logoSvg({ height: 14 }) : icon(pic, 14)}<span>${to}</span>`; toggle.title = `Go to ${to}`; toggle.setAttribute('aria-label', `Go to ${to}`);
   };
   const paintStatus = () => { status.textContent = S.status; };
 
@@ -92,10 +109,10 @@ export function installCompass(host) {
   let arriving = null;
   function load() {
     started = true;
-    arriving = store.load().catch(e => { started = false; throw e; }).finally(() => { arriving = null; });
+    arriving = store.load().catch(e => { started = false; throw e; }).finally(() => { arriving = null; snapshotWords(); });
     return arriving;
   }
-  const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', sectors: 'Sector Grid', life: 'Life Timeline', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
+  const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
   const hold = screen => { if (arriving && !intro) waiting(TITLES[screen] || 'Compass', arriving, { back: () => close() }).catch(() => {}); };
   const toBenchroom = () => { // the loading screen covers the first switch back, and no other
     if (localStorage.getItem('benchroom.switched')) return close();
@@ -112,7 +129,7 @@ export function installCompass(host) {
   let pending = null;
   function go(screen, more = {}) {
     if (pending) { pending = [screen, more]; return; }
-    const from = open && screen !== view.screen && [home, loops, calibration, sectors, life, fear].find(x => x?.el.isConnected);
+    const from = open && screen !== view.screen && [home, loops, calibration, sectors, life, fear, review, compare, rehearsal].find(x => x?.el.isConnected);
     if (!from) return enter(screen, more);
     pending = [screen, more];
     hold(screen);
@@ -222,7 +239,7 @@ export function installCompass(host) {
     const follows = k.follow[q.id] || [];
     for (const f of follows) {
       el.append(h('div.cm-follow',
-        h('p', f), h('small', 'Asked by the AI model on this computer. It is software, not a person.'),
+        asked(f), h('small', 'Asked by the AI model on this computer. It is software, not a person.'),
         box(c, stage, d, `Follow-up: ${f}`, f, { rows: 2, onText: () => { onText?.(); paintAsk(); } }),
         store.answer(d, `Follow-up: ${f}`) ? null : act('Discard question', () => { k.follow[q.id] = follows.filter(x => x !== f); changed(c); render(); })));
     }
@@ -239,7 +256,7 @@ export function installCompass(host) {
         try {
           const now = headingsOfCard(c, stage, q).map(x => store.answer(d, x)).filter(Boolean).join('\n\n');
           const f = await followUp(q.text, now);
-          if (f) { (k.follow[q.id] ||= []).push(f); d.known.add(`Follow-up: ${f}`); changed(c); render(); return; }
+          if (f) { justAsked = f; (k.follow[q.id] ||= []).push(f); d.known.add(`Follow-up: ${f}`); changed(c); render(); return; }
           toast('The model had no question this time.');
         } catch (e) { toast(`The model couldn’t answer: ${e.message}`); }
         b.disabled = false; b.lastChild.textContent = 'Ask me a follow-up';
@@ -454,6 +471,7 @@ export function installCompass(host) {
       sectors: Object.values(S.data.sectors?.rows || {}).filter(r => r.now || r.ideal || r.step).length,
     };
     home.update({
+      calibrated: calibrated(S.data.calibration),
       counts, name: localStorage.getItem(NAME) || '', stages, status, start: !introDone, paused: !!S.data.paused,
       checkin: current && !!dueCheckin(S.data), startNext: current && ended,
       cycles: S.data.cycles.filter(x => x !== c).slice().reverse().map(x => ({ id: x === currentCycle(S.data) ? '' : x.id, label: `Cycle ${x.n}` })),
@@ -463,7 +481,85 @@ export function installCompass(host) {
 
   function startNext(c) {
     const next = newCycle(ymd(new Date()), c.months, c.n + 1);
-    S.data.cycles.push(next); openPeriods.clear(); openPeriods.add(1); changed(next); go('past', { cycle: '' });
+    S.data.cycles.push(next); openPeriods.clear(); openPeriods.add(1); changed(next); snapshotWords(); go('past', { cycle: '' });
+  }
+
+  // ---------- Review ----------
+  // The words Review shows later are saved as a cycle ends and at each weekly check-in (review-data.js). Pages are
+  // overwritten as they are edited, so without this there would be no "then".
+  async function keepWords(c) {
+    let added = false;
+    if (phaseOf(c) === 'ended' && !hasCycle(S.history, c)) {
+      const words = [];
+      for (const stage of STAGES) {
+        if (!c.docs[stage] && !c.headings[stage]?.length) continue;
+        const d = store.openDoc(c, stage, headingsFor(c, stage));
+        await d.ready;
+        // in the order of the cards on the desk, then the reflection, then anything set down since
+        const cards = stageCards(c, stage).flatMap(q => [...(q.id === 'past.life' ? [`Period 1: Name`] : []), ...headingsOfCard(c, stage, q)]);
+        for (const q of new Set([...cards, 'Reflection', ...headingsFor(c, stage)])) { const text = store.answer(d, q); if (text) words.push({ stage, q, text }); }
+      }
+      added = keepCycle(S.history, c, words);
+    }
+    const weeks = passedWeeks(c, S.data), current = c === currentCycle(S.data);
+    // an old cycle whose check-ins are already saved can't be checked in to from here: leave its page unread
+    if (weeks.length && (current || !latest(S.history, `week/${c.id}/`).length)) {
+      const head = (w, q) => `Week of ${w.key}: ${q.text}`;
+      const d = store.openDoc(c, 'checkins', weeks.flatMap(w => [...CHECKIN_REQUIRED, ...CHECKIN_OPTIONAL].map(q => head(w, q))));
+      await d.ready;
+      weeks.forEach((w, i) => {
+        const said = { did: store.answer(d, head(w, CHECKIN_REQUIRED[0])), avoided: store.answer(d, head(w, CHECKIN_REQUIRED[1])) };
+        added = keepWeek(S.history, c, w, said, Date.now(), current && i === weeks.length - 1) || added;
+      });
+    }
+    return added;
+  }
+  let keeping = Promise.resolve();
+  const snapshotWords = () => (keeping = keeping.then(async () => {
+    if (!store.historyIsReady()) return;
+    let added = false;
+    for (const c of [...S.data.cycles]) {
+      try { added = (await keepWords(c)) || added; } catch { /* its page can't be read now: tried again next time */ }
+    }
+    if (added) store.saveHistory();
+  }));
+
+  let compare = null, reviewAt = 0;
+  function compareScreen() {
+    const data = () => (S.data.compare ||= emptyCompare());
+    if (!compare) {
+      for (const p of data().people) for (const f of ['name', 'about']) seen.set(`persona/${p.id}/${f}`, crisisCount(p[f] || '')); // old words don't stop you again
+      compare = createCompare({ data, save: () => store.save(), watch, back: () => go('home'), differ: () => { reviewAt = 'compare'; go('review'); } });
+    }
+    if (compare.el.parentNode !== body) body.replaceChildren(compare.el);
+    compare.update();
+  }
+
+  let rehearsal = null;
+  const talks = new Map(); // this sitting's rehearsals, in memory only: never written anywhere
+  function rehearsalScreen() {
+    const data = () => (S.data.rehearse ||= emptyRehearse());
+    if (!rehearsal) {
+      for (const p of data().people) for (const f of ['name', 'relation', 'voice', 'scene', 'goal', 'notes']) seen.set(`rehearse/${p.id}/${f}`, crisisCount(p[f] || '')); // old words don't stop you again
+      rehearsal = createRehearsal({
+        data, save: () => store.save(), watch, talks, back: () => go('home'), ask: rehearse,
+        ready: () => aiReady(host), model: () => host.state.status?.model?.model || '', context: () => host.state.status?.model?.contextLength,
+        openModel: () => host.navigate('#/settings/ai'),
+      });
+    }
+    if (rehearsal.el.parentNode !== body) body.replaceChildren(rehearsal.el);
+    rehearsal.update();
+  }
+
+  let review = null;
+  function reviewScreen() {
+    review ||= createReview({
+      data: () => S.data, history: () => S.history, back: () => go('home'), start: reviewAt, open: screen => go(screen), save: () => store.save(),
+      ready: () => Promise.resolve(arriving).catch(() => {}).then(snapshotWords),
+    });
+    reviewAt = 0;
+    if (review.el.parentNode !== body) body.replaceChildren(review.el);
+    review.update();
   }
 
   // our own date picker: the browser's is never used
@@ -542,7 +638,7 @@ export function installCompass(host) {
       } } }, h('span', { html: icon('list', 14) }), 'Make it a task') : null;
       return h('label.cm-field', h('span', q.text), ta, task);
     };
-    const set = patch => { Object.assign(entry, patch); changed(c); };
+    const set = patch => { Object.assign(entry, patch); changed(c); if (patch.status) snapshotWords(); };
     const snooze = ms => { set({ snoozeUntil: Date.now() + ms }); toast('Snoozed'); go('home'); };
     body.replaceChildren(...[
       h('div.cm-bar', h('h2', 'Weekly check-in'), h('span.cm-quiet', when(w.at))),
@@ -563,15 +659,19 @@ export function installCompass(host) {
   function render() {
     if (!open) return;
     const seq = ++renderSeq, c = shown(), top = scroller.scrollTop;
-    const screen = c || ['timeline', 'loop', 'calibration', 'fear', 'sectors', 'life'].includes(view.screen) ? view.screen : 'home';
-    const whole = !S.data.paused && ['home', 'loop', 'calibration', 'fear', 'sectors', 'life'].includes(screen); // these take the whole side
+    if (view.screen === 'compare' && !calibrated(S.data.calibration)) view.screen = 'home';
+    const screen = c || ['timeline', 'loop', 'calibration', 'fear', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(view.screen) ? view.screen : 'home';
+    const whole = !S.data.paused && ['home', 'loop', 'calibration', 'fear', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(screen); // these take the whole side
     side.classList.toggle('cm-at-home', whole);
-    document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'fear', 'sectors', 'life'].includes(screen) && !S.data.paused));
+    document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'fear', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(screen) && !S.data.paused));
     if (screen !== 'loop' && loops) { loops.destroy(); loops = null; }
     if (screen !== 'calibration' && calibration) { calibration.destroy(); calibration = null; }
     if (screen !== 'fear' && fear) { fear.destroy(); fear = null; }
     if (screen !== 'sectors' && sectors) { sectors.destroy(); sectors = null; }
     if (screen !== 'life' && life) { life.destroy(); life = null; }
+    if (screen !== 'review' && review) { review.destroy(); review = null; }
+    if (screen !== 'compare' && compare) { compare.destroy(); compare = null; }
+    if (screen !== 'rehearse' && rehearsal) { rehearsal.destroy(); rehearsal = null; }
     paintStatus(); paintToggle();
     pauseBtn.textContent = S.data.paused ? 'Resume Compass' : 'Pause Compass';
     const tabs = [['home', 'Home'], ['timeline', 'Timeline'], ...STAGES.map(s => [s, STAGE_NAMES[s]]), ['checkin', 'Check-in']];
@@ -588,6 +688,9 @@ export function installCompass(host) {
     else if (screen === 'fear') fearScreen();
     else if (screen === 'sectors') sectorsScreen();
     else if (screen === 'life') lifeScreen();
+    else if (screen === 'review') reviewScreen();
+    else if (screen === 'compare') compareScreen();
+    else if (screen === 'rehearse') rehearsalScreen();
     else if (screen === 'checkin') checkinScreen(c, seq);
     else stageScreen(c, screen, seq);
     if (lib) library(c, screen);

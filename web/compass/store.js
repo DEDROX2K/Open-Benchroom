@@ -8,12 +8,13 @@ import { normalizeWorkbench, newGroup, newItem } from '../workbench-model.js';
 import { targetId, setTarget, createInbox } from '../tasks.js';
 import { noteWorkbench } from '../notify.js';
 import { emptyData, mergeData, parseDoc, writeDoc, readAnswer, setAnswer, fromYmd } from './model.js';
+import { emptyHistory, mergeHistory, record } from './review-data.js';
 
 const FILE = 'Compass.compass', CACHE = 'benchroom.compass', DRAFT = 'benchroom.compass.draft.';
 const owner = () => auth.getProfile()?.email || auth.getProfile()?.name || '';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
-export const state = { data: emptyData(), loaded: false, status: 'Saved' };
+export const state = { data: emptyData(), history: emptyHistory(), loaded: false, status: 'Saved' };
 const subs = new Set();
 export const onStore = fn => { subs.add(fn); return () => subs.delete(fn); };
 const tell = what => subs.forEach(f => f(what));
@@ -26,6 +27,8 @@ const keep = () => { try { localStorage.setItem(CACHE, JSON.stringify({ owner: o
 export function loadCached() {
   const c = read(CACHE);
   if (c && c.owner === owner() && c.data) { state.data = { ...emptyData(), ...c.data }; dirty = !!c.dirty; }
+  const past = read(HIST_CACHE);
+  if (past && past.owner === owner() && past.history) { state.history = mergeHistory(past.history); histDirty = !!past.dirty; }
 }
 const remote = async () => {
   fileId ||= (await drive.listFiles()).find(f => f.name === FILE)?.id || null;
@@ -36,8 +39,11 @@ export async function load() {
     const theirs = await remote();
     if (theirs) state.data = mergeData(state.data, theirs);
     state.loaded = true; keep();
+    const past = await remoteHistory();
+    if (past) state.history = mergeHistory(state.history, past);
+    startHistory();
     if (dirty) save();
-  } catch (e) { setStatus('Offline: showing the copy on this computer'); if (e instanceof auth.AuthError) throw e; }
+  } catch (e) { setStatus('Offline: showing the copy on this computer'); startHistory(); if (e instanceof auth.AuthError) throw e; }
   tell('data');
 }
 /** Call after changing state.data. `touched` is the cycle that changed, if one did. */
@@ -45,6 +51,45 @@ export function save(touched) {
   if (touched) touched.updatedAt = Date.now();
   dirty = true; keep(); setStatus('Saving…');
   clearTimeout(timer); timer = setTimeout(flushData, 600);
+  if (historyReady && record(state.history, state.data)) saveHistory();
+}
+
+// ---------- history: dated snapshots for Review ----------
+// A file of its own, so an older Benchroom that rewrites Compass.compass can't drop them. Snapshots are only ever added.
+const HIST_FILE = 'Compass history.compass', HIST_CACHE = 'benchroom.compass.history';
+let histId = null, histTimer = 0, histDirty = false, historyReady = false;
+const keepHistory = () => { try { localStorage.setItem(HIST_CACHE, JSON.stringify({ owner: owner(), dirty: histDirty, history: state.history })); } catch { /* full: Drive still has it */ } };
+const remoteHistory = async () => {
+  histId ||= (await drive.listFiles()).find(f => f.name === HIST_FILE)?.id || null;
+  return histId ? drive.readFile(histId) : null;
+};
+/** The first look, once the newest data is here: what is already there is where its history begins. */
+function startHistory() {
+  historyReady = true;
+  const fresh = !state.history.from, added = record(state.history, state.data, Date.now(), true);
+  if (added || histDirty) saveHistory(); else if (fresh) keepHistory();
+}
+export const historyIsReady = () => historyReady;
+/** Call after adding to state.history. */
+export function saveHistory() {
+  histDirty = true; keepHistory();
+  clearTimeout(histTimer); histTimer = setTimeout(flushHistory, 600);
+}
+function flushHistory() {
+  clearTimeout(histTimer);
+  return (chain = chain.then(async () => {
+    if (!histDirty) return;
+    histDirty = false;
+    try {
+      const theirs = await remoteHistory();
+      if (theirs) state.history = mergeHistory(state.history, theirs);
+      if (histId) await drive.writeFile(histId, state.history); else histId = (await drive.createFile(HIST_FILE, state.history)).id;
+      keepHistory();
+    } catch {
+      histDirty = true; keepHistory();
+      histTimer = setTimeout(flushHistory, 15000);
+    }
+  }));
 }
 export const saveSettings = () => { state.data.settingsAt = Date.now(); save(); };
 function flushData() {
@@ -62,6 +107,8 @@ function flushData() {
         state.data.calibration = both.calibration;
         state.data.sectors = both.sectors;
         state.data.timeline = both.timeline;
+        state.data.compare = both.compare;
+        state.data.rehearse = both.rehearse;
       }
       if (fileId) await drive.writeFile(fileId, state.data); else fileId = (await drive.createFile(FILE, state.data)).id;
       state.loaded = true; keep(); setStatus(dirty ? 'Saving…' : 'Saved');
@@ -142,6 +189,7 @@ function create(c, kind, d) {
 /** Write everything out now: on leaving the screen or closing the app. */
 export function flush() {
   flushData();
+  flushHistory();
   for (const [key, d] of docs) {
     if (d.saver) d.saver.flush();
     else if (d.doc && localStorage.getItem(DRAFT + key)) { const [id, kind] = key.split('.'), c = state.data.cycles.find(x => x.id === id); if (c) create(c, kind, d); }

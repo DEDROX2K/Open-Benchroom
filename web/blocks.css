@@ -91,3 +91,7 @@
   .trial-bar .bn-toolbar { flex: none; flex-wrap: nowrap; min-width: 0; max-width: none; overflow: visible; }
   .trial-inserts { flex: none; flex-wrap: nowrap; }
 }
+
+/* the table's add bars and grips: flat, with no glow, so dark mode turns them dark grey (user, 2026-12-27) */
+.bn-container.bn-mantine :is(.bn-table-handle, .bn-extend-button, .bn-table-cell-handle) { background-color: #fff; border: 1px solid #E4E4E8; border-radius: 4px; box-shadow: none; color: #6B6B70; }
+.bn-container.bn-mantine :is(.bn-table-handle, .bn-extend-button, .bn-table-cell-handle):hover, .bn-container.bn-mantine :is(.bn-table-handle-dragging, .bn-extend-button-editing) { background-color: #D9D9D9; color: #0F0F0A; }

@@ -8,7 +8,7 @@ import { confirmDialog } from './dialog.js';
 import { art } from './pixelart.js';
 import * as auth from './auth.js';
 import { look } from './look.js';
-import { esc, toast, icon, markdown, edgeResize, vanish } from './ui.js';
+import { esc, toast, menu, icon, markdown, edgeResize, vanish } from './ui.js';
 import { priorityBadge } from './priority-badges.js';
 import { colorPicker } from './colorpicker.js';
 import { cleanTitle, fileName } from './files.js';
@@ -54,14 +54,15 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   const shadow = screen.attachShadow({ mode: 'open' });
   shadow.adoptedStyleSheets = [await sheetCss()];
-  if (!embed) document.documentElement.classList.add('wb-bare');   // on a phone the Tasks header stands in for the top bar
   shadow.innerHTML = `<div class="wb-root${embed ? ' is-embed' : ''}"><div class="app"><main class="sheet" id="sheet"></main></div></div>`;
   const wb = shadow.querySelector('.wb-root');
   const dock = document.createElement('div');
   dock.className = 'wb-dock';
   dock.innerHTML = `<label class="wb-dock__find"><span class="wb-dock__ic">${icon('search', 24)}</span><input type="search" data-field="dockfind" placeholder="Quick find" aria-label="Find a task" enterkeyhint="search" autocomplete="off"></label>
     <button class="wb-dock__btn wb-dock__flt" data-act="fltmenu" aria-label="Filter" aria-haspopup="true">${icon('filter', 24)}</button>
-    <button class="wb-dock__btn wb-dock__fold" data-act="collapseall"></button>`;
+    <button class="wb-dock__btn wb-dock__fold" data-act="collapseall"></button>
+    <button class="wb-dock__btn" data-act="addgroup" aria-label="New section" title="New section">${icon('plus', 24)}</button>
+    <button class="wb-dock__btn" data-act="undo" aria-label="Undo" title="Undo">${icon('undo', 24)}</button>`;
   wb.append(dock);
   // the entrance is built element by element from app.js, once, not on every redraw
   const sheet = shadow.getElementById('sheet');
@@ -86,8 +87,33 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     if (text === 'Saved') setTimeout(() => { if (el.dataset.s === 'Saved') el.innerHTML = ''; }, 1600);
   };
 
+  // ---------- undo ----------
+  // every change keeps the list as it was before it (Ctrl+Z, Ctrl+Y, and the button in the phone's bar)
+  const past = [], future = [];
+  const snap = () => JSON.stringify({ groups: S.groups, labels: S.labels });
+  let last = snap(), lastAt = 0; // the list as it was opened is the first thing to go back to
+  const unfolded = s => s.replace(/"collapsed":(true|false)/g, '');
+  function remember() {
+    const now = snap();
+    if (now === last) return;
+    const typing = Date.now() - lastAt < 800 && shadow.activeElement?.matches?.('input:not([type=checkbox]), textarea'); // a word being typed is one step
+    if (unfolded(now) !== unfolded(last) && !typing) { past.push(last); if (past.length > 100) past.shift(); future.length = 0; }
+    last = now; lastAt = Date.now();
+  }
+  function step(from, to, said) {
+    if (!from.length) return toast(`Nothing to ${said}.`);
+    to.push(snap()); last = from.pop(); lastAt = 0;
+    const was = JSON.parse(last);
+    const old = document.getElementById('toast'); if (old) old.hidden = true; // its own Undo would now put things back twice
+    S.groups = was.groups; S.labels = was.labels; sel.clear(); closePop(); play('undo');
+    save(); render(); refreshDrawer();
+  }
+  const undo = () => step(past, future, 'undo');
+  const redo = () => step(future, past, 'redo');
+
   // ---------- saving ----------
   function save() {
+    remember();
     dirty = true;
     if (embed) queueMicrotask(() => embed.changed?.());
     setSaved('Saving…');
@@ -298,6 +324,9 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     g.items.push(item); justAdded = item.id; save(); play('add');
     return item;
   }
+  const typed = new WeakSet();
+  shadow.addEventListener('input', e => typed.add(e.composedPath()[0]));
+  shadow.addEventListener('focusin', e => typed.delete(e.composedPath()[0]));
   shadow.addEventListener('focusout', e => {
     const t = e.target;
     if (t.matches?.('input.name')) {                      // a task whose name is erased and left empty is deleted (Undo brings it back with its old name)
@@ -350,6 +379,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         <div class="group__titlebox"><input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" placeholder="Section name" aria-label="Section name"></div>
         <button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Show or hide columns" title="Columns">${icon('plus', 20)}</button>
         <div class="group__bar">
+          <button class="group__copy" data-act="gcopy" data-g="${g.id}" aria-label="Copy tasks as a list" title="Copy tasks as a list">${icon('copy', 14)}</button>
           <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('trash', 14)}</button>
           <span class="group__count">${countText} ${n === 1 ? 'task' : 'tasks'}</span>
         </div>
@@ -474,6 +504,42 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     pickRow(row.dataset.id, e);
   }
 
+  // Hold a tick and drag up or down: every task passed over is ticked (or unticked, if the first one was), and dragging
+  // back gives them up again. A plain click stays a click.
+  function startTickDrag(e) {
+    const rows = () => [...sheet.querySelectorAll('.row--item')].filter(r => r.offsetParent);
+    const first = e.target.closest('.row--item').dataset.id, on = !sel.has(first), before = new Set(sel);
+    let dragged = false, y = e.clientY, last = first, frame = 0, scroller = shadow.host;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    const paint = () => {
+      const all = rows(), from = all.findIndex(r => r.dataset.id === first);
+      let to = 0; all.forEach((r, n) => { if (r.getBoundingClientRect().top <= y) to = n; });
+      if (from < 0 || (!dragged && to === from)) return;
+      dragged = true;
+      if (all[to].dataset.id !== last) play('check');
+      last = all[to].dataset.id;
+      sel.clear(); before.forEach(x => sel.add(x));
+      for (const r of all.slice(Math.min(from, to), Math.max(from, to) + 1)) sel[on ? 'add' : 'delete'](r.dataset.id);
+      anchorId = last; syncSel();
+    };
+    const scroll = () => {                                 // near the top or bottom edge the list moves along
+      const by = y > innerHeight - 90 ? 8 : y < 90 ? -8 : 0;
+      if (dragged && by && scroller) { scroller.scrollTop += by; paint(); }
+      frame = requestAnimationFrame(scroll);
+    };
+    const move = ev => { y = ev.clientY; paint(); };
+    const eat = ev => { ev.preventDefault(); ev.stopPropagation(); };
+    const end = () => {
+      cancelAnimationFrame(frame);
+      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+      if (!dragged) return;
+      shadow.addEventListener('click', eat, true);         // letting go on a tick must not flip it back
+      setTimeout(() => { shadow.removeEventListener('click', eat, true); syncSel(); });
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    frame = requestAnimationFrame(scroll);
+  }
+
   // Selecting only repaints the selection, so the table doesn't redraw (and lose focus or flicker) on every tick.
   function syncSel() {
     sheet.querySelectorAll('.row--item').forEach(r => {
@@ -489,6 +555,45 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   function restoreItems(list) {
     for (const { gid, idx, item } of list) { const g = S.groups.find(x => x.id === gid) || S.groups[0]; if (g) g.items.splice(Math.min(idx, g.items.length), 0, item); }
     save(); render();
+  }
+
+  // Every save is kept by Google Drive for a while: look back through them for tasks that are no longer here.
+  async function bringBack(anchor) {
+    toast('Looking through earlier saves…');
+    try {
+      await flush();
+      const here = new Set(S.groups.flatMap(g => g.items.map(i => i.id))), found = [];
+      const revs = (await drive.listRevisions(fileId)).slice(-60).reverse(); // newest first
+      for (const r of revs) {
+        const old = await drive.readRevision(fileId, r.id);
+        for (const g of old.groups || []) g.items.forEach((item, idx) => {
+          if (here.has(item.id) || !item.name?.trim()) return;
+          here.add(item.id); found.push({ group: g, idx, item });
+        });
+      }
+      if (!found.length) return toast('Nothing removed was found in the earlier saves.');
+      const put = list => {
+        for (const { group, idx, item } of list) {
+          let g = S.groups.find(x => x.id === group.id);
+          if (!g) { g = { ...group, items: [] }; S.groups.push(g); }
+          if (!g.items.some(x => x.id === item.id)) g.items.splice(Math.min(idx, g.items.length), 0, item);
+        }
+        save(); render(); toast(`Brought back ${list.length} ${list.length === 1 ? 'task' : 'tasks'}`);
+      };
+      menu(anchor.isConnected ? anchor : sheet.querySelector('.wb-more'), [{ head: 'Removed, newest first' },
+        { label: `Bring back all (${found.length})`, icon: 'undo', run: () => put(found) }, '-',
+        ...found.slice(0, 12).map(x => ({ label: `${x.item.name.slice(0, 40)} · ${x.group.name || 'section'}`, run: () => put([x]) }))]);
+    } catch (e) { toast(`Couldn’t read the earlier saves: ${e.message}`); }
+  }
+
+  // The names alone, as a bulleted list: the picked tasks if any are, else every section under its name.
+  function copyTasks() {
+    const parts = S.groups.map(g => ({ name: g.name, items: g.items.filter(i => i.name?.trim() && (!sel.size || sel.has(i.id))) })).filter(p => p.items.length);
+    const n = parts.reduce((all, p) => all + p.items.length, 0);
+    if (!n) return toast('No tasks to copy.');
+    const list = p => p.items.map(i => `- ${i.name.trim()}`).join('\n');
+    const text = sel.size ? parts.map(list).join('\n') : parts.map(p => `${p.name || 'Section'}\n${list(p)}`).join('\n\n');
+    navigator.clipboard.writeText(text).then(() => toast(`Copied ${n} ${n === 1 ? 'task' : 'tasks'}`), () => toast('Couldn’t copy. Click the list and try again.'));
   }
 
   function renderBulk() {
@@ -767,7 +872,12 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const closeFind = () => { findOpen = false; query = ''; render(); };
   const onFindKey = e => {
     if (!screen.getClientRects().length) return; // this tab is in the background
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); openFind(); }
+    const key = e.key.toLowerCase(), t = e.composedPath()[0];
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
+      if (t.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable="true"], [contenteditable="true"] *') && typed.has(t.closest('[contenteditable="true"]') || t)) return; // words just typed are the field's to undo
+      e.preventDefault(); (key === 'y' || e.shiftKey ? redo : undo)();
+    }
+    else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && key === 'f') { e.preventDefault(); openFind(); }
     else if (e.key === 'Escape' && findOpen && e.composedPath()[0].classList?.contains('wb-find')) closeFind();
   };
   function openMenu(anchor) {
@@ -776,6 +886,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     openFileMenu(anchor, [
       { head: [`${all.length} ${all.length === 1 ? 'task' : 'tasks'}`, `${done} done`, late ? `${late} late` : ''].filter(Boolean).join(' · ') },
       { label: 'Find a task (Ctrl+F)', icon: 'search', run: openFind },
+      { label: 'Undo (Ctrl+Z)', icon: 'undo', disabled: !past.length, run: undo },
+      !embed && { label: 'Bring back removed tasks', icon: 'retry', run: () => bringBack(anchor) },
       { label: 'Filter', icon: 'filter', run: () => { fltOpen = true; render(); } },
       !isPhone() && { label: 'Plan with AI', icon: 'ai-chat', run: () => openAi(S.groups[0]?.id) },
       '-', { head: 'Size' },
@@ -943,6 +1055,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     ghost.drop(land.left - d.from.left, land.top - d.from.top).then(done);
   }
   shadow.addEventListener('pointerdown', e => {
+    if (e.button === 0 && !modified(e) && e.composedPath()[0]?.closest?.('.row--item > .cb')) { e.preventDefault(); startTickDrag(e); return; }
     const grip = e.composedPath()[0]?.closest?.('.grip');
     if (grip && e.button === 0) startRowDrag(e, grip);
     const ggrip = e.composedPath()[0]?.closest?.('.ggrip');
@@ -1197,6 +1310,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'fltclear': flt.clear(); render(); break;
       case 'fltmenu': if (fltOpen) closeFlt(); else { fltOpen = true; render(); } break;
       case 'gcolor': g.color = GROUP_COLORS[(GROUP_COLORS.indexOf(g.color) + 1) % GROUP_COLORS.length]; save(); render(); break;
+      case 'gcopy': copyTasks(); break;
       case 'gdel': {
         const run = () => {
           const at = S.groups.indexOf(g);
@@ -1208,6 +1322,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         break;
       }
       case 'addgroup': addGroup(); break;
+      case 'undo': undo(); break;
       case 'open': openDrawer(id); break;
       case 'dclose': closeDrawer(); render(); break;
       case 'date': {
@@ -1365,7 +1480,6 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     roomWatch?.disconnect();
     notesEd?.destroy(); notesEd = null;
     document.removeEventListener('click', onDocClick);
-    document.documentElement.classList.remove('wb-bare');
     document.removeEventListener('pointerdown', onDocDown, true); document.removeEventListener('pointerdown', onColorOutside, true); document.removeEventListener('keydown', onColorKey, true);
     document.removeEventListener('visibilitychange', onHide);
     removeEventListener('resize', reposition);

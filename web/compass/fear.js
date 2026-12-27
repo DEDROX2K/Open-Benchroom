@@ -81,7 +81,7 @@ export function createFear(io) {
   function head() {
     const fresh = stage === 1 && !f.title.trim();
     title.textContent = fresh ? 'List of Fears' : 'Record Fear';
-    later.hidden = !fresh;
+    later.hidden = !fresh; bar.classList.toggle('before-later', !!fresh);
     back.classList.toggle('plain', stage === 1 && !fresh);
   }
   /** Back and on, in the corner. */
@@ -224,7 +224,7 @@ export function createFear(io) {
   // ---------- the list: a board of three columns ----------
   function list() {
     listing = true;
-    later.hidden = true; bar.classList.remove('titled');
+    later.hidden = true; bar.classList.remove('titled', 'before-later');
     el.classList.remove('recording'); el.classList.add('boarding');
     back.classList.remove('plain');
     steps.hidden = true;

@@ -19,7 +19,14 @@
 .group .group__plus::before { content: ''; position: absolute; inset: 7px; z-index: -1; background: #E5E5E7; border-radius: 9px; rotate: 45deg; }
 .group .group__plus:hover::before, .group .group__plus[aria-expanded="true"]::before { background: #D8D8DD; }
 .group .group__bar { flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; padding: 0 16px; }
-.group .group__del { position: static; transform: none; }
+.group .group__del { position: static; transform: none; margin-left: 0; }
+/* copy sits left of delete and shows the same way */
+.group .group__copy { display: grid; place-items: center; width: 28px; height: 28px; margin-left: auto; padding: 0; border: 0; border-radius: 4px; background: none; color: #9A9BA5; opacity: 0; }
+.group__bar:hover .group__copy, .group__copy:focus-visible { opacity: 1; }
+.group .group__copy:hover { background: rgba(22, 23, 31, .08); color: #0F0F0A; }
+/* the tick: ink, not green, so it reads white in the dark */
+.group .cb input:checked { color: #0F0F0A; }
+.group .row--item > .cb { touch-action: none; user-select: none; } /* a finger held on it drags the ticks, not the page */
 .group__count { white-space: nowrap; }
 .group .group__ai { flex: none; }
 
@@ -41,6 +48,8 @@
 .group .col-cost .numwrap:focus-within { filter: drop-shadow(1.5px 0 0 #C9C9C9) drop-shadow(-1.5px 0 0 #C9C9C9) drop-shadow(0 1.5px 0 #C9C9C9) drop-shadow(0 -1.5px 0 #C9C9C9); }
 
 /* the bar for the selected tasks */
+.bulk { background: #fff; color: #0F0F0A; border: 1px solid #D8D8DD; }
+.bulk .danger { color: #C4262E; }
 .bulk { flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); }
 .bulk__acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; }
 .bulk .bulk__num { width: 88px; height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: rgba(255,255,255,.14); color: inherit; font: 12px var(--mono); }
@@ -118,7 +127,7 @@
   .wb-head .wb-collapse, .wb-head .wb-saved, .wb-head .seg, .wb-head .flt-btn:not(.has-on) { display: none; }
   .wb-head .wb-tools { flex: none; align-items: center; }
   .wb-head .wb-find { width: 112px; }
-  .wb-head .wb-bell, .wb-head .wb-more { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: #DCDCDF; }
+  .wb-head .wb-more { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: #DCDCDF; }
   .wb-bell__n { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 4px; background: var(--blue, #06705A); color: #fff; font: 400 11px/14px var(--mono); font-style: normal; }
   .wb-head .flt-pop { position: fixed; left: 8px; right: 8px; width: auto; min-width: 0; max-width: none; }
 
@@ -166,7 +175,9 @@
   .group .row--item > .col-cost { grid-column: var(--c-cost); }
   .group .row--item > .col-number { grid-column: var(--c-number); }
   .group .row--item > .col-progress { grid-column: var(--c-progress); }
-  .group .row--item > .cb { opacity: 0; }
+  .group .row--item > .cb { opacity: 0; width: 24px; } /* no wider than its column, or the tick sits under the name */
+  .group .group__copy { opacity: 1; }
+  .wb-root:not(.is-embed) .add-group { display: none; } /* the bar below has New section */
   .group .row--item.is-sel > .cb { opacity: 1; }
   .group .name { width: auto; max-width: 100%; height: var(--tk-h); min-height: 0; padding: 0 12px; font-size: var(--tk-fs); field-sizing: content; text-overflow: ellipsis; }
   .group .strike { left: 12px; max-width: calc(100% - 36px); font-size: var(--tk-fs); }
@@ -183,17 +194,18 @@
   .group .lbl { overflow: hidden; white-space: nowrap; }
   /* the floating bar: quick find, filter, collapse */
   .wb-dock { display: flex; gap: 8px; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; }
-  .wb-dock__find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 3px; box-sizing: border-box; border: 1px solid #454547; border-radius: 12px; background: #2A2A2C; box-shadow: 0 8px 24px rgba(22, 23, 31, .24); }
-  .wb-dock__ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #06705A; color: #fff; }
-  .wb-dock__find input { flex: 1; min-width: 0; height: 36px; padding: 0; border: 0; background: none; color: #fff; font: 400 16px var(--mono); outline: 0; }
-  .wb-dock__find input::placeholder { color: #fff; opacity: .9; }
+  .wb-dock__find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 3px; box-sizing: border-box; border: 1px solid #D8D8DD; border-radius: 4px; background: #fff; box-shadow: 0 8px 24px rgba(22, 23, 31, .12); }
+  .wb-dock__ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 4px; background: #06705A; color: #fff; }
+  .wb-dock__find input { flex: 1; min-width: 0; height: 28px; padding: 0; border: 0; background: none; color: #0F0F0A; font: 400 16px var(--mono); outline: 0; }
+  .wb-dock__find input::placeholder { color: #6E6E73; opacity: 1; }
   .wb-dock__find input::-webkit-search-cancel-button { -webkit-appearance: none; }
   .wb-dock__find:focus-within { border-color: #06705A; }
-  .wb-dock__btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #454547; border-radius: 12px; background: #2A2A2C; color: #fff; box-shadow: 0 8px 24px rgba(22, 23, 31, .24); }
+  .wb-dock svg { width: 14px; height: 14px; }
+  .wb-dock__btn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid #D8D8DD; border-radius: 4px; background: #fff; color: #0F0F0A; box-shadow: 0 8px 24px rgba(22, 23, 31, .12); }
   .wb-dock__btn[hidden] { display: none; }
-  .wb-dock__btn.has-on { background: #06705A; border-color: #06705A; }
-  .wb-head .flt-pop { top: auto; bottom: calc(64px + env(safe-area-inset-bottom)); max-height: 60vh; overflow: auto; }
-  .bulk { bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .wb-dock__btn.has-on { background: #06705A; border-color: #06705A; color: #fff; }
+  .wb-head .flt-pop { top: auto; bottom: calc(56px + env(safe-area-inset-bottom)); max-height: 60vh; overflow: auto; }
+  .bulk { bottom: calc(60px + env(safe-area-inset-bottom)); }
   .add-group { margin-top: 0; }
   .add-group__plus { width: 24px; height: 24px; }
   .add-group__txt { height: 24px; padding: 0 12px; font-size: 12px; }
@@ -208,4 +220,22 @@
   .wb-root:is([data-size="s"], [data-size="l"]) .group .row--item :is(.name, .lbl:not(.is-empty), .date, .numin, .numwrap, .open button) { height: var(--tk-h); min-height: 0; font-size: var(--tk-fs); }
   .wb-root:is([data-size="s"], [data-size="l"]) .group .strike { font-size: var(--tk-fs); }
   .wb-root[data-size="l"] .group .row--item .lbl:not(.is-empty) { font-size: 16px; }   /* "Working on it" still has to fit its column */
+}
+/* a long status shows its beginning, then "…" (the text slides along on hover) */
+.lbl__t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.lbl > svg.ic + .lbl__t { max-width: calc(100% - 22px); }
+.lbl__t.is-sliding { max-width: none; overflow: visible; }
+@media (max-width: 700px) { .group .lbl--status > svg.ic + .lbl__t { max-width: 100%; } }
+/* phones: the label editor is one close column that fits the screen */
+@media (max-width: 700px) {
+  .pop--labels { width: min(280px, calc(100vw - 16px)); padding: 8px; }
+  .pop--labels .pop__list { display: flex; flex-direction: column; gap: 4px; }
+  .pop--labels .edit-row, .pop--labels .edit-row:focus-within, .pop--labels .edit-row.is-menu { height: 28px; }
+  .pop--labels .edit-row--built, .pop--labels .edit-row--built.is-menu, .pop--labels .edit-row--built:focus-within { height: 36px; }
+  .pop--labels .edit-row input:not(.sw) { height: 28px; padding: 0 8px; }
+  .pop--labels .edit-row--built input:not(.sw) { height: 36px; font-size: 12px; }
+  .pop--labels .edit-row .chip__pb { width: 36px; height: 28px; }
+  .pop--labels .more { opacity: 1; } /* no hover on a finger */
+  .pop--labels .pop__new { height: 28px; font-size: 12px; }
+  .pop--labels .pop__foot { margin-top: 4px; }
 }

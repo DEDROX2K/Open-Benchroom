@@ -44,6 +44,7 @@
 
 /* ---- the top of a page: where it is, then the formatting bar ---- */
 .pg-top { position: sticky; top: 0; z-index: 20; background: #EDEDEF; border-bottom: 1px solid #E4E4E8; }
+.screen.doc.rolling .doc-sheet { pointer-events: none; }
 .pg-bar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-bottom: 1px solid #E4E4E8; }
 .pg-crumbs { display: flex; flex: 1; min-width: 0; overflow: hidden; align-items: center; gap: 12px; font: 400 14px var(--doc-sans); letter-spacing: -.005em; color: var(--doc-mute); }
 .pg-crumbs a { color: inherit; text-decoration: none; }
@@ -320,11 +321,15 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .cv-find input { width: 200px; height: 28px; box-sizing: border-box; padding: 0 8px; border: 0; background: none; color: inherit; font: 400 12px var(--mono); }
 .cv-find-n:not(:empty) { padding: 0 4px; white-space: nowrap; }
 
-/* the AI switches show their picture; the word is for the hover bubble and screen readers */
-.sg-toggle > span:nth-of-type(2) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the AI switches: a chip each, teal when on (user, 2026-12-27). Narrow screens keep the picture; the word stays for readers. */
+.screen.doc .pg-bar .sg-toggle { height: var(--ds-h-sm); padding: 0 12px; gap: 8px; border: 0; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); }
+.screen.doc .pg-bar .sg-toggle:hover { background: #D9D9D9; }
+.screen.doc .pg-bar .sg-toggle[aria-pressed="true"] { border-radius: 4px; background: #14D3A8; color: #06503F; }
+.pg-bar .sg-led { display: none; }
+@media (max-width: 900px) { .sg-toggle > span:nth-of-type(2) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 
 /* our pixel icon stands in for the library's (which stays, hidden, so the library can still redraw it) */
-.pg-tools .bn-toolbar button:has(.ic) :is(svg:not(.ic), .bn-color-icon) { display: none; }
+.pg-tools .bn-toolbar button:has(.ic) svg:not(.ic), .pg-tools .bn-toolbar button:has(.ic) .bn-color-icon { display: none; }
 .pg-tools .bn-toolbar button { color: #16171F; }
 .pg-tools .bn-toolbar button:disabled { color: var(--ds-ink-3, #9A9BA5); }
 
@@ -361,9 +366,9 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .cd-size:hover::after { opacity: 1; }
 /* only the talk and the box: the context meter and the voice chips stay out of the quick chat */
 .app-chat .ctx, .app-chat .cp-voices, .app-chat .cp-hint { display: none; }
-.app-chat .cp-foot { position: relative; display: block; margin: 0 8px 8px; padding: 0; border: 0; border-radius: 4px; background: #F8F8F8; }
-.app-chat .cp-foot textarea { display: block; width: 100%; box-sizing: border-box; border: 0; background: transparent; min-height: 104px; padding: 12px 12px 40px; }
-.app-chat .cp-foot .btn.primary { position: absolute; right: 0; bottom: 0; height: 28px; min-width: 56px; border-radius: 4px; background: #14D3A8; color: #06503F; }
+.app-chat .cp-foot { display: flex; align-items: flex-end; gap: 4px; margin: 0 8px 8px; padding: 0; border: 0; border-radius: 4px; background: #EDEDEF; }
+.app-chat .cp-foot textarea { flex: 1; min-width: 0; box-sizing: border-box; border: 0; background: transparent; min-height: 44px; padding: 12px; }
+.app-chat .cp-foot .btn.primary { flex: none; margin: 0 8px 8px 0; height: 28px; min-width: 56px; border-radius: 4px; background: #14D3A8; color: #06503F; }
 .app-chat .cp-foot .btn.primary:hover { background: #10BD96; color: #06503F; }
 .cd-fab { position: fixed; z-index: 61; right: var(--chat-right, 16px); bottom: 16px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--doc-ink); cursor: var(--cur-pointer, pointer); }
 .cd-fab > svg { grid-area: 1 / 1; }
@@ -394,7 +399,7 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .screen.doc .doc-sheet > .doc-title { margin-bottom: 32px; }
 .app-chat .cd { position: relative; }
 .app-chat .cd-body { padding-top: 8px; }
-.app-chat .cd-clear { position: absolute; z-index: 4; top: 8px; right: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 4px; background: #fff; color: var(--doc-mute); font: 400 12px var(--mono); cursor: var(--cur-pointer, pointer); }
+.app-chat .cd-clear { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 4px; background: #fff; color: var(--doc-mute); font: 400 12px var(--mono); cursor: var(--cur-pointer, pointer); }
 .app-chat .cd-clear[hidden] { display: none; }
 .app-chat .cd-clear:hover { background: #EDEDEF; color: var(--doc-ink); }
 .app-chat .cd-clear .cd-sure { display: none; }
@@ -428,3 +433,11 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 :is(.screen.doc, .writer) .doc-editor .bn-editor .bn-block-content:has(.ProseMirror-trailingBreak:only-child)::after { color: #C6C6CC; }
 /* the toolbar stays on one line where there is room, and only wraps when there isn't */
 .writer > .pg-tools.pg-tools { padding: 4px 0 4px 16px; column-gap: 0; }
+/* a name, a way to clear it and a way to close it; then the talk; then the box (user, 2026-12-27: "make it look normal") */
+.app-chat .cd-top { display: flex; align-items: center; gap: 4px; flex: none; padding: 8px 8px 8px 16px; border-bottom: 1px solid #EDEDEF; font: 400 var(--ds-fs-md)/16px var(--mono); }
+.app-chat .cd-top > span:first-child { flex: 1; }
+.app-chat .cd-x2 { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--doc-mute); }
+.app-chat .cd-x2:hover { background: #EDEDEF; color: var(--doc-ink); }
+.app-chat .cp-log:not(:has(.cp-msg))::before { content: 'Ask about this page, or anything.'; margin: auto; color: #6E6E73; font: 400 var(--ds-fs-sm)/16px var(--mono); }
+.cd-fab[aria-expanded="true"] { visibility: hidden; }
+.app-chat { bottom: 16px; }

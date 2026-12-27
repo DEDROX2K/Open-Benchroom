@@ -3,6 +3,7 @@
 // and they only replace the old when accepted.
 import { h, toast, icon, menu, markdown } from './ui.js';
 import { oneShot } from './aichat.js';
+import { mark } from './typer.js';
 
 const KEEP = ' Keep the language, the meaning and the Markdown structure (lists, headings, tables, links).';
 const TASKS = {
@@ -76,6 +77,7 @@ export function createPageAi({ host, stage, column, mount, editor, view, parseMd
     const number = Number((t.ids && mount.querySelector(`[data-id="${CSS.escape(t.ids[0])}"] [data-index]`))?.dataset.index) || 1;
     const paint = out => {
       fresh.innerHTML = out ? markdown(out) : '';
+      if (out && mine.running) mark(fresh);
       (fresh.lastElementChild?.querySelector('li:last-child') || fresh.lastElementChild || fresh).append(tag);
       const done = out ? out.split('\n').filter(l => l.trim()).length : 0;
       old.innerHTML = markdown(lines.slice(done).join('\n'));
@@ -177,6 +179,8 @@ export function createPageAi({ host, stage, column, mount, editor, view, parseMd
   document.addEventListener('pointerdown', onDown, true);
   return {
     rewrite,
+    close() { close(); hidePaste(); },
+    get busy() { return !!job?.running; },
     destroy() { close(); hidePaste(); mount.removeEventListener('paste', onPaste, true); removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onDown, true); },
   };
 }

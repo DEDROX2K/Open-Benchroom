@@ -20,7 +20,7 @@ export const GROUPS = [
   { name: 'Say what it is', spaces: [
     { name: 'Feeling Ladder', icon: 'ladder', line: 'Climb from “okay” to the exact feeling.' },
     { name: 'Unsaid Board', icon: 'sticky-note', line: 'Things you would say, kept unsent.' },
-    { name: 'Rehearsal Room', icon: 'voice-duo', line: 'Practise a hard conversation.' },
+    { name: 'Rehearsal Room', icon: 'voice-duo', open: 'rehearse', line: 'Practise a hard conversation.' },
   ] },
   { name: 'Weigh it', spaces: [
     { name: 'Fear', icon: 'fire', open: 'fear', line: 'Name it, rate it, and follow it down to what is beneath.' },
@@ -32,7 +32,7 @@ export const GROUPS = [
     { name: 'Role Wheel', icon: 'mask', line: 'The roles you play and what they cost.' },
     { name: 'Life Timeline', icon: 'timeline', open: 'life', line: 'Your eras, their moments, how each felt.' },
     { name: 'Permission Slips', icon: 'key', line: 'What you are waiting to be allowed to do.' },
-    { name: 'Comparison Trace', icon: 'users', line: 'Who you measure yourself against.' },
+    { name: 'Comparison Trace', icon: 'users', open: 'compare', line: 'Who you measure yourself against.' },
   ] },
 ];
 const picture = name => `<svg class="ic" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>`;
@@ -42,11 +42,13 @@ export function createHome(on) {
   const g = game(), { beat, alive } = g;
 
   const tiles = [];
+  let trace = null;
   // Calibration has its card on the figure, so the list starts where the drawing does: "Notice what repeats"
   const groups = GROUPS.slice(1).map(group => h('section.cmh-group', h('h3', group.name), h('div.cmh-tiles', group.spaces.map(space => {
     const tile = late(h(`button.cmh-tile${space.open ? '' : '.soon'}`, { type: 'button', on: { click: () => (space.open ? on.open(space.open) : toast(`${space.name} isn’t built yet`)) } },
       h('span.cmh-name', h('span.cmh-ic', { html: picture(space.icon) }), h('span', space.name), space.open ? null : h('em', 'Soon')),
       h('small', space.line)));
+    if (space.open === 'compare') { trace = tile; tile.hidden = true; } // it appears once Calibration is finished
     tiles.push(tile);
     return tile;
   }))));
@@ -55,6 +57,10 @@ export function createHome(on) {
   const story = h('section.cmh-story');
   const foot = h('footer.cmh-foot');
   const el = h('div.cmh', map.el, h('div.cmh-spaces', groups), story, foot);
+  // Review sits under the figure. It only opens when pressed: nothing asks you to.
+  const review = late(h('button.cmh-review', { type: 'button', on: { click: () => on.open('review') } },
+    h('span.cmh-ic', { html: picture('clock') }), h('b', 'Review'), h('small', 'Your own words and ratings, then and now.')));
+  map.el.after(review);
   const link = (label, iconName, click, cls = '') => h(`button.cmh-link${cls}`, { type: 'button', on: { click } }, h('span.cmh-ic', { html: icon(iconName, 16) }), h('span', label));
 
   /** The parts that follow the data: the story, the check-in and the links under everything. */
@@ -62,6 +68,7 @@ export function createHome(on) {
     const stops = state.stages.map((s, i) => h(`button.cmh-stop${s.done ? '.done' : ''}`, { type: 'button', on: { click: () => on.stage(s.id) } },
       h('span', s.label), h('i', { html: STAGE_SHAPES[i] }), s.text ? h('small', s.text) : h('small', s.done ? 'Done' : 'Write')));
     map.update(state.counts);
+    trace.hidden = !state.calibrated;
     story.replaceChildren(...[
       h('h3', 'Your story'),
       h('div.cmh-path', stops.flatMap((stop, i) => (i ? [h('b', { 'aria-hidden': 'true' }), stop] : [stop]))),
@@ -78,7 +85,7 @@ export function createHome(on) {
   }
 
   let run = 0, undo = null;
-  const around = () => [...el.querySelectorAll('.cmh-group h3'), foot];
+  const around = () => [review, ...el.querySelectorAll('.cmh-group h3'), foot];
   /** Everything arrives each time the home is shown. */
   async function play() {
     const mine = ++run;

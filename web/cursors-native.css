@@ -27,5 +27,5 @@ html.pixel-cursor {
 :where(html.pixel-cursor) :where(a[href], button, select, summary, label, [role="button"], input) { cursor: var(--cur-pointer); }
 :where(html.pixel-cursor) :where(textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="number"], input[type="password"]) { cursor: var(--cur-text); }
 :where(html.pixel-cursor) :where(:disabled, [aria-disabled="true"]) { cursor: var(--cur-not-allowed); }
-#pixel-cursor { all: initial; position: fixed; inset: 0 auto auto 0; pointer-events: none; z-index: 2147483647; mix-blend-mode: difference; image-rendering: pixelated; display: block; }
+#pixel-cursor { all: initial; position: fixed; inset: 0 auto auto 0; pointer-events: none; z-index: 2147483647; mix-blend-mode: difference; image-rendering: pixelated; display: block; will-change: transform; }
 #pixel-cursor[hidden] { display: none; }

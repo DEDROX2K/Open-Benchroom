@@ -67,7 +67,8 @@
 .dock-quote { flex: 1 1 100%; display: flex; gap: 8px; align-items: flex-start; padding: 8px; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 12px/16px var(--mono); }
 .dock-quote span { flex: 1; }
 .dock-quote button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: #6E6E73; }
-.dock-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dock-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.cv .tb-saved { align-self: center; width: 0; overflow: visible; white-space: nowrap; color: #06705A; animation: gm-open .24s steps(3, end) backwards; }
 .dock-len { display: flex; gap: 4px; }
 .dock-len button.on, .dock-len button.on:hover { background: #0F0F0A; color: #fff; }
 .dock-send { display: inline-flex; align-items: center; gap: 8px; height: var(--ds-h-md); padding: 0 24px; border: 0; border-radius: 4px; background: #14D3A8; color: #06503F; font: 400 14px/1 var(--mono); cursor: var(--cur-pointer, pointer); }

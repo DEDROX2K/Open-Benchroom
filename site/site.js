@@ -6,6 +6,7 @@ import { game, late, show, still } from './kit/game.js';
 import { beat, arrive, leave, words, type, untype } from './motion.js';
 import { buildScreens, buildViewers } from './screens.js';
 import { buildWake } from './wake.js';
+import { logoSvg } from './kit/logo-anim.js';
 import { compassMap } from './compass-map.js';
 import { waiting } from './kit/loading.js';
 import { installTheme } from './theme.js';
@@ -146,13 +147,14 @@ function hero(root, notes, next) {
   };
 }
 
-// each side and the way into the app carry their own drawing
-for (const [selector, name] of [['.sides a[data-side="bench"]', 'eye'], ['.sides a[data-side="compass"]', 'compass']]) {
+// each side and the way into the app carry their own drawing; Benchroom's is the logo itself
+const drawing = name => (name === 'logo' ? logoSvg({ height: 16 }) : icon(name, 16));
+for (const [selector, name] of [['.sides a[data-side="bench"]', 'logo'], ['.sides a[data-side="compass"]', 'compass']]) {
   const link = $(selector), label = link.textContent;
   link.setAttribute('aria-label', label);
   link.title = label;
   link.replaceChildren();
-  link.innerHTML = icon(name, 16) + `<span class="lbl">${label}</span>`;
+  link.innerHTML = drawing(name) + `<span class="lbl">${label}</span>`;
 }
 for (const selector of ['.top > .open', '.end-actions .pill.go']) $(selector).insertAdjacentHTML('afterbegin', icon('hand-raised', 16));
 
@@ -170,7 +172,7 @@ async function openBar() {
 
 // ---------- the welcome: the app has two sides, and you pick which one to see ----------
 const SIDES = [
-  { cls: 'bench', name: 'Benchroom', mark: 'eye', to: '#top', line: 'Your workbench. Write, plan and get things done, with an AI that runs on your own computer.', has: 'Pages · Tasks · Calendar · Board · Your AI' },
+  { cls: 'bench', name: 'Benchroom', mark: 'logo', to: '#top', line: 'Your workbench. Write, plan and get things done, with an AI that runs on your own computer.', has: 'Pages · Tasks · Calendar · Board · Your AI' },
   { cls: 'compass', name: 'Compass', mark: 'compass', to: '#compass', line: 'The side about you. Look at your past, present and future, one question at a time.', has: 'Calibration · Sector grid · Loop map · Fear · Life timeline' },
 ];
 let openHero = () => {}, openCompass = () => {};
@@ -238,7 +240,7 @@ function welcome() {
   }
   /** One side: what it is called, what it is for and what is in it. */
   function side({ cls, name, mark, to, line, has }) {
-    const title = h('b', h('span.gm-ic', { html: icon(mark, 16) }), name), about = h('span', line), inside = h('small', has);
+    const title = h('b', h('span.gm-ic', { html: drawing(mark) }), name), about = h('span', line), inside = h('small', has);
     const lines = [words(about), words(inside)];
     const el = late(h(`button.gm-side.${cls}`, { type: 'button', on: { click: () => { play('complete'); close(to); } } }, title, about, inside));
     return { el, enter: async () => { show(el); await g.beat(3); for (const list of lines) await type(list, 3); } };

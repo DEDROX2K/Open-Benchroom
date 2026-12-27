@@ -29,6 +29,9 @@ import { cleanTitle, fileName } from '../files.js';
 import { renderText, refresh as refreshText, editText, lastStyle } from './textnode.js';
 import { ContextMeter } from '../context-meter.js';
 import { BLEEPS } from '../bleeps.js';
+import { clip } from '../icon-life.js';
+import { mark } from '../typer.js';
+import { pageSheets } from '../sheets.js';
 
 const ZMIN = 0.1, ZMAX = 3;
 const CARD_W = 380, WIDE_W = 800, WIDE_AT = 700; // a long answer gets a double-width card with two columns
@@ -78,6 +81,11 @@ class CanvasScreen {
     this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom(), this.buildComposer()); // the writing box stays put; the board moves under it
     const mm = h('canvas.minimap');
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
+    if (!readOnly) { // the pages of this board, bottom right
+      this.pager = pageSheets({ count: () => this.c.pages?.length || 1, current: () => Math.max(0, this.c.pages?.findIndex(p => p.id === this.c.activePage) ?? 0),
+        pick: i => this.turnPage({ op: 'switchPage', id: this.c.pages[i].id }), add: () => this.turnPage({ op: 'addPage' }), remove: i => this.removePage(i) });
+      this.el.append(this.pager.el);
+    }
     root.append(this.el);
     arrive(this.el);
     this.el.chatCtx = { getDoc: () => this.c.nodes.filter(n => n.text).map(n => `[${n.type}] ${n.text}`).join('\n\n') };
@@ -117,6 +125,7 @@ class CanvasScreen {
     for (const t of Object.values(this.timers)) clearTimeout(t);
     this.graph.destroy();
     this.finder.destroy();
+    this.pager?.destroy();
     this.panel?.destroy?.(); this.meter?.destroy?.();
     this.flushView();
     this.store.detach();
@@ -124,8 +133,45 @@ class CanvasScreen {
     closeMenu();
   }
 
+  // ---------- pages ----------
+  /** Open another page of the board (or make one): what is on screen is put away with its own view and undo. */
+  async turnPage(op) {
+    if (this.c.nodes.some(n => n.status === 'queued' || n.status === 'streaming')) { toast('The model is still writing on this page. Wait, or stop it first.'); return false; }
+    document.activeElement?.blur?.();
+    this.flushView();
+    if (!await this.ops([op])) return false;
+    this.store.lent = false; // the relay's copy is of the page we left; the next question lends it afresh
+    this.stopFly(); this.hideSelActions(); this.hideHub();
+    for (const el of this.els.values()) el.remove();
+    this.els.clear(); this.undo = []; this.sel = null; this.multi.clear(); this.seen = null;
+    const { canvas } = await this.store.load();
+    this.c = canvas; this.view = { x: canvas.view?.x ?? 0, y: canvas.view?.y ?? 0, z: canvas.view?.zoom ?? 1 };
+    this.renderAll();
+    if (!canvas.nodes.length) this.centerOn(0, 0, Math.min(1, (this.visW() - 24) / HUB.w));
+    else if (!canvas.view?.x && !canvas.view?.y) this.fit(false);
+    this.selectDefault(); this.applyView(); this.renderTop(); this.updateCtx();
+    this.pager.paint();
+    return true;
+  }
+  async removePage(i) {
+    const pages = this.c.pages;
+    if (!pages || pages.length < 2) return;
+    const gone = pages[i], open = gone.id === this.c.activePage;
+    const data = structuredClone(open ? { nodes: this.c.nodes, edges: this.c.edges, frames: this.c.frames, view: this.c.view } : gone.data);
+    if (!await this.turnPage({ op: 'deletePage', id: gone.id })) return;
+    toast('Page deleted', { label: 'Undo', run: () => this.turnPage({ op: 'addPage', id: gone.id, title: gone.title, at: i, data }) });
+  }
+
   // ---------- chrome ----------
   buildTopbar() {
+    // the saved thumb, after the name, for a moment; it sits over the bar, so nothing moves
+    let gone = 0;
+    const saidSaved = name => {
+      clearTimeout(gone); name.parentNode.querySelector('.tb-saved')?.remove();
+      const mark = h('span.tb-saved', { role: 'status', 'aria-label': 'Name saved', html: clip('saved-thumbs-up', { size: 14 }) });
+      name.after(mark); play('done');
+      gone = setTimeout(() => mark.remove(), 2400);
+    };
     const h1 = h('div.title', { title: 'Click to rename', tabindex: 0 }, this.c.title);
     h1.onclick = () => {
       if (this.readOnly || h1.isContentEditable) return;
@@ -137,7 +183,8 @@ class CanvasScreen {
       h1.contentEditable = 'false';
       const t = h1.textContent.trim().slice(0, 200);
       if (!save || !t || t === this.c.title) { h1.textContent = this.c.title; return; }
-      this.c.title = t; document.title = `${t} — Benchroom`;
+      this.c.title = t; h1.textContent = t; document.title = `${t} — Benchroom`;
+      saidSaved(h1);
       await this.ops([{ op: 'patchCanvas', patch: { title: t } }]);
     };
     h1.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } if (e.key === 'Escape') finish(false); });
@@ -209,8 +256,8 @@ class CanvasScreen {
     });
     this.topRow = h('div.dock-who');
     this.pill = h('button.dock-pill', { type: 'button', title: 'Model', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } });
-    this.lenBox = h('div.dock-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-pressed': 'false',
-      on: { click: () => { this.len = i; this.lenTouched = true; this.paintLen(); this.input.focus(); } } }, ['Short', 'Medium', 'Long'][i])));
+    this.lenBox = h('div.dock-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-label': l.label, 'aria-pressed': 'false', html: icon(l.lines <= 1 ? 'len-short' : l.lines === 2 ? 'len-medium' : 'len-long', 16),
+      on: { click: () => { this.len = i; this.lenTouched = true; this.paintLen(); this.input.focus(); } } })));
     // What the reply will carry: the thread above the node you are answering, your draft and the chosen voices.
     this.meter = new ContextMeter({ host: this.host, getDoc: () => '',
       getThread: () => { const out = []; for (let id = this.replyTarget()?.id, k = 0; id && k < 60; id = this.parentOf(id), k++) { const n = this.node(id); if (n?.text) out.unshift({ text: n.text, who: REPLY_TYPES.has(n.type) ? 'ai' : 'me' }); } const d = this.input.value.trim(); if (d) out.push({ text: d, who: 'me' }); return out; },
@@ -561,6 +608,7 @@ class CanvasScreen {
     const more = body.classList.contains('clamped') ? h('button.fb', { on: { click: e => { e.stopPropagation(); el.dataset.expanded = '1'; this.renderNode(n); this.measureSoon(); } } }, 'Show more') : null;
     // the footer lives inside the body: one block, text then actions
     el.replaceChildren(...[head, h('div.nb', ...[body, err, more, foot].filter(Boolean))]);
+    if (status === 'streaming' && n.text) mark(body);
   }
 
   // Every card is the same width, so a conversation reads as one even column; only plain text and the first question differ.
@@ -1116,13 +1164,13 @@ class CanvasScreen {
       if (sc && !(e.ctrlKey || e.metaKey) && sc.scrollHeight > sc.clientHeight + 1 && ((e.deltaY < 0 && sc.scrollTop > 0) || (e.deltaY > 0 && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1))) return;
       e.preventDefault(); this.stopFly();
       const r = st.getBoundingClientRect();
-      if (e.ctrlKey || e.metaKey) {
+      // up and down zooms (user, 2026-12-27); Shift or a sideways swipe moves along, and dragging moves the board
+      if (!e.shiftKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
         // Mouse wheel notches (big, whole numbers) zoom in small steps; a trackpad pinch sends many tiny ones.
         const d = e.deltaMode ? e.deltaY * 33 : e.deltaY, notch = Math.abs(d) >= 40;
         const f = notch ? Math.pow(1.08, -Math.sign(d) * Math.min(3, Math.abs(d) / 100)) : Math.exp(-Math.max(-12, Math.min(12, d)) * 0.006);
         this.zoomAt(f, e.clientX - r.left, e.clientY - r.top); return;
       }
-      // Like FigJam: the wheel and two-finger scroll move the canvas; Shift turns vertical into sideways.
       const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX, dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
       this.view.x -= dx; this.view.y -= dy; this.applyView(); this.saveViewSoon();
     }, { passive: false });
@@ -1199,8 +1247,9 @@ class CanvasScreen {
       this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
       return;
     }
-    if (e.target.closest('.minimap, .cv-dock, .topbar, .zoomctl, .side, .menu')) return;
+    if (e.target.closest('.minimap, .cv-dock, .topbar, .zoomctl, .side, .menu, .sheets')) return;
     // Pan calls preventDefault, which keeps focus where it was: leave the composer by hand so G, I, F work.
+    if (this.titleEl?.isContentEditable) this.titleEl.blur();
     if (document.activeElement === this.input && !e.target.closest('textarea, input, [contenteditable="true"]')) this.input.blur();
     const ae = document.activeElement; // pan stops the browser moving focus, so a note being typed in must be left by hand
     if (ae?.matches?.('textarea.edit') && !e.target.closest('textarea.edit')) ae.blur();

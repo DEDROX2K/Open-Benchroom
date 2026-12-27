@@ -25,9 +25,6 @@
 .home-brief.is-writing .hb-code { animation: hb-code .48s steps(1, end) infinite; }
 @keyframes hb-code { 33% { background-position: 16px 0; } 66% { background-position: 32px 0; } }
 
-/* the newest word lands as a block, with the writing square after it */
-.hb-new { background: #D9D9D9; color: transparent; border-radius: 4px; }
-.hb-caret { display: inline-block; width: 8px; height: 16px; margin-left: 4px; vertical-align: -2px; border-radius: 4px; background: #14D3A8; }
 
 /* the buttons: a sliver, a blank, struck through, there */
 .hb-btn { position: relative; flex: none; height: var(--ds-h-md); padding: 0; border: 0; border-radius: 4px; background: none; color: #0F0F0A; font: 400 var(--ds-fs-md)/1 var(--mono); visibility: hidden; cursor: var(--cur-pointer, pointer); }

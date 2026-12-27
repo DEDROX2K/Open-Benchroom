@@ -27,7 +27,9 @@ export function cleanData(raw) {
   }));
   // the page's blocks, and which Markdown they belong to (page-doc.js)
   const blocks = Array.isArray(r.blocks) && r.blocks.length && s(r.from, 20) ? { blocks: r.blocks, from: r.from } : {};
-  return { notes, ...blocks };
+  // a file with several pages keeps each page's notes and blocks, in order
+  const pages = Array.isArray(r.pages) && r.pages.length > 1 ? { pages: r.pages.slice(0, 8).map(p => cleanData({ ...p, pages: null })) } : {};
+  return { notes, ...blocks, ...pages };
 }
 
 // ---------- tying a note to words in the editor ----------
@@ -80,7 +82,7 @@ export function splitSidecar(text) {
 /** The reverse. With nothing to keep, the text is returned untouched. */
 export function joinSidecar(body, data) {
   const d = cleanData(data), b = String(body ?? '');
-  if (!d.notes.length && !d.blocks) return b;
+  if (!d.notes.length && !d.blocks && !d.pages) return b;
   const json = JSON.stringify(d).replace(/--/g, '-\\u002d').replace(/</g, '\\u003c');
   return `${b.replace(/\s+$/, '')}\n\n<!--${TAG}:${json}-->\n`;
 }

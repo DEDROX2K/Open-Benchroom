@@ -37,7 +37,8 @@ function createChatDock(host) {
   // no header (user): one conversation, and a button that wipes it (pressed twice, as it can't be undone)
   const clear = h('button.cd-clear', { type: 'button', on: { click: () => wipe() } }, h('span', { html: icon('refresh', 14) }), h('span.cd-sure', 'Clear?'));
   const body = h('div.cd-body');
-  const el = h('section.cd', { 'aria-label': 'Chat' }, body, clear);
+  const shut = h('button.cd-x2', { type: 'button', title: 'Close', 'aria-label': 'Close the chat', html: icon('x', 14), on: { click: () => minimise() } });
+  const el = h('section.cd', { 'aria-label': 'Chat' }, h('div.cd-top', h('span', 'Chat'), clear, shut), body);
   const SIZE = 'benchroom.chatSize';
   const size = (w, hgt) => { dock.style.width = `${Math.max(280, Math.min(720, w))}px`; dock.style.height = `${Math.max(240, Math.min(innerHeight - 140, hgt))}px`; };
   const grips = ['top', 'left', 'corner'].map(side => h(`div.cd-size.${side}`, { 'aria-hidden': 'true', on: { pointerdown: e => {

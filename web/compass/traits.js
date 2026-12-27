@@ -175,6 +175,8 @@ export const scores = answers => Object.fromEntries(ORDER.map(t => [t, mean(answ
 export const facetScore = (answers, key) => mean(answers, STATEMENTS.filter(s => s.facet === key));
 export const band = v => (v == null ? 'Not answered' : v <= 3 ? 'Lower' : v >= 5 ? 'Higher' : 'Middle');
 export const complete = answers => STATEMENTS.every(s => answers[s.id]);
+/** A run has been finished at least once; taking it again doesn't undo that. */
+export const calibrated = c => !!c && (!!c.before || complete(c.answers || {}));
 
 // Pairs of traits that often pull against each other. Each ends with a question, not a verdict.
 const PATTERNS = [

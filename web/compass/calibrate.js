@@ -32,6 +32,11 @@ export function createCalibration(io) {
   const wire = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   wire.setAttribute('class', 'tc-wire'); wire.setAttribute('aria-hidden', 'true');
   const main = h('div.tc-main');
+  // the number before the one pointed at rises half way, as the one after does in CSS
+  const near = (e, off) => {
+    e.currentTarget.querySelector('.near')?.classList.remove('near');
+    if (!off) e.target.closest('.tc-n')?.previousElementSibling?.classList.add('near');
+  };
   const stage = h('div.tc-stage', wire, main, body);
   const again = h('button.tc-write.tc-again', { type: 'button', hidden: true, on: { click: () => {
     const undo = io.retake(); goTo(0); toast('Answers cleared', { label: 'Undo', run: () => { undo(); report = true; swap(chart); } });
@@ -142,7 +147,7 @@ export function createCalibration(io) {
       h('div.tc-head', h('h3', `${TRAITS[s.trait].name} //`), h('span', { 'aria-label': `Statement ${at + 1} of ${STATEMENTS.length}` }, `${at + 1} / ${STATEMENTS.length}`)),
       h('div.tc-prog', { 'aria-hidden': 'true' }, Array.from({ length: PER_TRAIT }, () => h('i'))),
       h('div.tc-row', h('i.tc-flag'), h('div.tc-card', text), h('i.tc-star')),
-      h('div.tc-scale', { role: 'group', 'aria-label': 'How well this fits you, 1 to 7' }, SCALE.map((label, i) => h('button.tc-n', { type: 'button', title: label, 'aria-label': `${i + 1}, ${label}`, 'aria-pressed': 'false', on: { click: () => pick(i + 1) } }, String(i + 1)))),
+      h('div.tc-scale', { role: 'group', 'aria-label': 'How well this fits you, 1 to 7', on: { pointerover: e => near(e), focusin: e => near(e), pointerleave: e => near(e, true), focusout: e => near(e, true) } }, SCALE.map((label, i) => h('button.tc-n', { type: 'button', title: label, 'aria-label': `${i + 1}, ${label}`, 'aria-pressed': 'false', on: { click: () => pick(i + 1) } }, String(i + 1)))),
       h('div.tc-ends', h('span', '1// Strongly disagree'), h('span', '7// Strongly agree')),
       h('div.tc-why')));
     note(s);

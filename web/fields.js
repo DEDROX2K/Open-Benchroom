@@ -56,6 +56,9 @@ function ownCaret() {
       ? box.top + (mark.offsetTop + parseFloat(css.borderTopWidth) - el.scrollTop + (mark.offsetHeight - tall) / 2) * scale
       : box.top + (box.height - tall * scale) / 2;
     caret.hidden = x < box.left - 2 || x > box.right || y < box.top - 2 || y + tall * scale > box.bottom + 4;
+    // under a bar, a menu or a panel it is not drawn (user, 2026-12-27)
+    const root = el.getRootNode();
+    if (!caret.hidden) caret.hidden = [y + 2, y + tall * scale - 2].some(py => root.elementFromPoint(Math.min(x + 1, box.right - 1), py) !== el);
     caret.style.cssText = `left:${x}px;top:${y}px;height:${tall * scale}px`;
   };
   // typing or moving shows the caret solid and starts the blink again

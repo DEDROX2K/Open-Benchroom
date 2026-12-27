@@ -263,3 +263,13 @@ body .chrome .tab .tk, body .chrome .tab.on .tk { color: inherit; }
 svg.ic.ic-lead { display: inline-block !important; flex: none; margin-right: 8px; vertical-align: -2px; }
 h1 > svg.ic.ic-lead { margin-right: 12px; vertical-align: 0; }
 #toast .toast-pic { display: inline-flex; margin-right: 8px; vertical-align: -2px; }
+
+/* an AI reply being written (web/typer.js): the newest word is a block and the writing square sits against it */
+.hb-new { background: #D9D9D9; color: transparent; }
+.hb-caret { display: inline-block; width: 8px; height: 16px; vertical-align: -2px; background: #14D3A8; }
+
+/* the top bar: logo, then the tabs, with no gap to cross; its icons are one size (user, 2026-12-27) */
+body .chrome .bar-brand { gap: 8px; padding: 0 8px; }
+body .chrome .theme-btn svg { width: 14px; height: 14px; }
+/* a toast's button keeps to one line on a phone */
+#toast button { flex: none; white-space: nowrap; }

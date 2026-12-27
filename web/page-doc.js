@@ -13,6 +13,22 @@ export const storedBlocks = (body, data) => (data?.blocks?.length && data.from =
 
 const bare = s => String(s || '').replace(/️/g, '');
 
+// A file holds up to four pages (sheets.js). In the Markdown they sit one after another with a comment line between
+// them, which no Markdown viewer shows. A line like it inside a code fence is writing, not a break.
+const BREAK = '<!-- page -->';
+export function splitPages(body) {
+  const pages = [[]];
+  let fence = '';
+  for (const line of String(body ?? '').split('\n')) {
+    const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+    if (mark) fence = !fence ? mark : mark.startsWith(fence) ? '' : fence;
+    if (!fence && line.trim() === BREAK) pages.push([]);
+    else pages.at(-1).push(line);
+  }
+  return pages.length === 1 ? [String(body ?? '')] : pages.map(p => p.join('\n').replace(/^\s*\n/, '').replace(/\s+$/, ''));
+}
+export const joinPages = list => (list.length === 1 ? list[0] : list.map(p => p.replace(/\s+$/, '')).join(`\n\n${BREAK}\n\n`));
+
 /** Blocks read from Markdown: a quote starting with ℹ️, ⚠️ or ✅ is a panel. */
 export function panelsIn(blocks) {
   return blocks.map(b => {

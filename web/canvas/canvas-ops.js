@@ -108,9 +108,10 @@ const PATCHABLE_CANVAS = ['title', 'view', 'mode', 'voices'];
 // A canvas may hold several pages. The open page's nodes, edges, frames and view stay at the top level of the file
 // (so the pipeline, the graph and every other op keep working on "the board"); `pages` lists them all in order, and
 // each page that isn't open keeps its content in `data`. A file with no `pages` is a single page.
+export const MAX_PAGES = 4;
 export function ensurePages(c) {
   if (Array.isArray(c.pages) && c.pages.length) return;
-  const id = newId('p');
+  const id = 'p_1'; // the same here and in the copy lent to the relay
   c.pages = [{ id, title: 'Page 1' }]; c.activePage = id;
 }
 const stash = c => {
@@ -173,8 +174,10 @@ export function applyOp(c, op, emitted) {
     }
     case 'addPage': {
       ensurePages(c); stash(c);
-      const p = { id: newId('p'), title: String(op.title || `Page ${c.pages.length + 1}`).slice(0, 80) };
-      c.pages.push(p); openPage(c, p);
+      if (c.pages.length >= MAX_PAGES) throw new CanvasError('invalid', `A board holds at most ${MAX_PAGES} pages.`);
+      // id, data and at bring a deleted page back where it was
+      const p = { id: op.id?.startsWith('p_') && !c.pages.some(x => x.id === op.id) ? op.id : newId('p'), title: String(op.title || `Page ${c.pages.length + 1}`).slice(0, 80), ...(op.data ? { data: op.data } : {}) };
+      c.pages.splice(Number.isInteger(op.at) ? op.at : c.pages.length, 0, p); openPage(c, p);
       emitted.push(['canvas.updated', { patch: { activePage: p.id } }]);
       return { id: p.id };
     }

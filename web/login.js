@@ -27,7 +27,7 @@ const MARK = TARGET.replace('</svg>', '<rect class="si-core" x="-11" y="-11" wid
 const BLOB = `<svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><circle cx="32" cy="32" r="25"/>${[[32, 13], [51, 32], [32, 51], [13, 32]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join('')}</svg>`;
 
 // the Benchroom head: from our pixel icons on a computer; on a phone the round-eyed one, larger (the user's picture)
-const logo = height => h('span.si-logo', { 'aria-hidden': 'true', html: matchMedia('(max-width: 640px)').matches ? logoSvg({ height }) : icon('benchroom', 28) });
+const logo = height => h('span.si-logo', { 'aria-hidden': 'true', html: logoSvg({ height }) });
 
 /** The page. `notes` is one or more { head, text, art }. */
 function stage(root, notes) {

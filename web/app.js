@@ -43,7 +43,7 @@ import { installHaptics } from './haptics.js';
 
 // the screens with no sequence of their own, and what each is built from, one element after another
 const PARTS = {
-  workbench: '.wb-head > *, .row--ghead, .tbl > .row--head, .tbl > .row--item, .tbl > .row--add, .tbl > .row--sum, .add-group',
+  workbench: '.wb-head > *, .row--ghead, .tbl > .row--head, .tbl > .row--colhead, .tbl > .row--item, .tbl > .row--add, .tbl > .row--sum, .add-group',
   page: '.pg-crumbs, .pg-status, .pg-edited, .doc-title, .doc-editor .bn-block-outer',
   calendar: '.kal-head > *, .kal-dayhead, .kal-day, .kal-ev, .cal-side > *',
 };

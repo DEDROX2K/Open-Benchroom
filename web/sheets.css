@@ -1,0 +1,43 @@
+/* The pages of a file (sheets.js), from the Figma frames (user, 2026-12-27): a pile bottom right, or the pages side by side. */
+.sheets { position: fixed; z-index: 55; right: 16px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.sheets button { padding: 0; border: 0; cursor: var(--cur-pointer, pointer); }
+.sheets svg { display: block; overflow: visible; shape-rendering: crispEdges; }
+.sheets .sh-shadow { fill: #C6C6C6; }
+.sheets .sh-face { fill: #D9D9D9; stroke: #E5E5E5; }
+.sheets .sh-ink { fill: #C6C6C6; }
+
+.sheets .sheets-pile { position: relative; width: 34px; height: 40px; background: none; }
+.sheets-pile span { position: absolute; }
+.sheets-pile:hover .sh-face { fill: #E5E5E5; stroke: #EDEDEF; }
+
+.sheets-row { display: flex; gap: 8px; padding-top: 8px; }
+.sheets .sheets-page { position: relative; width: 53px; height: 69px; background: none; }
+.sheets-page:hover .sh-face { fill: #E5E5E5; }
+.sheets .sheets-page.on { top: -8px; }
+.sheets-page.on .sh-face { fill: #fff; stroke: #828282; }
+.sheets-page.on .sh-ink { fill: #D9D9D9; }
+.sheets .sh-slot { fill: none; stroke: #C6C6C6; stroke-dasharray: 4 4; }
+.sheets .sh-plus { fill: #828282; }
+.sheets-page.new:hover .sh-slot { fill: #fff; }
+
+.sheets-bar { display: grid; grid-template-columns: 44px 1fr 44px 44px; gap: 4px; width: 236px; }
+.sheets-bar > * { display: grid; place-items: center; height: var(--ds-h-sm); margin: 0; border-radius: 4px; }
+.sheets-bar b { background: #fff; color: #0F0F0A; font: 400 var(--ds-fs-sm)/16px var(--mono); white-space: nowrap; }
+.sheets .sheets-left, .sheets .sheets-right { background: #D9D9D9; color: #6E6E73; }
+.sheets .sheets-left { border-radius: var(--ds-pill) 4px 4px var(--ds-pill); }
+.sheets .sheets-right { border-radius: 4px var(--ds-pill) var(--ds-pill) 4px; }
+.sheets .sheets-left:hover, .sheets .sheets-right:hover { background: #C6C6C6; color: #0F0F0A; }
+.sheets .sheets-bin { background: #EB2F29; color: #A60702; }
+.sheets .sheets-bin:hover { color: #fff; }
+.sheets .sheets-bar button:disabled { opacity: .4; cursor: default; }
+
+/* the chat button sits above the pages, and stays there whether they are piled or spread */
+body:has(.view:not([hidden]) .sheets) .cd-fab { bottom: 136px; }
+/* step in beside a side panel */
+.screen.doc.chat-open .sheets { right: calc(var(--dock-w, 340px) + 24px); }
+body.doc-focus .sheets { display: none; }
+
+/* a board: inside its own frame, beside its panel, and out of the writing box's way on a narrow window */
+.cv .sheets { position: absolute; z-index: 25; }
+.cv.side-open .sheets { right: calc(min(440px, 42vw) + 16px); }
+@media (max-width: 960px) { .cv .sheets { top: 56px; bottom: auto; } }

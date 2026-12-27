@@ -30,11 +30,13 @@ import { createPageAi } from './page-ai.js';
 import { createReview } from './page-review.js';
 import { pickTable } from './table-grid.js';
 import { pickColor } from './color-panel.js';
-import { stamp, storedBlocks, panelsIn, forMarkdown } from './page-doc.js';
+import { typer } from './typer.js';
+import { stamp, storedBlocks, panelsIn, forMarkdown, splitPages, joinPages } from './page-doc.js';
+import { pageSheets, MAX_SHEETS } from './sheets.js';
 import { mountPreviews } from './linkpreview.js';
 import { Margin } from './margin.js';
 import { PhoneNotes } from './notes-phone.js';
-import { splitSidecar, joinSidecar, flatten, findQuote, quoteOf } from './margin-model.js';
+import { splitSidecar, joinSidecar, emptyData, flatten, findQuote, quoteOf } from './margin-model.js';
 
 const MAX_IMAGE = 15 * 1024 * 1024;
 
@@ -98,7 +100,15 @@ export async function renderPage(root, host, fileId) {
     }
   }
 
-  const { body: text, data } = splitSidecar(start.text); // the model's margin notes ride at the end of the file; the editor never sees them
+  const whole0 = splitSidecar(start.text); // the model's margin notes ride at the end of the file; the editor never sees them
+  // The file's pages. The one on screen lives in `md` and `data`; the others wait in `pages`. `data` stays one object,
+  // because the margin notes hold on to it.
+  const texts = splitPages(whole0.body);
+  const pages = texts.map((t, i) => ({ md: t, data: texts.length > 1 ? whole0.data.pages?.[i] || emptyData() : whole0.data }));
+  const where = `benchroom.sheet.${fileId}`;
+  let cur = Math.min(pages.length - 1, Math.max(0, Number(localStorage.getItem(where)) || 0));
+  const text = pages[cur].md, data = { ...pages[cur].data };
+  delete data.pages;
   let title = start.title, md = text, seen = '';
   document.title = `${title || 'Untitled'} — Benchroom`;
 
@@ -117,7 +127,7 @@ export async function renderPage(root, host, fileId) {
   const sheet = h('article.doc-sheet', pageActs, byline.el, titleEl, mount);
   const moreBtn = dotsButton(() => openMenu());
   const edited = meta.modifiedTime ? `Edited ${new Date(meta.modifiedTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
-  const bar = h('div.pg-bar', h('nav.pg-crumbs', { 'aria-label': 'Where this page is' }, h('a', { href: '#/', title: 'Home', 'aria-label': 'Home', html: icon('home', 14) }), h('span', '/'), h('span', { html: icon('file', 16) }), crumb),
+  const bar = h('div.pg-bar', h('nav.pg-crumbs', { 'aria-label': 'Where this page is' }, h('span', { html: icon('file', 16) }), crumb),
     status, h('span.pg-edited', edited), moreBtn);
   const top = h('div.pg-top', bar);
   const dock = h('div.pg-dock', { hidden: true });
@@ -131,6 +141,17 @@ export async function renderPage(root, host, fileId) {
   const tools = h('div.pg-tools.bn-root.bn-container.bn-mantine', { 'data-color-scheme': 'light', 'data-mantine-color-scheme': 'light' });
   top.append(tools);
   screen.replaceChildren(top, cols, dock, h('div.focus-hint', 'Esc leaves focus mode'));
+  // While the page scrolls, the writing ignores the pointer. The editor's block handle looks for the block under it on
+  // every scroll and move, which froze a long page for most of a second at a time. Not while a button is held: selecting
+  // text past the edge and dragging a block both scroll.
+  let rolled = 0, dragging = false;
+  const roll = () => {
+    if (dragging || screen.matches(':active')) return;
+    screen.classList.add('rolling'); clearTimeout(rolled); rolled = setTimeout(() => screen.classList.remove('rolling'), 160);
+  };
+  for (const type of ['wheel', 'scroll']) screen.addEventListener(type, roll, { capture: true, passive: true });
+  screen.addEventListener('dragstart', () => { dragging = true; }, true);
+  screen.addEventListener('dragend', () => { dragging = false; }, true);
   const titleRo = new ResizeObserver(fitTitle); titleRo.observe(sheet);
 
   let lib;
@@ -159,7 +180,13 @@ export async function renderPage(root, host, fileId) {
     status.innerHTML = hot ? `${clip('error-facepalm')} ${label}` : savedMark(label);
   };
   // A page last written by the old editor is copied aside, untouched, before the new one first writes over it.
-  const original = !data.blocks && text.trim() ? start.text : null;
+  const original = !whole0.data.blocks && !whole0.data.pages && whole0.body.trim() ? start.text : null;
+  /** The whole file: every page, in order. */
+  const sheetList = () => pages.map((p, i) => (i === cur ? { md, data } : p));
+  const fileText = () => {
+    const list = sheetList();
+    return list.length === 1 ? joinSidecar(md, data) : joinSidecar(joinPages(list.map(p => p.md)), { notes: [], pages: list.map(p => p.data) });
+  };
   const saver = createSaver({
     io: drive, fileId, text: remote, title: drive.titleOf(meta.name), hash: meta.md5Checksum, storage: localStorage,
     beforeWrite: original ? () => drive.createText(`${cleanTitle(title)}.before-new-editor.bak`, original) : null,
@@ -173,7 +200,7 @@ export async function renderPage(root, host, fileId) {
     onSaved: whole => { const tags = suggestTags(splitSidecar(whole).body); if (tags.length && tags.join() !== tagged) { tagged = tags.join(); drive.setTags(fileId, tags).catch(() => {}); } },
   });
   let editor = null;
-  const changed = () => { if (editor) { data.blocks = editor.document; data.from = stamp(md); } saver.change({ text: joinSidecar(md, data), title }); };
+  const changed = () => { if (editor) { data.blocks = editor.document; data.from = stamp(md); } saver.change({ text: fileText(), title }); };
   const flush = () => {
     // An untitled document names itself from what you wrote, unless you've typed a title yourself.
     if (!titleTouched && saver.pending() && (!title.trim() || title === 'Untitled')) { const s = suggestTitle(md); if (s) { title = s; titleEl.value = s; crumb.textContent = s; fitTitle(); document.title = `${s} — Benchroom`; saver.change({ title }); } }
@@ -186,11 +213,13 @@ export async function renderPage(root, host, fileId) {
   });
   titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); editor?.focus(); } });
 
-  let margin = null, previews = null, find = null, suggest = null, inspector = null, askLine = null, box = null;
+  let margin = null, previews = null, find = null, suggest = null, inspector = null, askLine = null, box = null, pager = null;
   const think = isPhone() ? null : createThink();
   const parseMd = s => panelsIn(lib.parse(s));
   const toMd = blocks => lib.toMarkdown(forMarkdown(blocks));
+  let turning = false;
   const edited_ = () => {
+    if (turning) return;
     const now = JSON.stringify(editor.document);
     if (now === seen) return; // only a difference from what was loaded counts as an edit
     seen = now; md = toMd(editor.document); changed(); margin?.layout(); find?.refresh(); previews?.update(md); byline.update();
@@ -256,6 +285,46 @@ export async function renderPage(root, host, fileId) {
     screen.chatCtx = { getDoc: () => md, thinking: think.on, onInsert: t => insertBelow(t), onReplace: (t, excerpt) => replaceQuote(t, excerpt), onQuote: () => { quotedAt = view().state.selection.from; } };
   }
   inspector?.restore(); // left open last time (it shares the side with the chats, so only after they exist)
+
+  // ---------- pages ----------
+  const busy = () => (aiBusy || pageAi?.busy || [...(margin?.temp?.values() || []), ...data.notes].some(n => n.busy)) && (toast('The model is still writing on this page. Wait, or stop it first.'), true);
+  const keep = () => { sync(); pages[cur] = { md, data: { ...data } }; };
+  /** Put page `i` in the editor. Undo starts over, so it can never bring one page's writing into another. */
+  function showPage(i) {
+    turning = true;
+    closePreview(); find?.close(); review?.close(); pageAi?.close(); suggest?.reset();
+    cur = i;
+    localStorage.setItem(where, i);
+    md = pages[i].md;
+    for (const k of Object.keys(data)) delete data[k];
+    Object.assign(data, pages[i].data);
+    const next = storedBlocks(md, data) || (md.trim() ? parseMd(md) : []);
+    editor.replaceBlocks(editor.document, next.length ? next : [{ type: 'paragraph' }]);
+    const v = view();
+    v.updateState(v.state.constructor.create({ doc: v.state.doc, plugins: v.state.plugins }));
+    seen = JSON.stringify(editor.document);
+    turning = false;
+    margin?.temp?.clear(); margin?.render?.(); margin?.layout(); previews?.update(md); byline.update();
+    pager.paint(); screen.scrollTop = 0;
+  }
+  const savePages = () => saver.change({ text: fileText(), title });
+  const turnTo = i => { if (busy()) return; keep(); showPage(i); };
+  const addPage = () => {
+    if (pages.length >= MAX_SHEETS || busy()) return;
+    keep(); pages.push({ md: '', data: emptyData() }); showPage(pages.length - 1); savePages(); editor.focus();
+  };
+  const removePage = i => {
+    if (pages.length < 2 || busy()) return;
+    keep();
+    const [gone] = pages.splice(i, 1);
+    showPage(Math.min(i, pages.length - 1)); savePages();
+    toast('Page deleted', { label: 'Undo', run: () => {
+      if (pages.length >= MAX_SHEETS) return toast('There are already four pages.');
+      keep(); pages.splice(i, 0, gone); showPage(i); savePages();
+    } });
+  };
+  pager = pageSheets({ count: () => pages.length, current: () => cur, pick: turnTo, add: addPage, remove: removePage });
+  screen.append(pager.el);
   function openChat() {
     const chat = chats.open(), words = selected();
     if (words) { quotedAt = view().state.selection.from; chat.setExcerpt(words); }
@@ -316,12 +385,13 @@ export async function renderPage(root, host, fileId) {
     };
     preview = h('div.pg-preview', { role: 'dialog', 'aria-label': 'Suggested change' },
       h('div.pg-preview-h', kind === 'continue' ? 'Suggested next lines' : kind === 'shorten' ? 'Suggested shorter text' : 'Suggested rewrite'),
-      h('div.pg-preview-t', { html: markdown(out) }),
+      h('div.pg-preview-t'),
       h('div.pg-preview-a',
         h('button.btn.sm.primary', { type: 'button', on: { click: accept } }, 'Accept'),
         h('button.btn.sm', { type: 'button', on: { click: closePreview } }, 'Discard'),
         h('button.btn.sm', { type: 'button', on: { click: () => navigator.clipboard.writeText(out).then(() => toast('Copied')) } }, 'Copy')));
     cols.append(preview);
+    typer(preview.querySelector('.pg-preview-t'), markdown).finish(out);
     const col = sheet.getBoundingClientRect(), base = cols.getBoundingClientRect(), at = mount.querySelector(`[data-id="${CSS.escape(id)}"]`);
     preview.style.left = `${col.left - base.left}px`; preview.style.width = `${col.width}px`; preview.style.top = `${at ? at.getBoundingClientRect().bottom - base.top + 8 : 80}px`;
     preview.scrollIntoView({ block: 'nearest' });
@@ -363,8 +433,8 @@ export async function renderPage(root, host, fileId) {
       ...WIDTHS.map(([name]) => ({ label: name + (name === width ? '  ✓' : ''), run: () => { width = name; localStorage.setItem('benchroom.pageWidth', name); paintWidth(); margin?.layout(); suggest?.reset(); } })),
       ...fileItems({
         host, kind: 'page', fileId, meta, title: () => cleanTitle(title), print: true, deleted: () => saver.discard(),
-        duplicate: () => { sync(); return drive.createText(fileName(`${cleanTitle(title)} copy`, 'page'), joinSidecar(md, data)); },
-        download: { label: 'Download as Markdown', run: () => { sync(); download(fileName(title, 'page'), md); } },
+        duplicate: () => { sync(); return drive.createText(fileName(`${cleanTitle(title)} copy`, 'page'), fileText()); },
+        download: { label: 'Download as Markdown', run: () => { sync(); download(fileName(title, 'page'), joinPages(sheetList().map(p => p.md))); } },
       }),
     ]);
   }
@@ -409,7 +479,7 @@ export async function renderPage(root, host, fileId) {
   const cleanup = () => {
     sync(); flush();
     gone = true;
-    previews?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); pageAi?.destroy(); review?.destroy(); titleRo.disconnect(); closePreview();
+    previews?.destroy(); pager?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); pageAi?.destroy(); review?.destroy(); titleRo.disconnect(); closePreview();
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
     document.removeEventListener('visibilitychange', onVisibility); removeEventListener('pagehide', onPageHide);
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);

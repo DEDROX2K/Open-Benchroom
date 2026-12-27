@@ -70,6 +70,27 @@ const queued = (id, job) => {
   return run;
 };
 
+/** The earlier saves Drive still holds of a file, oldest first: [{ id, modifiedTime }]. */
+export async function listRevisions(id) {
+  const out = [];
+  let pageToken = '';
+  do {
+    const u = new URL(`${API}/files/${encodeURIComponent(id)}/revisions`);
+    u.searchParams.set('pageSize', '200');
+    u.searchParams.set('fields', 'nextPageToken,revisions(id,modifiedTime)');
+    if (pageToken) u.searchParams.set('pageToken', pageToken);
+    const j = await (await call(u)).json();
+    out.push(...(j.revisions || []));
+    pageToken = j.nextPageToken || '';
+  } while (pageToken);
+  return out;
+}
+
+/** The parsed JSON of one of those saves. */
+export async function readRevision(id, rev) {
+  return (await call(`${API}/files/${encodeURIComponent(id)}/revisions/${encodeURIComponent(rev)}?alt=media`)).json();
+}
+
 /** Replace a file's content with `json`. Resolves with { id, name, modifiedTime }. */
 export function writeFile(id, json) {
   return queued(id, async () => (await call(

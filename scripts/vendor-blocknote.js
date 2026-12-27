@@ -34,6 +34,8 @@ await build({ entryPoints: ['entry.js'], bundle: true, format: 'esm', minify: tr
 run(`node build.mjs "${path.join(out, 'blocknote.js')}"`);
 run(`npx esbuild entry.css --bundle --minify --loader:.woff2=file --loader:.woff=file --loader:.ttf=file --loader:.svg=dataurl --outfile="${path.join(out, 'blocknote.css')}"`);
 
+run(`node "${path.join(ROOT, 'scripts', 'trim-css.js')}"`);
+
 const dest = path.join(ROOT, 'docs', 'third-party', 'blocknote');
 fs.mkdirSync(dest, { recursive: true });
 const ver = name => JSON.parse(fs.readFileSync(path.join(TMP, 'node_modules', name, 'package.json'), 'utf8')).version;

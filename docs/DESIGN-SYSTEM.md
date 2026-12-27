@@ -105,3 +105,7 @@ One module, `web/sound.js` (tonette). A new feature is not finished until its mo
 - `data-sound="name"` gives one element another sound, `data-sound="none"` silences it.
 
 **Vibration** (phones): `web/haptics.js`. Anything played with `play()`, every press and every arriving element is felt too; it has its own switch in Settings. A new sound name that should feel stronger than a tick goes in its `PATTERNS`. Keep them short.
+
+## Pages of a file
+
+Page files and boards hold up to four pages, with `web/sheets.js` and `web/sheets.css` (from the Figma frames, 2026-12-27): a pile of sheets bottom right, one for each page; pressed, the pages lie side by side with the open one raised, a dashed sheet to add one, and arrows, the page's name and a bin underneath. A deleted page can be undone from the toast. In a page file the pages sit in the Markdown with a `<!-- page -->` line between them.

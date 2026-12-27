@@ -377,3 +377,10 @@ html body .pager button.hit { background: #14D3A8; color: #06503F; }
 .site-map button { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; font: 400 var(--ds-fs-md)/1 var(--mono); color: #0F0F0A; cursor: var(--cur-pointer, pointer); }
 .site-map .cmb-justify { color: #fff; font-size: 16px; }
 @media (max-width: 900px) { .site-map button.cmb-card { display: flex; } }
+
+/* the logo, its eye changing a whole frame at a time (as web/light.css) */
+.lg .lg-f { visibility: hidden; animation: lg-eye 16s steps(1, end) infinite; }
+.lg .lg-f0 { visibility: visible; }
+.lg .lg-f1 { animation-delay: -12s; } .lg .lg-f2 { animation-delay: -8s; } .lg .lg-f3 { animation-delay: -4s; }
+@keyframes lg-eye { 0% { visibility: visible; } 25%, 100% { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .lg .lg-f { animation: none !important; } }

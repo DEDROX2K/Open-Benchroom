@@ -7,6 +7,7 @@ import { AiThread } from './aichat.js';
 import { play } from './sound.js';
 import { diagramSvg } from './diagram.js';
 import { pencil, curve, seedOf } from './pencil.js';
+import { typer } from './typer.js';
 import { buildPrompt, parseReply, flatten, findQuote, quoteOf } from './margin-model.js';
 
 const HIGHLIGHT = 'page-note';
@@ -116,6 +117,7 @@ export class Margin {
       const img = r.diagram ? diagramSvg(r.diagram) : null;
       const text = r.note || (img ? 'Only a drawing came back, no words.' : '');
       if (!text) throw new Error('The model sent back nothing.');
+      this.fresh = text;
       if (followUp) note.replies.push({ who: 'ai', text });
       else { note.text = text; this.temp.delete(note.id); this.data.notes.push(note); }
       if (img) {
@@ -148,7 +150,9 @@ export class Margin {
 
   // ---------- drawing the notes ----------
   noteEl(n) {
-    const turn = r => h('div.mg-r.mg-' + r.who, { html: r.who === 'ai' ? markdown(r.text) : '' }, r.who === 'me' ? r.text : null);
+    // a reply that has just come is written out; one read before is simply there
+    const said = (node, text) => { if (this.fresh !== text) node.innerHTML = markdown(text); else { this.fresh = null; typer(node, markdown, () => this.layout()).finish(text); } return node; };
+    const turn = r => (r.who === 'ai' ? said(h('div.mg-r.mg-ai'), r.text) : h('div.mg-r.mg-me', r.text));
     // a "Reply" note starts with what you wrote; the model's answer comes under it
     const opener = n.kind === 'reply' && n.replies[0]?.who === 'me' ? 1 : 0;
     const writing = !!n.compose;
@@ -169,7 +173,7 @@ export class Margin {
       h('div.mg-body',
         h('div.mg-head', { title: 'Drag to move', on: { pointerdown: e => this.drag(e, n) } }, ACTIONS.find(a => a[0] === n.kind)?.[1] || 'Note'),
         n.replies.slice(0, opener).map(turn),
-        n.text ? h('div.mg-text', { html: markdown(n.text) }) : null,
+        n.text ? said(h('div.mg-text'), n.text) : null,
         n.replies.slice(opener).map(turn),
         n.busy ? h('div.mg-wait', 'Thinking…') : null,
         n.diagram ? h('div.mg-meta', 'Drew a diagram below.') : null,

@@ -5,6 +5,7 @@ import { AiThread, DOC_VOICES } from './aichat.js';
 import { play } from './sound.js';
 import { ContextMeter } from './context-meter.js';
 import { nearMatters } from './ask-line-model.js';
+import { typer } from './typer.js';
 
 export class ChatPanel {
   /** opts: { host, side, getDoc(), onInsert(text), onReplace(text), onClose(panel), onMove(panel), onChange(), saved } */
@@ -14,7 +15,7 @@ export class ChatPanel {
     this.quote = h('div.cp-quote', { hidden: true });
     this.hintText = opts.hint || 'Select some text and press the sparkle in the toolbar, or just ask a question about this page.';
     this.log = h('div.cp-log', h('div.cp-hint', this.hintText));
-    this.input = h('textarea', { rows: 2, placeholder: opts.placeholder || 'Ask about this page…  (Enter sends)', spellcheck: true, 'aria-label': 'Ask the model' });
+    this.input = h('textarea', { rows: opts.side === 'right' ? 1 : 2, placeholder: opts.placeholder || 'Ask about this page…  (Enter sends)', spellcheck: true, 'aria-label': 'Ask the model' });
     this.input.addEventListener('input', () => autosize(this.input, 160));
     this.input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send(); } e.stopPropagation(); });
     this.voices = h('div.cp-voices', { hidden: this.voiceList.length < 2 }, this.voiceList.map(v => h('button.chip' + (v === this.voice ? '.on' : ''), { type: 'button', on: { click: () => { this.voice = v; this.paintVoices(); } } }, v.name)));
@@ -60,7 +61,7 @@ export class ChatPanel {
     this.quote.hidden = !this.excerpt;
     this.quote.replaceChildren(...(this.excerpt ? [h('span.cp-q', this.excerpt.length > 220 ? `${this.excerpt.slice(0, 220)}…` : this.excerpt),
       h('button', { type: 'button', title: 'Stop quoting', 'aria-label': 'Stop quoting', html: icon('x', 14), on: { click: () => this.setExcerpt('') } })] : []));
-    this.input.placeholder = this.excerpt ? 'Ask about the selection, or just press Send…' : (this.placeholder || 'Ask about this page…  (Enter sends)');
+    this.input.placeholder = this.excerpt ? 'Ask about it, or Send' : (this.placeholder || 'Ask about this page…  (Enter sends)');
   }
 
   add(role, text) {
@@ -101,15 +102,16 @@ export class ChatPanel {
     const { msg, body } = this.add('ai', '…');
     this.ctl = new AbortController(); this.sendBtn.textContent = 'Stop'; msg.classList.add('busy');
     this.onChange?.();
+    const say = typer(body, t => (this.formatReply ? this.formatReply(t) : markdown(t)), () => { this.log.scrollTop = this.log.scrollHeight; });
     try {
-      const reply = await this.thread.ask(parts.join('\n\n'), { excerpt, signal: this.ctl.signal, thinking: this.thinking?.(), onUpdate: t => { body.innerHTML = this.formatReply ? this.formatReply(t) : markdown(t); } });
+      const reply = await this.thread.ask(parts.join('\n\n'), { excerpt, signal: this.ctl.signal, thinking: this.thinking?.(), onUpdate: t => say.feed(t) });
       this.sentDoc = doc;
-      body.innerHTML = this.formatReply ? this.formatReply(reply) : markdown(reply); msg.classList.remove('busy'); play('receive');
+      await say.finish(reply); msg.classList.remove('busy'); play('receive');
       this.history.push({ who: 'ai', text: reply }); this.meter.update();
       this.messages.push({ role: 'ai', text: reply, excerpt });
       msg.append(this.actions(reply, excerpt));
     } catch (e) {
-      msg.classList.remove('busy'); msg.classList.add('err'); body.textContent = e.message || 'Something went wrong.';
+      say.stop(); msg.classList.remove('busy'); msg.classList.add('err'); body.textContent = e.message || 'Something went wrong.';
     } finally {
       this.ctl = null; this.sendBtn.textContent = 'Send'; this.log.scrollTop = this.log.scrollHeight;
       if (!this.gone) this.onChange?.();

@@ -1,6 +1,7 @@
 // Compass's use of the model: one follow-up question, or a few new questions. The screens are in web/compass/, so the
 // hosted web app has them too. Nothing written is logged, and text that mentions self-harm never reaches the model.
 import { hasCrisis } from '../../web/compass/safety.js';
+import { messages as rehearsal, unsafe, REPLY } from '../../web/compass/rehearse-data.js';
 
 const VOICE = `You are an AI model helping someone who is writing about their own life. Write in plain, short English.
 Never write their answers for them. Never tell them what to do with their life. Never diagnose and never describe their character.
@@ -21,6 +22,17 @@ export const parseQuestions = reply => String(reply ?? '').replace(/<think>[\s\S
 const bad = msg => Object.assign(new Error(msg), { status: 400 });
 
 export function init(api) {
+  // Rehearsal Room: the next thing the other person says. Nothing of it is kept here, and an error is handed back to the
+  // screen rather than thrown, so that no part of the talk can reach the app's log.
+  api.http.route('POST', 'rehearse', async ({ body }) => {
+    const person = body?.person && typeof body.person === 'object' ? body.person : {};
+    const said = (Array.isArray(body?.said) ? body.said : []).map(s => ({ who: s?.who === 'me' ? 'me' : 'them', text: String(s?.text || '') })).filter(s => s.text.trim());
+    if (unsafe(person, said)) return { reply: '', paused: true };
+    try {
+      const { messages } = rehearsal(person, said, api.gateway.status().contextLength);
+      return { reply: await api.gateway.chat(messages, { maxTokens: REPLY, temperature: 0.9, timeoutMs: 180000 }) };
+    } catch (e) { return { reply: '', failed: String(e.message || 'No reply') }; }
+  });
   api.http.route('POST', 'ask', async ({ body }) => {
     const question = String(body?.question || ''), text = String(body?.text || '');
     if (!text.trim()) throw bad('Nothing written yet');
