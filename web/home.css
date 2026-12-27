@@ -64,6 +64,9 @@
 .home-find:not(:placeholder-shown), .home-search:hover .home-find, .home-find:focus-visible:not(:placeholder-shown) { opacity: 1; }
 .home-import { display: inline-flex; align-items: center; height: var(--ds-h-sm); padding: 0 12px; border: 0; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); }
 .home-import:hover { background: #D9D9D9; }
+/* one more of the kind picked: in its colour */
+.home-add { flex: none; display: inline-flex; align-items: center; gap: 8px; height: var(--ds-h-sm); padding: 0 12px; border: 0; border-radius: var(--ds-pill); background: var(--kind); color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); animation: gm-open .24s steps(3, end) backwards; }
+.home-add[hidden] { display: none; }
 
 .home-files, .home-day { display: flex; flex-direction: column; gap: 4px; }
 .home-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-s2); }

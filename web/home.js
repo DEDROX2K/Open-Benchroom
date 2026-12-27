@@ -203,11 +203,21 @@ export async function renderHome(root, host) {
   });
   const starred = h('button.home-starred', { type: 'button', title: 'Starred only', 'aria-label': 'Starred only', html: icon('star', 16), on: { click: only_('fav') } });
   const all = h('button.home-all', { type: 'button', on: { click: () => { only = ''; find.value = q = ''; paintToday(); paintFiles(); } } }, 'All files');
+  // with one kind picked, a way to make one more of it (user, 2026-12-27)
+  const addKind = h('button.home-add', { type: 'button', hidden: true, on: { click: () => make(addKind.dataset.kind)() } });
+  const paintAdd = () => {
+    const kind = only && only !== 'fav' ? only : '';
+    addKind.hidden = !kind;
+    if (!kind || addKind.dataset.kind === kind) return;
+    addKind.dataset.kind = kind;
+    addKind.replaceChildren(h('span.home-pic', { html: icon('plus', 14) }), `Create ${kind === 'workbench' ? 'tasks' : KINDS[kind].label.toLowerCase()}`);
+  };
   const band = h('div.home-band', h('i'), starred, all, h('i'));
-  const filesBar = h('div.home-tools', h('div.home-chips', chips), h('div.home-line2', h('label.home-search', find), synced,
+  const filesBar = h('div.home-tools', h('div.home-chips', chips), h('div.home-line2', h('label.home-search', find), synced, addKind,
     phone ? h('button.home-import.home-filter', { type: 'button', 'aria-label': 'Filter and sort', title: 'Filter and sort', 'aria-haspopup': 'menu', html: icon('filter', 14), on: { click: pickFilter } }) : h('button.home-import', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Import'), picker));
 
   function paintFiles() {
+    paintAdd();
     starred.classList.toggle('on', only === 'fav'); starred.setAttribute('aria-pressed', String(only === 'fav'));
     for (const c of chips) { const on = c.dataset.kind === only; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }
     const rows = shown().filter(f => (!only || (only === 'fav' ? drive.isFavourite(f) : drive.kindOf(f.name) === only)) && (!q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q))));
