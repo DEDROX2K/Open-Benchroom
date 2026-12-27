@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.benchroom.twa",
+      "sha256_cert_fingerprints": [
+        "DD:4E:CD:A4:1A:8F:C5:14:3F:CA:AC:C8:6F:33:CD:BF:36:23:18:49:2A:60:B3:0A:53:3D:6D:85:54:0E:B0:55"
+      ]
+    }
+  }
+]

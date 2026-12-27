@@ -173,3 +173,7 @@ Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are impo
 - 2026-12-26 (user): screen heads and bands run edge to edge, no side padding, on every page. File colours: plans green, tasks #FFAC2F. Delete buttons show a bin; x is for closing only.
 - 2026-12-26: the app has light and dark (user). It follows the computer until chosen (top bar, or Settings → Look). Dark is made at run time from the light stylesheets by `web/theme.js` (greys swap lightness, colours stay), so there is no second set of CSS; write new styles for light and check them in dark. Printing stays white.
 - 2026-12-26 (user): one calendar of our own (web/calendar-view.js) on every screen; EventCalendar is no longer loaded.
+
+## Android app (2026-12-27)
+
+The APK is a Trusted Web Activity: the same web app, full screen, run by the phone's browser (a WebView would not allow Google sign-in). Source in `android/`, built by `node scripts/apk.js` with the Android SDK and the JDK that Android Studio installs: no Gradle, no libraries, no downloads. Package `app.benchroom.twa`. The release key lives outside the repository (`~/.android/benchroom-release.p12`) and must be kept: without it installed apps cannot be updated. `web/.well-known/assetlinks.json` names the key and must be published.
