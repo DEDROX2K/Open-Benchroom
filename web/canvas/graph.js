@@ -155,14 +155,24 @@ export class GraphView {
       }
     }
 
-    const showAll = v.z / GRAPH_Z > 0.6;
-    for (const n of c.nodes) {
-      const root = this.roots.has(n.id);
-      if (!(showAll || root || n.id === this.s.sel || near?.has(n.id))) continue;
+    // Labels never lie on top of each other: the one pointed at and the selected one first, then the first thought; a label
+    // that has no room above its shape goes under it, and one with no room at all waits until you point at it.
+    const showAll = v.z / GRAPH_Z > 0.6, taken = [];
+    const rank = n => (this.hover?.id === n.id ? 0 : n.id === this.s.sel ? 1 : this.roots.has(n.id) ? 2 : 3);
+    g.font = '500 11.5px "Chivo", sans-serif';
+    for (const n of [...c.nodes].sort((a, b) => rank(a) - rank(b))) {
+      if (!(showAll || rank(n) < 3 || near?.has(n.id))) continue;
       const p = this.pos.get(n.id); if (!p) continue;
-      const s = this.toScreen(p), r = this.radius(n.id), lk = this.look(n);
+      const s = this.toScreen(p), r = this.radius(n.id), lk = this.look(n), text = label(n);
+      const w = Math.min(180, g.measureText(text).width) + 16, x = s.x - w / 2;
+      const free = y => !taken.some(t => x < t.x + t.w && x + w > t.x && y < t.y + 20 && y + 20 > t.y);
+      const above = s.y - r - 27, under = s.y + r + 7;
+      const y = free(above) ? above : free(under) ? under : rank(n) === 0 ? above : null;
+      if (y == null) continue;
+      taken.push({ x, y, w });
       g.globalAlpha = dim(n.id);
-      drawLabel(g, label(n), s.x, s.y - r - 9, { color: lk.color });
+      const below = y === under;
+      drawLabel(g, text, s.x, below ? s.y + r + 9 : s.y - r - 9, { color: lk.color, maxW: 180, below });
     }
     g.globalAlpha = 1;
     return streaming;

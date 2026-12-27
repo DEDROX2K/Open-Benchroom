@@ -1,0 +1,85 @@
+/* The one calendar (web/calendar-view.js), the same wherever it is: a white sheet with hairlines, hours down the side,
+   blocks in their own colour. Used on the page and inside the task list's shadow root. */
+.kal { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; color: #16171F; font: 400 12px var(--mono); letter-spacing: 0; text-transform: none; text-align: left; }
+.kal [hidden] { display: none; }
+.kal button { font: inherit; letter-spacing: 0; text-transform: none; cursor: var(--cur-pointer, pointer); }
+
+.kal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.kal .kal-title { margin: 0 12px 0 0; font: 500 var(--ds-fs-xl)/36px var(--head); white-space: nowrap; }
+.kal .kal-nav { height: var(--ds-h-md); display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 0; border-radius: 4px; background: #fff; color: #16171F; }
+.kal .kal-nav.ic { width: var(--ds-h-md); padding: 0; }
+.kal .kal-nav:hover { background: #D9D9D9; }
+.kal-space { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 8px; color: #6E6E73; }
+.kal-tabs { display: flex; gap: 4px; margin-right: 8px; }
+.kal .kal-tab { height: var(--ds-h-md); padding: 0 12px; border: 0; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; }
+.kal .kal-tab.on { border-radius: 4px; background: #2D2D2D; color: #fff; }
+
+.kal-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; border-radius: 4px; background: #fff; }
+.kal-inner { display: grid; grid-template-columns: 56px repeat(var(--days), minmax(var(--min, 96px), 1fr)); grid-template-rows: auto auto 1152px; min-width: 100%; width: max-content; box-sizing: border-box; }
+.kal-scroll > .kal-inner { width: auto; }
+.kal-corner, .kal-dayhead, .kal-allday { position: sticky; background: #fff; }
+.kal-corner { left: 0; top: 0; z-index: 5; height: 44px; }
+.kal-corner.low { top: 44px; height: auto; padding: 4px 8px; color: #6E6E73; font-size: 11px; text-align: right; border-bottom: 1px solid #D9D9D9; }
+.kal-dayhead { top: 0; z-index: 4; box-sizing: border-box; height: 44px; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 4px; border-left: 1px solid #EDEDEF; }
+.kal .kal-daybtn { height: var(--ds-h-sm); padding: 0 8px; border: 0; border-radius: 4px; background: none; color: inherit; text-align: left; }
+.kal-dayhead.today { background: #2D2D2D; color: #fff; }
+.kal-allday { top: 44px; z-index: 3; min-height: 28px; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 2px; border-left: 1px solid #EDEDEF; border-bottom: 1px solid #D9D9D9; }
+.kal-hours { position: sticky; left: 0; z-index: 2; background: #fff; }
+.kal-hours span { position: absolute; right: 8px; transform: translateY(-50%); color: #6E6E73; font-size: 11px; }
+.kal-col { position: relative; min-width: 0; border-left: 1px solid #EDEDEF; background: repeating-linear-gradient(#EDEDEF 0 1px, transparent 1px 48px); }
+.kal-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; z-index: 1; }
+
+.kal .kal-ev { position: relative; box-sizing: border-box; min-width: 0; min-height: 24px; display: flex; gap: 4px; overflow: hidden; padding: 4px 8px; border-radius: 4px; background: #00C875; color: #06362A; font-size: 12px; line-height: 16px; text-align: left; user-select: none; touch-action: none; cursor: var(--cur-grab, grab); }
+.kal .kal-col .kal-ev { position: absolute; flex-direction: column; gap: 0; }
+.kal .kal-col .kal-ev.short { flex-direction: row; gap: 8px; padding-block: 3px; }
+.kal .kal-ev b { flex: none; font-weight: 400; opacity: .8; }
+.kal .kal-ev span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kal .kal-col .kal-ev:not(.short) span { white-space: normal; }
+.kal .kal-ev.chip { flex: none; align-items: center; }
+.kal .kal-ev:hover { filter: brightness(.95); }
+.kal .kal-ev.is-done { background: #D9D9D9; color: #6E6E73; text-decoration: line-through; }
+.kal .kal-ev.is-due { background: #fff; color: #C4262E; box-shadow: inset 0 0 0 1px #C4262E; }
+.kal .kal-ev.is-late { box-shadow: inset 0 0 0 1px #DF3A34; }
+.kal .kal-ev.is-running { box-shadow: 0 0 0 2px #C4262E; }
+.kal .kal-ev.is-picked { box-shadow: 0 0 0 2px #16171F; }
+.kal .kal-ev.is-fixed { cursor: var(--cur-pointer, pointer); }
+.kal .kal-ev.is-held { opacity: .3; }
+.kal .kal-ev > button { flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; margin-left: auto; padding: 0; border: 0; background: none; color: inherit; opacity: 0; }
+.kal .kal-col .kal-ev:not(.short) > button { position: absolute; top: 4px; right: 4px; }
+.kal .kal-ev:hover > button, .kal .kal-ev > button:focus-visible { opacity: 1; }
+.kal-size { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; cursor: var(--cur-ns, ns-resize); }
+.kal-size::after { content: ''; position: absolute; left: calc(50% - 12px); bottom: 2px; width: 24px; height: 2px; background: currentColor; opacity: 0; }
+.kal .kal-ev:hover .kal-size::after, .kal .kal-ev.is-sizing .kal-size::after { opacity: .6; }
+.kal-slot { position: absolute; left: 0; right: 4px; z-index: 2; box-sizing: border-box; overflow: hidden; padding: 3px 8px; border: 1px solid #06705A; border-radius: 4px; background: rgba(6, 112, 90, .12); color: #06705A; font-size: 11px; pointer-events: none; }
+.kal .is-over { background: rgba(6, 112, 90, .12); box-shadow: inset 0 0 0 1px #06705A; }
+
+.kal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: 32px; grid-auto-rows: minmax(104px, 1fr); min-height: 100%; }
+.kal-wd { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; padding: 0 8px; background: #fff; color: #6E6E73; font-size: 11px; border-bottom: 1px solid #D9D9D9; }
+.kal-day { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-right: 1px solid #EDEDEF; border-bottom: 1px solid #EDEDEF; }
+.kal-day.off { background: #F7F7F8; }
+.kal-n { align-self: flex-start; min-width: 24px; height: 20px; display: inline-flex; align-items: center; justify-content: center; color: #6E6E73; font-size: 11px; pointer-events: none; }
+.kal-day.today .kal-n { border-radius: 4px; background: #2D2D2D; color: #fff; }
+.kal-day .kal-ev.chip, .kal-allday .kal-ev.chip { min-height: 24px; padding: 4px 8px; }
+.kal .kal-more { align-self: flex-start; height: 20px; padding: 0 4px; border: 0; background: none; color: #6E6E73; font-size: 11px; }
+
+.kal-list { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 24px; }
+.kal .kal-ldate { margin: 12px 0 4px; font: 500 var(--ds-fs-md)/20px var(--head); }
+.kal .kal-ev.row { flex: none; gap: 16px; align-items: center; min-height: 36px; border-left: 8px solid var(--c, #00C875); background: #EDEDEF; color: #16171F; }
+.kal .kal-ev.row b { width: 104px; }
+.kal-empty { margin: 0; color: #6E6E73; font-size: 11px; }
+
+.kal-shelf { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 4px; background: #fff; }
+.kal-shelf-h { color: #6E6E73; font-size: 11px; }
+.kal-shelf > div { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; }
+.kal-shelf .kal-ev.chip { max-width: 224px; }
+
+@media (hover: none) { .kal .kal-ev > button { opacity: 1; } }
+@media (max-width: 700px) {
+  .kal .kal-title { flex: 1 1 100%; margin: 0; font-size: var(--ds-fs-lg); }
+  .kal-space { flex-basis: 0; }
+  .kal-month { grid-auto-rows: minmax(64px, 1fr); }
+  .kal-day { padding: 2px; }
+  .kal-day .kal-ev.chip { padding: 2px 4px; }
+  .kal-day .kal-ev.chip b { display: none; }
+}
+.kal .kal-ev.row.is-due { border-left-color: #C4262E; }

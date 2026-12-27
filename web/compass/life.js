@@ -174,7 +174,7 @@ export function createLife(io) {
     for (const [id, node] of nodes) if (!shown.has(id)) { node.remove(); nodes.delete(id); }
     [...lanes.children].forEach((lane, i) => {
       lane.querySelector('.lt-drop')?.remove();
-      if (i >= 2 && i === count - 1 && !lane.lastChild.children.length) lane.append(h('button.lt-drop', { type: 'button', 'aria-label': 'Remove this line', title: 'Remove this line', html: icon('x', 16), on: { click: async () => { await away([['wipe', lane]]); io.lanes(count - 1); paintLanes(); } } }));
+      if (i >= 2 && i === count - 1 && !lane.lastChild.children.length) lane.append(h('button.lt-drop', { type: 'button', 'aria-label': 'Remove this line', title: 'Remove this line', html: icon('trash', 14), on: { click: async () => { await away([['wipe', lane]]); io.lanes(count - 1); paintLanes(); } } }));
     });
     more.disabled = count >= MAX_LANES;
     crowd();

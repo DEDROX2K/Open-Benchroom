@@ -1,7 +1,6 @@
 // Dark and light. The computer's own setting is followed until you choose here; the choice stays in this browser.
-// The change itself is squares closing over the window, corner to corner, and opening on the other theme.
-import { h } from './kit/ui.js';
-import { still, BEAT } from './kit/game.js';
+// The change itself is the other theme coming over this one, corner to corner, a stair of small squares at its edge.
+import { still } from './kit/game.js';
 
 const KEY = 'ob.site.theme';
 const root = document.documentElement;
@@ -25,32 +24,33 @@ function set(theme) {
   button.setAttribute('data-tip', label);
 }
 
-const wait = () => new Promise(done => setTimeout(done, BEAT));
+// The new theme is laid over the old one, corner to corner, in small squares: the page is never covered or blank.
+const SQUARE = 24, FRAMES = 6, FRAME = 80;
+// everything up to `far` pixels from the top left corner (measured across plus down), as whole squares
+function stair(far) {
+  const points = ['0 0'];
+  for (let y = 0; y < innerHeight; y += SQUARE) {
+    const x = Math.max(0, Math.floor((far - y) / SQUARE) * SQUARE);
+    points.push(`${x}px ${y}px`, `${x}px ${y + SQUARE}px`);
+  }
+  points.push(`0 ${Math.ceil(innerHeight / SQUARE) * SQUARE}px`);
+  return `polygon(${points.join(', ')})`;
+}
+
 let changing = false;
 async function change(theme) {
   if (changing) return;
-  if (still()) return set(theme);
+  if (still() || !document.startViewTransition) return set(theme); // an older browser changes at once
   changing = true;
-  const cols = Math.ceil(innerWidth / 120), rows = Math.ceil(innerHeight / 120);
-  const cells = Array.from({ length: cols * rows }, () => h('i'));
-  const cover = h('div.sweep', { 'aria-hidden': 'true' }, cells);
-  cover.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-  cover.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-  const colour = theme === 'dark' ? '#161619' : '#EDEDEF';
-  cells.forEach(c => { c.style.background = colour; });
-  document.body.append(cover);
-  // five bands from one corner to the other, a band a frame
-  const band = i => Math.floor(((i % cols) + Math.floor(i / cols)) * 5 / (cols + rows - 1));
-  const sweep = async on => {
-    for (let b = 0; b < 5; b++) {
-      cells.forEach((c, i) => { if (band(i) === b) c.classList.toggle('on', on); });
-      await wait();
-    }
-  };
-  await sweep(true);
-  set(theme);
-  await sweep(false);
-  cover.remove();
+  const turn = document.startViewTransition(() => set(theme));
+  try {
+    await turn.ready;
+    const far = innerWidth + innerHeight + SQUARE;
+    // step-end: each frame is held, then swapped whole
+    root.animate(Array.from({ length: FRAMES + 1 }, (_, i) => ({ clipPath: stair((far * i) / FRAMES), easing: 'step-end' })),
+      { duration: FRAMES * FRAME, fill: 'both', pseudoElement: '::view-transition-new(root)' });
+    await turn.finished;
+  } catch { /* the browser skipped it (a hidden tab): the theme has changed all the same */ }
   changing = false;
 }
 

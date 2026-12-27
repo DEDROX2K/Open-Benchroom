@@ -165,7 +165,7 @@ export class Margin {
     const reply = () => { box.hidden = !box.hidden; if (!box.hidden) box.focus(); this.layout(); };
     // with the Inspector open, clicking a note shows how it was made
     return h('div.mg-note', { 'data-id': n.id, on: { click: e => { if (n.runId && !e.target.closest('button, textarea, a')) this.inspector?.show(n.runId, n.replies.findLast(r => r.who === 'me')?.text || ACTIONS.find(a => a[0] === n.kind)?.[1]); } } },
-      h('button.mg-x', { type: 'button', title: 'Remove this note', 'aria-label': 'Remove this note', html: icon('x', 12), on: { click: () => this.dismiss(n) } }),
+      h('button.mg-x', { type: 'button', title: 'Remove this note', 'aria-label': 'Remove this note', html: icon('trash', 12), on: { click: () => this.dismiss(n) } }),
       h('div.mg-body',
         h('div.mg-head', { title: 'Drag to move', on: { pointerdown: e => this.drag(e, n) } }, ACTIONS.find(a => a[0] === n.kind)?.[1] || 'Note'),
         n.replies.slice(0, opener).map(turn),

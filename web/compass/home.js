@@ -1,16 +1,18 @@
-// Compass home, as a game (docs/GAME-FEEL.md): your story (past, present, future) and the spaces you can open. The list
-// of spaces is the user's first draft (2026-12-24); the ones without `open` are not built yet and say "Soon".
+// Compass home, as a game (docs/GAME-FEEL.md): the figure and its six cards (body-map.js), then the other spaces, your
+// story (past, present, future) and the links. The list of spaces is the user's first draft (2026-12-24); the ones without
+// `open` are not built yet and say "Soon".
 import { h, icon, toast } from '../ui.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { game, late, show, away } from '../game.js';
 import { STAGE_SHAPES } from './onboard.js';
+import { createBodyMap } from './body-map.js';
 
 export const GROUPS = [
   { name: 'Start here', spaces: [
     { name: 'Calibration', icon: 'user', open: 'calibration', line: 'Sixty statements about you, in five stops, drawn as a five-trait map.' },
   ] },
   { name: 'Notice what repeats', spaces: [
-    { name: 'Loop Map', icon: 'loop', open: 'loop', line: 'Habit, trigger, and the lie that keeps it going.' },
+    { name: 'Loop Map', icon: 'loop', open: 'loop', line: 'A habit, its lie, why it matters, the way out.' },
     { name: 'Weather Log', icon: 'cloud', line: 'The feeling you had, hour by hour.' },
     { name: 'Body Map', icon: 'user', line: 'Where you feel it, and what it is.' },
     { name: 'Energy Ledger', icon: 'battery', line: 'What drained you and what restored you.' },
@@ -35,28 +37,31 @@ export const GROUPS = [
 ];
 const picture = name => `<svg class="ic" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>`;
 
-/** `on`: { start(), stage(id), open(screen), timeline(), checkin(), cycle(id), next(), pause() }. Returns { el, update(state), play() }. */
+/** `on`: { start(), justify(), stage(id), open(screen), story(), timeline(), checkin(), cycle(id), next(), pause() }. Returns { el, update(state), play() }. */
 export function createHome(on) {
   const g = game(), { beat, alive } = g;
 
   const tiles = [];
-  const groups = GROUPS.map(group => h('section.cmh-group', h('h3', group.name), h('div.cmh-tiles', group.spaces.map(space => {
+  // Calibration has its card on the figure, so the list starts where the drawing does: "Notice what repeats"
+  const groups = GROUPS.slice(1).map(group => h('section.cmh-group', h('h3', group.name), h('div.cmh-tiles', group.spaces.map(space => {
     const tile = late(h(`button.cmh-tile${space.open ? '' : '.soon'}`, { type: 'button', on: { click: () => (space.open ? on.open(space.open) : toast(`${space.name} isn’t built yet`)) } },
       h('span.cmh-name', h('span.cmh-ic', { html: picture(space.icon) }), h('span', space.name), space.open ? null : h('em', 'Soon')),
       h('small', space.line)));
     tiles.push(tile);
     return tile;
   }))));
+  const map = createBodyMap({ card: id => (id === 'story' ? on.story() : on.open(id)), justify: () => on.justify() }, late, show);
 
   const story = h('section.cmh-story');
   const foot = h('footer.cmh-foot');
-  const el = h('div.cmh', story, h('div.cmh-spaces', groups), foot);
+  const el = h('div.cmh', map.el, h('div.cmh-spaces', groups), story, foot);
   const link = (label, iconName, click, cls = '') => h(`button.cmh-link${cls}`, { type: 'button', on: { click } }, h('span.cmh-ic', { html: icon(iconName, 16) }), h('span', label));
 
   /** The parts that follow the data: the story, the check-in and the links under everything. */
   function update(state) {
     const stops = state.stages.map((s, i) => h(`button.cmh-stop${s.done ? '.done' : ''}`, { type: 'button', on: { click: () => on.stage(s.id) } },
       h('span', s.label), h('i', { html: STAGE_SHAPES[i] }), s.text ? h('small', s.text) : h('small', s.done ? 'Done' : 'Write')));
+    map.update(state.counts);
     story.replaceChildren(...[
       h('h3', 'Your story'),
       h('div.cmh-path', stops.flatMap((stop, i) => (i ? [h('b', { 'aria-hidden': 'true' }), stop] : [stop]))),
@@ -79,16 +84,17 @@ export function createHome(on) {
     const mine = ++run;
     undo?.(); undo = null; el.style.pointerEvents = '';
     const parts = [story, ...tiles, ...around()];
-    parts.forEach(late);
+    parts.forEach(late); map.hide();
     await beat(); if (mine !== run || !alive()) return;
+    const speed = (await map.arrive(beat, () => mine === run && alive())) || 1; if (mine !== run || !alive()) return;
     show(story); around().forEach(show);
-    for (let i = 0; alive() && mine === run && i < tiles.length; i += 3) { tiles.slice(i, i + 3).forEach(show); await beat(); }
+    for (let i = 0; alive() && mine === run && i < tiles.length; i += 3) { tiles.slice(i, i + 3).forEach(show); await beat(1 / speed); }
     if (mine === run) g.showOff(el);
   }
   async function leave() {
     ++run;
     el.style.pointerEvents = 'none';
-    undo = await away([['wipe', story], ['wipe', around()], ['shrink', tiles]]);
+    undo = await away([['shrink', map.parts()], ['wipe', story], ['wipe', around()], ['shrink', tiles]]);
   }
 
   return { el, update, play, leave };

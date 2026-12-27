@@ -262,7 +262,7 @@ body.nv-open { overflow: hidden; }
 .cv .node.mine .nb, .cv .node.mine.root .nb, .cv .node.mine .nb p, .cv .node.mine .nb li { font: 400 14px/1.55 var(--sf); letter-spacing: 0; }
 .cv .node.mine .nb strong { font-weight: 600; }
 .cv .node.mine .nb code, .cv .node.mine .nb pre { font-family: var(--mono); }
-.cv .node.mine .embed-editor, .cv .node.mine .embed-editor .ProseMirror { font-family: var(--sf); font-size: 14px; }
+.cv .node.mine .writer, .cv .node.mine .writer .ProseMirror { font-family: var(--sf); font-size: 14px; }
 .cv-world .hub textarea, .cv-world .hub.reply textarea { font-family: var(--sf); font-weight: 400; letter-spacing: 0; }
 
 /* The reply box is the same size as the nodes around it: 380 wide, the same text size and padding */
@@ -627,13 +627,13 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 .qt-sw[aria-checked="true"] i { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #06705A; }
 .qt-mi { color: #2F3318; }
 .qt-sizes { left: 44px; }
-.qt-bar { gap: 10px; }
-.qt-grp { height: 42px; padding: 0 10px; gap: 10px; }
-.qt-b { min-width: 40px; height: 34px; }
-.qt-aa { font-size: 24px; } .qt-bold { font-size: 24px; } .qt-italic { font-size: 24px; }
-.qt-b svg { width: 26px; height: 21px; }
-.qt-color, .qt-color i { width: 42px; height: 42px; }
-.qt-sizes { left: 56px; }
+.qt-bar { gap: 4px; }
+.qt-grp { height: 36px; padding: 0 4px; gap: 4px; }
+.qt-b { min-width: 28px; height: 28px; }
+.qt-aa { font-size: 16px; } .qt-bold { font-size: 16px; } .qt-italic { font-size: 16px; }
+.qt-b svg { width: 18px; height: 14px; }
+.qt-color, .qt-color i { width: 36px; height: 36px; }
+.qt-sizes { left: 40px; }
 
 /* ---- top bar: #EDEDEF, easing softly into the canvas below ---- */
 .chrome, .chrome:root { position: fixed; }

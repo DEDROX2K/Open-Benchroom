@@ -52,3 +52,11 @@ test('a task records when it was finished, only on the change', () => {
   fresh.status = null; stampDone(S, seen, 'T2');
   assert.equal(fresh.doneAt, undefined);
 });
+
+test('moving a block shifts it and keeps what stretching added', async () => {
+  const { moveBlock } = await import('../web/calendar-model.js');
+  const ev = { start: '2026-12-21T09:00', end: '2026-12-21T10:00', repeat: 'daily' };
+  moveBlock(ev, new Date(2026, 11, 23, 9), new Date(2026, 11, 23, 10), new Date(2026, 11, 24, 11), new Date(2026, 11, 24, 12, 30), false);
+  assert.equal(ev.start, '2026-12-22T11:00');
+  assert.equal(ev.end, '2026-12-22T12:30');
+});

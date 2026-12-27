@@ -48,11 +48,21 @@ export function installCompass(host) {
   const safety = h('div.cm-safety', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Compass is paused', hidden: true });
   const side = h('div.cm-side', { inert: true }, scroller, drawer, safety);
   document.body.append(side);
+  // one button to the other side of the app (user, 2026-12-26): it names where it takes you
   const toggle = h('button.cm-toggle', { type: 'button', on: { click: () => (open ? toBenchroom() : enterCompass()) } });
   document.querySelector('header.chrome .bell')?.before(toggle);
+  // the face goes home on whichever side you are: on Compass's, it is Compass's home (asked before the bar's own handler)
+  document.querySelector('header.chrome .bar-mark')?.addEventListener('click', e => {
+    if (!open) return;
+    e.stopImmediatePropagation();
+    endIntro(); go('home', { cycle: '' }); scroller.scrollTop = 0;
+  }, true);
 
   const saveView = () => localStorage.setItem(VIEW, JSON.stringify(view));
-  const paintToggle = () => { toggle.innerHTML = `${icon(open ? 'eye' : 'compass', 14)}<span>${open ? 'Benchroom' : 'Compass'}</span>`; toggle.title = open ? 'Back to Benchroom' : 'Open Compass'; toggle.setAttribute('aria-pressed', String(open)); };
+  const paintToggle = () => {
+    const [to, pic] = open ? ['Benchroom', 'eye'] : ['Compass', 'compass'];
+    toggle.innerHTML = `${icon(pic, 14)}<span>${to}</span>`; toggle.title = `Go to ${to}`; toggle.setAttribute('aria-label', `Go to ${to}`);
+  };
   const paintStatus = () => { status.textContent = S.status; };
 
   function endIntro() {
@@ -68,7 +78,7 @@ export function installCompass(host) {
   // "No", or Escape, on the way in: back to the home it was started from
   function leaveIntro() { endIntro(); render(); }
   // the Compass button always lands on the home; a notification or a reload keeps its own screen
-  function enterCompass() { view = { ...view, screen: 'home', cycle: '' }; saveView(); show(); }
+  function enterCompass() { view = { ...view, screen: 'home', cycle: '' }; saveView(); home?.el.remove(); show(); } // taken off so it arrives afresh
   async function show() {
     open = true; localStorage.setItem(SIDE, 'compass');
     document.body.classList.add('compass-open'); side.inert = false; document.getElementById('app').inert = true; paintToggle();
@@ -312,24 +322,23 @@ export function installCompass(host) {
   let loops = null;
   const loopRow = id => {
     let r = S.data.loops.find(x => x.id === id);
-    if (!r) S.data.loops.push(r = { id, habit: '', trigger: '', lie: '', pos: Math.max(0, ...S.data.loops.map(x => x.pos || 0)) + 1, at: Date.now() });
+    if (!r) S.data.loops.push(r = { id, habit: '', lie: '', why: '', solution: '', level: 0, pos: Math.max(0, ...S.data.loops.map(x => x.pos || 0)) + 1, at: Date.now() });
     return r;
   };
   const touch = (r, patch) => { Object.assign(r, patch, { at: Date.now() }); store.save(); };
   function loopScreen() {
     if (!loops) {
-      for (const r of liveLoops(S.data)) for (const f of ['habit', 'trigger', 'lie']) seen.set(`loop/${r.id}/${f}`, crisisCount(r[f] || '')); // old words don't stop you again
+      for (const r of liveLoops(S.data)) for (const f of ['habit', 'lie', 'why', 'solution']) seen.set(`loop/${r.id}/${f}`, crisisCount(r[f] || '')); // old words don't stop you again
       loops = createLoopMap({
-        rows: () => liveLoops(S.data), scroller, host: side, back: () => go('home'),
-        add: () => { const r = loopRow(`l${Math.random().toString(36).slice(2, 9)}`); store.save(); return r.id; },
-        change: (id, field, text) => { touch(loopRow(id), { [field]: text }); watch(`loop/${id}/${field}`, text); },
+        rows: () => liveLoops(S.data), born: () => S.data.timeline?.born, scroller, host: side, back: () => go('home'),
+        change: (id, field, value) => { touch(loopRow(id), { [field]: value }); if (typeof value === 'string') watch(`loop/${id}/${field}`, value); },
         reorder: ids => { ids.forEach((id, i) => { const r = S.data.loops.find(x => x.id === id); if (r && r.pos !== i + 1) Object.assign(r, { pos: i + 1, at: Date.now() }); }); store.save(); },
         remove: id => {
           const r = S.data.loops.find(x => x.id === id);
           if (!r) return;
           const was = { ...r };
-          touch(r, { gone: true, habit: '', trigger: '', lie: '' });
-          if (was.habit || was.trigger || was.lie) toast('Loop removed', { label: 'Undo', run: () => { touch(loopRow(id), { ...was, gone: false }); render(); } });
+          touch(r, { gone: true, habit: '', trigger: '', lie: '', why: '', solution: '', level: 0 });
+          if (was.habit || was.trigger || was.lie || was.why || was.solution) toast('Loop removed', { label: 'Undo', run: () => { touch(loopRow(id), { ...was, gone: false }); render(); } });
         },
       });
     } else loops.update();
@@ -420,6 +429,8 @@ export function installCompass(host) {
     home ||= createHome({
       stage: id => go(shown() ? id : 'timeline'), open: screen => go(screen), timeline: () => go('timeline'), next: () => startNext(shown()),
       checkin: () => go('checkin', { week: dueCheckin(S.data)?.week.key || '' }), cycle: id => go('home', { cycle: id }), pause: () => pauseBtn.click(), start: () => { playIntro(); render(); },
+      // the red button is the way in until it has been taken, then it leads to the writing; so does the story's card
+      justify: () => { if (introDone) return go(shown() ? 'past' : 'timeline'); playIntro(); render(); }, story: () => go(shown() ? 'past' : 'timeline'),
     });
     const current = !!c && c === currentCycle(S.data), next = nextCheckin(S.data), ended = !!c && phaseOf(c) === 'ended';
     const stages = STAGES.map(stage => {
@@ -433,8 +444,14 @@ export function installCompass(host) {
     });
     const status = !c ? `Not started yet. ${introDone ? 'Pick past to begin.' : 'Press Start to begin.'}`
       : [`Cycle ${c.n}, ${day(c.start)} to ${day(cycleEnd(c))}.`, ended ? `It has ended. The next one opens ${day(nextStartOf(c))}.` : next && !S.data.paused ? `Next check-in: ${when(next.at)}.` : ''].join(' ');
+    const live = list => (list || []).filter(i => !i.gone).length;
+    const counts = {
+      loop: liveLoops(S.data).length, fear: live(S.data.fears), life: live(S.data.timeline?.moments),
+      calibration: Object.keys(S.data.calibration?.answers || {}).length, story: stages.filter(s => s.done).length,
+      sectors: Object.values(S.data.sectors?.rows || {}).filter(r => r.now || r.ideal || r.step).length,
+    };
     home.update({
-      name: localStorage.getItem(NAME) || '', stages, status, start: !introDone, paused: !!S.data.paused,
+      counts, name: localStorage.getItem(NAME) || '', stages, status, start: !introDone, paused: !!S.data.paused,
       checkin: current && !!dueCheckin(S.data), startNext: current && ended,
       cycles: S.data.cycles.filter(x => x !== c).slice().reverse().map(x => ({ id: x === currentCycle(S.data) ? '' : x.id, label: `Cycle ${x.n}` })),
     });

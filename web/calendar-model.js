@@ -1,7 +1,7 @@
 // The calendar's rules, no DOM and no Drive: time blocks, repeats, the timer, what was done, and merging two copies.
 // Times are local "YYYY-MM-DDTHH:mm". Tested in test/calendar-model.test.js.
 export const REPEATS = [['none', 'Once'], ['daily', 'Daily'], ['weekdays', 'Weekdays'], ['weekly', 'Weekly']];
-export const COLORS = ['#06705A', '#1E7F4F', '#B26A00', '#C4262E', '#5B5C66'];
+export const COLORS = ['#00C875', '#06705A', '#B26A00', '#C4262E', '#5B5C66'];
 const pad = n => String(n).padStart(2, '0');
 export const dayOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const stampOf = d => `${dayOf(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -37,6 +37,12 @@ export function occurrences(events, from, to) {
     }
   }
   return out.sort((a, b) => a.start - b.start);
+}
+
+/** A block was carried or stretched: from (oldStart, oldEnd) to (start, end). A repeating one moves as a whole series. */
+export function moveBlock(ev, oldStart, oldEnd, start, end, allDay, now = Date.now()) {
+  const shift = start - oldStart, grow = (end - start) - (oldEnd - oldStart), from = at(ev.start), to = at(ev.end);
+  Object.assign(ev, { start: stampOf(new Date(+from + shift)), end: stampOf(new Date(+to + shift + grow)), allDay: !!allDay, u: now });
 }
 
 /** Change what happened (done, time spent) for one block, or for one day of a repeating one. */

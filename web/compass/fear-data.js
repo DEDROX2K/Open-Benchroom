@@ -9,6 +9,18 @@ export const blankFear = id => ({ id, title: '', where: '', story: '', types: []
 
 /** The registered ones, oldest first. */
 export const liveFears = list => (list || []).filter(f => !f.gone && f.done).sort((a, b) => a.made - b.made);
+/** The board the registered ones sit on (user's picture, 2026-12-26). One that was never moved is Active. */
+export const STATES = [['active', 'Active'], ['working', 'Working on it'], ['resolved', 'Resolved']];
+export const stateOf = f => (STATES.some(([id]) => id === f.state) ? f.state : 'active');
+export const column = (list, state) => liveFears(list).filter(f => stateOf(f) === state).sort((a, b) => (a.pos ?? a.made) - (b.pos ?? b.made));
+/** Puts a fear at `index` of a column. Returns the ones that changed, to be saved. */
+export function moveFear(list, id, state, index) {
+  const fear = liveFears(list).find(f => f.id === id);
+  if (!fear) return [];
+  const rest = column(list, state).filter(f => f.id !== id);
+  rest.splice(Math.max(0, Math.min(index, rest.length)), 0, fear);
+  return rest.map((f, pos) => (f.pos === pos && stateOf(f) === state ? null : Object.assign(f, { pos, state, at: Date.now() }))).filter(Boolean);
+}
 /** One that was begun and not registered yet, the latest. */
 export const draftFear = list => (list || []).filter(f => !f.gone && !f.done && f.title?.trim()).sort((a, b) => b.at - a.at)[0] || null;
 

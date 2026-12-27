@@ -38,21 +38,20 @@ export function colorPicker({ value = '#06705A', presets = [], onInput, onCommit
     </div>
     <div class="cp__row">
       <span class="cp__sw"></span>
-      <label class="cp__hex"><input spellcheck="false" maxlength="7" aria-label="Hex colour"><button type="button" class="cp__copy" aria-label="Copy the colour code" title="Copy">${icon('copy', 16)}</button></label>
-      ${typeof window !== 'undefined' && 'EyeDropper' in window ? `<button type="button" class="cp__eye" aria-label="Pick a colour from the screen" title="Pick from the screen">${icon('pipette', 18)}</button>` : ''}
+      <label class="cp__hex">${typeof window !== 'undefined' && 'EyeDropper' in window ? `<button type="button" class="cp__eye" aria-label="Pick a colour from the screen" title="Pick from the screen">${icon('pipette', 14)}</button>` : ''}<input spellcheck="false" maxlength="7" aria-label="Hex colour"><button type="button" class="cp__copy" aria-label="Copy the colour code" title="Copy">${icon('copy', 14)}</button></label>
     </div>
     <div class="cp__presets">${presets.map(c => `<button type="button" class="cp__chip" style="--c:${c}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div>`;
   const $ = s => el.querySelector(s);
   const grid = $('.cp__grid'), strip = $('.cp__strip'), knob = $('.cp__knob'), thumb = $('.cp__thumb'), hexIn = $('.cp__hex input'), sw = $('.cp__sw');
   const dots = [...grid.querySelectorAll('.cp__dot')];
-  const CELL = 18, PAD = 4;                                  // keep in step with the CSS
+  const CELL = 16, PADX = 8, PADY = 12, THUMB = 4;           // keep in step with the CSS
 
   const snapHex = () => hslToHex(hueAt(ci), satAt(ri), lightAt(li));
   function paint() {
     el.style.setProperty('--l', lightAt(li));
     el.style.setProperty('--cur', cur);
-    knob.style.transform = `translate(${PAD + ci * CELL}px, ${PAD + ri * CELL}px)`;
-    thumb.style.transform = `translateY(${PAD + li * ((strip.clientHeight || 162) - 2 * PAD - 12) / (LIGHTS - 1)}px)`;
+    knob.style.transform = `translate(${PADX + ci * CELL}px, ${PADY + ri * CELL}px)`;
+    thumb.style.transform = `translateY(${li * ((strip.clientHeight || 168) - THUMB) / (LIGHTS - 1)}px)`;
     strip.setAttribute('aria-valuenow', String(li));
     dots.forEach((d, n) => d.classList.toggle('is-line', n % HUES === ci || Math.floor(n / HUES) === ri));
     if (document.activeElement !== hexIn) hexIn.value = cur;
@@ -65,7 +64,7 @@ export function colorPicker({ value = '#06705A', presets = [], onInput, onCommit
 
   const cellAt = (e, box, cols, rows) => {
     const r = box.getBoundingClientRect();
-    return [Math.max(0, Math.min(cols - 1, Math.floor((e.clientX - r.left - PAD) / CELL))), Math.max(0, Math.min(rows - 1, Math.floor((e.clientY - r.top - PAD) / CELL)))];
+    return [Math.max(0, Math.min(cols - 1, Math.floor((e.clientX - r.left - PADX) / CELL))), Math.max(0, Math.min(rows - 1, Math.floor((e.clientY - r.top - PADY) / CELL)))];
   };
   const drag = (box, move) => {
     box.addEventListener('pointerdown', e => {
@@ -76,7 +75,7 @@ export function colorPicker({ value = '#06705A', presets = [], onInput, onCommit
   };
   drag(grid, e => { const [c, r] = cellAt(e, grid, HUES, SATS); if (c !== ci || r !== ri || cur !== snapHex()) { ci = c; ri = r; pick(); } });
   drag(strip, e => {
-    const rect = strip.getBoundingClientRect(), k = Math.max(0, Math.min(LIGHTS - 1, Math.round((e.clientY - rect.top - PAD - 6) / ((rect.height - 2 * PAD - 12) / (LIGHTS - 1)))));
+    const rect = strip.getBoundingClientRect(), k = Math.max(0, Math.min(LIGHTS - 1, Math.round((e.clientY - rect.top - THUMB / 2) / ((rect.height - THUMB) / (LIGHTS - 1)))));
     if (k !== li || cur !== snapHex()) { li = k; pick(); }
   });
   grid.addEventListener('keydown', e => {
@@ -98,7 +97,7 @@ export function colorPicker({ value = '#06705A', presets = [], onInput, onCommit
   hexIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hexIn.blur(); } });
   hexIn.addEventListener('blur', () => { hexIn.value = cur; commit(); });
   $('.cp__copy').addEventListener('click', async e => {
-    try { await navigator.clipboard.writeText(cur); play('copy'); const b = e.currentTarget; b.classList.add('is-done'); b.innerHTML = icon('check', 16); setTimeout(() => { b.classList.remove('is-done'); b.innerHTML = icon('copy', 16); }, 900); } catch { hexIn.select(); }
+    try { await navigator.clipboard.writeText(cur); play('copy'); const b = e.currentTarget; b.classList.add('is-done'); b.innerHTML = icon('check', 14); setTimeout(() => { b.classList.remove('is-done'); b.innerHTML = icon('copy', 14); }, 900); } catch { hexIn.select(); }
   });
   $('.cp__eye')?.addEventListener('click', async () => { try { const r = await new window.EyeDropper().open(); if (setHex(r.sRGBHex, true)) commit(); } catch { /* cancelled */ } });
   el.querySelector('.cp__presets').addEventListener('click', e => { const c = e.target.closest('.cp__chip'); if (c && setHex(c.dataset.c, true)) commit(); });

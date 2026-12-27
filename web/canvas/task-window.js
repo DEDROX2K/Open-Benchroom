@@ -50,7 +50,7 @@ export function openTaskWindow({ host, node, canvas, open }) {
     list.replaceChildren(...rows.map((r, i) => {
       const box = h('button.tw-box' + (r.on ? '.on' : ''), { type: 'button', role: 'checkbox', 'aria-checked': String(r.on), 'aria-label': 'Send this task', on: { click: () => { r.on = !r.on; box.classList.toggle('on', r.on); box.setAttribute('aria-checked', String(r.on)); row.classList.toggle('off', !r.on); paintCount(); } } });
       const name = h('input.tw-name', { value: r.name, 'aria-label': 'Task', spellcheck: false, on: { input: () => { r.name = name.value; paintCount(); } } });
-      const del = h('button.tw-x', { type: 'button', title: 'Remove', 'aria-label': 'Remove this task', html: icon('x', 14), on: { click: () => { rows.splice(i, 1); paintList(); } } });
+      const del = h('button.tw-x', { type: 'button', title: 'Remove', 'aria-label': 'Remove this task', html: icon('trash', 14), on: { click: () => { rows.splice(i, 1); paintList(); } } });
       const row = h('div.tw-row.ent' + (r.on ? '' : '.off'), { style: { '--i': i } }, box, h('div.tw-pilltask', name, del));
       return row;
     }), add);

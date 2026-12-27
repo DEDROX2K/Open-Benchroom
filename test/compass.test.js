@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addMonths, cycleEnd, emptyData, newCycle, checkins, weekStates, dueCheckin, nextCheckin, parseDoc, setAnswer, readAnswer, writeDoc, mergeData, liveLoops, wordCount, fromYmd, phaseOf } from '../web/compass/model.js';
 import { scores, STATEMENTS } from '../web/compass/traits.js';
-import { blankFear, liveFears, draftFear, reached, pickBody } from '../web/compass/fear-data.js';
+import { blankFear, liveFears, draftFear, reached, pickBody, column, moveFear } from '../web/compass/fear-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
 import { liveMoments, rangeFor, dateLabel } from '../web/compass/life-data.js';
 import { hasCrisis, crisisCount, crisisLine } from '../web/compass/safety.js';
@@ -113,4 +113,15 @@ test('fear: each part shows once the one before it is written, and removed ones 
   a.fears = [{ ...f, done: true, at: 1 }]; b.fears = [{ id: 'a', gone: true, at: 2 }];
   assert.equal(liveFears(mergeData(a, b).fears).length, 0);
   assert.equal(liveFears(mergeData(b, a).fears).length, 0);
+});
+
+test('fear board: a fear is Active until moved, and a move keeps both columns in order', () => {
+  const list = ['a', 'b', 'c'].map((id, n) => ({ ...blankFear(id), done: true, made: n + 1 }));
+  assert.deepEqual(column(list, 'active').map(f => f.id), ['a', 'b', 'c']);
+  moveFear(list, 'c', 'active', 0);
+  assert.deepEqual(column(list, 'active').map(f => f.id), ['c', 'a', 'b']);
+  moveFear(list, 'a', 'resolved', 99);
+  assert.deepEqual(column(list, 'resolved').map(f => f.id), ['a']);
+  assert.deepEqual(column(list, 'active').map(f => f.id), ['c', 'b']);
+  assert.deepEqual(moveFear(list, 'nobody', 'working', 0), []);
 });

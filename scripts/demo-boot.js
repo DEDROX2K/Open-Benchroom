@@ -48,6 +48,7 @@
       ['Product backlog.workbench', list('Product backlog', group(0, 'Ideas', [['Dark mode', null, null], ['Export to PDF', null, 14], ['Keyboard shortcuts sheet', 'st_work', 5]])), {}],
       ['Interview questions about the onboarding flow and what people found confusing in it.md', '# Interview questions\n\n1. What did you try first?\n2. Where did you stop?\n3. What did you expect to happen?\n', {}],
       ['Memory.md', '# Memory\n\n- I write short, plain sentences.\n- The product is Benchroom.\n', { fav: '1' }],
+      ['Quotes.quotes', JSON.stringify({ quotes: [{ id: 'q1', text: 'Finished is kinder to tomorrow than perfect.', by: 'Sam' }, { id: 'q2', text: 'Ask the small question first.', by: '' }, { id: 'q3', text: 'Write it down while it is still yours, before you tidy it into something anyone could have said.', by: 'A note on the fridge' }] }), {}],
       ['Calendar.calendar', JSON.stringify({ events: [at(-2, 10, 2, 'Write announcement'), at(-1, 11, 2, 'Sign-in fix'), at(0, 14, 1, 'Record demo video'), at(1, 9, 2, 'Weekly review')] }), {}],
     ];
     files = Object.fromEntries(rows.map(([name, text, appProperties], i) => [`demo${i}`, { id: `demo${i}`, name, appProperties, text, md5Checksum: hash(text), modifiedTime: new Date(Date.now() - i * i * 5e6).toISOString() }]));

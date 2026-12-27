@@ -1,0 +1,99 @@
+/* The squares that open into buttons (openers.js). Nothing here eases: every change is a whole frame. */
+#openers { --op: #E03C34; --op-tile: #BDBDC2; --op-ink: #0F0F0A; --op-line: #0F0F0A; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 16px; box-sizing: border-box; min-height: calc(100svh - 56px); padding: 32px 16px; }
+[data-side="compass"] #openers { display: none; }
+.op { position: relative; display: flex; flex-direction: column; align-items: center; width: 360px; max-width: 100%; }
+.op-box { position: relative; width: 100%; height: 400px; }
+.op-label { position: absolute; left: 0; right: 0; top: 162px; text-align: center; font: 400 12px/16px var(--mono); color: var(--ink-2); pointer-events: none; }
+.op.s1 .op-label { visibility: hidden; }
+
+/* ---------- the square: a dot, a halo under the pointer, then a bar, then its frame. It never moves. ---------- */
+.op-dot { position: absolute; left: 50%; top: 128px; width: 44px; height: 44px; translate: -50% -50%; display: grid; place-items: center; box-sizing: border-box; padding: 0; border: 2px solid transparent; border-radius: 4px; background: transparent; }
+.op-dot > i { width: 24px; height: 24px; border-radius: 4px; background: var(--op); }
+.op-dot:hover, .op-dot:focus-visible { background: color-mix(in srgb, var(--op) 28%, transparent); }
+.op.s1 .op-dot { width: 12px; height: 80px; border: 0; background: color-mix(in srgb, var(--op) 28%, transparent); }
+.op.s2 .op-dot { width: 168px; height: 168px; border-color: var(--op-line); background: transparent; }
+.op.s2 .op-dot:hover { background: color-mix(in srgb, var(--op) 12%, transparent); }
+.op-ticks { display: none; }
+
+/* ---------- what comes with it ---------- */
+.op-tag, .op-glyph, .op-head, .op-panel, .op-code { position: absolute; visibility: hidden; }
+.op.s3 .op-head { visibility: visible; }
+.op-head { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 36px; padding: 0 0 0 8px; border-radius: 4px; background: var(--op-tile); color: transparent; font: 400 16px/1 var(--mono); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.op.s4 .op-head { background: var(--op-ink); color: #fff; }
+.op-x { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; visibility: hidden; }
+.op.s5 .op-x { visibility: visible; }
+.op-x:hover { background: var(--op); color: #fff; }
+.op-tag { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 4px; background: var(--op); color: #fff; font: 400 16px/1 var(--mono); }
+.op-glyph { display: grid; grid-template-columns: repeat(3, 8px); grid-auto-rows: 8px; box-sizing: border-box; width: 40px; height: 40px; align-content: center; justify-content: center; border: 2px solid var(--op); border-radius: 4px; }
+.op-glyph i.on { background: var(--op); }
+.op.s5 .op-tag, .op.s5 .op-glyph, .op.s5 .op-panel, .op.s5 .op-code { visibility: visible; }
+
+/* a row: nothing, red, black, struck through, then a button */
+.op-row { display: flex; box-sizing: border-box; height: 36px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--op-ink); font: 400 16px/1 var(--mono); text-transform: uppercase; text-decoration: none; white-space: nowrap; visibility: hidden; }
+.op-row[data-f] { visibility: visible; }
+.op-plus { display: none; flex: none; align-items: center; justify-content: center; width: 36px; margin-right: 4px; border-radius: 4px; background: var(--op); font-size: 24px; }
+.op-text { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 8px; border-radius: 4px; background: var(--op-tile); }
+.op-row:is([data-f="1"], [data-f="2"]) .op-text { background: var(--op); color: transparent; }
+.op-row[data-f="1"] .op-text { margin-right: 24px; }
+.op-row[data-f="2"] .op-text { background: var(--op-ink); }
+.op-row[data-f="3"] .op-text::after { content: ''; position: absolute; left: 0; top: calc(50% - 2px); width: 56%; height: 4px; background: var(--op); }
+
+/* Places are measured from the square (50%, 128px). 8px between everything. */
+/* ---------- the list: rows under the square ---------- */
+.op.list .op-tag { left: calc(50% - 84px); top: 0; }
+.op.list .op-glyph { left: calc(50% + 92px); top: 172px; }
+.op.list .op-head { left: calc(50% - 84px); top: 220px; width: 216px; }
+.op.list .op-panel { left: calc(50% - 84px); top: 264px; width: 216px; display: flex; flex-direction: column; gap: 8px; }
+.op.list .op-plus { position: absolute; right: calc(100% + 8px); top: 0; height: 36px; margin: 0; }
+.op.list .op-row { position: relative; }
+.op.list .op-row[data-f="4"]:is(:hover, :focus-visible) .op-plus { display: flex; }
+.op.list .op-row[data-f="4"]:is(:hover, :focus-visible) .op-text { background: var(--op); }
+
+/* ---------- the strip: tiles beside the square ---------- */
+.op.strip.s2 .op-dot { width: 104px; height: 104px; border-color: var(--op); }
+.op.strip .op-tag { left: calc(50% - 84px); top: 76px; width: 24px; height: 24px; font-size: 12px; }
+.op.strip .op-head { left: calc(50% + 60px); top: 76px; width: 216px; }
+.op.strip .op-glyph { left: calc(50% + 236px); top: 188px; }
+.op.strip .op-panel { left: calc(50% + 60px); top: 120px; width: 216px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.op.strip .op-row { height: 60px; font-size: 14px; }
+.op.strip .op-plus { display: none; }
+.op.strip .op-text { align-items: flex-end; padding-bottom: 8px; overflow: hidden; }
+.op.strip .op-row[data-f="1"] .op-text { margin: 0 0 24px; }
+/* red fills it from the bottom */
+.op.strip .op-row[data-f="4"] .op-text { background: linear-gradient(var(--op) 0 0) bottom / 100% 0 no-repeat var(--op-tile); transition: background-size .24s steps(3, end); }
+.op.strip .op-row[data-f="4"]:is(:hover, :focus-visible) .op-text { background-size: 100% 100%; }
+/* no room beside it: the tiles go under */
+@media (max-width: 1140px) {
+  .op.strip .op-head { left: calc(50% - 108px); top: 188px; }
+  .op.strip .op-panel { left: calc(50% - 108px); top: 232px; }
+  .op.strip .op-glyph { left: calc(50% + 68px); top: 140px; }
+}
+
+/* ---------- the frame: two columns round the square, a code strip under ---------- */
+.op.frame.s2 .op-dot { width: 112px; height: 112px; border-color: var(--op-tile); background: #fff; }
+.op.frame .op-tag { left: 0; top: 28px; }
+.op.frame .op-head { left: 44px; right: 0; top: 28px; }
+.op.frame .op-glyph { display: none; }
+.op.frame .op-panel { left: 0; right: 0; top: 72px; height: 112px; pointer-events: none; }
+.op.frame .op-row { position: absolute; width: calc(50% - 64px); height: 52px; font-size: 12px; pointer-events: auto; }
+.op.frame .op-row:nth-child(1) { left: 0; top: 0; }
+.op.frame .op-row:nth-child(2) { left: 0; bottom: 0; }
+.op.frame .op-row:nth-child(3) { right: 0; top: 0; }
+.op.frame .op-row:nth-child(4) { right: 0; bottom: 0; }
+.op.frame .op-text { align-items: flex-end; padding-bottom: 8px; }
+.op.frame .op-row:nth-child(n+3) .op-text { justify-content: flex-end; }
+.op.frame .op-plus { display: none; }
+.op.frame .op-row[data-f="4"]:is(:hover, :focus-visible) .op-text { background: var(--op-ink); color: #fff; box-shadow: inset -8px 0 0 var(--op); }
+.op.frame .op-row:nth-child(n+3)[data-f="4"]:is(:hover, :focus-visible) .op-text { box-shadow: inset 8px 0 0 var(--op); }
+.op.frame .op-code { left: 0; right: 0; top: 192px; height: 12px; background: repeating-linear-gradient(90deg, var(--op-tile) 0 12px, transparent 12px 16px, var(--op-tile) 16px 20px, transparent 20px 24px, var(--op-tile) 24px 44px, transparent 44px 48px); }
+.op.frame.s5 .op-ticks { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+.op-ticks b { width: 16px; height: 4px; background: var(--op); }
+
+@media (max-width: 1140px) { #openers { min-height: 0; } }
+
+[data-theme="dark"] #openers { --op-tile: #3A3A41; --op-ink: #F2F2F4; --op-line: #F2F2F4; }
+[data-theme="dark"] :is(.op.s4 .op-head, .op.frame .op-row[data-f="4"]:is(:hover, :focus-visible) .op-text) { color: #161619; }
+[data-theme="dark"] .op.frame.s2 .op-dot { background: #26262B; }
+
+/* the site snaps a screen at a time (page.css): this is the first of them */
+@media (min-width: 901px) and (min-height: 600px) { #openers { height: calc(100svh - 56px); scroll-snap-align: start; } }

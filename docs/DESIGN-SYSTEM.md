@@ -37,21 +37,33 @@ Not moved over yet: the sidebar and tabs, the Pages and Board chrome.
 
 ## Moving things (lift and drag)
 
-Every reorder or move in the app looks and behaves like this. The reference code is the task-row drag in `web/workbench.js` (`startRowDrag` and what follows it).
+Every grabbable thing in the app feels the same. They all use one piece of code, `carry()` in `web/carry.js`; a new drag
+calls it too and never makes its own floating copy.
 
 1. **Handle.** A grip of six dots (`icon('grip')`), hidden until its row or bar is hovered, faint where there is no hover. A small item with no room for a grip (a calendar chip) is its own handle.
-2. **Lift.** After 4px of movement, not on press. A copy lifts off with a soft shadow and a blue hairline, scaled 1.015 and tilted .35deg, and follows the pointer.
-3. **Gap.** The original stays in the list as a tinted, outlined placeholder that shows where it will land.
-4. **Make room.** The others slide out of the way (FLIP, 190ms). The page scrolls when the pointer nears an edge.
-5. **Drop.** The copy settles into the gap (200ms), then the change is saved.
-6. **Cancel.** Esc puts it back where it was.
+2. **Lift.** After 4px of movement, not on press. Copies of the thing's own boxes lift 3px, at their own sizes, each with a soft shadow that follows its shape (`drop-shadow`), so nothing is cut off. No tilt, no scaling, no panel behind them.
+3. **Trail.** The box under the hand stays under it; the others follow one behind the next (a row's cells, a column's lines, a section bar's parts, a loop's boxes). Something that is one box, such as a card or a chip, travels as one.
+4. **Gap.** The original stays in the list as a placeholder that shows where it will land.
+5. **Make room.** The others slide out of the way (FLIP, 190ms). The page scrolls when the pointer nears an edge.
+6. **Drop.** The boxes settle into the gap one after another (200ms), then the change is saved.
+7. **Cancel.** Esc, or letting go where nothing can take it, flies it home.
 
-The lift, slide and drop are the one smooth motion in the app, on purpose. Everything else stays stepped.
+Sounds: `play('lift')` and `play('drop')`. The lift, trail, slide and drop are the one smooth motion in the app, on purpose. Everything else stays stepped.
+
+## Calendar
+
+One component, `createCalendar()` in `web/calendar-view.js`, used wherever time is shown.
+
+- A white sheet on the grey ground, hairlines, hours down the left, today's head dark, a red line for now. Blocks are filled with their own colour; done ones are grey and struck through; due dates are outlined red.
+- Drag over empty time to mark it out (a click marks an hour). Drag a block to move it: it lifts with `carry()`, and a labelled gap shows the new time. Drag its bottom edge to stretch it. Esc puts it back. Steps are 15 minutes (30 for new ones).
+- Month cells take chips; a chip dragged to another day keeps its time. A shelf under the month holds what has no date.
+- On touch, a tap marks time and the sheet scrolls under a finger.
 
 ## Scrolling
 
 - **A scrollbar never moves the layout.** Anything that scrolls and can change height while open sets `scrollbar-gutter: stable` (`stable both-edges` for a page with centred content). Add new scrolling containers to the list in `web/ds.css`.
-- **Never the system scrollbar.** The bar is the one in `web/ds.css`: slim, no arrows, no track. Don't set `scrollbar-width: thin` or `scrollbar-color` on an element: in Chrome either one throws the custom bar away. To recolour it (a dark panel), set `--scroll` and `--scroll-hover`. `scrollbar-width: none` is fine where the bar should be hidden.
+- **Never the system scrollbar.** The bar is the one in `web/ds.css`: 4px of thumb, square ends (the one box without the 4px corner), no arrows, no track.
+- **Still means hidden** (user, 2026-12-26). The thumb shows only while the pointer is over what it scrolls. Don't draw an always-visible bar anywhere. Don't set `scrollbar-width: thin` or `scrollbar-color` on an element: in Chrome either one throws the custom bar away. To recolour it (a dark panel), set `--scroll` and `--scroll-hover`. `scrollbar-width: none` is fine where the bar should be hidden.
 - Opening, closing, filtering or loading content must not move what is already on screen sideways.
 
 ## Icons that move

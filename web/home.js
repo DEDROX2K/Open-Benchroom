@@ -1,28 +1,27 @@
-// Home: your latest three files shown as they really look inside, what needs you today, then every file, newest first.
+// Home (user's design, 2026-12-26): today and tomorrow down the left; on the right the day's summary,
+// then every file, newest first.
 // Type to filter; ↑/↓ move between rows, Enter opens, F2 renames, Delete removes (after a confirm).
 import { play } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, ago, toast, markdown, icon } from './ui.js';
+import { unfold, unfoldRow } from './unfold.js';
+import { normalizeQuotes, QUOTES_FILE } from './quotes-model.js';
 import { confirmDialog } from './dialog.js';
-import { screenHead, arrive } from './game.js';
+import { build, still, BEAT } from './game.js';
+import { createDay } from './home-day.js';
 import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
 import { AiThread } from './aichat.js';
 import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-import.js';
-import { pageToMarkdown } from './doc-model.js';
 import { isPhone } from './device.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
-import { dueNow, onNotify, noteWorkbench, forgetWorkbench, scanAll } from './notify.js';
-import { normalizeWorkbench, doneId } from './workbench-model.js';
-import { loadCalendar, saveCalendar } from './calendar-store.js';
-import { occurrences, startTimer, stopTimers, dayOf, duration } from './calendar-model.js';
-import { localDay, addDays } from './due.js';
-import { normalizePlan, isAhead, dayIndex, dateOf, prettyDay, spanLabel, openOn } from './plan-model.js';
+import { dueNow, onNotify, forgetWorkbench, scanAll } from './notify.js';
+import { loadCalendar } from './calendar-store.js';
+import { occurrences } from './calendar-model.js';
 
 const clock = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-const shortDate = v => (v === localDay() ? 'Today' : v === addDays(new Date(), -1) ? 'Yesterday' : new Date(`${v}T00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-const FILTERS = [['', 'All'], ['fav', 'Starred'], ['plan', 'Plans'], ['page', 'Pages'], ['workbench', 'Tasks'], ['canvas', 'Boards']];
+const FILTERS = [['plan', 'Plans'], ['workbench', 'Tasks'], ['page', 'Pages'], ['canvas', 'Boards']];
 
 export async function renderHome(root, host) {
   const phone = isPhone();   // no boards and no model on a phone
@@ -34,20 +33,44 @@ export async function renderHome(root, host) {
     catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
   };
   const btn = (label, run, cls = '', pic) => h(`button.btn.sm${cls}`, { type: 'button', on: { click: run } }, pic ? h('span.home-pic', { html: icon(pic, 14) }) : null, label);
-  const sec = (cls, n, ...kids) => h(`section.${cls}.gm-a`, { style: `--n:${n}` }, ...kids);
+  const sec = (cls, ...kids) => h(`section.${cls}`, ...kids);
 
   // ---------- header ----------
-  const find = h('input.tk-input.home-find', { placeholder: 'Find a file', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
-  const newBtn = (kind, label, cls = '') => h(`button.btn${cls}`, { type: 'button', 'data-make': '', on: { click: make(kind) } }, h('span.home-pic', { html: icon({ plan: 'calendar', workbench: 'tasks-new', canvas: 'board-new', page: 'page-new' }[kind], 14) }), label);
-  const findBox = h('span.home-search', { html: icon('search', 14) });
-  findBox.append(find);
-  const title = h('span.home-title', { html: './home' + hello() });
-  const head = screenHead(title, h('span', new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })));
-  const tools = sec('home-head', 1, findBox, newBtn('plan', 'Plan days off', '.primary'), newBtn('page', 'New page'), newBtn('workbench', 'New tasks'), phone ? null : newBtn('canvas', 'New board'));
+  const find = h('input.home-find', { placeholder: 'Find a file', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
+  // Create a new file opens into its choices, and the page under it makes room, a row at a time (docs/OPENING-MOTION.md)
+  const KIND = { plan: '#57DB87', page: '#55CDDA', workbench: '#FFAC2F', canvas: '#D98BC9' };
+  const choices = [['plan', 'Plan days off', 'calendar'], ['page', 'New page', 'page-new'], ['workbench', 'New tasks', 'tasks-new'], phone ? null : ['canvas', 'New board', 'board-new']]
+    .filter(Boolean).map(([kind, label, pic]) => unfoldRow({ label, icon: pic, colour: KIND[kind], run: () => { shut(); make(kind)(); } }));
+  const drawer = h('div.home-make', { role: 'group', 'aria-label': 'Create a new file' }, choices);
+  const making = unfold(choices, { onFrame: shown => { drawer.style.height = shown ? `${shown * 44}px` : '0'; } });
+  const plusPic = h('span.home-pic', { html: icon('plus', 14) });
+  const createBtn = h('button.home-new', { type: 'button', 'data-make': '', 'aria-expanded': 'false', on: { click: e => (making.isOpen ? shut() : spread(e.detail === 0)) } }, plusPic, h('span', 'Create a new file'));
+  function spread(byKeys) {
+    createBtn.setAttribute('aria-expanded', 'true'); plusPic.innerHTML = icon('x', 14);
+    making.open();
+    if (byKeys) choices[0].focus();
+  }
+  function shut() {
+    if (!making.isOpen) return;
+    createBtn.setAttribute('aria-expanded', 'false'); plusPic.innerHTML = icon('plus', 14);
+    if (drawer.contains(document.activeElement)) createBtn.focus();
+    making.close();
+  }
+  const away_ = e => { if (!drawer.contains(e.target) && !createBtn.contains(e.target)) shut(); };
+  const esc = e => { if (e.key === 'Escape') shut(); };
+  addEventListener('pointerdown', away_, true);
+  addEventListener('keydown', esc);
+  // rows of squares, a few of them blinking
+  const ROWS = ['0110110', '1111111', '0010110'];
+  const squares = h('div.home-squares', { 'aria-hidden': 'true' }, Array.from({ length: 7 * 12 }, (_, col) => ROWS.map((bits, row) =>
+    h('i' + (bits[col % 7] === '1' ? '' : '.no'), (col * 3 + row) % 11 ? {} : { class: 'blink', style: `animation-delay:${(col % 5) * 320}ms` }))));
+  const back = h('button.home-back', { type: 'button', 'aria-label': 'Back', title: 'Back', html: icon('chevron-left', 16), on: { click: () => history.back() } });
+  const head = h('header.home-top', back, h('h1.home-title', 'Benchroom'), squares, createBtn);
+  const day = createDay(key => { if (key) sessionStorage.setItem('benchroom.calPick', key); host.navigate('#/calendar'); });
 
   // ---------- the day in one line, with the AI summary behind it ----------
   const line = h('span.home-line', ' ');
-  const sumBtn = phone ? null : h('button.home-link.home-sum', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } }, 'Summarize my day');
+  const sumBtn = phone ? null : h('button.home-sum', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } }, 'Summarize my day');
   const briefBody = h('div.brief-text');
   const briefNote = h('span.tk-note');
   const chatLog = h('div.home-chat');
@@ -95,85 +118,16 @@ export async function renderHome(root, host) {
     finally { briefCtl = null; }
   }
 
-  // ---------- plans: days off that are on now or still to come, above everything else ----------
-  const plans = h('section.home-plans', { hidden: true });
-  const planSeen = new Map(); // id -> { at, plan }
-  async function paintPlans() {
-    const mine = (files || []).filter(f => drive.kindOf(f.name) === 'plan');
-    const read = await Promise.all(mine.map(async f => {
-      let hit = planSeen.get(f.id);
-      if (!hit || hit.at !== f.modifiedTime) planSeen.set(f.id, hit = { at: f.modifiedTime, plan: drive.readFile(f.id).then(normalizePlan).catch(() => null) });
-      return { f, plan: await hit.plan };
-    }));
-    if (gone) return;
-    const today = localDay();
-    const ahead = read.filter(x => x.plan && isAhead(x.plan, today)).sort((a, b) => (a.plan.start || '').localeCompare(b.plan.start || ''));
-    plans.hidden = !!q || !ahead.length;
-    plans.replaceChildren(...ahead.map(({ f, plan }) => {
-      const i = plan.days.length ? dayIndex(plan, today) : -1, day = plan.days[Math.max(0, i)];
-      const left = day ? openOn(plan, Math.max(0, i)) : [];
-      const when = !day ? 'Not set up yet' : i >= 0 ? `Today · day ${i + 1} of ${plan.days.length}` : `Starts ${prettyDay(dateOf(plan, 0))}`;
-      return h('button.home-plan', { type: 'button', on: { click: () => open(f.id, 'plan') } },
-        h('span.home-plan-when', when),
-        h('span.home-plan-name', drive.titleOf(f.name)),
-        h('span.home-meta', !day ? 'Open it to choose the days' : [spanLabel(plan), day.name, left.length ? `${left.length} to do` : ''].filter(Boolean).join(' · ')));
-    }));
-  }
-
-  // ---------- today: overdue and due tasks, then the calendar's blocks ----------
-  const latest = h('section.home-latest'), todaySec = h('section.home-sec'), list = h('div.home-rows');
-  const bar = (title, ...right) => h('div.home-bar', h('h2', `${title} //`), ...right);
+  // ---------- what is due and what is next, said in that one line ----------
+  const list = h('div.home-rows');
   const nameBtn = (label, run) => h('button.home-name', { type: 'button', on: { click: run } }, h('span.tk-text', label));
-
-  async function finish(t, box) {
-    box.disabled = true;
-    try {
-      host.dropView('workbench', t.wb);   // an open copy of this list must not save over the change
-      const S = normalizeWorkbench(await drive.readFile(t.wb)), done = doneId(S);
-      const item = S.groups.flatMap(g => g.items).find(i => i.id === t.id);
-      if (!item || !done) throw new Error(item ? 'This list has no Done status.' : 'The task is gone.');
-      const was = { status: item.status, doneAt: item.doneAt };
-      const stamp = new Date().toISOString();
-      Object.assign(item, { status: done, doneAt: stamp, updatedAt: stamp });
-      await drive.writeFile(t.wb, S); noteWorkbench(t.wb, S); peeks.delete(t.wb); paintLatest();
-      toast(`Done: ${t.name || 'Untitled'}`, { label: 'Undo', run: async () => {
-        try {
-          host.dropView('workbench', t.wb);
-          const now = normalizeWorkbench(await drive.readFile(t.wb)), it = now.groups.flatMap(g => g.items).find(i => i.id === t.id);
-          if (!it) return;
-          it.status = was.status; if (was.doneAt) it.doneAt = was.doneAt; else delete it.doneAt;
-          await drive.writeFile(t.wb, now); noteWorkbench(t.wb, now);
-        } catch (e) { toast(`Couldn’t undo it: ${e.message}`); }
-      } });
-    } catch (e) { box.checked = false; box.disabled = false; if (!(e instanceof auth.AuthError)) toast(`Couldn’t mark it done: ${e.message}`); }
-  }
-
-  const taskRow = t => {
-    const box = h('input', { type: 'checkbox', 'aria-label': `Mark ${t.name || 'Untitled'} done` });
-    box.addEventListener('change', () => finish(t, box));
-    return h('div.home-row', { 'data-kind': 'workbench' }, h('label.home-lead', box), nameBtn(t.name || 'Untitled', () => open(t.wb, 'workbench')),
-      h('span.home-meta', [t.wbTitle, t.label?.name].filter(Boolean).join(' · ')),
-      h('span.home-when' + (t.date < localDay() ? '.is-late' : ''), shortDate(t.date)));
-  };
-
   const todayBlocks = () => { const from = new Date(); from.setHours(0, 0, 0, 0); return occurrences(events, from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1)); };
-  const blockRow = o => {
-    const running = !!o.state.runningSince, done = !!o.state.doneAt;
-    const toggle = () => { play(running ? 'stop' : 'record'); running ? stopTimers(events) : startTimer(events, o.ev, o.day); saveCalendar(); paintToday(); };
-    return h('div.home-row', { 'data-kind': 'block' }, h('span.home-lead', o.ev.allDay ? 'Day' : o.start.toTimeString().slice(0, 5)), nameBtn(o.ev.title || 'Untitled', () => host.navigate('#/calendar')),
-      h('span.home-meta', o.ev.allDay ? 'All day' : duration((o.end - o.start) / 1000)),
-      done ? h('span.home-when', 'Done') : h('button.home-link.home-when', { type: 'button', on: { click: toggle } }, running ? 'Stop timer' : 'Start timer'));
-  };
-
   function paintToday() {
-    const due = dueNow(), tasks = [...due.overdue, ...due.today], blocks = todayBlocks();
+    day.paint(events);
+    const due = dueNow(), blocks = todayBlocks();
     const next = blocks.find(o => !o.ev.allDay && !o.state.doneAt && o.end > new Date());
     const parts = [due.today.length ? `${due.today.length} due today` : '', due.overdue.length ? `${due.overdue.length} overdue` : ''].filter(Boolean);
     line.textContent = [parts.length ? `${parts.join(', ')}.` : 'Nothing is due.', next ? (next.start > new Date() ? `Next block at ${clock(next.start)}.` : `On now: ${next.ev.title || 'Untitled'}.`) : ''].filter(Boolean).join(' ');
-    const rows = [...tasks.slice(0, 8).map(taskRow), ...blocks.map(blockRow)];
-    todaySec.replaceChildren(bar('Today', tasks.length > 8 ? h('span.home-meta', `${tasks.length - 8} more in their lists`) : null, h('button.home-link', { type: 'button', on: { click: () => host.navigate('#/calendar') } }, h('span.home-pic', { html: icon('calendar', 14) }), 'Open calendar')),
-      ...(rows.length ? rows : [h('p.home-empty', { html: `${clip('empty-shrug')}<span>Nothing on for today.</span>` })]));
-    todaySec.hidden = !!q;
   }
 
   // ---------- files ----------
@@ -185,10 +139,10 @@ export async function renderHome(root, host) {
     const name = nameBtn(title, () => open(f.id, kind));
     const row = h('div.home-row', { 'data-id': f.id, 'data-kind': kind },
       h('span.home-lead', { title: KINDS[kind].label, html: icon(KINDS[kind].icon, 16) }),
-      name,
-      h('span.home-meta', drive.tagsOf(f).map(t => `#${t}`).join(' ')),
-      h('button.home-act', { type: 'button', title: 'Delete', 'aria-label': `Delete ${title}`, html: icon('x', 14), on: { click: () => remove(f) } }),
-      h('button.home-act.home-star' + (fav ? '.on' : ''), { type: 'button', title: fav ? 'Remove star' : 'Star', 'aria-label': `Star ${title}`, 'aria-pressed': String(fav), html: icon('star', 16), on: { click: () => star(f) } }),
+      h('div.home-file', name,
+        h('span.home-meta', drive.tagsOf(f).map(t => `#${t}`).join(' ')),
+        h('button.home-act', { type: 'button', title: 'Delete', 'aria-label': `Delete ${title}`, html: icon('trash', 14), on: { click: () => remove(f) } }),
+        h('button.home-act.home-star' + (fav ? '.on' : ''), { type: 'button', title: fav ? 'Remove star' : 'Star', 'aria-label': `Star ${title}`, 'aria-pressed': String(fav), html: icon('star', 16), on: { click: () => star(f) } })),
       h('span.home-when', ago(f.modifiedTime)));
     name.addEventListener('keydown', e => {
       if (e.key === 'F2') { e.preventDefault(); rename(f, name); }
@@ -196,38 +150,6 @@ export async function renderHome(root, host) {
     });
     return row;
   };
-
-  // ---------- the three latest, showing what is really in them ----------
-  const peeks = new Map();   // id -> { at, nodes }: read once, again only when the file changes
-  const plain = t => String(t || '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, ' ').replace(/^\s*(#{1,6}|>|[-*+]|\d+\.)\s+/, '').replace(/[*_`~]/g, '').trim();
-  async function peek(f) {
-    const kind = drive.kindOf(f.name);
-    if (kind === 'page') {
-      const text = await drive.readText(f.id);
-      const md = drive.isMarkdown(f.name) ? text : pageToMarkdown(JSON.parse(text));
-      const lines = md.split('\n').map(plain).filter((l, i) => l && !(i === 0 && l === drive.titleOf(f.name))).slice(0, 7);
-      return lines.length ? lines.map(l => h('p', l)) : [h('p.home-meta', 'Empty page')];
-    }
-    if (kind === 'workbench') {
-      const S = normalizeWorkbench(await drive.readFile(f.id)), done = doneId(S), items = S.groups.flatMap(g => g.items);
-      const left = items.filter(i => i.status !== done);
-      return left.length ? left.slice(0, 6).map(i => h('p.home-todo', i.name || 'Untitled')) : [h('p.home-meta', items.length ? 'All done' : 'No tasks yet')];
-    }
-    const notes = ((await drive.readFile(f.id)).nodes || []).filter(n => n.text).slice(-3);
-    return notes.length ? notes.map(n => h('p.home-note', plain(n.text).slice(0, 80))) : [h('p.home-meta', 'Empty board')];
-  }
-  function paintLatest() {
-    const three = shown().filter(f => f.name !== 'Memory.md' && drive.kindOf(f.name) !== 'plan' && !/^Compass (Past|Present|Future|Check-ins),/.test(f.name)).slice(0, 3); // what you write in Compass is never previewed
-    latest.hidden = !!q || !three.length;
-    latest.replaceChildren(...three.map(f => {
-      const kind = drive.kindOf(f.name), body = h('span.home-peek');
-      let hit = peeks.get(f.id);
-      if (!hit || hit.at !== f.modifiedTime) peeks.set(f.id, hit = { at: f.modifiedTime, nodes: peek(f).catch(() => [h('p.home-meta', 'No preview')]) });
-      hit.nodes.then(nodes => body.replaceChildren(...nodes));
-      return h('button.home-card', { type: 'button', 'data-kind': kind, on: { click: () => open(f.id, kind) } }, body,
-        h('span.home-card-name', h('span.tk-text', drive.titleOf(f.name))), h('span.home-meta', `${KINDS[kind].label} · ${ago(f.modifiedTime)}`));
-    }));
-  }
 
   // Bring in files made elsewhere: .workbench and .canvas files (JSON), Markdown documents and Monday.com sheets.
   const picker = h('input', { type: 'file', multiple: true, accept: '.workbench,.canvas,.md,.json,.xlsx', hidden: true });
@@ -252,18 +174,28 @@ export async function renderHome(root, host) {
     picker.value = ''; toast(`Imported ${ok} ${ok === 1 ? 'file' : 'files'}${bad ? `, ${bad} skipped (${lastErr})` : ''}`); load();
   });
 
-  const synced = h('span', 'Syncing…');
-  const chips = FILTERS.filter(([k]) => !(phone && k === 'canvas')).map(([kind, label]) => h('button.home-tab', { type: 'button', 'data-kind': kind, on: { click: () => { only = kind; paintFiles(); } } }, label));
-  synced.className = 'home-meta';
-  const filesBar = bar('All files', ...chips, h('span.home-gap'), synced,
-    h('button.home-link', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Import'), picker);
+  const synced = h('span.home-meta', 'Syncing…');
+  const only_ = kind => () => { only = only === kind ? '' : kind; paintFiles(); }; // pressed again, it shows everything
+  // each filter arrives as its picture alone, and takes its word once the screen is up; it is the word's width all along
+  const chips = FILTERS.filter(([k]) => !(phone && k === 'canvas')).map(([kind, label]) => h('button.home-tab', { type: 'button', 'data-kind': kind, 'aria-label': label, on: { click: only_(kind) } },
+    h('span.home-word', { 'aria-hidden': 'true' }, [...label].map(c => h('i', c))), h('span.home-mark', { 'aria-hidden': 'true', html: icon(KINDS[kind].icon, 14) })));
+  // the words come letter by letter, one filter after another
+  const words = wait => chips.flatMap(chip => [...chip.querySelectorAll('i')]).forEach((letter, i) => {
+    const put = () => { letter.parentNode.parentNode.classList.add('said'); letter.classList.add('on'); };
+    if (still()) put(); else setTimeout(put, wait + i * BEAT);
+  });
+  const starred = h('button.home-starred', { type: 'button', title: 'Starred only', 'aria-label': 'Starred only', html: icon('star', 16), on: { click: only_('fav') } });
+  const all = h('button.home-all', { type: 'button', on: { click: () => { only = ''; find.value = q = ''; paintToday(); paintFiles(); } } }, 'All files');
+  const band = h('div.home-band', h('i'), starred, all, h('i'));
+  const filesBar = h('div.home-tools', h('div.home-chips', chips), h('div.home-line2', h('label.home-search', find), synced,
+    h('button.home-import', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Import'), picker));
 
   function paintFiles() {
+    starred.classList.toggle('on', only === 'fav'); starred.setAttribute('aria-pressed', String(only === 'fav'));
     for (const c of chips) { const on = c.dataset.kind === only; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }
     const rows = shown().filter(f => (!only || (only === 'fav' ? drive.isFavourite(f) : drive.kindOf(f.name) === only)) && (!q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q))));
     const empty = text => h('p.home-empty', { html: `${clip('empty-shrug', { size: 35 })}<span>${text}</span>` });
     list.replaceChildren(...(rows.length ? rows.map(fileRow) : [!files ? h('p.home-empty', { html: `${clip('loading-walk', { size: 35, loop: true })}<span>Loading your files…</span>` }) : q || only ? empty('Nothing matches') : empty('Nothing here yet. Make a page, tasks or a board above.')]));
-    paintLatest(); paintPlans();
   }
 
   async function star(f) {
@@ -304,7 +236,7 @@ export async function renderHome(root, host) {
 
   async function load() {
     paintFiles();
-    try { files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); }
+    try { files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); paintCount(files).catch(() => {}); }
     catch (e) {
       if (e instanceof auth.AuthError) return;
       synced.textContent = 'Not synced';
@@ -312,14 +244,45 @@ export async function renderHome(root, host) {
     }
   }
 
+  // ---------- quotes: its only door (user's design, 2026-12-27) ----------
+  // the quote marks stay put; pointed at, a halo, a bar and a frame build round them, a count stands over them and the
+  // tab runs through its frames. Leaving plays it backwards.
+  const MARKS = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h4v6H5v2H3V9H1V5h2zM11 3h4v6h-2v2h-2V9H9V5h2z"/></svg>';
+  const door = h('button.qu-door', { type: 'button', 'aria-label': 'Open Quotes Section', on: { click: () => host.navigate('#/quotes') } });
+  door.innerHTML = `<span class="qu-icon"><i class="qu-frame"></i>${MARKS}<b class="qu-tag" hidden></b></span><span class="qu-tab"><span>Open Quotes Section</span></span>`;
+  const tag = door.querySelector('.qu-tag');
+  const paintCount = async list => {
+    const file = list.find(f => f.name === QUOTES_FILE);
+    const n = file ? normalizeQuotes(await drive.readFile(file.id)).quotes.length : 0;
+    tag.textContent = `x${n}`; tag.hidden = !n;
+  };
+  let step = 0, spin = null;
+  const towards = goal => {
+    clearInterval(spin);
+    const paint = () => { door.dataset.f = step; };
+    if (still()) { step = goal; return paint(); }
+    spin = setInterval(() => { if (step === goal) return clearInterval(spin); step += goal > step ? 1 : -1; paint(); }, BEAT);
+  };
+  door.addEventListener('pointerenter', () => { play('expand'); towards(6); });
+  door.addEventListener('pointerleave', () => towards(0));
+  door.addEventListener('focus', () => { if (door.matches(':focus-visible')) towards(6); });
+  door.addEventListener('blur', () => towards(0));
+
   // ---------- put it together ----------
-  latest.classList.add('gm-a'); latest.style.setProperty('--n', 3);
-  todaySec.classList.add('gm-a'); todaySec.style.setProperty('--n', 4);
-  const page = h('div.screen.tk-page.home-page', head, h('div.tk-col', plans, tools,
-    sec('home-day', 2, h('div.home-bar', line, sumBtn), briefBox),
-    latest, todaySec, sec('home-sec', 5, filesBar, list)));
-  arrive(page);
+  const summary = sec('home-day', h('div.home-bar', line, sumBtn), briefBox);
+  const main = h('div.home-main', h('div.home-col', summary), band,
+    h('div.home-col', sec('home-files', filesBar, list)));
+  const page = h('div.screen.tk-page.home-page', head, h('div.home-body', day.el, main), door);
+  head.after(drawer);
+  day.ready();
   root.append(page);
+  day.paint(events);
+  // the screen builds up one piece at a time; the rows take their turn once the files are here
+  const began = performance.now(), top = [back, head.querySelector('.home-title'), squares, createBtn, ...day.el.children, summary];
+  const bandAt = top.length * BEAT, under = [...band.children, ...filesBar.querySelectorAll('.home-tab'), filesBar.querySelector('.home-line2')];
+  build(top);
+  build(under, bandAt);
+  build([door], bandAt + under.length * BEAT);
 
   find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); paintToday(); paintFiles(); });
   const onKey = e => {
@@ -334,20 +297,19 @@ export async function renderHome(root, host) {
   };
   addEventListener('keydown', onKey);
   const unsubscribe = onNotify(paintToday);
-  if (!phone) find.focus();
   paintToday();
   const cached = phone ? null : cachedBriefing();
   if (cached) { showBrief(cached); if (!briefingAuto()) { briefBox.hidden = true; sumBtn.textContent = 'Show summary'; } }   // folded away unless asked for every day
   loadCalendar().then(ev => { if (!gone) { events = ev; paintToday(); } }).catch(() => {});   // offline: Today shows tasks only
   await load();
+  if (!gone) {
+    const past = performance.now() - began, rowsAt = Math.max(0, bandAt + under.length * BEAT - past);
+    build(list.children, rowsAt);
+    words(rowsAt + (Math.min(list.children.length, 24) + 3) * BEAT);
+  }
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && !phone) runBrief();
-  return () => { gone = true; removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
+  return () => { gone = true; clearInterval(spin); making.close(); removeEventListener('pointerdown', away_, true); removeEventListener('keydown', esc); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
 }
 
 // a high five the first time Home opens in a sitting
-function hello() {
-  if (sessionStorage.getItem('benchroom.hello')) return '';
-  sessionStorage.setItem('benchroom.hello', '1');
-  return clip('welcome-high-five', { size: 28 });
-}

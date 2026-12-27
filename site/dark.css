@@ -43,10 +43,8 @@
 [data-theme="dark"] .tiles i { background: var(--block); box-shadow: inset 0 0 0 2px var(--top); }
 [data-theme="dark"] :is(#toast, .ob-tip) { background: #000; }
 
-/* the squares that close over the whole window while the theme changes */
-.sweep { position: fixed; inset: 0; z-index: 100001; display: grid; }
-.sweep i { margin: -1px; visibility: hidden; }
-.sweep i.on { visibility: visible; }
+/* changing theme: the new one is cut in over the old by site/theme.js, so neither fades */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* the one way in stays red in the dark */
 [data-theme="dark"] :is(#hero, #compass-hero) .gm-stage a.gm-google.go { background: #14D3A8; color: #06503F; }

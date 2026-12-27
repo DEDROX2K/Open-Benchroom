@@ -5,7 +5,7 @@ import { normalizeWorkbench, isLate, doneId, defaultLabels, dateRange } from '..
 test('normalize fills defaults from nothing', () => {
   const w = normalizeWorkbench(null);
   assert.equal(w.kind, 'airpaste-workbench'); assert.equal(w.title, 'Untitled tasks'); assert.deepEqual(w.groups, []);
-  assert.equal(w.labels.status.length, 3); assert.equal(w.labels.priority.length, 5);
+  assert.equal(w.labels.status.length, 6); assert.equal(w.labels.priority.length, 5);
 });
 test('normalize repairs items and drops what it does not know', () => {
   const w = normalizeWorkbench({ title: 5, extra: 1, labels: { status: [{ id: 's1', name: 'A', color: 'red' }, { id: 's1', name: 'dup' }, 7], priority: [] },
@@ -38,4 +38,13 @@ test('subtasks: flagged items sit under the task above; progress counts them', a
   assert.deepEqual(progressOf(items, 1, done), { n: 1, of: 2, pct: 50, parent: true });
   assert.equal(progressOf(items, 4, done).pct, 0);
   assert.equal(groupProgress(items, done).pct, 25);      // leaves are A, C, D and E; B is a parent, so only its subtasks count
+});
+test('a file with the old three statuses gets the new ones once; "50% done" is not done', () => {
+  const old = { labels: { status: [{ id: 'st_work', name: 'Busy', color: '#111111' }, { id: 'st_stuck', name: 'Stuck' }, { id: 'st_done', name: 'Done' }] } };
+  const w = normalizeWorkbench(old);
+  assert.equal(w.labels.status.length, 6);
+  assert.equal(w.labels.status.find(l => l.id === 'st_work').name, 'Busy');   // a renamed label stays renamed
+  assert.equal(doneId(w), 'st_done');
+  w.labels.status = w.labels.status.filter(l => ['st_work', 'st_stuck', 'st_done'].includes(l.id));
+  assert.equal(normalizeWorkbench(w).labels.status.length, 3);               // deleted ones stay deleted
 });

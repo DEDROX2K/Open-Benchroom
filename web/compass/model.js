@@ -53,7 +53,7 @@ export const nextCheckin = (data, now = new Date()) => { const c = currentCycle(
 
 export const wordCount = t => (String(t ?? '').match(/[\p{L}\p{N}]+(['’-][\p{L}\p{N}]+)*/gu) || []).length;
 
-// The Loop map: one row is { id, habit, trigger, lie, pos, at }. A removed row stays as { id, gone, at } so that an older
+// The Habit loop: one row is { id, habit, lie, why, solution, level, pos, at } (older rows also hold a `trigger`, kept). A removed row stays as { id, gone, at } so that an older
 // copy elsewhere can't bring it back.
 export const liveLoops = data => (data.loops || []).filter(r => !r.gone).sort((a, b) => a.pos - b.pos);
 const newest = (a = [], b = []) => { const map = new Map(a.map(r => [r.id, r])); for (const r of b) if (!map.has(r.id) || r.at > map.get(r.id).at) map.set(r.id, r); return [...map.values()]; };

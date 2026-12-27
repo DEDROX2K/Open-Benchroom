@@ -33,9 +33,9 @@ export function lastStyle() { try { return normStyle(JSON.parse(localStorage.get
 function remember(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* not remembered */ } }
 
 function paint(textEl, el, n) {
-  const s = textStyle(n);
+  const s = textStyle(n), ink = s.color === DEFAULT.color ? '' : s.color; // black is the page's ink, so it turns with dark mode
   el.style.setProperty('--qt-size', s.size + 'px');
-  Object.assign(textEl.style, { fontWeight: s.weight, fontStyle: s.italic ? 'italic' : 'normal', textAlign: s.align, color: s.color, caretColor: s.color });
+  Object.assign(textEl.style, { fontWeight: s.weight, fontStyle: s.italic ? 'italic' : 'normal', textAlign: s.align, color: ink, caretColor: ink });
   el.classList.toggle('fixed', n.autoWidth === false);
 }
 

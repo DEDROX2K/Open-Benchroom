@@ -4,7 +4,8 @@ import { h, icon, toast } from '../ui.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { game, late, show, away } from '../game.js';
 import { play as sound } from '../sound.js';
-import { TYPES, BODY, HEAT, CHAIN, blankFear, liveFears, draftFear, reached, pickBody } from './fear-data.js';
+import { startDrag } from './drag.js';
+import { TYPES, BODY, HEAT, CHAIN, STATES, blankFear, liveFears, draftFear, reached, pickBody, column, stateOf, moveFear } from './fear-data.js';
 
 const flame = (size = 16) => `<svg class="ic" viewBox="0 0 14 14" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS.fire}"/></svg>`;
 const ic = (name, size = 14) => h('span.tc-ic', { html: icon(name, size) });
@@ -13,8 +14,8 @@ const NOW = new Date().getFullYear();
 /** `io`: { list(), born(), save(fear, field, text), remove(id), back() }. Returns { el, update(), leave(), destroy() }. */
 export function createFear(io) {
   const g = game(), { beat, alive } = g;
-  let f = null, stage = 1, seen = 1, busy = false, listing = false, query = '';
-  const open = new Set(); // rows of the list showing their details
+  let f = null, stage = 1, seen = 1, busy = false, listing = false;
+  const open = new Set(); // cards of the board showing their details
 
   const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: () => (!listing && liveFears(io.list()).length ? toList() : io.back()) } }));
   const title = late(h('h2.tc-title'));
@@ -22,7 +23,9 @@ export function createFear(io) {
   const main = h('div.fr-main'), top = h('div.fr-top');
   const parts = () => [...top.children, ...main.firstElementChild?.children || []];
   const steps = h('nav.fr-steps', { 'aria-label': 'Stages' });
-  const el = h('div.tc.lt.fr', h('header.tc-top', back, title, bar), top, main, steps);
+  const add = h('button.fr-add', { type: 'button', hidden: true, on: { click: () => start() } }, ic('plus'), h('span', 'Add new fear'), ic('sparkles'));
+  const cap = h('i.fr-cap', { hidden: true });
+  const el = h('div.tc.lt.fr', h('header.tc-top', back, title, bar, add, cap), top, main, steps);
   const age = h('div.lt-age', { hidden: true });
   document.body.append(age);
 
@@ -189,7 +192,8 @@ export function createFear(io) {
 
   function record() {
     listing = false;
-    el.classList.add('recording');
+    el.classList.add('recording'); el.classList.remove('boarding');
+    add.hidden = cap.hidden = true;
     back.classList.toggle('plain', stage === 1);
     title.textContent = 'Record Fear'; bar.textContent = '';
     top.replaceChildren();
@@ -200,24 +204,35 @@ export function createFear(io) {
     steps.replaceChildren(line, ...[1, 2, 3].map(n => h(`button.fr-step${n === stage ? '.on' : ''}`, { type: 'button', 'aria-label': `Stage ${n}`, 'aria-current': n === stage ? 'step' : null, disabled: n > seen, on: { click: () => n !== stage && goStage(n) } }, h('i'))));
   }
 
-  // ---------- the list ----------
+  // ---------- the list: a board of three columns ----------
   function list() {
     listing = true;
     top.replaceChildren();
-    el.classList.remove('recording');
+    el.classList.remove('recording'); el.classList.add('boarding');
     back.classList.remove('plain');
     steps.hidden = true;
+    add.hidden = cap.hidden = false;
     title.textContent = 'List of Fears';
-    const rows = h('div.fr-rows');
     const count = () => { bar.textContent = `Fears logged // ${liveFears(io.list()).length}`; };
-    const search = h('input', { type: 'text', placeholder: 'Search', 'aria-label': 'Search your fears', autocomplete: 'off' });
-    search.value = query;
-    search.addEventListener('input', () => { query = search.value; paint(); });
-    const foldWord = h('span');
-    const fold = h('button.fr-fold', { type: 'button', on: { click: () => {
-      if (open.size) open.clear(); else liveFears(io.list()).forEach(x => open.add(x.id));
+    const lanes = STATES.map(([state]) => h('div.fr-cards', { 'data-state': state }));
+
+    /** To a column and a place in it. Keeps the keyboard on the card that moved. */
+    function move(id, state, index, keyboard) {
+      const x = liveFears(io.list()).find(f => f.id === id);
+      const was = x && stateOf(x);
+      for (const changed of moveFear(io.list(), id, state, index)) io.save(changed, 'state');
+      if (state === 'resolved' && was !== state) sound('done');
       paint();
-    } } }, ic('list'), foldWord);
+      if (keyboard) el.querySelector(`[data-id="${id}"] .fr-grip`)?.focus();
+    }
+    function keys(e, x) {
+      const col = STATES.findIndex(([s]) => s === stateOf(x)), at = column(io.list(), stateOf(x)).findIndex(f => f.id === x.id);
+      const side = { ArrowLeft: -1, ArrowRight: 1 }[e.key], step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (side && STATES[col + side]) move(x.id, STATES[col + side][0], Infinity, true);
+      else if (step) move(x.id, stateOf(x), at + step, true);
+      else return;
+      e.preventDefault(); sound('drop');
+    }
 
     function detail(x) {
       const line = (label, text) => text && h('p', h('b', label), h('span', text));
@@ -232,31 +247,34 @@ export function createFear(io) {
             toast('Fear removed', { label: 'Undo', run: () => { undo(); if (listing && alive()) { paint(); count(); } } });
           } } }, ic('trash'), h('span', 'Remove'))));
     }
-    function paint(arriving) {
-      const all = liveFears(io.list()), q = query.trim().toLowerCase();
-      foldWord.textContent = open.size || !all.length ? 'Collapse' : 'Expand';
-      const found = all.map((x, i) => [x, i + 1]).filter(([x]) => !q || `${x.title} ${x.where} ${x.story}`.toLowerCase().includes(q));
-      rows.replaceChildren(...found.map(([x, n], i) => {
-        const shown = open.has(x.id);
-        const toggle = () => { open.has(x.id) ? open.delete(x.id) : open.add(x.id); paint(); rows.querySelector(`[data-id="${x.id}"] .fr-open`)?.focus(); };
-        return h('article', { 'data-id': x.id, class: arriving ? 'fr-in' : '', style: `--heat:${HEAT[x.heat - 1]};animation-delay:${i * 80}ms` },
-          h('div.fr-item',
-            h('button.fr-open', { type: 'button', 'aria-label': `Details: ${x.title}`, 'aria-expanded': String(shown), html: icon('chevron-right', 14), on: { click: toggle } }),
-            h('span.fr-n', String(n)),
-            h('button.fr-title', { type: 'button', on: { click: toggle } }, x.title),
-            h('span.fr-badge', { 'aria-label': `Fear level ${x.heat} of 5` }, h('b', String(x.heat)), h('span', { html: flame(14) }))),
-          shown && detail(x));
-      }));
-      if (!found.length) rows.append(h('p.fr-none', all.length ? 'Nothing matches.' : 'No fears logged yet.'));
+    function card(x, arriving, i) {
+      const shown = open.has(x.id);
+      let from = null; // where the press began: a card that was dragged does not also open
+      const lift = (e, item) => {
+        from = [e.clientX, e.clientY];
+        startDrag(e, { item, list: item.parentNode, lists: lanes, scroller: main, host: el, parts: () => [item.querySelector('.fr-card')], onDrop: (index, lane) => move(x.id, lane.dataset.state, index) });
+      };
+      const toggle = e => {
+        if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 4 && e.detail) return;
+        open.has(x.id) ? open.delete(x.id) : open.add(x.id); paint(); el.querySelector(`[data-id="${x.id}"] .fr-card`)?.focus();
+      };
+      const item = h('article', { 'data-id': x.id, 'data-card': '', class: arriving ? 'fr-in' : '', style: `--heat:${HEAT[(x.heat || 1) - 1]};animation-delay:${i * 80}ms` },
+        h('button.fr-grip', { type: 'button', 'aria-label': `Move: ${x.title}. Arrow keys move it`, html: icon('grip', 14), on: { pointerdown: e => lift(e, item), keydown: e => keys(e, x) } }),
+        h('button.fr-card', { type: 'button', 'aria-expanded': String(shown), on: { pointerdown: e => { from = [e.clientX, e.clientY]; if (e.pointerType === 'mouse') lift(e, item); }, click: toggle } },
+          h('span.fr-n', { 'aria-label': `Fear level ${x.heat} of 5` }, String(x.heat)),
+          h('span.fr-title', x.title)),
+        shown && detail(x));
+      return item;
     }
+    function paint(arriving) {
+      STATES.forEach(([state], n) => lanes[n].replaceChildren(...column(io.list(), state).map((x, i) => card(x, arriving, i + n))));
+    }
+    const lineEnd = cls => h(`i.fr-line-${cls}`, { 'aria-hidden': 'true' });
     count();
     paint(true);
-    main.replaceChildren(h('div.fr-all',
-      h('div.fr-tools.fr-in',
-        h('button.tc-write.fr-new', { type: 'button', on: { click: () => start() } }, ic('plus'), h('span', 'Record a fear')),
-        h('label.fr-search', ic('search'), search),
-        fold),
-      rows));
+    main.replaceChildren(h('div.fr-board', STATES.map(([state, name], n) => h('section.fr-lane', { 'aria-label': name },
+      n ? [lineEnd('up'), h('i.fr-cross', { 'aria-hidden': 'true' }), lineEnd('down')] : null,
+      h('h3.fr-in', { style: `animation-delay:${n * 80}ms` }, name), lineEnd('across'), lanes[n]))));
   }
 
   async function play() {
@@ -279,7 +297,7 @@ export function createFear(io) {
     },
     async leave() {
       el.style.pointerEvents = 'none'; age.hidden = true;
-      await away([['wipe', [back, title, bar]], ['wipe', parts()], ['shrink', steps]]);
+      await away([['wipe', [back, title, bar, ...(add.hidden ? [] : [add, cap])]], ['wipe', parts()], ['shrink', steps]]);
     },
     destroy() { g.destroy(); age.remove(); el.remove(); },
   };

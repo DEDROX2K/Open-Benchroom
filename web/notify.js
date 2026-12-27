@@ -16,7 +16,16 @@ const changed = () => subs.forEach(f => f());
 const digests = () => read(DUE_KEY, {});
 export const allDigests = digests;
 export const dueNow = () => dueItems(digests());
-export const dueCount = () => { const d = dueNow(); return d.overdue.length + d.today.length; };
+// "Clear all" hides what is listed now, on this device, until tomorrow; the tasks themselves are untouched. What is
+// cleared leaves the counts too: the number on the bell is only ever what its panel still lists.
+const CLEARED = 'benchroom.cleared', keyOf = i => `${i.wb}/${i.name}/${i.date}`;
+export const cleared = () => { const c = read(CLEARED, null), today = c?.day === localDay(); return { at: today ? c.at : 0, ids: new Set(today ? c.ids : []) }; };
+export const dueShown = () => { const d = dueNow(), { ids } = cleared(), keep = l => l.filter(i => !ids.has(keyOf(i))); return { overdue: keep(d.overdue), today: keep(d.today) }; };
+export function clearNotices() {
+  const d = dueNow(), ids = [...d.overdue, ...d.today].map(keyOf).concat(extraNotices().map(x => x.id));
+  localStorage.setItem(CLEARED, JSON.stringify({ day: localDay(), at: Date.now(), ids })); changed();
+}
+export const dueCount = () => { const d = dueShown(); return d.overdue.length + d.today.length; };
 export function noteWorkbench(id, S) {
   const all = digests(); all[id] = { title: S.title || 'Untitled tasks', items: digestOf(S, doneId(S)) };
   localStorage.setItem(DUE_KEY, JSON.stringify(all)); changed();

@@ -135,14 +135,16 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
 .ds-menu button { display: flex; align-items: center; gap: var(--ds-s2); width: 100%; height: var(--ds-h-sm); padding: 0 var(--ds-s3); border: 0; border-radius: var(--ds-r1); background: none; color: inherit; font: 400 var(--ds-fs-sm)/1 var(--mono); text-align: left; }
 .ds-menu button:hover { background: var(--ds-surface); }
 
-/* ---------- Scrollbars: a slim bar with no arrows or track, the same in the page and inside the task list ---------- */
+/* ---------- Scrollbars: a thin square-ended bar with no arrows or track, shown only while the pointer is over what it scrolls.
+   The same in the page and inside the task list ---------- */
 /* Only where the webkit rules don't exist: setting these in Chrome switches them off and brings back the Windows bar and its arrows. */
-@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--scroll, var(--ds-line)) transparent; } }
-::-webkit-scrollbar { width: 10px; height: 10px; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: transparent transparent; } *:hover { scrollbar-color: var(--scroll, var(--ds-line)) transparent; } }
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-::-webkit-scrollbar-thumb { min-height: 36px; border: 3px solid transparent; border-radius: 4px; background: var(--scroll, var(--ds-line)); background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-hover, var(--ds-ink-2)); }
+::-webkit-scrollbar-thumb { min-height: 36px; border: 2px solid transparent; border-radius: 0; background: transparent; background-clip: padding-box; }
+*:hover::-webkit-scrollbar-thumb { background-color: var(--scroll, var(--ds-line)); }
+*:hover::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--scroll-hover, var(--ds-ink-2)); }
 
 /* A scrollbar coming or going never moves anything: whatever scrolls keeps its place for it. Pages keep it on both sides, to stay centred. */
 .screen:not(.cal) { scrollbar-gutter: stable both-edges; }
@@ -239,3 +241,20 @@ svg.ic.nudge { animation: ic-nudge .48s steps(3, end); }
 
 /* a ring only once the keyboard is in use (web/focus-ring.js) */
 :root:not([data-keys]) :is(button, a, summary, [role="button"], [role="tab"]):focus-visible { outline: none !important; }
+
+/* anything being carried (web/carry.js): its own boxes, each with a shadow that follows its shape */
+.carry { position: fixed; left: 0; top: 0; z-index: 500; pointer-events: none; }
+.carry-piece { position: fixed; left: 0; top: 0; width: 0; height: 0; filter: drop-shadow(0 5px 8px rgba(22, 23, 31, .18)); will-change: transform; }
+.carry .carry-shell { position: static !important; display: block !important; width: 0 !important; height: 0 !important; min-width: 0 !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; transform: none !important; filter: none !important; opacity: 1 !important; }
+.carry .carry-shell::before, .carry .carry-shell::after { display: none !important; }
+.carry .carry-it { position: absolute !important; box-sizing: border-box; margin: 0 !important; transform: none !important; animation: none !important; }
+
+/* The top bar is quiet: no green in it (user, 2026-12-27). The model's chip is white while it runs, a bare outline
+   while it does not, and only "offline" has a colour, on its sign. */
+body .chrome .stamp { height: var(--ds-h-sm); padding: 0 var(--ds-s3); border: 1px solid transparent; border-radius: var(--ds-pill); font-weight: 400; }
+body .chrome .stamp.solid { background: #fff; color: #0F0F0A; border-color: transparent; }
+body .chrome .stamp.dim, body .chrome .stamp.hot { background: transparent; color: #6E6E73; border-color: #D2D2D6; }
+body .chrome .stamp.hot .mg, body .chrome .stamp.hot .dot { color: #C4262E; }
+body .chrome .stamp:hover { background: #E2E2E5; color: #0F0F0A; }
+body .chrome .bell-n { background: #0F0F0A; color: #fff; }
+body .chrome .tab .tk, body .chrome .tab.on .tk { color: inherit; }

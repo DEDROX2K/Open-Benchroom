@@ -11,6 +11,7 @@ import { installSound, play, soundOn, setSound, soundVolume, setVolume, onSoundC
 import { installIconLife } from './kit/icon-life.js';
 import { installTooltips } from './kit/tooltip.js';
 import { figure } from './figure.js';
+import { buildOpeners } from './openers.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -308,7 +309,7 @@ addEventListener('click', e => {
 addEventListener('popstate', () => go(location.hash));
 
 // ---------- up and down, a slide at a time ----------
-const slides = () => $$('#hero, #compass-hero, main > section').filter(s => s.offsetHeight);
+const slides = () => $$('#openers, #hero, #compass-hero, main > section').filter(s => s.offsetHeight);
 const pager = $$('.pager button');
 for (const button of pager) {
   button.innerHTML = icon(button.dataset.step < 0 ? 'chevron-up' : 'chevron-down');
@@ -345,6 +346,8 @@ $('#spaces').append(...GROUPS.flatMap(([name, list]) => [
   h('ul.cards', list.map(([space, , built]) => h(`li.a${built ? '' : '.soon'}`, h('b', h('span.space-ic', { html: icon('c-' + SPACE_ICONS[space], 16) }), space, built ? null : h('em', 'Soon'))))),
 ]));
 
+buildOpeners($('#openers'));
+openBar(); // the first screen is this one now, so the top bar builds with it
 buildViewers();
 // each screen is built as you reach it, one part after another
 buildScreens();

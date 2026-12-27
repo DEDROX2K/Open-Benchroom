@@ -2,11 +2,11 @@
    Three faces: --doc-head for headings, --doc-sans for the writing, --mono for everything the model says. */
 @font-face { font-family: "IM Fell English"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/IMFellEnglish-Regular.ttf) format("truetype"); } /* SIL Open Font License, from github.com/google/fonts */
 
-.screen.doc {
+:is(.screen.doc, .writer) {
   --doc-head: "IM Fell English", serif;
   --doc-bg: #EDEDEF; --doc-ink: #161616; --doc-soft: #9A9A9F; --doc-mute: #6B6B70; --doc-rule: #C9C9CD;
-  overflow: auto; background: var(--doc-bg); color: var(--doc-ink);
 }
+.screen.doc { overflow: auto; background: var(--doc-bg); color: var(--doc-ink); }
 .doc-note { max-width: 420px; margin: 18vh auto; text-align: center; font: 400 16px/1.5 var(--doc-sans); letter-spacing: 0; text-transform: none; color: var(--doc-mute); }
 
 /* ---- the sheet ---- */
@@ -20,24 +20,24 @@
 
 /* the editor, in the page's own type */
 .doc-editor .bn-container { --bn-font-family: var(--doc-sans); --bn-colors-editor-background: transparent; --bn-colors-editor-text: var(--doc-ink); }
-.screen.doc .doc-editor .bn-editor { background: transparent; padding: 0; font-size: 16px; line-height: 1.7; letter-spacing: -.005em; color: var(--doc-ink); }
-.screen.doc .doc-editor .bn-editor, .screen.doc .doc-editor .bn-inline-content { font-family: var(--doc-sans); }
-.screen.doc .doc-editor .bn-editor [data-content-type="heading"], .screen.doc .doc-editor .bn-editor [data-content-type="heading"] .bn-inline-content { font-family: var(--doc-head); font-weight: 400; letter-spacing: -.01em; line-height: 1.25; }
-.screen.doc .doc-editor .bn-editor :is(code, pre, pre *) { font-family: var(--mono); }
-.screen.doc .doc-editor [data-content-type="heading"] { --level: 32px; }
-.screen.doc .doc-editor [data-content-type="heading"][data-level="2"] { --level: 28px; }
-.screen.doc .doc-editor [data-content-type="heading"][data-level="3"] { --level: 24px; }
-.screen.doc .doc-editor [data-content-type="heading"][data-level="4"] { --level: 20px; }
-.screen.doc .doc-editor [data-content-type="heading"][data-level="5"] { --level: 18px; }
-.screen.doc .doc-editor [data-content-type="heading"][data-level="6"] { --level: 16px; }
-.screen.doc .doc-editor [data-prev-level="1"] { --prev-level: 32px; }
-.screen.doc .doc-editor [data-prev-level="2"] { --prev-level: 28px; }
-.screen.doc .doc-editor [data-prev-level="3"] { --prev-level: 24px; }
-.screen.doc .doc-editor [data-prev-level="4"] { --prev-level: 20px; }
-.screen.doc .doc-editor [data-prev-level="5"] { --prev-level: 18px; }
-.screen.doc .doc-editor [data-prev-level="6"] { --prev-level: 16px; }
-.screen.doc .doc-editor [data-content-type="heading"] { scroll-margin-top: 96px; }
-.screen.doc .doc-editor ::selection, .screen.doc .doc-title::selection { background: #CBEFE5; color: var(--doc-ink); }
+:is(.screen.doc, .writer) .doc-editor .bn-editor { background: transparent; padding: 0; font-size: 16px; line-height: 1.7; letter-spacing: -.005em; color: var(--doc-ink); }
+:is(.screen.doc, .writer) .doc-editor .bn-editor, :is(.screen.doc, .writer) .doc-editor .bn-inline-content { font-family: var(--doc-sans); }
+:is(.screen.doc, .writer) .doc-editor .bn-editor [data-content-type="heading"], :is(.screen.doc, .writer) .doc-editor .bn-editor [data-content-type="heading"] .bn-inline-content { font-family: var(--doc-head); font-weight: 400; letter-spacing: -.01em; line-height: 1.25; }
+:is(.screen.doc, .writer) .doc-editor .bn-editor :is(code, pre, pre *) { font-family: var(--mono); }
+:is(.screen.doc, .writer) .doc-editor [data-content-type="heading"] { --level: 32px; }
+:is(.screen.doc, .writer) .doc-editor [data-content-type="heading"][data-level="2"] { --level: 28px; }
+:is(.screen.doc, .writer) .doc-editor [data-content-type="heading"][data-level="3"] { --level: 24px; }
+:is(.screen.doc, .writer) .doc-editor [data-content-type="heading"][data-level="4"] { --level: 20px; }
+:is(.screen.doc, .writer) .doc-editor [data-content-type="heading"][data-level="5"] { --level: 18px; }
+:is(.screen.doc, .writer) .doc-editor [data-content-type="heading"][data-level="6"] { --level: 16px; }
+:is(.screen.doc, .writer) .doc-editor [data-prev-level="1"] { --prev-level: 32px; }
+:is(.screen.doc, .writer) .doc-editor [data-prev-level="2"] { --prev-level: 28px; }
+:is(.screen.doc, .writer) .doc-editor [data-prev-level="3"] { --prev-level: 24px; }
+:is(.screen.doc, .writer) .doc-editor [data-prev-level="4"] { --prev-level: 20px; }
+:is(.screen.doc, .writer) .doc-editor [data-prev-level="5"] { --prev-level: 18px; }
+:is(.screen.doc, .writer) .doc-editor [data-prev-level="6"] { --prev-level: 16px; }
+:is(.screen.doc, .writer) .doc-editor [data-content-type="heading"] { scroll-margin-top: 96px; }
+:is(.screen.doc, .writer) .doc-editor ::selection, .screen.doc .doc-title::selection { background: #CBEFE5; color: var(--doc-ink); }
 .doc-editor .bn-editor strong { font-weight: 600; }
 .doc-editor .bn-editor a { color: var(--blue, #06705A); text-decoration-color: var(--blue, #06705A); }
 .doc-editor .bn-editor th { background: #F2F2F4; font-weight: 600; }
@@ -332,7 +332,7 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .mg-head { margin-bottom: 8px; font-size: 12px; color: var(--doc-soft); user-select: none; touch-action: none; cursor: var(--cur-grab, grab); }
 .mg-head.held { cursor: var(--cur-grabbing, grabbing); }
 /* the writing hint stays in the background */
-.screen.doc .doc-editor .bn-editor .bn-block-content .bn-inline-content::before { color: #B9B9BE; }
+:is(.screen.doc, .writer) .doc-editor .bn-editor .bn-block-content .bn-inline-content::before { color: #B9B9BE; }
 
 /* The chat is one small window for the whole app, floating bottom left over the screen: nothing moves for it. */
 .app-chat, .cd-fab { --doc-ink: #161616; --doc-mute: #6B6B70; --doc-rule: #C9C9CD; }
@@ -373,22 +373,22 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .cd-fab[data-busy="true"]::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #06705A; animation: flow-blink .6s steps(1) infinite; }
 
 /* The page's tool row: one centred run of 28px controls with one look; a hairline parts each group. */
-.screen.doc .pg-tools { display: flex; flex-direction: row; justify-content: center; align-items: center; gap: 0; min-height: 44px; padding: 0 12px; }
-.screen.doc .pg-tools > .trial-bar { flex: 0 1 auto; min-width: 0; gap: 0; padding: 0; background: transparent; }
-.screen.doc .pg-tools .trial-bar .bn-toolbar { min-width: 0; gap: 2px; padding: 0; }
-.screen.doc .pg-tools .trial-inserts { gap: 2px; align-items: center; }
-.screen.doc .pg-tools :is(.rv-btn, .pg-width, .bn-toolbar button, .trial-tool, .bk-format button) { display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 28px; margin: 0; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: #16171F; box-shadow: none; }
-.screen.doc .pg-tools .rv-btn { padding: 0 8px; gap: 6px; }
-.screen.doc .pg-tools :is(.rv-btn, .pg-width, .bn-toolbar button, .trial-tool, .bk-format button):hover { background: #E0E0E4; }
-.screen.doc .pg-tools :is(.rv-btn, .bn-toolbar button, .trial-tool):is([aria-pressed="true"], [data-selected="true"], [data-active="true"]) { background: #16171F; color: #fff; }
-.screen.doc .pg-tools :is(.bn-toolbar button, .trial-tool):disabled, .screen.doc .pg-tools .bn-toolbar button[data-disabled] { background: transparent; color: #B4B5BD; }
-.screen.doc .pg-tools .bk-colour span { width: auto; height: auto; border: 0; }
+:is(.screen.doc, .writer) .pg-tools { display: flex; flex-direction: row; justify-content: center; align-items: center; gap: 0; min-height: 44px; padding: 0 12px; }
+:is(.screen.doc, .writer) .pg-tools > .trial-bar { flex: 0 1 auto; min-width: 0; gap: 0; padding: 0; background: transparent; }
+:is(.screen.doc, .writer) .pg-tools .trial-bar .bn-toolbar { min-width: 0; gap: 2px; padding: 0; }
+:is(.screen.doc, .writer) .pg-tools .trial-inserts { gap: 2px; align-items: center; }
+:is(.screen.doc, .writer) .pg-tools :is(.rv-btn, .pg-width, .bn-toolbar button, .trial-tool, .bk-format button) { display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 28px; margin: 0; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: #16171F; box-shadow: none; }
+:is(.screen.doc, .writer) .pg-tools .rv-btn { padding: 0 8px; gap: 6px; }
+:is(.screen.doc, .writer) .pg-tools :is(.rv-btn, .pg-width, .bn-toolbar button, .trial-tool, .bk-format button):hover { background: #E0E0E4; }
+:is(.screen.doc, .writer) .pg-tools :is(.rv-btn, .bn-toolbar button, .trial-tool):is([aria-pressed="true"], [data-selected="true"], [data-active="true"]) { background: #16171F; color: #fff; }
+:is(.screen.doc, .writer) .pg-tools :is(.bn-toolbar button, .trial-tool):disabled, :is(.screen.doc, .writer) .pg-tools .bn-toolbar button[data-disabled] { background: transparent; color: #B4B5BD; }
+:is(.screen.doc, .writer) .pg-tools .bk-colour span { width: auto; height: auto; border: 0; }
 /* text styles, then colour; then how the lines sit */
-.screen.doc .pg-tools .bk-colour { order: 1; }
-.screen.doc .pg-tools .bn-toolbar button:is([data-test^="alignText"], [data-test$="estBlock"]) { order: 2; }
-.screen.doc .pg-tools :is([data-test="bold"], [data-test="alignTextLeft"], .bk-format, .trial-inserts, .trial-bar, .trial-inserts [aria-label="Undo"]) { position: relative; margin-left: 17px; }
-.screen.doc .pg-tools :is([data-test="bold"], [data-test="alignTextLeft"], .bk-format, .trial-inserts, .trial-bar, .trial-inserts [aria-label="Undo"])::before { content: ''; position: absolute; left: -9px; top: 50%; width: 1px; height: 16px; margin-top: -8px; background: #D5D5DA; }
-.screen.doc .pg-tools :is(.bn-toolbar button, .trial-tool) svg:not(.ic) { width: 18px; height: 18px; }
+:is(.screen.doc, .writer) .pg-tools .bk-colour { order: 1; }
+:is(.screen.doc, .writer) .pg-tools .bn-toolbar button:is([data-test^="alignText"], [data-test$="estBlock"]) { order: 2; }
+:is(.screen.doc, .writer) .pg-tools :is([data-test="bold"], [data-test="alignTextLeft"], .bk-format, .trial-inserts, .trial-bar, .trial-inserts [aria-label="Undo"]) { position: relative; margin-left: 17px; }
+:is(.screen.doc, .writer) .pg-tools :is([data-test="bold"], [data-test="alignTextLeft"], .bk-format, .trial-inserts, .trial-bar, .trial-inserts [aria-label="Undo"])::before { content: ''; position: absolute; left: -9px; top: 50%; width: 1px; height: 16px; margin-top: -8px; background: #D5D5DA; }
+:is(.screen.doc, .writer) .pg-tools :is(.bn-toolbar button, .trial-tool) svg:not(.ic) { width: 18px; height: 18px; }
 /* The byline reads above the title. */
 .screen.doc .doc-sheet > .pg-byline { margin: 0 0 8px; }
 .screen.doc .doc-sheet > .doc-title { margin-bottom: 32px; }
@@ -401,9 +401,30 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .app-chat .cd-clear.sure { color: var(--doc-ink); background: #EDEDEF; }
 .app-chat .cd-clear.sure .cd-sure { display: inline; }
 /* The line icons: outline only (no tint), drawn as light as the text-style letters beside them. */
-.screen.doc .pg-tools .trial-bar { --kl-fill: transparent; }
-.screen.doc .pg-tools :is(.trial-tool, .bk-format button) svg:not(.ic) { color: #4A4B55; }
-.screen.doc .pg-tools :is(.trial-tool, .bk-format button) svg:not(.ic) [stroke] { stroke-width: 1.5; }
+:is(.screen.doc, .writer) .pg-tools .trial-bar { --kl-fill: transparent; }
+:is(.screen.doc, .writer) .pg-tools :is(.trial-tool, .bk-format button) svg:not(.ic) { color: #4A4B55; }
+:is(.screen.doc, .writer) .pg-tools :is(.trial-tool, .bk-format button) svg:not(.ic) [stroke] { stroke-width: 1.5; }
 
 /* the block editor ships its own font list: ours instead */
 .bn-container, .bn-mantine { --bn-font-family: var(--head); --mantine-font-family: var(--head); }
+
+/* ---- the writing box (writer.js): the Pages editor, wherever else you write ---- */
+.writer { position: relative; display: flex; flex-direction: column; min-width: 0; color: var(--doc-ink); text-align: left; }   /* positioned: the "/" menu and drag handles measure from here, also when the box is slotted into a shadow root */
+.writer > .pg-tools { position: sticky; top: 0; z-index: 2; margin-bottom: 8px; border-bottom: 1px solid #E4E4E8; background: #EDEDEF; }
+.writer > .pg-tools.pg-tools { justify-content: flex-start; flex-wrap: wrap; padding: 4px 0; }
+/* narrow: every button flows in one left-aligned run, with no dividers left stranded at the ends of the lines */
+.writer > .pg-tools .trial-bar, .writer > .pg-tools .trial-bar .bn-toolbar, .writer > .pg-tools .trial-inserts { display: contents; }
+.writer > .pg-tools .trial-bar *:is([role="separator"], .mantine-Divider-root) { display: none; }
+.writer > .pg-tools .trial-inserts::before, .writer > .pg-tools .trial-inserts > ::before, .writer > .pg-tools .trial-tool::before { content: none; }
+.writer > .pg-tools.pg-tools { row-gap: 2px; }
+.writer .doc-editor { min-width: 0; padding-left: 40px; overflow-wrap: anywhere; }   /* 40px on the left is where the + and drag handles live */
+.writer .doc-editor .bn-editor { min-height: 160px; padding-bottom: 24px; }
+.nb-writer { margin: 4px 10px; min-height: 60px; max-height: 420px; overflow: auto; }
+.nb-writer .doc-editor { padding: 4px 4px 0; }
+.nb-writer .doc-editor .bn-editor { min-height: 56px; padding-bottom: 8px; font-size: 14px; }
+.nb-writer .bn-side-menu { display: none; }
+
+/* the hint in an empty line is very faint (user, 2026-12-26), in Pages and every writing box */
+:is(.screen.doc, .writer) .doc-editor .bn-editor .bn-block-content:has(.ProseMirror-trailingBreak:only-child)::after { color: #C6C6CC; }
+/* the toolbar stays on one line where there is room, and only wraps when there isn't */
+.writer > .pg-tools.pg-tools { padding: 4px 0 4px 16px; column-gap: 0; }

@@ -1,7 +1,6 @@
 // Workbench screen (#/workbench/<driveFileId>): groups of tasks with Status / Priority labels and a date.
 // Ported from the AirPaste prototype. It draws inside a shadow root with workbench.css so its class names can't
 // clash with the rest of the app. Saves to Drive 400 ms after the last change, and flushes when you leave.
-import { themeSheet } from './theme.js';
 import { play } from './sound.js';
 import { clip } from './icon-life.js';
 import * as drive from './drive.js';
@@ -19,14 +18,17 @@ import { noteWorkbench, dueCount } from './notify.js';
 import { localDay } from './due.js';
 import { isPhone } from './device.js';
 import { ChatPanel } from './doc-chat.js';
-import { mountEditor, editorSheets } from './editor.js';
+import { mountWriter } from './writer.js';
+import { carry } from './carry.js';
+import { createCalendar } from './calendar-view.js';
+import { themeSheet } from './theme.js';
 import {
   PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, parseTime, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
 
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
 let cssPromise = null;
-const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'workbench.css', 'tasks-custom.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return themeSheet(c); });
+const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'workbench.css', 'tasks-custom.css', 'calendar-view.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return themeSheet(c); });
 
 // `embed` puts the same table inside another file (a plan): { state, save(state), drag: { move(x, y, task), drop(x, y, task), leave() }, changed(),
 // filter(task) for what is on show, added(task) for a task made here }. It is always drawn Small there.
@@ -68,10 +70,9 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   let view = 'list';                 // 'list' or 'cal'
   let fltOpen = false;               // the Filter dropdown
   const flt = new Set();             // active label filters, like 'status:st_work' or 'priority:none'
-  const now0 = new Date(); let cal = { y: now0.getFullYear(), m: now0.getMonth() };
   let ai = null, aiDock = null, aiGid = null;   // the AI planner panel and the section it adds to
   let pop = null;          // { col, itemId, edit, anchor }
-  let drawerId = null, notesEd = null, editorStyled = false;
+  let drawerId = null, notesEd = null;
   let saveT = 0, dirty = false, gone = false, writing = Promise.resolve();
   let findOpen = false, query = '';
   let fileTitle = meta.name.replace(/\.workbench$/, '');
@@ -232,10 +233,13 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const d = { '--dw-name': 360, '--w-status': 180, '--w-priority': 126, '--w-date': 152 };
     for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = c === 'progress' ? 136 : c === 'cost' ? 124 : 112;
     if (S.colOrder.includes('time')) d['--w-time'] = 84;
-    if (embed) Object.assign(d, { '--dw-name': 188, '--w-status': 104, '--w-priority': 56, '--w-date': 84, '--w-time': 56 });
+    if (embed) Object.assign(d, { '--w-status': 104, '--w-priority': 56, '--w-date': 84, '--w-time': 56 });
     // the whole table: handle, checkbox, name, open button, the chosen columns and the 8px gaps between them; the same folded or open
     const chosen = S.colOrder.filter(c => c !== 'name'), cols = chosen.reduce((n, c) => n + d[`--w-${c}`], 0);   // the name has its own place in the sum
-    d['--tbl-w'] = 46 + 39 + d['--dw-name'] + 28 + cols + 8 * (3 + chosen.length);
+    const fixed = (embed ? 0 : 46) + 39 + 28 + cols + 8 * (3 + chosen.length);
+    // inside another file the name takes whatever room is left, so the table is as wide as its side
+    if (embed) d['--dw-name'] = Math.max(188, root.clientWidth - 24 - fixed);
+    d['--tbl-w'] = fixed + d['--dw-name'];
     return d;
   }
   function applyDims(gEl, g) {
@@ -345,7 +349,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         <div class="group__titlebox"><input class="group__name" data-field="gname" data-g="${g.id}" value="${esc(g.name)}" placeholder="Section name" aria-label="Section name"></div>
         <button class="group__plus" data-act="colmenu" data-g="${g.id}" aria-haspopup="true" aria-label="Show or hide columns" title="Columns">${icon('plus', 20)}</button>
         <div class="group__bar">
-          <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('x', 14)}</button>
+          <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('trash', 14)}</button>
           <span class="group__count">${countText} ${n === 1 ? 'task' : 'tasks'}</span>
         </div>
         ${isPhone() ? '' : `<button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button>`}
@@ -397,13 +401,34 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     b.hidden = view !== 'list' || !S.groups.length;
     dock.querySelector('.wb-dock__flt').classList.toggle('has-on', !!flt.size);
   }
+  // When a value changes on a task, the other boxes on its line pull in a little, one after another, outwards from it.
+  const seenVals = new Map();
+  function wave() {
+    for (const g of S.groups) for (const i of g.items) {
+      const now = [i.status, i.priority, i.date], was = seenVals.get(i.id);
+      seenVals.set(i.id, now);
+      const changed = was && ['status', 'priority', 'date'].filter((_, n) => (was[n] || '') !== (now[n] || ''));
+      if (!changed?.length) continue;
+      const row = sheet.querySelector(`.row--item[data-id="${i.id}"]`);
+      if (!row) continue;
+      const cells = [...row.querySelectorAll(':scope > :is(.namecell, .lblcell, .datecell)')];
+      const from = cells.findIndex(c => c.classList.contains(`col-${changed[0]}`));
+      cells.forEach((c, n) => {
+        if (n === from) return;
+        c.style.setProperty('--wave', Math.max(0, Math.abs(n - from) - 1));
+        c.classList.add('is-wave');
+        c.addEventListener('animationend', () => c.classList.remove('is-wave'), { once: true });
+      });
+    }
+  }
   function render(focus) {
     const scrollTop = screen.scrollTop;
     sheet.innerHTML = `
     ${embed ? '' : `<header class="wb-head"><button class="wb-back" data-act="back" aria-label="Back to Home">${icon('chevron-left', 20)}</button><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name">${collapseHtml()}<span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? clip('saving', { size: 14, loop: true }) : ''}</span>${toolsHtml()}</header>`}
-    ${view === 'cal' ? calHtml() : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
+    ${view === 'cal' ? '<div class="wb-cal"></div>' : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
     <button class="add-group" data-act="addgroup"><span class="add-group__plus">${icon('plus', 20)}</span><span class="add-group__txt">Create Section</span></button>
   `;
+    paintMonth();
     screen.scrollTop = scrollTop;
     paintDock();
     fitSections();
@@ -414,6 +439,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       if (r) { r.classList.add('is-new'); r.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
     }
     if (focus) { const el = typeof focus === 'function' ? focus() : sheet.querySelector(focus); if (el) { el.closest('.row--sum')?.classList.add('is-adding'); el.tabIndex = 0; el.focus(); } }
+    wave();
   }
 
   const allItems = () => S.groups.flatMap(g => g.items);
@@ -587,7 +613,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   function openDatePop(itemId, anchor, ym, keep = false, a = null) {
     $('.pop:not([data-closing])')?.remove();
     const { i } = findItem(itemId); if (!i) return;
-    const base = ym || (i.date ? { y: +i.date.slice(0, 4), m: +i.date.slice(5, 7) - 1 } : { y: now0.getFullYear(), m: now0.getMonth() });
+    const base = ym || (i.date ? { y: +i.date.slice(0, 4), m: +i.date.slice(5, 7) - 1 } : { y: new Date().getFullYear(), m: new Date().getMonth() });
     pop = { kind: 'date', itemId, anchor, a, hover: null, ...base };
     const { y, m } = base, off = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = localDay();
     const title = new Date(y, m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
@@ -687,8 +713,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         <div class="prop"><span class="prop__k">${icon('calendar', 16)}Deadline</span><button class="date${i.date ? '' : ' is-empty'}${isLate(S, i) ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Deadline">${i.date ? fmtDate(i.date) : 'Choose'}</button></div>
       </div>
       ${i.source && !isPhone() ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
-      <div class="drawer__body"><div class="embed-editor" data-notes></div></div>
-      <div class="drawer__foot">Created ${new Date(i.createdAt).toLocaleString()}<br>Last edited ${new Date(i.updatedAt).toLocaleString()}</div>
+      <div class="drawer__body"><slot name="notes"></slot></div>
     </aside>`;
     wb.appendChild(wrap);
     const dr = wrap.querySelector('.drawer'), saved = Number(localStorage.getItem(DRAWER_KEY));
@@ -699,21 +724,25 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); dr.classList.remove('is-resizing'); if (dr.dataset.w) localStorage.setItem(DRAWER_KEY, dr.dataset.w); };
       grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up);
     });
-    mountNotes(wrap.querySelector('[data-notes]'), i, instant);
+    mountNotes(i, instant);
   }
-  async function mountNotes(el, i, instant) {
+  async function mountNotes(i, instant) {
+    // a box in the page itself (so it is exactly the Pages editor), shown in the drawer through its slot
+    const el = document.createElement('div');
+    el.slot = 'notes';
+    screen.append(el);
+    const gone_ = () => drawerId !== i.id || !el.isConnected;
     try {
-      if (!editorStyled) { shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, ...(await editorSheets())]; editorStyled = true; }
-      if (drawerId !== i.id || !el.isConnected) return;
-      const ed = await mountEditor(el, { value: i.notes, placeholder: 'Notes, links, next steps. Type / for headings, lists and checkboxes.', previews: true, onChange: md => {
+      const ed = await mountWriter(el, { value: i.notes, placeholder: 'Notes, links, next steps. / for blocks', previews: true, onChange: md => {
         i.notes = md; touch(i); save();
         sheet.querySelector(`[data-act="open"][data-id="${i.id}"]`)?.classList.toggle('has', !!md.trim());
       } });
-      if (drawerId !== i.id || !el.isConnected) { ed.destroy(); return; }
-      notesEd = ed; if (!instant && !isPhone()) ed.focus();   // on a phone, opening is for reading: the keyboard comes up on a tap
+      if (gone_()) { ed.destroy(); el.remove(); return; }
+      notesEd = { el, destroy() { ed.destroy(); el.remove(); } };
+      if (!instant && !isPhone()) ed.focus();   // on a phone, opening is for reading: the keyboard comes up on a tap
     } catch (e) { el.textContent = 'The editor didn’t load: ' + e.message; }
   }
-  const DRAWER_KEY = 'benchroom.drawerWidth';
+  const DRAWER_KEY = 'benchroom.drawerWidth2';
   function closeDrawer() { notesEd?.destroy(); notesEd = null; $('.drawer-wrap')?.remove(); drawerId = null; }
   function refreshDrawer() { if (drawerId) openDrawer(drawerId, true); }
 
@@ -785,27 +814,35 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   const collapseHtml = () => (view === 'list' && S.groups.length ? `<button class="tbtn wb-collapse" data-act="collapseall" title="${S.groups.some(g => !g.collapsed) ? 'Collapse all' : 'Expand all'}">${S.groups.some(g => !g.collapsed) ? `${icon('collapse', 14)}<span class="vh">Collapse all</span>` : `${icon('expand', 14)}<span class="vh">Expand all</span>`}</button>` : '');
 
-  function calHtml() {
-    const { y, m } = cal, first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
-    const rows = Math.ceil((off + days) / 7), today = localDay();
-    const items = S.groups.flatMap(g => g.items).filter(matches);
-    const by = new Map();
-    for (const i of items) if (i.date) (by.get(i.date) || by.set(i.date, []).get(i.date)).push(i);
-    const chip = i => { const st = label('status', i.status); return `<button class="cal-chip${isLate(S, i) ? ' is-late' : ''}" data-drag="${i.id}" data-act="open" data-id="${i.id}" style="--c:${st ? st.color : 'var(--ink-2)'}" title="${esc(i.name)}">${esc(i.name || 'Untitled')}</button>`; };
-    let cells = '';
-    for (let n = 0; n < rows * 7; n++) {
-      const d = n - off + 1;
-      if (d < 1 || d > days) { cells += '<div class="cal-day is-off"></div>'; continue; }
-      const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, list = by.get(date) || [];
-      cells += `<div class="cal-day${date === today ? ' is-today' : ''}" data-date="${date}"><span class="cal-n">${d}</span>${list.map(chip).join('')}${list.length > 3 ? `<span class="cal-more">+${list.length - 3} more</span>` : ''}</div>`;
-    }
-    const undated = items.filter(i => !i.date);
-    return `<section class="cal">
-      <div class="cal-head"><button class="tbtn" data-act="calprev" aria-label="Previous month">${icon('chevron-left', 16)}</button><b>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button class="tbtn" data-act="calnext" aria-label="Next month">${icon('chevron-right', 16)}</button><button class="tbtn" data-act="caltoday">Today</button></div>
-      <div class="cal-wd">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}</div>
-      <div class="cal-grid" style="--rows:${rows}">${cells}</div>
-      <div class="cal-undated"><span class="flt-h">No date · drag onto a day</span><div>${undated.map(chip).join('') || '<span class="cal-more">Everything has a date.</span>'}</div></div>
-    </section>`;
+  // the month is the app's one calendar (calendar-view.js): kept between repaints, put back into the sheet each time
+  let monthCal = null;
+  const chipOf = i => {
+    const st = label('status', i.status), day = i.date ? new Date(`${i.date}T00:00`) : new Date(new Date().setHours(0, 0, 0, 0));
+    return { id: i.id, title: i.name || 'Untitled', start: day, end: new Date(+day + 86340000), allDay: true, color: st?.color || '#D9D9D9', late: isLate(S, i) };
+  };
+  function paintMonth() {
+    const host_ = sheet.querySelector('.wb-cal');
+    if (!host_) return;
+    const tasks = () => S.groups.flatMap(g => g.items).filter(matches);
+    monthCal ||= createCalendar({
+      head: true, view: 'month', max: Infinity, timeless: true, scroller: screen,
+      items: () => tasks().filter(i => i.date).map(chipOf),
+      shelf: { label: 'No date · drag onto a day', empty: 'Everything has a date.', items: () => tasks().filter(i => !i.date).map(chipOf) },
+      onPick: item => openDrawer(item.id),
+      onMove: (item, start) => {
+        const { i } = findItem(item.id), to = start ? localDay(start) : null;
+        if (!i || (i.date || null) === to) return;
+        i.date = to; if (!to || (i.start && i.start >= to)) i.start = null;
+        touch(i); save(); render();
+      },
+      onCreate: start => {
+        const g = S.groups[0];
+        if (!g) return toast('Make a section first.');
+        const item = newItem(''); item.date = localDay(start); g.items.push(item); touch(item); save(); play('add'); render(); openDrawer(item.id);
+      },
+    });
+    host_.append(monthCal.el);
+    monthCal.paint();
   }
 
   // ---------- dragging a task by its grip ----------
@@ -836,20 +873,14 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     addEventListener('keydown', onRowKey, true);
   }
   function liftRow() {
-    const d = rowDrag, gEl = d.row.closest('.group');
-    const clone = d.row.cloneNode(true);
-    const was = d.row.querySelectorAll('input'); clone.querySelectorAll('input').forEach((x, n) => { x.value = was[n].value; x.tabIndex = -1; });
-    clone.classList.remove('is-sel');
-    const ghost = document.createElement('section');
-    ghost.className = 'group wb-ghost'; ghost.style.cssText = gEl.style.cssText; ghost.style.width = `${d.w}px`;
-    ghost.innerHTML = '<div class="scroll"><div class="tbl"></div></div>'; ghost.querySelector('.tbl').append(clone);
-    wb.append(ghost); play('lift');
-    d.ghost = ghost; d.lifted = true;
+    const d = rowDrag;
+    d.ghost = carry({ host: wb, pieces: [...d.row.children].map(c => [c]), x: d.sx, y: d.sy });
+    d.from = d.row.getBoundingClientRect(); d.lifted = true; play('lift');
     d.row.classList.add('is-placeholder'); wb.classList.add('is-dragging-row');
     document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
     const tick = () => {
       if (!rowDrag) return;
-      autoScroll(); paintGhost();
+      autoScroll(); d.ghost.move(d.x, d.y);
       // carried out of the table, onto whatever holds it: the row goes back to where it was while the other side shows where it would land
       if (embed?.drag?.move(d.x, d.y, findItem(d.id).i)) { if (d.home.parent.isConnected && (d.row.parentNode !== d.home.parent || d.row.nextSibling !== d.home.next)) flipRows(d.row, () => d.home.parent.insertBefore(d.row, d.home.next)); }
       else reorderRow();
@@ -857,7 +888,6 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     };
     d.raf = requestAnimationFrame(tick);
   }
-  const paintGhost = () => { const d = rowDrag; if (d?.ghost) d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.y - d.dy}px, 0) scale(1.015) rotate(.35deg)`; };
   function autoScroll(d = rowDrag) {
     const r = screen.getBoundingClientRect(), edge = 72;
     const up = d.y - (r.top + edge), down = d.y - (r.bottom - edge);
@@ -891,8 +921,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     removeEventListener('pointermove', onRowMove, true); removeEventListener('pointerup', onRowUp, true);
     removeEventListener('pointercancel', onRowUp, true); removeEventListener('keydown', onRowKey, true);
     if (!d.lifted) return;
-    const { row, ghost } = d; if (ghost) play('drop');
-    if (ghost) play('drop');
+    const { row, ghost } = d; play('drop');
     embed?.drag?.leave();
     if (commit && embed?.drag?.drop(d.x, d.y, findItem(d.id).i)) {
       ghost.remove(); wb.classList.remove('is-dragging-row'); row.classList.remove('is-placeholder'); render();
@@ -908,8 +937,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       }
     } else if (d.home.parent?.isConnected) flipRows(row, () => d.home.parent.insertBefore(row, d.home.next));
     const land = row.getBoundingClientRect();
-    const done = () => { ghost.remove(); wb.classList.remove('is-dragging-row'); row.classList.remove('is-placeholder'); if (commit) render(); };
-    ghost.animate([{ transform: ghost.style.transform }, { transform: `translate3d(${land.left}px, ${land.top}px, 0)` }], { duration: 200, easing: EASE }).finished.then(done, done);
+    const done = () => { wb.classList.remove('is-dragging-row'); row.classList.remove('is-placeholder'); if (commit) render(); };
+    ghost.drop(land.left - d.from.left, land.top - d.from.top).then(done);
   }
   shadow.addEventListener('pointerdown', e => {
     const grip = e.composedPath()[0]?.closest?.('.grip');
@@ -940,24 +969,19 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     addEventListener('pointercancel', onSecUp, true); addEventListener('keydown', onSecKey, true);
   }
   function liftSec() {
-    const d = secDrag, head = headOf(d.sec), clone = head.cloneNode(true);
+    const d = secDrag, head = headOf(d.sec);
     document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
-    const was = head.querySelectorAll('input'); clone.querySelectorAll('input').forEach((x, n) => { x.value = was[n].value; x.tabIndex = -1; });
-    const ghost = document.createElement('section');
-    ghost.className = 'group wb-ghost wb-secghost'; ghost.style.cssText = d.sec.style.cssText; ghost.style.width = `${d.w}px`;
-    ghost.innerHTML = '<div class="scroll"><div class="tbl"></div></div>'; ghost.querySelector('.tbl').append(clone);
-    wb.append(ghost); play('lift');
-    d.ghost = ghost; d.lifted = true;
+    d.ghost = carry({ host: wb, pieces: [...head.children].map(c => [c]), x: d.sx, y: d.sy });
+    d.from = head.getBoundingClientRect(); d.lifted = true; play('lift');
     // fold, then keep the carried bar where it was on the screen
     const top = head.getBoundingClientRect().top;
     wb.classList.add('is-dragging-sec'); d.sec.classList.add('is-placeholder');
     screen.scrollTop += head.getBoundingClientRect().top - top;
     const gap = top - head.getBoundingClientRect().top;
     if (gap > 0) sheet.style.marginTop = `${gap}px`;
-    const tick = () => { if (!secDrag) return; autoScroll(d); paintSec(); reorderSec(); d.raf = requestAnimationFrame(tick); };
+    const tick = () => { if (!secDrag) return; autoScroll(d); d.ghost.move(d.x, d.y); reorderSec(); d.raf = requestAnimationFrame(tick); };
     d.raf = requestAnimationFrame(tick);
   }
-  const paintSec = () => { const d = secDrag; if (d?.ghost) d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.y - d.dy}px, 0) scale(1.015) rotate(.35deg)`; };
   function reorderSec() {
     const d = secDrag, cy = d.y - d.dy + d.h / 2;
     const others = sectionEls().filter(x => x !== d.sec);
@@ -980,83 +1004,18 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     removeEventListener('pointermove', onSecMove, true); removeEventListener('pointerup', onSecUp, true);
     removeEventListener('pointercancel', onSecUp, true); removeEventListener('keydown', onSecKey, true);
     if (!d.lifted) return;
-    const { sec, ghost } = d; if (ghost) play('drop');
+    const { sec, ghost } = d; play('drop');
     if (commit) {
       const order = sectionEls().map(x => x.dataset.g);
       if (order.join() !== S.groups.map(g => g.id).join()) { S.groups.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); save(); }
     } else flipSecs(() => sheet.insertBefore(sec, d.home));
     const land = headOf(sec).getBoundingClientRect();
     const done = () => {
-      ghost.remove(); wb.classList.remove('is-dragging-sec'); sec.classList.remove('is-placeholder'); sheet.style.marginTop = '';
+      wb.classList.remove('is-dragging-sec'); sec.classList.remove('is-placeholder'); sheet.style.marginTop = '';
       screen.scrollTop += headOf(sec).getBoundingClientRect().top - land.top;   // open again around the place it landed
     };
-    ghost.animate([{ transform: ghost.style.transform }, { transform: `translate3d(${land.left}px, ${land.top}px, 0)` }], { duration: 200, easing: EASE }).finished.then(done, done);
+    ghost.drop(land.left - d.from.left, land.top - d.from.top).then(done);
   }
-
-  // ---------- moving a task to another day in the calendar: the same lift as a row ----------
-  let chipDrag = null;
-  const chips = () => [...sheet.querySelectorAll('.cal-chip')];
-  function flipChips(change) {
-    const els = chips().filter(x => x !== chipDrag?.chip), first = new Map(els.map(x => [x, x.getBoundingClientRect()]));
-    els.forEach(x => x.getAnimations().forEach(a => a.cancel()));
-    change();
-    for (const x of els) { const a = first.get(x), b = x.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) >= .5 || Math.abs(dy) >= .5) x.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 190, easing: EASE }); }
-  }
-  function startChipDrag(e, chip) {
-    if (chipDrag) return;
-    e.preventDefault();
-    const r = chip.getBoundingClientRect();
-    chipDrag = { chip, id: chip.dataset.drag, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, home: { parent: chip.parentNode, next: chip.nextSibling }, lifted: false, ghost: null, raf: 0 };
-    addEventListener('pointermove', onChipMove, true); addEventListener('pointerup', onChipUp, true);
-    addEventListener('pointercancel', onChipUp, true); addEventListener('keydown', onChipKey, true);
-  }
-  function liftChip() {
-    const d = chipDrag, ghost = d.chip.cloneNode(true);
-    ghost.removeAttribute('data-act'); ghost.classList.add('wb-chipghost'); ghost.style.width = `${d.w}px`;
-    wb.append(ghost); play('lift');
-    d.ghost = ghost; d.lifted = true;
-    d.chip.classList.add('is-placeholder'); wb.classList.add('is-dragging-row');
-    const tick = () => { if (!chipDrag) return; autoScroll(d); d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.y - d.dy}px, 0) scale(1.015) rotate(.35deg)`; overDay(); d.raf = requestAnimationFrame(tick); };
-    d.raf = requestAnimationFrame(tick);
-  }
-  // the day (or the No date shelf) under the pointer takes the placeholder
-  function overDay() {
-    const d = chipDrag, hit = shadow.elementsFromPoint(d.x, d.y).find(n => n.matches?.('.cal-day[data-date], .cal-undated'));
-    if (!hit) return;
-    const box = hit.matches('.cal-undated') ? hit.querySelector(':scope > div') : hit;
-    if (box === d.chip.parentNode) return;
-    flipChips(() => box.append(d.chip));
-  }
-  function onChipMove(e) {
-    const d = chipDrag; if (!d) return;
-    d.x = e.clientX; d.y = e.clientY;
-    if (!d.lifted && Math.hypot(d.x - d.sx, d.y - d.sy) > 4) liftChip();
-    if (d.lifted) e.preventDefault();
-  }
-  const onChipUp = e => endChipDrag(e.type !== 'pointercancel');
-  const onChipKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endChipDrag(false); } };
-  function endChipDrag(commit) {
-    const d = chipDrag; if (!d) return;
-    chipDrag = null; cancelAnimationFrame(d.raf);
-    removeEventListener('pointermove', onChipMove, true); removeEventListener('pointerup', onChipUp, true);
-    removeEventListener('pointercancel', onChipUp, true); removeEventListener('keydown', onChipKey, true);
-    if (!d.lifted) return;                       // a plain tap: the click opens the task
-    const swallow = e => { e.stopPropagation(); e.preventDefault(); };   // the release of a drag is not a tap
-    shadow.addEventListener('click', swallow, true); setTimeout(() => shadow.removeEventListener('click', swallow, true), 0);
-    const { chip, ghost } = d;
-    if (!commit && d.home.parent.isConnected) d.home.parent.insertBefore(chip, d.home.next);
-    const land = chip.getBoundingClientRect(), to = chip.closest('.cal-day')?.dataset.date || null;
-    const done = () => {
-      ghost.remove(); wb.classList.remove('is-dragging-row'); chip.classList.remove('is-placeholder');
-      const { i } = findItem(d.id);
-      if (commit && i && (i.date || null) !== to) { i.date = to; if (!to || (i.start && i.start >= to)) i.start = null; touch(i); save(); render(); }
-    };
-    ghost.animate([{ transform: ghost.style.transform }, { transform: `translate3d(${land.left}px, ${land.top}px, 0)` }], { duration: 200, easing: EASE }).finished.then(done, done);
-  }
-  shadow.addEventListener('pointerdown', e => {
-    const chip = e.composedPath()[0]?.closest?.('.cal-chip[data-drag]');
-    if (chip && e.button === 0) startChipDrag(e, chip);
-  });
 
   // ---------- opening and closing a section: in steps, one row after another ----------
   let foldRun = 0;
@@ -1117,23 +1076,18 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     addEventListener('pointercancel', onColUp, true); addEventListener('keydown', onColKey, true);
   }
   function liftCol() {
-    const d = colDrag, cells = colCells(d.gEl, d.col), rs = cells.map(c => c.getBoundingClientRect());
-    const L = Math.min(...rs.map(r => r.left)), R = Math.max(...rs.map(r => r.right)), T = Math.min(...rs.map(r => r.top)) - 4, B = Math.max(...rs.map(r => r.bottom)) + 4;
-    Object.assign(d, { cells, left: L, top: T, w: R - L, h: B - T, dx: d.sx - L });
-    const gR = d.gEl.getBoundingClientRect(), inner = d.gEl.cloneNode(true);
-    const was = d.gEl.querySelectorAll('input'); inner.querySelectorAll('input').forEach((x, n) => { x.value = was[n].value; x.tabIndex = -1; });
-    inner.classList.remove('is-collapsed');
-    inner.style.cssText = `${d.gEl.style.cssText};position:absolute;left:${gR.left - L}px;top:${gR.top - T}px;width:${gR.width}px;`;
-    const ghost = document.createElement('div');
-    ghost.className = 'wb-colghost'; ghost.style.cssText = `width:${d.w}px;height:${d.h}px;`; ghost.append(inner); wb.append(ghost); play('lift');
-    inner.querySelector('.scroll').scrollLeft = d.gEl.querySelector('.scroll').scrollLeft;   // a swiped table must show the column that was picked up
-    d.ghost = ghost; d.lifted = true;
+    const d = colDrag, cells = colCells(d.gEl, d.col).filter(c => c.offsetHeight), rs = cells.map(c => c.getBoundingClientRect());
+    const L = Math.min(...rs.map(r => r.left)), R = Math.max(...rs.map(r => r.right));
+    Object.assign(d, { cells, left: L, w: R - L, dx: d.sx - L });
+    const lines = new Map();   // one part for each line, so the column trails after the hand
+    for (const c of cells) lines.set(c.parentElement, [...(lines.get(c.parentElement) || []), c]);
+    d.ghost = carry({ host: wb, pieces: [...lines.values()], x: d.sx, y: d.sy, axis: 'x' });
+    d.lifted = true; play('lift');
     cells.forEach(c => c.classList.add('is-colph')); wb.classList.add('is-dragging-col');
     document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
-    const tick = () => { if (!colDrag) return; paintColGhost(); reorderCols(); d.raf = requestAnimationFrame(tick); };
+    const tick = () => { if (!colDrag) return; d.ghost.move(d.x, d.sy); reorderCols(); d.raf = requestAnimationFrame(tick); };
     d.raf = requestAnimationFrame(tick);
   }
-  const paintColGhost = () => { const d = colDrag; if (d?.ghost) d.ghost.style.transform = `translate3d(${d.x - d.dx}px, ${d.top - 6}px, 0) scale(1.02)`; };
   function reorderCols() {
     const d = colDrag, cx = d.x - d.dx + d.w / 2;
     const others = d.order.filter(c => c !== d.col);
@@ -1159,10 +1113,10 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     if (!d.lifted) return;
     if (commit) { if (d.order.join() !== S.colOrder.join()) { S.colOrder = d.order; save(); } }
     else if (d.order.join() !== d.start.join()) flipCols(() => applyColVars(d.start));
-    const rs = colCells(d.gEl, d.col).map(c => c.getBoundingClientRect());
-    const land = { left: Math.min(...rs.map(r => r.left)), top: d.top - 6 };
-    const done = () => { d.ghost.remove(); wb.classList.remove('is-dragging-col'); d.cells.forEach(c => c.classList.remove('is-colph')); if (commit) render(); };
-    d.ghost.animate([{ transform: d.ghost.style.transform }, { transform: `translate3d(${land.left}px, ${land.top}px, 0)` }], { duration: 200, easing: EASE }).finished.then(done, done);
+    const land = Math.min(...colCells(d.gEl, d.col).filter(c => c.offsetHeight).map(c => c.getBoundingClientRect().left));
+    const done = () => { wb.classList.remove('is-dragging-col'); d.cells.forEach(c => c.classList.remove('is-colph')); if (commit) render(); };
+    d.ghost.drop(land - d.left).then(done);
+
   }
   shadow.addEventListener('pointerdown', e => {
     const ch = e.composedPath()[0]?.closest?.('.ch[data-col]');
@@ -1239,9 +1193,6 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'flt': { const k = t.dataset.k; flt.has(k) ? flt.delete(k) : flt.add(k); render(); break; }
       case 'fltclear': flt.clear(); render(); break;
       case 'fltmenu': if (fltOpen) closeFlt(); else { fltOpen = true; render(); } break;
-      case 'calprev': cal = cal.m ? { y: cal.y, m: cal.m - 1 } : { y: cal.y - 1, m: 11 }; render(); break;
-      case 'calnext': cal = cal.m < 11 ? { y: cal.y, m: cal.m + 1 } : { y: cal.y + 1, m: 0 }; render(); break;
-      case 'caltoday': cal = { y: now0.getFullYear(), m: now0.getMonth() }; render(); break;
       case 'gcolor': g.color = GROUP_COLORS[(GROUP_COLORS.indexOf(g.color) + 1) % GROUP_COLORS.length]; save(); render(); break;
       case 'gdel': {
         const run = () => {
@@ -1342,6 +1293,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   function onKey(e) {
     const t = e.composedPath()[0];
+    if (t?.isContentEditable && t.closest?.('.writer') && (e.key !== 'Escape' || e.defaultPrevented)) return;   // the writing box has its own keys
     if (e.key === 'Escape') {
       if (t?.matches?.('.add-input')) { t.value = ''; t.blur(); return; }
       if (fltOpen) closeFlt(); else if (pop) { const a = pop.anchor; closePop(); a?.focus(); } else if (drawerId) { closeDrawer(); render(); } else if (sel.size) { sel.clear(); syncSel(); }
@@ -1366,7 +1318,11 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       const gid = t.dataset.g;
       if (!commitAdd(t)) return;
       render(() => addBox(gid));
-    } else if (t.dataset.field === 'lname') { closePop(); render(); refreshDrawer(); }
+    } else if (t.dataset.field === 'lname') { // the name is kept and the panel stays; the labels on the page take it at once
+      const col = pop.col, l = S.labels[col].find(x => x.id === t.dataset.lid);
+      sheet.querySelectorAll(`.lbl--${col}`).forEach(b => { const text = b.querySelector('.lbl__t'); if (text && findItem(b.dataset.id).i?.[col] === l.id) text.textContent = l.name; });
+      t.blur();
+    }
     else if (['name', 'gname', 'title'].includes(t.dataset.field)) t.blur();
   }
 
@@ -1398,7 +1354,13 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   render();
   embed?.ready?.({ render: () => render(), flush });
 
+  // the room a table inside another file has changes with that file's own handle
+  const roomWatch = embed && new ResizeObserver(() => root.querySelectorAll('.group').forEach(fitGroupOf));
+  roomWatch?.observe(root);
+
   const cleanup = () => {
+    roomWatch?.disconnect();
+    notesEd?.destroy(); notesEd = null;
     document.removeEventListener('click', onDocClick);
     document.documentElement.classList.remove('wb-bare');
     document.removeEventListener('pointerdown', onDocDown, true); document.removeEventListener('pointerdown', onColorOutside, true); document.removeEventListener('keydown', onColorKey, true);

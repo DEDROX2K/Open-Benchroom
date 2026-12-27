@@ -2,7 +2,8 @@
    colour, everything widening into place once. Loaded after the older board styles, so it has the last word. */
 .cv .topbar { top: 8px; left: 0; right: 8px; align-items: stretch; height: 48px; }
 .cv .tb-left { align-items: stretch; gap: 8px; }
-.cv .tb-left::before { content: ''; flex: none; width: 40px; border-radius: 0 4px 4px 0; background: #D9D9D9; }
+.cv .tb-left .cv-back { flex: none; display: grid; place-items: center; width: 40px; padding: 0; border: 0; border-radius: 0 4px 4px 0; background: #fff; color: #0F0F0A; cursor: var(--cur-pointer, pointer); }
+.cv .tb-left .cv-back:hover { background: #D9D9D9; }
 .cv .tb-left .title { display: block; max-width: 420px; padding: 0 24px; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 20px/48px var(--mono); letter-spacing: 0; }
 .cv .tb-left .title[contenteditable="true"] { background: #0F0F0A; color: #fff; box-shadow: none; }
 .cv .tb-left .mode-chip { display: none; }
@@ -20,11 +21,30 @@
 .cv .cv-world .node.root:not(:has(.nh)) { border-top: 8px solid #14D3A8; border-radius: 4px; }
 .cv .cv-world .node.selected { outline: 3px solid #14D3A8; outline-offset: 3px; }
 
+/* a card (2026-12-27): one white box, who it is from as a small block of its colour, the words at reading size. Its
+   tools show when the card is pointed at or chosen. */
+.cv .cv-world .node.card .nh, .cv .cv-world .node.rc .nh { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; box-sizing: border-box; height: var(--ds-h-md); min-height: 0; padding: 8px 8px 0; border: 0; background: #fff; }
+.cv .cv-world .node.card .nh .who-tab, .cv .cv-world .node.rc .nh .who-tab { flex: 0 1 auto; align-self: center; gap: 8px; height: var(--ds-h-sm); max-width: 75%; margin: 0 auto 0 0; padding: 0 8px; border-radius: 4px; background: var(--hc, #D9D9D9); color: var(--hi, #0F0F0A); }
+.cv .cv-world .node.card .nh .who-tab .who, .cv .cv-world .node.rc .nh .who-tab .who { font: 400 12px/16px var(--mono); }
+.cv .cv-world .node.card .nh .mark svg, .cv .cv-world .node.rc .nh .mark svg { width: 12px; height: 12px; }
+.cv .cv-world .node.card .nh-l, .cv .cv-world .node.rc .nh-l { gap: 4px; padding: 0; }
+.cv .cv-world .node.card .nh-l .fb, .cv .cv-world .node.rc .nh-l .fb { width: var(--ds-h-sm); height: var(--ds-h-sm); padding: 0; border-radius: 4px; background: transparent; color: #6E6E73; opacity: 0; }
+.cv .cv-world .node:is(:hover, :focus-within, .selected) .nh-l .fb, .cv .cv-world .node .nh-l .fb.on { opacity: 1; }
+.cv .cv-world .node .nh-l .fb:hover { background: #EDEDEF; color: #0F0F0A; }
+.cv .cv-world .node.card .nb, .cv .cv-world .node.rc .nb { margin: 0; padding: 8px 16px 8px; background: #fff; color: #0F0F0A; font: 400 16px/24px var(--mono); letter-spacing: 0; }
+.cv .cv-world .node.card .nf .fb, .cv .cv-world .node.rc .nf .fb { height: var(--ds-h-sm); padding: 0 8px; font: 400 12px/1 var(--mono); }
+.cv .cv-world .node.card .nf .fb:hover, .cv .cv-world .node.rc .nf .fb:hover { background: #EDEDEF; color: #0F0F0A; }
+.cv .cv-world .node.root:not(:has(.nh)) .nb { font-family: var(--head); }
+@media (hover: none) { .cv .cv-world .node .nh-l .fb { opacity: 1; } }
+/* the chat box's Send in the same green as the rest of the game */
+.cv .hub .hub-send, .cv .hub.reply .hub-send { background: #14D3A8; color: #06503F; font: 400 14px/1 var(--mono); }
+
+.cv .cv-world .node.txt .qt-text { color: #1E1E1E; caret-color: #1E1E1E; }
+
 .cv-find { top: 64px; right: 8px; border: 0; }
 .cv.gm-arrive .tb-left, .cv.gm-arrive .tools { animation: gm-open .24s steps(3, end) backwards; }
 .cv.gm-arrive .cv-nodes .node { animation: gm-open .24s steps(3, end) .16s backwards; }
 @media (max-width: 640px) {
   .cv .topbar { height: var(--ds-h-lg); }
-  .cv .tb-left::before { display: none; }
-  .cv .tb-left .title { margin-left: 8px; padding: 0 12px; font-size: 14px; line-height: 44px; }
+  .cv .tb-left .title { padding: 0 12px; font-size: 14px; line-height: 44px; }
 }

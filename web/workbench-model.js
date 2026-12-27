@@ -28,9 +28,12 @@ export const ymd = d => d.toISOString().slice(0, 10);
 
 export const defaultLabels = () => ({
   status: [
-    { id: 'st_work', name: 'Working on it', color: '#fdab3d' },
+    { id: 'st_hold', name: 'On hold', color: '#cfd6e0' },
+    { id: 'st_think', name: 'Thinking on it', color: '#9fe3e6' },
     { id: 'st_stuck', name: 'Stuck', color: '#e2445c' },
+    { id: 'st_work', name: 'Working on it', color: '#fdab3d' },
     { id: 'st_done', name: 'Done', color: '#00c875' },
+    { id: 'st_half', name: '50% done', color: '#8df28c' },
   ],
   priority: [
     ...BUILTIN_PRIORITY.map(l => ({ ...l })),
@@ -70,6 +73,8 @@ export function normalizeWorkbench(raw) {
       labels[col].push({ id, name: str(l.name, 'Label'), color: fixed ? fixed.color : hex(l.color, PALETTE[0]), ...(typeof l.icon === 'string' && /^[a-z0-9-]{0,24}$/.test(l.icon) ? { icon: l.icon } : {}) });
     }
   }
+  // files made when there were only three statuses get the three newer ones, once
+  if (!r.statusSet && labels.status.map(l => l.id).sort().join() === 'st_done,st_stuck,st_work') labels.status = fallback.status.map(d => labels.status.find(l => l.id === d.id) || d);
   // every file has all five built-in levels, even ones saved before there were five
   BUILTIN_PRIORITY.forEach((b, n) => { if (!labels.priority.some(l => l.id === b.id)) labels.priority.splice(Math.min(n, labels.priority.length), 0, { ...b }); });
   const has = (col, id) => labels[col].some(l => l.id === id);
@@ -87,7 +92,7 @@ export function normalizeWorkbench(raw) {
   const known = Array.isArray(r.colOrder) ? [...new Set(r.colOrder.filter(c => ALL_COLS.includes(c)))] : [];
   const order = Array.isArray(r.colOrder) ? known : COL_ORDER.slice();
   if (!order.includes('name')) order.unshift('name');             // files saved before the names could move: the names come first, as they did   // any column can be hidden; a file with no list shows the default three
-  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups };
+  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups, statusSet: 2 };
 }
 
 /** Subtasks sit right under their task in the same list (`sub: true`). How far along a task is: its subtasks done, or itself done when it has none. */
@@ -102,7 +107,8 @@ export function groupProgress(items, done) {
   items.forEach((it, idx) => { if (!it.sub && subsOf(items, idx).length) return; const p = progressOf(items, idx, done); n += p.n; of += p.of; });
   return { n, of, pct: of ? Math.round(100 * n / of) : 0 };
 }
-export const doneId = S => S.labels.status.find(l => /done/i.test(l.name))?.id;
+// "50% done" is not done
+export const doneId = S => (S.labels.status.find(l => l.id === 'st_done') || S.labels.status.find(l => /done/i.test(l.name) && !l.name.includes('%')))?.id;
 /** Note when a task gets finished. `seen` holds the ids already done, so only a change counts. */
 export function stampDone(S, seen, now = new Date().toISOString()) {
   const done = doneId(S);

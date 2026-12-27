@@ -1,0 +1,142 @@
+// Choosing a plan's days (user's design, 2026-12-26): a strip of dates with a pair of brackets round the ones picked.
+// Drag a bracket to make the plan longer or shorter, drag the picked days to move them, drag anywhere else to slide the
+// strip along, or tap a date to reach to it. It starts on today; the past can't be planned.
+import { h, icon } from './ui.js';
+import { play } from './sound.js';
+import { late, show, build, still } from './game.js';
+import { MAX_DAYS, shiftDay, prettyDay } from './plan-model.js';
+
+const PITCH = 88, TILE = 72, ROOM = 40; // a date and its gap; the date; the space a bracket takes beside the picked ones
+const DAYS = 366, ARRIVING = 12;
+// the pixel bracket, in the drawing's own size (57 × 119); the right one is it mirrored
+const BRACKET = '<svg viewBox="0 0 57 119" width="41" height="86" fill="currentColor" aria-hidden="true"><path d="M0 11H18V6H29V0H57V8H29V13H18V106H29V111H57V119H29V113H18V108H0Z"/></svg>';
+
+/** `picked` is { start (days from today), count }; `changed()` after every change. Returns { el, arrive(beat), slide(n), stop() }. */
+export function createStrip({ today, picked, changed }) {
+  const x0 = () => band.clientWidth * .233; // where today sits
+  let offset = 0;
+
+  const tiles = Array.from({ length: DAYS }, (_, i) => {
+    const day = shiftDay(today, i);
+    return h('b.pl-day', { 'data-i': i, title: prettyDay(day) }, String(Number(day.slice(8))));
+  });
+  const mark = late(h('span.pl-today', { 'aria-hidden': 'true' }, h('i'), h('em', 'TODAY')));
+  const edge = (side, label) => late(h(`button.pl-bracket.${side}`, { type: 'button', role: 'slider', 'aria-label': label, html: BRACKET, 'data-edge': side }));
+  const first = edge('first', 'First day of the plan'), last = edge('last', 'Last day of the plan');
+  const track = h('div.pl-track', tiles);
+  const band = h('div.pl-band', track);
+  const nub = (dir, label) => late(h(`button.pl-nub.${dir < 0 ? 'prev' : 'next'}`, { type: 'button', 'aria-label': label, title: label, on: { click: () => slide(dir * 5) } }));
+  const prev = nub(-1, 'Earlier dates'), next = nub(1, 'Later dates');
+  const el = h('div.pl-strip', late(band), mark, first, last, prev, next);
+
+  const end = () => picked.start + picked.count - 1;
+  const centre = i => x0() + i * PITCH - offset + (i > end() ? ROOM : i < picked.start ? -ROOM : 0);
+  function paint() {
+    const width = band.clientWidth;
+    if (!width) return;
+    tiles.forEach((tile, i) => {
+      const x = centre(i), seen = x > -PITCH && x < width + PITCH;
+      tile.hidden = !seen;
+      if (!seen) return;
+      tile.style.left = `${x - TILE / 2}px`;
+      tile.classList.toggle('on', i >= picked.start && i <= end());
+      // the dates fade away towards the ends of the strip
+      const share = x / width;
+      tile.style.opacity = i >= picked.start && i <= end() ? 1 : Math.max(.15, Math.min(1, (share - .04) / .12, (.92 - share) / .28));
+    });
+    mark.style.left = `${centre(0)}px`;
+    first.style.left = `${centre(picked.start) - TILE / 2 - 32}px`;
+    last.style.left = `${centre(end()) + TILE / 2 + 32 - 41}px`;
+    for (const [node, i] of [[first, picked.start], [last, end()]]) {
+      node.setAttribute('aria-valuenow', String(i));
+      node.setAttribute('aria-valuetext', prettyDay(shiftDay(today, i)));
+    }
+  }
+  function pan(to) {
+    offset = Math.max(0, Math.min((DAYS - 4) * PITCH, to));
+    paint();
+  }
+  const slide = n => pan((Math.round(offset / PITCH) + n) * PITCH);
+  function pick(start, last_) {
+    start = Math.max(0, Math.min(DAYS - 1, start));
+    const count = Math.max(1, Math.min(MAX_DAYS, last_ - start + 1));
+    if (start === picked.start && count === picked.count) return;
+    picked.start = start; picked.count = count;
+    play('select'); paint(); changed();
+  }
+  /** The first or the last day, moved to `i`; the other stays where it is (never more than a month apart). */
+  const reach = (side, i) => (side === 'first' ? pick(Math.max(end() - MAX_DAYS + 1, Math.min(i, end())), end()) : pick(picked.start, Math.max(i, picked.start)));
+  /** Keeps a day that has just been chosen with the keys in sight. */
+  function follow(i) {
+    const x = centre(i), width = band.clientWidth;
+    if (x > width - PITCH) slide(1); else if (x < PITCH && offset) slide(-1);
+  }
+  for (const node of [first, last]) node.addEventListener('keydown', e => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const side = node.dataset.edge, to = (side === 'first' ? picked.start : end()) + step;
+    reach(side, to); follow(side === 'first' ? picked.start : end());
+  });
+
+  /** The date under a point across the screen. */
+  function under(clientX) {
+    const x = clientX - band.getBoundingClientRect().left;
+    let i = Math.round((x - x0() + offset) / PITCH);
+    if (i > end()) i = Math.max(end(), Math.round((x - x0() + offset - ROOM) / PITCH));
+    else if (i < picked.start) i = Math.min(picked.start, Math.round((x - x0() + offset + ROOM) / PITCH));
+    return Math.max(0, Math.min(DAYS - 1, i));
+  }
+  el.addEventListener('wheel', e => { e.preventDefault(); pan(offset + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)); }, { passive: false });
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('.pl-nub')) return;
+    e.preventDefault();
+    const side = e.target.closest('.pl-bracket')?.dataset.edge, at = under(e.clientX);
+    const what = side || (e.target.closest('.pl-day.on') ? 'range' : 'strip');
+    const from = { x: e.clientX, offset, at, start: picked.start, count: picked.count };
+    let moved = false, x = e.clientX, rolling = null;
+    const apply = () => {
+      if (what === 'range') { const start = Math.max(0, from.start + under(x) - from.at); pick(start, start + from.count - 1); }
+      else reach(what, under(x));
+    };
+    // held near an end, the strip rolls along under the pointer
+    const roll = () => {
+      const r = band.getBoundingClientRect(), dir = x > r.right - 96 ? 1 : x < r.left + 96 ? -1 : 0;
+      if (dir) { slide(dir); apply(); }
+    };
+    el.setPointerCapture(e.pointerId);
+    const move = ev => {
+      x = ev.clientX;
+      if (!moved && Math.abs(x - from.x) < 5) return;
+      if (!moved) { moved = true; el.classList.add('dragging'); if (what !== 'strip') { play('lift'); rolling = setInterval(roll, 160); } }
+      if (what === 'strip') pan(from.offset - (x - from.x)); else apply();
+    };
+    const up = () => {
+      clearInterval(rolling);
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      el.classList.remove('dragging');
+      if (moved) { if (what !== 'strip') play('drop'); return; }
+      if (side) return;
+      // a tap reaches to that date: before the days it starts there, otherwise it ends there
+      if (at < picked.start) reach('first', at); else reach('last', at);
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+
+  const watcher = new ResizeObserver(paint);
+  watcher.observe(band);
+  return {
+    el, slide,
+    /** The band opens, the dates come along it one by one, then today and the brackets. */
+    async arrive(beat) {
+      tiles.slice(0, ARRIVING).forEach(late);
+      show(band); build([band]); paint();
+      await beat(3);
+      for (let i = 0; i < ARRIVING && !still(); i++) { show(tiles[i]); build([tiles[i]]); await beat(); }
+      tiles.slice(0, ARRIVING).forEach(show);
+      for (const node of [first, last, mark, prev, next]) show(node);
+      build([first, last, mark]); paint();
+    },
+    stop: () => watcher.disconnect(),
+  };
+}

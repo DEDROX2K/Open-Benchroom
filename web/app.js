@@ -28,6 +28,7 @@ import { installSound } from './sound.js';
 import { installEdgeFade } from './edge-fade.js';
 import { installNotifications } from './notify.js';
 import { renderCalendar } from './calendar.js';
+import { renderQuotes } from './quotes.js';
 import { installCalendarReminders } from './calendar-store.js';
 import { installSelectionEvents } from './textfx.js';
 import { installTooltips } from './tooltip.js';
@@ -41,7 +42,7 @@ import { build } from './game.js';
 const PARTS = {
   workbench: '.wb-head > *, .row--ghead, .tbl > .row--head, .tbl > .row--item, .tbl > .row--add, .tbl > .row--sum, .add-group',
   page: '.pg-crumbs, .pg-status, .pg-edited, .doc-title, .doc-editor .bn-block-outer',
-  calendar: '.cal-head > *, .ec-day, .ec-event, .cal-side > *',
+  calendar: '.kal-head > *, .kal-dayhead, .kal-day, .kal-ev, .cal-side > *',
 };
 
 const EVENTS = ['hello', 'model.state', 'run.stage', 'run.finished', 'run.paused', 'node.created', 'node.updated', 'node.deleted', 'edge.created', 'edge.deleted',
@@ -207,6 +208,7 @@ async function route() {
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(box, host, parts[1]);
     else if (parts[0] === 'plan' && parts[1]) cleanup = await renderPlan(box, host, parts[1]);
     else if (parts[0] === 'calendar') cleanup = await renderCalendar(box, host);
+    else if (parts[0] === 'quotes') cleanup = await renderQuotes(box);
     else if (parts[0] === 'styleguide') cleanup = renderStyleguide(box);
     else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(box, host);
     else if (parts[0] === 'settings') cleanup = await renderSettings(box, host, parts[1]);

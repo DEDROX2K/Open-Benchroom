@@ -37,9 +37,13 @@ function show(el) {
 
 export function installTooltips() {
   if (installTooltips.done) return; installTooltips.done = true;
+  let pressed = null; // what was just pressed keeps quiet until the pointer has left it: its menu is what matters now
+  document.addEventListener('pointerdown', e => { pressed = holder(e); }, true);
   document.addEventListener('pointerover', e => {
     if (e.pointerType === 'touch') return;
     const el = holder(e);
+    if (el && el === pressed) return;
+    pressed = null;
     if (el) textOf(el);                                   // take the title away at once, before the browser can show its own hint
     if (el === current) return;
     hide();

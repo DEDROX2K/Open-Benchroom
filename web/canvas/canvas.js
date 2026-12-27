@@ -19,7 +19,7 @@ import { art } from '../pixelart.js';
 import { usageText, prompts, savePrompt, memoryText } from '../prefs.js';
 import { suggestTitle, suggestTags } from '../autotag.js';
 import * as drive from '../drive.js';
-import { mountEditor, loadEditorCss } from '../editor.js';
+import { mountWriter } from '../writer.js';
 import { openTaskWindow } from './task-window.js';
 import { openFileMenu, fileItems, dotsButton } from '../file-menu.js';
 import { download } from '../page-tools.js';
@@ -94,11 +94,17 @@ class CanvasScreen {
     selectionEvents.addEventListener('textselect', onSel); selectionEvents.addEventListener('textdeselect', onDesel);
     this.offs.push(() => { selectionEvents.removeEventListener('textselect', onSel); selectionEvents.removeEventListener('textdeselect', onDesel); this.hideSelActions(); });
     this.renderAll();
+    // a text left empty (the page closed while it was being typed) is not kept
+    const empty = readOnly ? [] : canvas.nodes.filter(n => n.type === 'text' && !n.text?.trim()).map(n => n.id);
+    if (empty.length) this.remove(empty, true).then(() => this.undo.pop());
     if (!canvas.view || (canvas.view.x === 0 && canvas.view.y === 0 && canvas.nodes.length)) this.fit(false);
     else if (!canvas.nodes.length) this.centerOn(0, 0, Math.min(1, (this.visW() - 24) / HUB.w));
-    if (innerWidth < 700) this.centerOn(0, 0, 1); // phone: open on the chat box, at full size (it is made as wide as the screen in blue.css)
-    this.applyView();
+    if (innerWidth < 700) { // phone: open at reading size, on the newest thought (or on the chat box of an empty board)
+      const n = canvas.nodes.length ? this.node(this.sel) || canvas.nodes[0] : null;
+      if (n) this.centerOn(n.x + n.w / 2, n.y + (n.h || 120) / 2, Math.min(1, (this.visW() - 24) / n.w)); else this.centerOn(0, 0, 1);
+    }
     this.selectDefault();
+    this.applyView();
     this.placeHub(HUB.x, HUB.y);
     if (canvas.nodes.length) this.hideHub(); else { this.hubShown = true; requestAnimationFrame(() => this.enterHub()); setTimeout(() => this.input.focus(), 50); }
   }
@@ -149,8 +155,9 @@ class CanvasScreen {
 
     this.graphBtn = h('button.icon-btn', { title: 'Graph view (G)', html: icon('graph'), on: { click: () => this.toggleGraph() } });
     this.sideBtn = h('button.icon-btn', { title: 'Context and inspector', html: icon('inspector'), on: { click: () => this.toggleSide() } });
+    const back = h('button.cv-back', { type: 'button', title: 'Home', 'aria-label': 'Home', html: icon('chevron-left', 16), on: { click: () => this.host.navigate('#/') } });
     return topbar(this.host,
-      h('div.tb-left', h1,
+      h('div.tb-left', back, h1,
         this.readOnly ? h('span.chip.readonly-badge', { title: 'Made by a newer version of Benchroom' }, 'read-only') : null,
         this.c.private ? h('span.chip', { title: 'Private board', html: icon('lock', 13) + '<span>private</span>' }) : null,
         this.modeChip),
@@ -312,7 +319,7 @@ class CanvasScreen {
     const w = REPLY_W, hgt = 280, hit = (x, y) => this.c.nodes.some(o => o.id !== n.id && o.x < x + w + 24 && o.x + o.w > x - 24 && o.y < y + hgt && o.y + (this.els.get(o.id)?.offsetHeight || o.h || 120) + 24 > y);
     const x0 = n.x + n.w / 2 - w / 2, y0 = n.y + nh + 36;
     if (!hit(x0, y0)) return { x: x0, y: y0 };
-    for (const x of [n.x + n.w + 72, n.x - w - 72]) if (!hit(x, n.y)) return { x, y: n.y };
+    for (const x of [n.x + n.w + 32, n.x - w - 32]) if (!hit(x, n.y)) return { x, y: n.y };
     let y = y0;
     for (let k = 0; k < 20; k++) { const o = this.c.nodes.find(o => o.id !== n.id && o.x < x0 + w + 24 && o.x + o.w > x0 - 24 && o.y < y + hgt && o.y + (this.els.get(o.id)?.offsetHeight || o.h || 120) + 24 > y); if (!o) break; y = o.y + (this.els.get(o.id)?.offsetHeight || o.h || 120) + 36; }
     return { x: x0, y };
@@ -724,7 +731,7 @@ class CanvasScreen {
     for (const f of this.c.frames) {
       const title = h('span.ftitle', { title: 'Double-click to rename' }, f.title || 'Frame');
       const el = h('div.frame', { 'data-frame': f.id, style: { left: f.x + 'px', top: f.y + 'px', width: f.w + 'px', height: f.h + 'px' } },
-        h('div.fbar', title, this.readOnly ? null : h('button.fx', { title: 'Delete frame (keeps its nodes)', html: icon('x', 14), on: { click: e => { e.stopPropagation(); this.deleteFrame(f); } } })),
+        h('div.fbar', title, this.readOnly ? null : h('button.fx', { title: 'Delete frame (keeps its nodes)', html: icon('trash', 14), on: { click: e => { e.stopPropagation(); this.deleteFrame(f); } } })),
         this.readOnly ? null : h('div.fresize'));
       if (f.color) el.style.setProperty('--fc', f.color);
       title.addEventListener('dblclick', e => {
@@ -787,10 +794,10 @@ class CanvasScreen {
   fit(save = true) {
     const ns = this.c.nodes;
     if (!ns.length) { this.centerOn(0, 0, 1); return; }
-    const hb = this.hubBox();
-    let x0 = hb.x, y0 = hb.y, x1 = hb.x + hb.w, y1 = hb.y + hb.h;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    if (this.hubShown) { const hb = this.hubBox(); x0 = hb.x; y0 = hb.y; x1 = hb.x + hb.w; y1 = hb.y + hb.h; }
     for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
-    const W = this.visW() - 120, H = this.stage.clientHeight - 260;
+    const W = this.visW() - 120, H = this.stage.clientHeight - 160;
     const z = Math.min(1, Math.max(ZMIN, Math.min(W / (x1 - x0), H / (y1 - y0))));
     this.view.z = z;
     this.view.x = 60 + (W - (x1 - x0) * z) / 2 - x0 * z;
@@ -803,12 +810,16 @@ class CanvasScreen {
     if (this.view.z >= GRAPH_Z && this.c.nodes.length) { // zoom out far enough to show every node, centred, so the graph is never an empty patch
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const n of this.c.nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
-      const z = Math.max(ZMIN, Math.min(GRAPH_Z * 0.85, (this.visW() - 160) / Math.max(1, x1 - x0), (this.stage.clientHeight - 200) / Math.max(1, y1 - y0)));
+      const z = Math.max(ZMIN, Math.min(GRAPH_Z * 0.99, (this.visW() - 160) / Math.max(1, x1 - x0), (this.stage.clientHeight - 200) / Math.max(1, y1 - y0)));
+      this.beforeGraph = { ...this.view };
       this.centerOn((x0 + x1) / 2, (y0 + y1) / 2, z); this.saveViewSoon(); return;
     }
     if (this.view.z < GRAPH_Z) {
-      const n = this.node(this.sel) || this.c.nodes[0];
-      if (n) this.centerOn(n.x + n.w / 2, n.y + (n.h || 120) / 2, 1); else this.centerOn(0, 0, 1);
+      const n = this.node(this.sel), was = this.beforeGraph; // back to where you were looking
+      this.beforeGraph = null;
+      if (was && was.z >= GRAPH_Z) { Object.assign(this.view, was); this.applyView(); }
+      else if (n) this.centerOn(n.x + n.w / 2, n.y + (n.h || 120) / 2, 1);
+      else this.fit(false);
     } else {
       const cx = (this.visW() / 2 - this.view.x) / this.view.z, cy = (this.stage.clientHeight / 2 - this.view.y) / this.view.z;
       this.centerOn(cx, cy, 0.3);
@@ -866,7 +877,8 @@ class CanvasScreen {
 
   selectDefault() {
     // Continue where the thread ends: the newest node with no children.
-    const leaves = this.c.nodes.filter(n => !this.c.edges.some(e => e.from === n.id));
+    // never a loose text: with one chosen, the next letter pressed replaces its words
+    const leaves = this.c.nodes.filter(n => n.type !== 'text' && !this.c.edges.some(e => e.from === n.id));
     leaves.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     if (leaves[0]) this.select(leaves[0].id);
   }
@@ -1018,7 +1030,7 @@ class CanvasScreen {
     if (this.readOnly || !this.editable(n)) return;
     if (n.type === 'text') { editText(this, n, opts); return; }
     const el = this.els.get(n.id); if (!el || el.classList.contains('editing')) return;
-    const box = h('div.embed-editor.nb-editor');
+    const box = h('div.nb-writer');
     el.classList.add('editing');
     el.querySelector('.nb')?.replaceWith(box);
     let ed = null, closed = false, text = n.text;
@@ -1032,10 +1044,10 @@ class CanvasScreen {
       if (save && t !== n.text) await this.patch(n, { text: t });
       else { this.renderNode(n); this.measureSoon(); }
     };
-    box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); done(false); } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); done(true); } e.stopPropagation(); });
+    box.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); done(false); } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); done(true); } e.stopPropagation(); });
     box.addEventListener('focusout', () => setTimeout(() => { if (!closed && !el.contains(document.activeElement)) done(true); }, 120));
-    Promise.all([loadEditorCss(), mountEditor(box, { value: n.text, placeholder: 'Write something…', onChange: m => { text = m; this.measureSoon(); } })])
-      .then(([, e]) => { if (closed) { e.destroy(); return; } ed = e; e.focus(); this.measureSoon(); })
+    mountWriter(box, { value: n.text, placeholder: 'Write something…', toolbar: false, onChange: m => { text = m; this.measureSoon(); } })
+      .then(e => { if (closed) { e.destroy(); return; } ed = e; e.focus(); this.measureSoon(); })
       .catch(err => { toast('The editor didn’t load: ' + err.message); done(false); });
   }
 
@@ -1093,7 +1105,7 @@ class CanvasScreen {
       this.editable(n) ? { label: 'Edit text', icon: 'edit', disabled: ro, run: () => this.edit(n) } : null,
       n.text?.trim() ? { label: 'Suggest tasks from this…', icon: 'task', run: () => this.makeTask(n, anchor, true) } : null,
       { label: 'Copy text', icon: 'copy', run: () => navigator.clipboard.writeText(n.text || '').then(() => toast('Copied')) },
-      { label: n.collapsed ? 'Expand' : 'Collapse', icon: n.collapsed ? 'expand' : 'collapse', disabled: ro, run: () => this.patch(n, { collapsed: !n.collapsed }) },
+      (n.collapsed || (this.els.get(n.id)?.querySelector('.nt')?.offsetHeight || 0) > 48) && { label: n.collapsed ? 'Expand' : 'Collapse', icon: n.collapsed ? 'expand' : 'collapse', disabled: ro, run: () => this.patch(n, { collapsed: !n.collapsed }) },
       n.generation?.runId && this.panel ? { label: 'Show in Inspector', icon: 'inspector', run: () => this.inspect(n.generation.runId) } : null,
       n.type === 'prompt' && n.text?.trim() ? { label: 'Save as slash command', icon: 'star', run: () => { promptDialog({ title: 'Save as a slash command', label: 'Letters and dashes. You will type it after a / in the chat box.', value: suggestTitle(n.text, 24).toLowerCase() }).then(name => { const s = name && savePrompt(name, n.text); if (s) toast(`Saved. Type /${s} in the chat box.`); }); } } : null,
       n.history?.length && this.editable(n) ? { label: `Earlier versions (${n.history.length})`, icon: 'retry', run: () => this.historyMenu(n, anchor) } : null,
@@ -1140,7 +1152,7 @@ class CanvasScreen {
     const st = this.stage;
     st.addEventListener('wheel', e => {
       // Over a box that scrolls (the chat box, a note you are editing): the wheel scrolls that box, not the canvas.
-      const sc = e.target.closest?.('textarea, .embed-editor, .ctx-body, .side');
+      const sc = e.target.closest?.('textarea, .writer, .ctx-body, .side');
       if (sc && !(e.ctrlKey || e.metaKey) && sc.scrollHeight > sc.clientHeight + 1 && ((e.deltaY < 0 && sc.scrollTop > 0) || (e.deltaY > 0 && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1))) return;
       e.preventDefault(); this.stopFly();
       const r = st.getBoundingClientRect();
