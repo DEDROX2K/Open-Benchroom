@@ -260,21 +260,22 @@ body.compass-open .gm-stage { z-index: 2; }
    (two stops of the same value) and changed at once, never glided between */
 .cmb-lid { transform: translateY(1px); }
 .cmb-lid.low { transform: translateY(-1px); }
-.cmb.awake .cmb-lid { animation: cmb-wake-top var(--wake, .48s) both, cmb-top 10s var(--wake, .48s) infinite; }
+.cmb.awake .cmb-lid { animation: cmb-wake-top var(--wake, .48s) both, cmb-top 3.2s var(--wake, .48s) infinite; }
 .cmb.awake .cmb-lid.low { animation-name: cmb-wake-low, cmb-low; }
 @keyframes cmb-wake-top { 0%, 33% { transform: translateY(1px); } 33.01%, 66% { transform: translateY(-3px); } 66.01%, 100% { transform: translateY(-30px); } }
 @keyframes cmb-wake-low { 0%, 33% { transform: translateY(-1px); } 33.01%, 66% { transform: translateY(5px); } 66.01%, 100% { transform: translateY(30px); } }
+/* it blinks often: once, then twice over, every few seconds */
 @keyframes cmb-top {
-  0%, 45% { transform: translateY(-30px); } 45.01%, 46.8% { transform: translateY(1px); }
-  46.81%, 76% { transform: translateY(-3px); } 76.01%, 77.8% { transform: translateY(1px); }
-  77.81%, 79.6% { transform: translateY(-30px); } 79.61%, 81.4% { transform: translateY(1px); }
-  81.41%, 100% { transform: translateY(-30px); }
+  0%, 31.25% { transform: translateY(-30px); } 31.26%, 37.5% { transform: translateY(1px); }
+  37.51%, 68.75% { transform: translateY(-30px); } 68.76%, 75% { transform: translateY(1px); }
+  75.01%, 81.25% { transform: translateY(-30px); } 81.26%, 87.5% { transform: translateY(1px); }
+  87.51%, 100% { transform: translateY(-30px); }
 }
 @keyframes cmb-low {
-  0%, 45% { transform: translateY(30px); } 45.01%, 46.8% { transform: translateY(-1px); }
-  46.81%, 76% { transform: translateY(5px); } 76.01%, 77.8% { transform: translateY(-1px); }
-  77.81%, 79.6% { transform: translateY(30px); } 79.61%, 81.4% { transform: translateY(-1px); }
-  81.41%, 100% { transform: translateY(30px); }
+  0%, 31.25% { transform: translateY(30px); } 31.26%, 37.5% { transform: translateY(-1px); }
+  37.51%, 68.75% { transform: translateY(30px); } 68.76%, 75% { transform: translateY(-1px); }
+  75.01%, 81.25% { transform: translateY(30px); } 81.26%, 87.5% { transform: translateY(-1px); }
+  87.51%, 100% { transform: translateY(30px); }
 }
 /* a card: one bar centred on its line, the count on the line's side; what it is opens under it when pointed at */
 .cmh .cmb-card { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: 0; height: var(--ds-h-lg); padding: 0; background: #fff; text-align: left; }
@@ -293,7 +294,7 @@ body.compass-open .gm-stage { z-index: 2; }
 .cmb-figure img { pointer-events: none; -webkit-user-drag: none; }
 .cmb-figure[role="button"] { cursor: var(--cur-pointer, pointer); border-radius: 4px; }
 .cmb-figure[role="button"]:active { translate: none; }
-.cmb.awake.seen .cmb-lid { animation: cmb-see-top .72s both, cmb-top 10s .72s infinite; }
+.cmb.awake.seen .cmb-lid { animation: cmb-see-top .72s both, cmb-top 3.2s .72s infinite; }
 .cmb.awake.seen .cmb-lid.low { animation-name: cmb-see-low, cmb-low; }
 @keyframes cmb-see-top { 0%, 11.1% { transform: translateY(1px); } 11.11%, 22.2% { transform: translateY(-30px); } 22.21%, 33.3% { transform: translateY(1px); } 33.31%, 44.4% { transform: translateY(-30px); } 44.41%, 55.5% { transform: translateY(1px); } 55.51%, 66.6% { transform: translateY(-30px); } 66.61%, 77.7% { transform: translateY(1px); } 77.71%, 88.8% { transform: translateY(-3px); } 88.81%, 100% { transform: translateY(-30px); } }
 @keyframes cmb-see-low { 0%, 11.1% { transform: translateY(-1px); } 11.11%, 22.2% { transform: translateY(30px); } 22.21%, 33.3% { transform: translateY(-1px); } 33.31%, 44.4% { transform: translateY(30px); } 44.41%, 55.5% { transform: translateY(-1px); } 55.51%, 66.6% { transform: translateY(30px); } 66.61%, 77.7% { transform: translateY(-1px); } 77.71%, 88.8% { transform: translateY(5px); } 88.81%, 100% { transform: translateY(30px); } }

@@ -11,20 +11,20 @@
 .im-card { position: relative; grid-area: 3 / 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; border-right: 4px solid var(--im); border-radius: 4px 0 0 4px; background: #fff; color: #16171F; font: 400 16px var(--mono); }
 .im-card p { margin: 0; }
 .im-hint { color: #6E6E73; }
-.im-go { display: flex; align-items: center; gap: 12px; height: 56px; margin-top: auto; padding: 0 24px; border: 0; border-radius: 4px; background: #DFDFDF; color: #0F0F0A; font: 400 24px var(--mono); white-space: nowrap; }
+.im-row { display: flex; gap: 8px; margin-top: auto; }
+.im-go { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px; border: 0; border-radius: 4px; background: #DFDFDF; color: #0F0F0A; font: 400 24px var(--mono); white-space: nowrap; }
 .im-go:hover { background: #D3D3D6; }
-.im-stay { position: absolute; right: 16px; bottom: 16px; height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: #6E6E73; font: 400 14px var(--mono); }
-.im-stay:hover { background: #EDEDEF; color: #0F0F0A; }
+.im-no { flex: none; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 4px; background: #DFDFDF; color: #0F0F0A; }
+.im-no:hover { background: #E03C34; color: #fff; }
 .immerse.is-on .im-go { background: var(--im); color: #0F5A34; }
-.im-dot { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 4px solid #BDBDBD; border-radius: 50%; }
-.immerse.is-on .im-dot { border-color: #00C46A; background: #55FF9A; }
+.im-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(#E03C34 calc(var(--p, 0) * 1turn), #BDBDBD 0); -webkit-mask: radial-gradient(closest-side, transparent 62%, #000 64%); mask: radial-gradient(closest-side, transparent 62%, #000 64%); }
+.immerse.is-on .im-dot { background: #00C46A; -webkit-mask: none; mask: none; }
 .im-squares { grid-area: 3 / 3; min-width: 0; margin-left: 16px; overflow: hidden; display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, 29px); grid-auto-columns: 29px; gap: 8px; align-content: space-between; }
 .im-squares i { border-radius: 4px; background: var(--im-square); }
 @media (max-width: 700px) {
   .immerse { --w: calc(100vw - 72px); border-left-width: 8px; border-right-width: 8px; }
   .im-squares { margin-left: 8px; }
-  .im-go { gap: 8px; height: 44px; margin-bottom: 0; padding: 0 12px; font-size: 16px; }
+  .im-go { gap: 8px; height: 44px; padding: 0 12px; font-size: 16px; }
+  .im-no { width: 44px; height: 44px; }
   .immerse { grid-template-rows: 1fr 44px minmax(176px, max-content) 1fr; }
-  .im-card { padding-bottom: 48px; }
-  .im-stay { left: 16px; right: auto; bottom: 12px; }
 }

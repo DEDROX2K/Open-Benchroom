@@ -27,6 +27,7 @@ const picture = name => `<svg class="ic" data-i="${name}" viewBox="0 0 14 14" wi
 
 const SIDE = 18; // squares across the figure's cover
 const AGAIN = 3;  // after the first arrival since the app was opened, everything comes this many times quicker
+const TAPPED = 12; // and this many once the screen is tapped while it is arriving
 let arrived = false;
 
 /** The figure comes through a cover of squares, which shrink away a ring at a time from the middle. */
@@ -101,31 +102,44 @@ export function createBodyMap(on, late, show) {
     hide() { cards.forEach(card => card.classList.remove('say')); el.classList.remove('awake', 'seen'); [title, figure, justify, ...cards, ...CARDS.map(c => wire(c.id)), stem()].forEach(late); },
     /** The figure comes through its squares with the eye shut and wakes; then, one card at a time, a line grows out of the body and the card opens at its end. */
     async arrive(wait, going) {
-      const speed = arrived ? AGAIN : 1;
+      let speed = arrived ? AGAIN : 1, skip;
       arrived = true;
       el.style.setProperty('--wake', `${0.48 / speed}s`);
-      const beat = n => wait(n / speed);
+      // a tap anywhere hurries the rest: the wait in hand ends, what is half way finishes, and the rest comes quickly
+      const tapped = new Promise(done => { skip = done; });
+      const hurry = () => {
+        speed = TAPPED;
+        el.style.setProperty('--wake', `${0.48 / speed}s`);
+        for (const a of el.getAnimations({ subtree: true })) if (a.effect.getComputedTiming().endTime !== Infinity) a.finish();
+        figure.querySelector('.cmb-pixels')?.remove();
+        skip();
+      };
+      addEventListener('pointerdown', hurry, { once: true, capture: true });
+      const done = () => removeEventListener('pointerdown', hurry, { capture: true });
+      const beat = n => (speed === TAPPED ? wait(n / speed) : Promise.race([wait(n / speed), tapped]));
       const open = node => { show(node); if (!still()) node.animate(OPEN, { duration: (BEAT * 3) / speed, fill: 'backwards' }); };
       const line = (node, beats) => grow(node, beats, speed);
-      show(figure);
-      await beat(pixels(figure, speed) + 2); if (!going()) return;
-      el.classList.add('awake');
-      BLEEPS.eye();
-      await beat(8); if (!going()) return;
-      show(stem()); line(stem().querySelector('path'), 4);
-      await beat(4); if (!going()) return;
-      open(title);
-      await beat(3);
-      for (const [i, c] of CARDS.entries()) {
-        if (!going()) return;
-        show(wire(c.id)); line(wire(c.id).querySelector('path'), 6); BLEEPS.line();
-        await beat(6); if (!going()) return;
-        cards[i].classList.add('say');
-        open(cards[i]);
+      try {
+        show(figure);
+        await beat(pixels(figure, speed) + 2); if (!going()) return;
+        el.classList.add('awake');
+        BLEEPS.eye();
+        await beat(8); if (!going()) return;
+        show(stem()); line(stem().querySelector('path'), 4);
+        await beat(4); if (!going()) return;
+        open(title);
         await beat(3);
-      }
-      if (going()) open(justify);
-      return speed;
+        for (const [i, c] of CARDS.entries()) {
+          if (!going()) return;
+          show(wire(c.id)); line(wire(c.id).querySelector('path'), 6); if (speed < TAPPED) BLEEPS.line();
+          await beat(6); if (!going()) return;
+          cards[i].classList.add('say');
+          open(cards[i]);
+          await beat(3);
+        }
+        if (going()) open(justify);
+        return speed;
+      } finally { done(); }
     },
     update(now) { for (const [id, node] of counts) node.textContent = String(now?.[id] ?? 0); },
   };
