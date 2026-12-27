@@ -32,6 +32,18 @@ on Home's **Create a new file** and on the Quotes button.
 - **Sound:** `expand` as it opens; the press itself makes the usual tap.
 - **Reduced motion:** everything is simply there.
 
+## Pieces go different ways
+
+A list of rows alone is flat (user, 2026-12-27). A big opening is several pieces, each arriving its own way:
+
+- a bar drops, then opens into a square;
+- a header grows out from its middle, and a count slides off it;
+- tiles fly out of the square to both sides;
+- a code strip and a 3x3 pattern follow;
+- small squares jump off the pressed thing, and its little pattern steps through pictures.
+
+Home's Create a new file (web/home-make.js) and the Quotes door (web/home-door.js) are the examples.
+
 ## Which shape
 
 | Shape | When |

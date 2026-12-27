@@ -15,7 +15,7 @@ export function unfoldRow({ label, icon: pic, colour, run }) {
 }
 
 /** The rows as one thing that opens and closes. `onFrame(n)` says how many rows are there, so neighbours can move. */
-export function unfold(rows, { onFrame = () => {} } = {}) {
+export function unfold(rows, { onFrame = () => {}, sound = true } = {}) {
   let turn = 0, open = false;
   const count = () => rows.filter(r => r.dataset.f).length;
   return {
@@ -24,7 +24,7 @@ export function unfold(rows, { onFrame = () => {} } = {}) {
       if (open) return;
       open = true;
       const mine = ++turn;
-      play('expand');
+      if (sound) play('expand');
       for (let frame = 0; frame < DONE + rows.length - 1; frame++) {
         rows.forEach((row, i) => { const at = frame - i; if (at >= 0 && at < DONE) row.dataset.f = at + 1; });
         onFrame(count());

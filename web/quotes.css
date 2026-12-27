@@ -1,23 +1,5 @@
 /* Quotes (user's design, 2026-12-27): a red door at the bottom right of Home, and behind it a wall of white cards. */
 
-/* ---------- the door on Home: its marks stay put, the rest builds round them a frame at a time (data-f, 0 to 6) ---------- */
-.qu-door { position: fixed; z-index: 20; right: 16px; bottom: 0; display: flex; align-items: flex-end; gap: 8px; padding: 0; border: 0; background: none; cursor: var(--cur-pointer, pointer); }
-.qu-icon { position: relative; display: grid; place-items: center; width: var(--ds-h-md); height: var(--ds-h-md); color: #E03C34; }
-.qu-icon svg { position: relative; }
-.qu-frame { position: absolute; left: 50%; top: 50%; translate: -50% -50%; box-sizing: border-box; width: 0; height: 0; border-radius: 4px; }
-.qu-door[data-f="1"] .qu-frame { width: 28px; height: 28px; background: color-mix(in srgb, #E03C34 24%, transparent); }
-.qu-door[data-f="2"] .qu-frame { width: 8px; height: var(--ds-h-md); background: color-mix(in srgb, #E03C34 24%, transparent); }
-.qu-door:is([data-f="3"], [data-f="4"], [data-f="5"], [data-f="6"]) .qu-frame { width: var(--ds-h-md); height: var(--ds-h-md); border: 2px solid #E03C34; }
-.qu-tag { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); display: flex; align-items: center; justify-content: center; height: var(--ds-h-sm); border-radius: 4px; background: #E03C34; color: #fff; font: 400 var(--ds-fs-sm)/1 var(--mono); visibility: hidden; }
-.qu-door:is([data-f="4"], [data-f="5"], [data-f="6"]) .qu-tag:not([hidden]) { visibility: visible; }
-.qu-tab { position: relative; display: flex; align-items: center; height: var(--ds-h-md); padding: 0 16px; border-radius: 4px 4px 0 0; background: #E03C34; color: #fff; font: 400 var(--ds-fs-md)/1 var(--mono); white-space: nowrap; }
-.qu-door[data-f="4"] .qu-tab { background: #0F0F0A; }
-.qu-door[data-f="4"] .qu-tab > span { visibility: hidden; }
-.qu-door[data-f="5"] .qu-tab::after { content: ''; position: absolute; left: 16px; right: 40%; top: calc(50% - 2px); height: 4px; background: #0F0F0A; }
-/* the chat button makes room for the door */
-body:has(#app > .view:not([hidden]) > .home-page) .cd-fab { bottom: 48px; }
-body:has(#app > .view:not([hidden]) > .home-page) .app-chat { bottom: 92px; }
-
 /* ---------- the wall ---------- */
 .screen.tk-page.qu-page { display: flex; flex-direction: column; overflow: hidden; padding: 0; background: #EDEDEF; scrollbar-gutter: auto; }
 .qu-page [hidden] { display: none; }

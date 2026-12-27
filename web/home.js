@@ -4,8 +4,8 @@
 import { play } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, ago, toast, markdown, icon } from './ui.js';
-import { unfold, unfoldRow } from './unfold.js';
-import { normalizeQuotes, QUOTES_FILE } from './quotes-model.js';
+import { createMake } from './home-make.js';
+import { createDoor } from './home-door.js';
 import { confirmDialog } from './dialog.js';
 import { build, still, BEAT } from './game.js';
 import { createDay } from './home-day.js';
@@ -37,29 +37,16 @@ export async function renderHome(root, host) {
 
   // ---------- header ----------
   const find = h('input.home-find', { placeholder: 'Find a file', 'aria-label': 'Find a file', autocomplete: 'off', spellcheck: false });
-  // Create a new file opens into its choices, and the page under it makes room, a row at a time (docs/OPENING-MOTION.md)
-  const KIND = { plan: '#57DB87', page: '#55CDDA', workbench: '#FFAC2F', canvas: '#D98BC9' };
-  const choices = [['plan', 'Plan days off', 'calendar'], ['page', 'New page', 'page-new'], ['workbench', 'New tasks', 'tasks-new'], phone ? null : ['canvas', 'New board', 'board-new']]
-    .filter(Boolean).map(([kind, label, pic]) => unfoldRow({ label, icon: pic, colour: KIND[kind], run: () => { shut(); make(kind)(); } }));
-  const drawer = h('div.home-make', { role: 'group', 'aria-label': 'Create a new file' }, choices);
-  const making = unfold(choices, { onFrame: shown => { drawer.style.height = shown ? `${shown * 44}px` : '0'; } });
-  const plusPic = h('span.home-pic', { html: icon('plus', 14) });
-  const createBtn = h('button.home-new', { type: 'button', 'data-make': '', 'aria-expanded': 'false', on: { click: e => (making.isOpen ? shut() : spread(e.detail === 0)) } }, plusPic, h('span', 'Create a new file'));
-  function spread(byKeys) {
-    createBtn.setAttribute('aria-expanded', 'true'); plusPic.innerHTML = icon('x', 14);
-    making.open();
-    if (byKeys) choices[0].focus();
-  }
-  function shut() {
-    if (!making.isOpen) return;
-    createBtn.setAttribute('aria-expanded', 'false'); plusPic.innerHTML = icon('plus', 14);
-    if (drawer.contains(document.activeElement)) createBtn.focus();
-    making.close();
-  }
-  const away_ = e => { if (!drawer.contains(e.target) && !createBtn.contains(e.target)) shut(); };
-  const esc = e => { if (e.key === 'Escape') shut(); };
-  addEventListener('pointerdown', away_, true);
-  addEventListener('keydown', esc);
+  // Create a new file builds its choices in pieces, and the page under it makes room (home-make.js)
+  const choices = [
+    { label: 'New page', icon: 'page-new', colour: '#55CDDA', run: () => make('page')() },
+    { label: 'New tasks', icon: 'tasks-new', colour: '#FFAC2F', run: () => make('workbench')() },
+    { label: 'Days off', icon: 'calendar', colour: '#57DB87', run: () => make('plan')() },
+    phone ? { label: 'Import', icon: 'folder-open', colour: '#D98BC9', run: () => picker.click() }
+      : { label: 'New board', icon: 'board-new', colour: '#D98BC9', run: () => make('canvas')() },
+  ];
+  const making = createMake(choices);
+  const createBtn = making.button;
   // rows of squares, a few of them blinking
   const ROWS = ['0110110', '1111111', '0010110'];
   const squares = h('div.home-squares', { 'aria-hidden': 'true' }, Array.from({ length: 7 * 12 }, (_, col) => ROWS.map((bits, row) =>
@@ -236,7 +223,7 @@ export async function renderHome(root, host) {
 
   async function load() {
     paintFiles();
-    try { files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); paintCount(files).catch(() => {}); }
+    try { files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); door.fill(files).catch(() => {}); }
     catch (e) {
       if (e instanceof auth.AuthError) return;
       synced.textContent = 'Not synced';
@@ -244,36 +231,15 @@ export async function renderHome(root, host) {
     }
   }
 
-  // ---------- quotes: its only door (user's design, 2026-12-27) ----------
-  // the quote marks stay put; pointed at, a halo, a bar and a frame build round them, a count stands over them and the
-  // tab runs through its frames. Leaving plays it backwards.
-  const MARKS = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h4v6H5v2H3V9H1V5h2zM11 3h4v6h-2v2h-2V9H9V5h2z"/></svg>';
-  const door = h('button.qu-door', { type: 'button', 'aria-label': 'Open Quotes Section', on: { click: () => host.navigate('#/quotes') } });
-  door.innerHTML = `<span class="qu-icon"><i class="qu-frame"></i>${MARKS}<b class="qu-tag" hidden></b></span><span class="qu-tab"><span>Open Quotes Section</span></span>`;
-  const tag = door.querySelector('.qu-tag');
-  const paintCount = async list => {
-    const file = list.find(f => f.name === QUOTES_FILE);
-    const n = file ? normalizeQuotes(await drive.readFile(file.id)).quotes.length : 0;
-    tag.textContent = `x${n}`; tag.hidden = !n;
-  };
-  let step = 0, spin = null;
-  const towards = goal => {
-    clearInterval(spin);
-    const paint = () => { door.dataset.f = step; };
-    if (still()) { step = goal; return paint(); }
-    spin = setInterval(() => { if (step === goal) return clearInterval(spin); step += goal > step ? 1 : -1; paint(); }, BEAT);
-  };
-  door.addEventListener('pointerenter', () => { play('expand'); towards(6); });
-  door.addEventListener('pointerleave', () => towards(0));
-  door.addEventListener('focus', () => { if (door.matches(':focus-visible')) towards(6); });
-  door.addEventListener('blur', () => towards(0));
+  // ---------- quotes: its only door (home-door.js) ----------
+  const door = createDoor(() => host.navigate('#/quotes'));
 
   // ---------- put it together ----------
   const summary = sec('home-day', h('div.home-bar', line, sumBtn), briefBox);
   const main = h('div.home-main', h('div.home-col', summary), band,
     h('div.home-col', sec('home-files', filesBar, list)));
-  const page = h('div.screen.tk-page.home-page', head, h('div.home-body', day.el, main), door);
-  head.after(drawer);
+  const page = h('div.screen.tk-page.home-page', head, h('div.home-body', day.el, main), door.el);
+  head.after(making.drawer);
   day.ready();
   root.append(page);
   day.paint(events);
@@ -282,7 +248,7 @@ export async function renderHome(root, host) {
   const bandAt = top.length * BEAT, under = [...band.children, ...filesBar.querySelectorAll('.home-tab'), filesBar.querySelector('.home-line2')];
   build(top);
   build(under, bandAt);
-  build([door], bandAt + under.length * BEAT);
+  build([door.el], bandAt + under.length * BEAT);
 
   find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); paintToday(); paintFiles(); });
   const onKey = e => {
@@ -309,7 +275,7 @@ export async function renderHome(root, host) {
   }
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && !phone) runBrief();
-  return () => { gone = true; clearInterval(spin); making.close(); removeEventListener('pointerdown', away_, true); removeEventListener('keydown', esc); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
+  return () => { gone = true; door.destroy(); making.destroy(); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
 }
 
 // a high five the first time Home opens in a sitting

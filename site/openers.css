@@ -11,7 +11,7 @@
 .op-dot > i { width: 24px; height: 24px; border-radius: 4px; background: var(--op); }
 .op-dot:hover, .op-dot:focus-visible { background: color-mix(in srgb, var(--op) 28%, transparent); }
 .op.s1 .op-dot { width: 12px; height: 80px; border: 0; background: color-mix(in srgb, var(--op) 28%, transparent); }
-.op.s2 .op-dot { width: 168px; height: 168px; border-color: var(--op-line); background: transparent; }
+.op.s2 .op-dot { width: 168px; height: 168px; border: 2px solid var(--op-line); background: transparent; }
 .op.s2 .op-dot:hover { background: color-mix(in srgb, var(--op) 12%, transparent); }
 .op-ticks { display: none; }
 
@@ -50,7 +50,7 @@
 .op.list .op-row[data-f="4"]:is(:hover, :focus-visible) .op-text { background: var(--op); }
 
 /* ---------- the strip: tiles beside the square ---------- */
-.op.strip.s2 .op-dot { width: 104px; height: 104px; border-color: var(--op); }
+.op.strip.s2 .op-dot { width: 104px; height: 104px; border: 2px solid var(--op); }
 .op.strip .op-tag { left: calc(50% - 84px); top: 76px; width: 24px; height: 24px; font-size: 12px; }
 .op.strip .op-head { left: calc(50% + 60px); top: 76px; width: 216px; }
 .op.strip .op-glyph { left: calc(50% + 236px); top: 188px; }
@@ -70,7 +70,7 @@
 }
 
 /* ---------- the frame: two columns round the square, a code strip under ---------- */
-.op.frame.s2 .op-dot { width: 112px; height: 112px; border-color: var(--op-tile); background: #fff; }
+.op.frame.s2 .op-dot { width: 112px; height: 112px; border: 2px solid var(--op-tile); background: #fff; }
 .op.frame .op-tag { left: 0; top: 28px; }
 .op.frame .op-head { left: 44px; right: 0; top: 28px; }
 .op.frame .op-glyph { display: none; }
