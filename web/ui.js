@@ -3,6 +3,7 @@ import { play, cueForToast } from './sound.js';
 import { ICONS } from './icons.js';
 
 import { relay } from './relay.js';
+import { BLEEPS } from './bleeps.js';
 
 export async function api(path, { method = 'GET', body, signal } = {}) {
   const res = await fetch(relay.base && path.startsWith('/api/') ? relay.base + path : path, {
@@ -53,7 +54,8 @@ export function toast(text, action, cue = cueForToast(text)) {
   play(cue);
   let t = document.getElementById('toast');
   if (!t) { t = h('div#toast', { role: 'status' }); document.body.append(t); }
-  t.replaceChildren(h('span', text));
+  const pic = { delete: 'trash', success: 'check', achievement: 'check', error: 'warn', warning: 'warn', undo: 'undo', copy: 'copy' }[cue] || 'sparkles';
+  t.replaceChildren(h('span.toast-pic', { html: icon(pic, 14) }), h('span', text));
   if (action) t.append(h('button', { on: { click: () => { t.hidden = true; if (action.label === 'Undo') play('undo'); action.run(); } } }, action.label));
   t.hidden = false;
   clearTimeout(toastTimer);
@@ -76,12 +78,12 @@ export function closeMenu() {
 export function menu(anchor, items) {
   const again = !!openMenuEl && openAnchor === anchor;
   closeMenu();
-  if (again) return null;
+  if (again) { BLEEPS.menuClose(); return null; }
   const m = h('div.menu', { role: 'menu' });
   for (const it of items) {
     if (it === '-') { m.append(h('div.menu-sep')); continue; }
     if (it.head) { m.append(h('div.menu-head', it.head)); continue; }
-    m.append(h(`button${it.danger ? '.danger' : ''}`, { role: 'menuitem', disabled: !!it.disabled, html: (it.icon ? icon(it.icon, 16) : '') + `<span>${esc(it.label)}</span>`,
+    m.append(h(`button${it.danger ? '.danger' : ''}`, { role: 'menuitem', disabled: !!it.disabled, html: (it.icon ? icon(it.icon, 16) : '') + `<span>${esc(it.label.replace(/\s+✓$/, ''))}</span>` + (/✓$/.test(it.label) ? icon('check', 14) : ''),
       on: { click: e => { e.stopPropagation(); closeMenu(); it.run?.(); } } }));
   }
   document.body.append(m);
@@ -92,12 +94,12 @@ export function menu(anchor, items) {
   openMenuEl = m; openAnchor = anchor;
   setTimeout(() => {
     if (openMenuEl !== m) return;
-    openOff = e => { const path = e.composedPath(); if (!path.includes(m) && !path.includes(anchor)) closeMenu(); };
+    openOff = e => { const path = e.composedPath(); if (!path.includes(m) && !path.includes(anchor)) { closeMenu(); BLEEPS.menuClose(); } };
     document.addEventListener('pointerdown', openOff, true);
   });
   return m;
 }
-addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && openMenuEl) { closeMenu(); BLEEPS.menuClose(); } });
 
 /**
  * A dropdown in the style of the "More" menu (the browser's own <select> is never used). Behaves like a select:

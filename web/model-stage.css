@@ -1,0 +1,79 @@
+/* The model bay (model-stage.js; docs/BOOT-SEQUENCE.md). Nothing eases and nothing flashes: every frame is swapped
+   whole, and everything that moves stays in the one teal. Still unless something is happening, but for a slow pulse. */
+.ms { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 4px; background: #D9D9D9; font: 400 var(--ds-fs-md)/20px var(--mono); color: #0F0F0A; }
+.ms-head { display: flex; align-items: center; gap: 12px; height: var(--ds-h-lg); padding: 0 12px; border-radius: 4px; background: #fff; text-transform: uppercase; }
+.ms-pic { display: inline-flex; color: #0E9F7E; }
+.ms-gap { flex: 1; }
+.ms-pct:empty { display: none; }
+.ms-pct { padding: 4px 8px; border-radius: 4px; background: #14D3A8; color: #06503F; }
+
+.ms-floor { display: grid; grid-template-columns: 1fr minmax(64px, 1.4fr) auto; align-items: stretch; gap: 8px; }
+.ms-bay { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px; border-radius: 4px; background: #fff; }
+.ms-label { align-self: flex-start; font-size: var(--ds-fs-sm); text-transform: uppercase; }
+.ms-bay b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; font-size: var(--ds-fs-sm); }
+.ms-bay.core b { max-width: 168px; }
+
+/* the files on disk: a stack of slabs; they are picked over while being read */
+.ms-stack { display: flex; flex-direction: column; gap: 4px; width: min(120px, 100%); }
+.ms-stack i { height: 12px; border-radius: 4px; background: #D9D9D9; }
+.ms-stack i:nth-child(odd) { width: 80%; }
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-stack i { animation: ms-read 1.92s steps(1, end) infinite; animation-delay: calc(var(--i) * 320ms); }
+@keyframes ms-read { 0% { background: #14D3A8; } 20%, 100% { background: #D9D9D9; } }
+
+/* the lanes: packets run disk to memory, or back again */
+.ms-lanes { display: flex; flex-direction: column; justify-content: center; gap: 24px; min-width: 0; }
+.ms-lane { display: flex; justify-content: space-between; overflow: hidden; gap: 4px; }
+.ms-lane i { flex: none; width: 8px; height: 8px; border-radius: 4px; background: color-mix(in srgb, #0F0F0A 12%, transparent); }
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"], [data-phase="checking"]) .ms-lane i { animation: ms-packet 1.6s steps(1, end) infinite; animation-delay: calc(var(--i) * 160ms); }
+.ms[data-phase="unloading"] .ms-lane i { animation-delay: calc((9 - var(--i)) * 160ms); }
+/* switching: the old one goes out along the top while the new one comes in underneath */
+.ms[data-phase="switching"] .ms-lane.l1 i { animation-delay: calc((9 - var(--i)) * 160ms); }
+.ms-lane.l2 i { translate: 0 0; }
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-lane.l2 i { animation-duration: 1.12s; }
+@keyframes ms-packet { 0% { background: #14D3A8; transform: scale(1.5); } 20% { background: #14D3A8; transform: none; } 30%, 100% { background: color-mix(in srgb, #0F0F0A 12%, transparent); transform: none; } }
+
+/* the model itself, in brackets */
+.ms-frame { position: relative; padding: 12px; }
+.ms-grid { display: grid; grid-template-columns: repeat(9, 12px); grid-auto-rows: 12px; gap: 4px; }
+.ms-grid i { border-radius: 4px; background: color-mix(in srgb, #0F0F0A 8%, transparent); }
+.ms-grid i.half { background: color-mix(in srgb, #14D3A8 40%, transparent); }
+.ms-grid i.on { background: #14D3A8; }
+.ms-corners i { position: absolute; width: 16px; height: 16px; border: 0 solid #14D3A8; }
+.ms-corners i:nth-child(1) { left: 0; top: 0; border-width: 2px 0 0 2px; --x: 4px; --y: 4px; }
+.ms-corners i:nth-child(2) { right: 0; top: 0; border-width: 2px 2px 0 0; --x: -4px; --y: 4px; }
+.ms-corners i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 2px 2px; --x: 4px; --y: -4px; }
+.ms-corners i:nth-child(4) { right: 0; bottom: 0; border-width: 0 2px 2px 0; --x: -4px; --y: -4px; }
+/* the brackets close in and open while it works */
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-corners i { animation: ms-grip .96s steps(1, end) infinite; }
+@keyframes ms-grip { 50% { transform: translate(var(--x), var(--y)); } }
+/* a line that walks down the block */
+.ms-scan { position: absolute; left: 4px; right: 4px; top: 4px; height: 4px; border-radius: 4px; background: color-mix(in srgb, #14D3A8 56%, transparent); visibility: hidden; }
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"], [data-phase="checking"]) .ms-scan { visibility: visible; animation: ms-scan 1.92s steps(12, end) infinite; }
+.ms[data-phase="unloading"] .ms-scan { animation-direction: reverse; }
+/* at rest with a model in: a slow heartbeat */
+.ms[data-phase="ready"] .ms-scan { visibility: visible; animation: ms-scan 6.4s steps(40, end) infinite; }
+@keyframes ms-scan { to { transform: translateY(160px); } }
+
+/* the meter along the bottom: flat when idle */
+.ms-eq { display: flex; align-items: flex-end; gap: 4px; height: 32px; padding: 0 8px; overflow: hidden; }
+.ms-eq i { flex: 1; min-width: 0; height: 4px; border-radius: 4px; background: color-mix(in srgb, #0F0F0A 16%, transparent); }
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-eq i { background: #14D3A8; animation: ms-eq 1.28s steps(1, end) infinite; animation-delay: calc(var(--i) * -160ms); }
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-eq i:nth-child(3n) { animation-duration: .96s; }
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-eq i:nth-child(5n + 2) { animation-duration: 1.6s; }
+@keyframes ms-eq { 0% { height: 8px; } 25% { height: 24px; } 50% { height: 12px; } 75% { height: 32px; } }
+
+/* what LM Studio said last */
+.ms-line { display: flex; align-items: center; gap: 8px; min-width: 0; height: var(--ds-h-md); padding: 0 12px; border-radius: 4px; background: #fff; font-size: var(--ds-fs-sm); }
+.ms-feed { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-caret { flex: none; width: 8px; height: 16px; border-radius: 4px; background: #14D3A8; animation: ms-caret .96s steps(1, end) infinite; }
+@keyframes ms-caret { 50% { visibility: hidden; } }
+
+@media (max-width: 640px) {
+  .ms-floor { grid-template-columns: 1fr; }
+  .ms-lanes { display: none; }
+  .ms-bay.disk { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ms * { animation: none !important; } }
+
+/* the picker and its buttons take their own line, so nothing wraps halfway */
+.ms-sec .tk-long { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-s2); }

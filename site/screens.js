@@ -2,6 +2,8 @@
 import { h } from './kit/ui.js';
 import { still, late, show, BEAT } from './kit/game.js';
 import { beat, arrive, words, type, untype, tiles } from './motion.js';
+import { BLEEPS } from './kit/bleeps.js';
+import { heard } from './appear.js';
 
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -51,6 +53,7 @@ const MAKERS = [
       arrive(el); await beat(3);
       img.loading = 'eager';
       await img.decode().catch(() => {});
+      if (heard()) BLEEPS.quote();
       await cover.uncover();
     } };
   }],

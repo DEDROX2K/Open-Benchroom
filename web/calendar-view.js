@@ -4,6 +4,7 @@
 import { h, icon } from './ui.js';
 import { carry } from './carry.js';
 import { play } from './sound.js';
+import { BLEEPS } from './bleeps.js';
 
 const HOUR = 48, SNAP = 15, HALF = 30, DAY_MIN = 24 * 60;
 const two = n => String(n).padStart(2, '0');
@@ -46,7 +47,10 @@ function lanes(list) {
  * hour (the hour on top when it opens), min (the narrowest a day may get).
  */
 export function createCalendar(o = {}) {
+  // how tall an hour is: the day panel on Home asks for shorter ones
+  const HOUR = o.hourHeight || 48;
   const grid = h('div.kal-scroll');
+  grid.style.setProperty('--kal-hour', `${HOUR}px`);
   const title = h('h2.kal-title');
   const tabs = h('div.kal-tabs', { role: 'group', 'aria-label': 'View' });
   const nav = (label, pic, run, text) => h('button.kal-nav' + (pic ? '.ic' : ''), { type: 'button', title: label, 'aria-label': label, on: { click: run } }, pic ? h('span', { html: icon(pic, 14) }) : text);
@@ -210,6 +214,7 @@ export function createCalendar(o = {}) {
     gap.style.cssText = `top:${(slot.min / 60) * HOUR}px;height:${Math.max(24, ((to - slot.min) / 60) * HOUR - 2)}px`;
     gap.textContent = `${clock(slot.date)} – ${clock(atMin(slot.date, to))}`;
     if (gap.parentNode !== slot.cell) slot.cell.append(gap);
+    if (gap.dataset.at !== gap.textContent) { gap.dataset.at = gap.textContent; BLEEPS.slot(); }
   }
   /** For something dragged in from outside: draws where it would land and returns that place. */
   const preview = (x, y, minutes = 60) => { const s = slotAt(x, y); showSlot(s, minutes); return s; };
@@ -263,8 +268,9 @@ export function createCalendar(o = {}) {
     }, commit => {
       showSlot(null);
       if (!ghost) return;
-      lastClick = Date.now(); play('drop');
+      lastClick = Date.now();
       const lands = commit && slot && !(slot.shelf && !o.shelf);
+      if (lands) play('drop'); else BLEEPS.flyHome();
       if (!lands) return void ghost.drop().then(() => { node.classList.remove('is-held'); paint(); });
       ghost.remove(); node.classList.remove('is-held');
       if (slot.shelf) return o.onMove(item, null, null, true);
@@ -282,6 +288,7 @@ export function createCalendar(o = {}) {
   function size(e, node, item) {
     if (e.button !== 0 || dragging) return;
     e.preventDefault(); e.stopPropagation();
+    BLEEPS.resize();
     const col = node.parentNode, day = days[Number(col.dataset.day)], from = (item.start - day) / 60000;
     const was = node.style.height;
     let to = null;

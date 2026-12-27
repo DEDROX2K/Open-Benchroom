@@ -12,6 +12,7 @@ import { installIconLife } from './kit/icon-life.js';
 import { installTooltips } from './kit/tooltip.js';
 import { figure } from './figure.js';
 import { buildOpeners } from './openers.js';
+import { installAppearSounds } from './appear.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -20,6 +21,7 @@ const SEEN = 'ob.site.welcomed';
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 
 installSound({ on() {} });
+installAppearSounds();
 installIconLife();
 installTooltips();
 installTheme();

@@ -33,6 +33,7 @@ function show(el) {
   bubble.style.top = `${Math.round(below ? r.bottom + gap : Math.max(m, r.top - gap - b.height))}px`;
   bubble.style.transformOrigin = below ? '50% 0' : '50% 100%';
   bubble.classList.add('on');
+  dispatchEvent(new CustomEvent('ob-sound', { detail: 'tooltip' }));
 }
 
 export function installTooltips() {

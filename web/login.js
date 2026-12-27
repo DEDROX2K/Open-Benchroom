@@ -5,8 +5,8 @@
 import { h } from './ui.js';
 import * as auth from './auth.js';
 import { game, late, show, still } from './game.js';
-import { play } from './sound.js';
 import { TARGET, ARROW } from './target.js';
+import { BLEEPS } from './bleeps.js';
 
 const NOTES = [
   { head: 'Ask Your Own AI', text: 'It runs on your computer without internet - it is you and your subconscious. Bring it all out dear. This is the place to put down every bit of your fear and internal traits in an interactive palette.', art: ['00100', '01010', '10101', '01010', '00100'] },
@@ -207,7 +207,7 @@ export function renderSignedIn(root, { appName = 'Benchroom' } = {}) {
     if (!still()) g.every(320, () => { t++; step(); });
   }
   (async () => {
-    play('done');
+    BLEEPS.signIn();
     show(sliver); await g.beat();
     show(tag); await g.beat();
     show(card); await g.beat(2);

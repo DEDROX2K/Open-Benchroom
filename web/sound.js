@@ -72,7 +72,7 @@ export function installSound(host) {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!e.target.closest?.('input:not([type=range], [type=checkbox], [type=radio]), textarea, [contenteditable="true"], .ProseMirror')) return;
-    if (e.key.length === 1 || e.key === 'Backspace') play('type', { gain: 0.6 });
+    if (e.key.length === 1 || e.key === 'Backspace') play('type', { gain: 0.6 });   // Enter's own is in moments.js
   }, true);
   host.on('run.finished', p => play(p?.status === 'error' ? 'failure' : 'receive'));
 }

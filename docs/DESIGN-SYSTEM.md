@@ -70,6 +70,7 @@ One component, `createCalendar()` in `web/calendar-view.js`, used wherever time 
 
 Icons say things, so they answer (`web/icon-life.js` is the one place that decides what moves).
 
+- **Everything has a picture, and every picture moves** (user, 2026-12-27). Headings and buttons get theirs from their words in `web/label-icons.js`: add the words of a new one there, or draw it with `icon()`. A new icon needs a motion in `design/pixel-icons/src/hovers.txt` (two to five frames, one part moves, 160ms or more); `npm test` fails without one.
 - **Loop only while something is happening, react once on a touch, stay still otherwise.**
 - Pointer on a button: its icon makes the pack's own small motion. A press plays that motion in place, or nudges. Nothing pops up over the page.
 - The cursor itself turns into a picture (`CURSOR`): over an AI or create button (`data-ai`, `data-make`), and once when something ends. Never a second pointer beside it.

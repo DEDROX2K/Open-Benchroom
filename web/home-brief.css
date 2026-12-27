@@ -1,0 +1,52 @@
+/* The day summary (home-brief.js; docs/BOOT-SEQUENCE.md). Nothing eases: each frame is swapped. */
+
+/* ---------- Summarize my day: the button, its squares, and what it does while the model writes ---------- */
+.home-page .home-sum { position: relative; display: flex; align-items: center; gap: 12px; }
+.home-sum .hm-bits i:nth-child(1) { left: -4px; }
+.home-sum .hm-bits i:nth-child(4) { left: -4px; }
+.home-sum .hm-bits i:is(:nth-child(2), :nth-child(3)) { right: -4px; }
+.home-sum:is(:hover, :focus-visible) .hm-bits i { animation: hm-blip .64s steps(1, end) var(--wait, 0s) 1; }
+.home-sum.is-busy .hm-bits i { animation: hm-blip .96s steps(1, end) var(--wait, 0s) infinite; }
+
+/* ---------- what opens: data-s is how far it has built ---------- */
+.home-page .home-brief { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 0; background: none; }
+.home-brief[hidden] { display: none; }
+.hb-top { display: flex; gap: 8px; }
+.hb-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: var(--ds-h-md); padding: 0 12px; border-radius: 4px; background: #0F0F0A; color: #fff; text-transform: uppercase; white-space: nowrap; }
+.hb-pic { display: inline-flex; }
+.hb-tag { display: flex; flex: none; align-items: center; justify-content: center; min-width: var(--ds-h-md); height: var(--ds-h-md); padding: 0 8px; box-sizing: border-box; border-radius: 4px; background: #14D3A8; color: #06503F; }
+/* the squares on the head: still while there is nothing to say, running while it writes */
+.hb-run { display: flex; gap: 4px; margin-left: auto; overflow: hidden; }
+.hb-run i { width: 12px; height: 12px; border-radius: 4px; background: #14D3A8; }
+.is-writing .hb-run i { background: color-mix(in srgb, #fff 24%, transparent); animation: hb-run 1.92s steps(1, end) infinite; animation-delay: calc(var(--i) * 160ms); }
+@keyframes hb-run { 0% { background: #14D3A8; } 34%, 100% { background: color-mix(in srgb, #fff 24%, transparent); } }
+.hb-sheet { display: flex; flex-direction: column; gap: var(--ds-s2); padding: var(--ds-s4) var(--ds-s5); border-radius: 4px; background: #fff; }
+.hb-code { display: block; height: 12px; background: repeating-linear-gradient(90deg, #D9D9D9 0 12px, transparent 12px 16px, #D9D9D9 16px 20px, transparent 20px 24px, #D9D9D9 24px 44px, transparent 44px 48px); }
+.home-brief.is-writing .hb-code { animation: hb-code .48s steps(1, end) infinite; }
+@keyframes hb-code { 33% { background-position: 16px 0; } 66% { background-position: 32px 0; } }
+
+/* the newest word lands as a block, with the writing square after it */
+.hb-new { background: #D9D9D9; color: transparent; border-radius: 4px; }
+.hb-caret { display: inline-block; width: 8px; height: 16px; margin-left: 4px; vertical-align: -2px; border-radius: 4px; background: #14D3A8; }
+
+/* the buttons: a sliver, a blank, struck through, there */
+.hb-btn { position: relative; flex: none; height: var(--ds-h-md); padding: 0; border: 0; border-radius: 4px; background: none; color: #0F0F0A; font: 400 var(--ds-fs-md)/1 var(--mono); visibility: hidden; cursor: var(--cur-pointer, pointer); }
+.hb-btn[data-f] { visibility: visible; }
+.hb-btn[hidden] { display: none; }
+.hb-btn-face { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; height: 100%; padding: 0 12px; border-radius: 4px; background: #D9D9D9; white-space: nowrap; }
+.hb-btn-pic { display: inline-flex; }
+.hb-btn:is([data-f="1"], [data-f="2"]) .hb-btn-face > * { visibility: hidden; }
+.hb-btn[data-f="1"] { transform: translateY(-8px) scaleY(.2); }
+.hb-btn[data-f="2"] { transform: translateY(-4px) scaleY(.6); }
+.hb-btn[data-f="3"] .hb-btn-face::after { content: ''; position: absolute; left: 0; top: calc(50% - 2px); width: 56%; height: 4px; background: color-mix(in srgb, #0F0F0A 24%, transparent); }
+.hb-btn[data-f="4"]:is(:hover, :focus-visible) .hb-btn-face { box-shadow: inset -8px 0 0 var(--uf); }
+.home-brief-foot .tk-note { margin-right: auto; }
+
+/* a reply being thought about: three squares taking turns */
+.hb-think { display: inline-flex; gap: 4px; }
+.hb-think i { width: 8px; height: 8px; border-radius: 4px; background: #14D3A8; animation: hb-think .48s steps(1, end) infinite; }
+.hb-think i:nth-child(2) { animation-delay: .16s; }
+.hb-think i:nth-child(3) { animation-delay: .32s; }
+@keyframes hb-think { 33% { transform: translateY(-4px); } 66% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) { .home-sum .hm-bits i, .hb-run i, .hb-code, .hb-think i { animation: none !important; } }

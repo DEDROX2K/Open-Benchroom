@@ -17,7 +17,7 @@
 
 /* ---------- what comes with it ---------- */
 .op-tag, .op-glyph, .op-head, .op-panel, .op-code { position: absolute; visibility: hidden; }
-.op.s3 .op-head { visibility: visible; }
+.op.s3 .op-head { visibility: visible; background: var(--op-ink); }
 .op-head { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 36px; padding: 0 0 0 8px; border-radius: 4px; background: var(--op-tile); color: transparent; font: 400 16px/1 var(--mono); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 .op.s4 .op-head { background: var(--op-ink); color: #fff; }
 .op-x { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; visibility: hidden; }
@@ -28,15 +28,15 @@
 .op-glyph i.on { background: var(--op); }
 .op.s5 .op-tag, .op.s5 .op-glyph, .op.s5 .op-panel, .op.s5 .op-code { visibility: visible; }
 
-/* a row: nothing, red, black, struck through, then a button */
+/* a row: nothing, a sliver, a blank, struck through, then a button */
 .op-row { display: flex; box-sizing: border-box; height: 36px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--op-ink); font: 400 16px/1 var(--mono); text-transform: uppercase; text-decoration: none; white-space: nowrap; visibility: hidden; }
 .op-row[data-f] { visibility: visible; }
 .op-plus { display: none; flex: none; align-items: center; justify-content: center; width: 36px; margin-right: 4px; border-radius: 4px; background: var(--op); font-size: 24px; }
 .op-text { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 8px; border-radius: 4px; background: var(--op-tile); }
-.op-row:is([data-f="1"], [data-f="2"]) .op-text { background: var(--op); color: transparent; }
+.op-row:is([data-f="1"], [data-f="2"]) .op-text { color: transparent; }
 .op-row[data-f="1"] .op-text { margin-right: 24px; }
-.op-row[data-f="2"] .op-text { background: var(--op-ink); }
-.op-row[data-f="3"] .op-text::after { content: ''; position: absolute; left: 0; top: calc(50% - 2px); width: 56%; height: 4px; background: var(--op); }
+.op-row[data-f="2"] .op-text { margin-right: 8px; }
+.op-row[data-f="3"] .op-text::after { content: ''; position: absolute; left: 0; top: calc(50% - 2px); width: 56%; height: 4px; background: color-mix(in srgb, var(--op-ink) 24%, transparent); }
 
 /* Places are measured from the square (50%, 128px). 8px between everything. */
 /* ---------- the list: rows under the square ---------- */
@@ -97,3 +97,10 @@
 
 /* the site snaps a screen at a time (page.css): this is the first of them */
 @media (min-width: 901px) and (min-height: 600px) { #openers { height: calc(100svh - 56px); scroll-snap-align: start; } }
+
+/* each row wears its picture: beside the words in the list, above them in the tiles */
+.op-pic { display: inline-flex; }
+.op.list .op-text { gap: 8px; }
+.op.strip .op-text, .op.frame .op-text { flex-direction: column; justify-content: space-between; align-items: flex-start; padding-top: 8px; }
+.op.frame .op-row:nth-child(n+3) .op-text { align-items: flex-end; }
+.op-row:is([data-f="1"], [data-f="2"]) .op-text > * { visibility: hidden; }

@@ -1,6 +1,7 @@
 // On-brand replacements for the browser's native confirm() and prompt(): a paper window with a dark title tab, square
 // buttons and the green accent. One at a time, Esc cancels, Tab stays inside, and focus goes back to where it was.
 import { h, vanish } from './ui.js';
+import { BLEEPS } from './bleeps.js';
 
 let current = null;
 
@@ -11,6 +12,7 @@ export function mount(win, focusEl, resolve, cancelValue) {
   let done = false;
   const close = value => {
     if (done) return; done = true;
+    if (value === cancelValue) BLEEPS.dialogClose();
     removeEventListener('keydown', onKey, true); vanish(scrim); current = null; back?.focus?.();
     resolve(value);
   };

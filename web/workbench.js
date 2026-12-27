@@ -22,6 +22,7 @@ import { mountWriter } from './writer.js';
 import { carry } from './carry.js';
 import { createCalendar } from './calendar-view.js';
 import { themeSheet } from './theme.js';
+import { BLEEPS } from './bleeps.js';
 import {
   PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, parseTime, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
 
@@ -906,6 +907,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const ref = before || best.querySelector('.row--add');
     if (!ref || (ref.parentNode === d.row.parentNode && ref === d.row.nextElementSibling)) return;
     flipRows(d.row, () => ref.parentNode.insertBefore(d.row, ref));
+    BLEEPS.slot();
   }
   function onRowMove(e) {
     const d = rowDrag; if (!d) return;
@@ -921,7 +923,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     removeEventListener('pointermove', onRowMove, true); removeEventListener('pointerup', onRowUp, true);
     removeEventListener('pointercancel', onRowUp, true); removeEventListener('keydown', onRowKey, true);
     if (!d.lifted) return;
-    const { row, ghost } = d; play('drop');
+    const { row, ghost } = d; if (commit) play('drop'); else BLEEPS.flyHome();
     embed?.drag?.leave();
     if (commit && embed?.drag?.drop(d.x, d.y, findItem(d.id).i)) {
       ghost.remove(); wb.classList.remove('is-dragging-row'); row.classList.remove('is-placeholder'); render();
@@ -989,6 +991,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const ref = before || sheet.querySelector(':scope > .add-group');
     if (ref === d.sec.nextElementSibling) return;
     flipSecs(() => sheet.insertBefore(d.sec, ref));
+    BLEEPS.slot();
   }
   function onSecMove(e) {
     const d = secDrag; if (!d) return;

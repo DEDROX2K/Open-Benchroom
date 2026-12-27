@@ -31,6 +31,7 @@ const AWAY = {
 /** Build a screen that has no sequence of its own, one element after another, in the order given. */
 export function build(els, wait = 0) {
   if (still()) return;
+  [...els].slice(0, 6).forEach((_, i) => setTimeout(() => dispatchEvent(new CustomEvent('ob-sound', { detail: 'born' })), wait + BEAT * i));
   [...els].forEach((el, i) => el.animate(OPEN, { duration: BEAT * 3, delay: wait + BEAT * Math.min(i, 24), fill: 'backwards' }));
 }
 

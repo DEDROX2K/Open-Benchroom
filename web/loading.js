@@ -5,6 +5,7 @@
 import { h, icon } from './ui.js';
 import { play as sound } from './sound.js';
 import { game, late, show, away, still, BEAT } from './game.js';
+import { LOOPS } from './bleeps.js';
 
 const PIXELS = '1101111010101101010100101010110111011110'; // the little pattern beside the bar, 8 across
 const DOTS = 8, NOISE = '!^*{}%"#&/<>?';
@@ -31,6 +32,7 @@ export async function waiting(name, work, { after = 400, least = 900, back = nul
   }
   if (up || (after && settled) || unless?.()) return running || run();
   up = true;
+  const hush = LOOPS.waiting(); // slow ticks for as long as the screen is up
 
   const g = game(), { alive, every } = g;
   const cover = document.querySelector('.ld-first'); // already on screen from the page itself: carry on from it
@@ -58,7 +60,7 @@ export async function waiting(name, work, { after = 400, least = 900, back = nul
   function leave() {
     return (gone ||= (async () => {
       await away([['roll', el]]);
-      g.destroy(); el.remove(); up = false;
+      g.destroy(); el.remove(); up = false; hush();
     })());
   }
 

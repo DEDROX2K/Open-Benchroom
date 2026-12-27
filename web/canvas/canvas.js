@@ -28,6 +28,7 @@ import { createBoardFind } from './find.js';
 import { cleanTitle, fileName } from '../files.js';
 import { renderText, refresh as refreshText, editText, lastStyle } from './textnode.js';
 import { ContextMeter } from '../context-meter.js';
+import { BLEEPS } from '../bleeps.js';
 
 const ZMIN = 0.1, ZMAX = 3;
 const CARD_W = 380, WIDE_W = 800, WIDE_AT = 700; // a long answer gets a double-width card with two columns
@@ -593,7 +594,7 @@ class CanvasScreen {
     foot.append(fb('', 'more', 'More', e => this.moreMenu(n, e.currentTarget)));
     {
       // Every card looks the same, yours and the model's: pin and tasks at the top left, the label as a tab at the top right.
-      head = h('div.nh', h('span.nh-l', ...(this.readOnly ? [] : [fb('', 'pin', n.pinned ? 'Unpin: lets you move it again' : 'Pin: it stays where it is', () => this.patch(n, { pinned: !n.pinned }), n.pinned),
+      head = h('div.nh', h('span.nh-l', ...(this.readOnly ? [] : [fb('', 'pin', n.pinned ? 'Unpin: lets you move it again' : 'Pin: it stays where it is', () => { if (!n.pinned) BLEEPS.pin(); this.patch(n, { pinned: !n.pinned }); }, n.pinned),
           n.text?.trim() && status === 'done' ? fb('', 'task', 'Suggest tasks from this', () => this.makeTask(n)) : null].filter(Boolean)), n.private ? h('span', { title: 'Private', html: icon('lock', 14) }) : null),
         h('span.who-tab', h('span.mark', { html: shapeSvg(lk.shape, ink, 20) }), h('span.who', who)));
     }
@@ -1277,6 +1278,7 @@ class CanvasScreen {
       this.gesture = { kind: 'frame', f, el: frameBar.parentElement, sx: e.clientX, sy: e.clientY, ox: f.x, oy: f.y, members, moved: false };
     } else if (resize) {
       const f = this.c.frames.find(x => x.id === resize.parentElement.dataset.frame);
+      BLEEPS.resize();
       this.gesture = { kind: 'resize', f, el: resize.parentElement, sx: e.clientX, sy: e.clientY, ow: f.w, oh: f.h, moved: false };
     } else return;
     e.preventDefault();

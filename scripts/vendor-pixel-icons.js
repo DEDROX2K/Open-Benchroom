@@ -1,32 +1,34 @@
 // Copies the icons and cursors the app uses from the Pixel Icons pack (our own, 7x7 pixel grid) into
 // web/icons.js, web/icons.css and web/pixel-cursor-shapes.js.
-// Usage: node scripts/vendor-pixel-icons.js [pack folder]   (the folder holding build.mjs; build the pack first)
+// The pack lives in design/pixel-icons: draw there, run `node build.mjs` in that folder, then this.
+// Usage: node scripts/vendor-pixel-icons.js [pack folder]
 // To add an icon: add "appName: 'pack-name'" below and run it again. Only the output is used by the app.
 import fs from 'node:fs';
+import { faceSvg } from '../web/face.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PACK = path.resolve(process.argv[2] || path.join(ROOT, 'Pixel Icon', 'Pixel Icon', 'packs', 'pixel-icons'));
+const PACK = path.resolve(process.argv[2] || path.join(ROOT, 'design', 'pixel-icons'));
 if (!fs.existsSync(path.join(PACK, 'icons', '14', 'plus.svg'))) { console.error('Give the pixel-icons pack folder (the one with build.mjs).'); process.exit(1); }
 
 // app name -> pack icon name
 const MAP = {
   back: 'arrow-left', graph: 'network', inspector: 'sidebar-right', sound: 'volume', frame: 'frame', fit: 'maximize', plus: 'plus', minus: 'minus',
-  reply: 'reply', lens: 'aperture', ask: 'ask', pin: 'pushpin', star: 'star', more: 'more-horizontal', send: 'send', stop: 'square',
-  retry: 'rotate', x: 'close', settings: 'public', journal: 'notebook', chat: 'message',
+  reply: 'reply', lens: 'search', ask: 'ask', pin: 'pushpin', star: 'star', more: 'more-horizontal', send: 'send', stop: 'stop',
+  retry: 'refresh', x: 'close', settings: 'public', journal: 'notebook', chat: 'message',
   // the editor's toolbar
   'block-code': 'code-block', 'block-tabs': 'tab-group', 'block-table': 'table', 'block-panel': 'panel-warning', 'block-divider': 'divider-line',
   checklist: 'checklist', undo: 'undo', redo: 'redo', format: 'text', folder: 'folder', 'folder-open': 'folder-open',
   lock: 'lock', copy: 'copy', trash: 'trash', edit: 'edit', collapse: 'minimize', expand: 'maximize', right: 'arrow-right', step: 'skip-forward',
-  dry: 'test-tube', home: 'home', search: 'search', canvas: 'dashboard', sidebar: 'sidebar', file: 'notebook', clock: 'clock',
+  dry: 'flask', home: 'home', search: 'search', canvas: 'dashboard', sidebar: 'sidebar', file: 'notebook', clock: 'clock',
   calendar: 'calendar', sparkles: 'ai-mark', 'ai-chat': 'ai-mark', 'chat-new': 'chat-new', up: 'arrow-up', bell: 'bell', check: 'check', task: 'checklist',
   grid: 'grid', list: 'list',
   square: 'square', checkbox: 'checkbox', circle: 'circle', 'circle-check': 'success-badge', 'circle-dot': 'radio-on', 'circle-x': 'error-badge',
   warn: 'warning', 'chevron-left': 'chevron-left', elbow: 'corner-down-right', 'align-left': 'align-left', 'align-center': 'align-center', 'align-right': 'align-right',
   'len-short': 'minus', 'len-medium': 'equal', 'len-long': 'menu',
-  columns: 'columns-layout', download: 'download', 'panel-open': 'sidebar', 'panel-close': 'sidebar',
-  palette: 'palette', pipette: 'eyedropper', flag: 'flag', hash: 'hash', droplet: 'drop', cost: 'coins', progress: 'bar-chart', link: 'link', tag: 'tag', image: 'image',
+  columns: 'columns-layout', download: 'download', 'panel-open': 'expand-panel', 'panel-close': 'collapse-panel',
+  palette: 'palette', pipette: 'eyedropper', flag: 'flag', hash: 'hash', droplet: 'drop', cost: 'dollar', progress: 'chart-bar', link: 'link', tag: 'tag', image: 'image',
   'chevrons-up': 'chevrons-up', 'chevron-up': 'chevron-up', 'chevron-down': 'chevron-down', 'chevron-right': 'chevron-right', filter: 'filter', grip: 'drag-handle',
   // asked for one by one (user, 2026-12-23)
   explain: 'ai-explain', mute: 'volume-mute', eye: 'eye', 'page-new': 'page-new', 'tasks-new': 'tasks-new', 'board-new': 'board-new',
@@ -34,7 +36,14 @@ const MAP = {
   // the editor's text tools
   'fmt-bold': 'bold', 'fmt-italic': 'italic', 'fmt-underline': 'underline', 'fmt-strike': 'strikethrough', 'fmt-color': 'text-color', 'fmt-indent': 'indent', 'fmt-outdent': 'outdent', 'fmt-code': 'code',
   // toolbar words that became pictures, and task statuses
-  think: 'bulb', suggest: 'magic-wand', 'st-work': 'hammer', 'st-stuck': 'hand-raised', 'st-done': 'check',
+  think: 'bulb', suggest: 'magic-wand', 'st-work': 'hammer', 'st-stuck': 'blocked-task', 'st-done': 'check',
+  // the editor's "/" menu
+  h1: 'heading-1', h2: 'heading-2', h3: 'heading-3', paragraph: 'paragraph', quote: 'quote', 'toggle-list': 'toggle-list', 'numbered-list': 'numbered-list',
+  video: 'video', audio: 'music', attachment: 'attachment',
+  // the app's own face, and the places that had words only
+  benchroom: 'benchroom', user: 'user', 'sign-out': 'log-out', today: 'today', day: 'calendar-event', model: 'chip',
+  // the app's own face, and the places that had words only
+  benchroom: 'benchroom', user: 'user', 'sign-out': 'log-out', today: 'today', day: 'calendar-event', model: 'chip',
   // the model's state (the loaded one moves: see ANIMATED)
   'model-unloaded': 'error-badge', 'model-offline': 'offline-model',
 };
@@ -48,6 +57,10 @@ const svg = (folder, name) => {
 const out = {};
 for (const [app, name] of Object.entries(MAP)) out[app] = svg('icons', name);
 for (const [app, name] of Object.entries(ANIMATED)) out[app] = svg('animated', name);
+// the Compass mark is drawn finer than the grid allows, so it is kept here
+out.compass = "<svg focusable=\"false\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" fill=\"currentColor\"><path d=\"M4 0H10L14 4V10L10 14H4L0 10V4ZM4.8 2L2 4.8V9.2L4.8 12H9.2L12 9.2V4.8L9.2 2ZM10.5 3.5L8.4 8.4L3.5 10.5L5.6 5.6Z\"/></svg>";
+// the large face has its own, finer grid
+out['benchroom-face'] = faceSvg;
 // the running model ticks slowly, so the top bar stays calm
 out['model-loaded'] = out['model-loaded'].replace(/800ms step-end/g, '4000ms step-end');
 
@@ -78,7 +91,8 @@ const { clips, hovers } = JSON.parse(data[1]);
 const missing = CLIPS.filter(n => !clips[n]);
 if (missing.length) { console.error('The pack has no animation called ' + missing.join(', ')); process.exit(1); }
 const picked = Object.fromEntries(CLIPS.map(n => [n, clips[n].slice(1)]));
-const hover = Object.fromEntries(Object.entries(MAP).filter(([, pack]) => hovers[pack]).map(([app, pack]) => [app, hovers[pack]]));
+// by the pack's own names too, for the screens that take a picture straight from it (Compass); the app's names win
+const hover = { ...hovers, ...Object.fromEntries(Object.entries(MAP).filter(([, pack]) => hovers[pack]).map(([app, pack]) => [app, hovers[pack]])) };
 // while something saves: two fingers walk, then the model's bars bounce, turn and turn about
 const [walk, bars] = [clips['loading-walk'].slice(1), clips['model-running'].slice(1)];
 const turn = ([ms, frames], times) => Array.from({ length: times }, () => frames.map((d, i) => [ms[i] ?? ms[0], d])).flat();

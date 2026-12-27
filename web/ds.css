@@ -258,3 +258,8 @@ body .chrome .stamp.hot .mg, body .chrome .stamp.hot .dot { color: #C4262E; }
 body .chrome .stamp:hover { background: #E2E2E5; color: #0F0F0A; }
 body .chrome .bell-n { background: #0F0F0A; color: #fff; }
 body .chrome .tab .tk, body .chrome .tab.on .tk { color: inherit; }
+
+/* a heading or button that was given its picture by label-icons.js */
+svg.ic.ic-lead { display: inline-block !important; flex: none; margin-right: 8px; vertical-align: -2px; }
+h1 > svg.ic.ic-lead { margin-right: 12px; vertical-align: 0; }
+#toast .toast-pic { display: inline-flex; margin-right: 8px; vertical-align: -2px; }

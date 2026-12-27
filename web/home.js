@@ -10,6 +10,7 @@ import { confirmDialog } from './dialog.js';
 import { build, still, BEAT } from './game.js';
 import { createDay } from './home-day.js';
 import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
+import { createBriefView, bornButton, typer } from './home-brief.js';
 import { AiThread } from './aichat.js';
 import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-import.js';
 import { isPhone } from './device.js';
@@ -57,52 +58,70 @@ export async function renderHome(root, host) {
 
   // ---------- the day in one line, with the AI summary behind it ----------
   const line = h('span.home-line', ' ');
-  const sumBtn = phone ? null : h('button.home-sum', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } }, 'Summarize my day');
-  const briefBody = h('div.brief-text');
+  // the button wears a 3x3 picture and three squares; they keep going while the model writes (home-brief.css)
+  const cells = Array.from({ length: 9 }, () => h('i'));
+  const paint = bits => cells.forEach((c, i) => c.classList.toggle('on', bits[i] === '1'));
+  const PICTURES = ['010101010', '010111010', '101010101', '000010000'];
+  paint(PICTURES[0]);
+  const sumText = h('span', 'Summarize my day');
+  const sumBtn = phone ? null : h('button.home-sum', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } },
+    h('span.hm-glyph', { 'aria-hidden': 'true' }, cells), sumText, h('span.hm-bits', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
+  let stepping = null;
+  const working = on => {
+    clearInterval(stepping); let n = 0;
+    sumBtn?.classList.toggle('is-busy', on);
+    if (on) stepping = setInterval(() => paint(PICTURES[++n % PICTURES.length]), 160); else paint(PICTURES[0]);
+  };
   const briefNote = h('span.tk-note');
   const chatLog = h('div.home-chat');
   const chatIn = h('input', { placeholder: 'Ask about your day', 'aria-label': 'Ask about the summary', autocomplete: 'off' });
   let briefCtl = null, chatThread = null, chatBusy = false, lastBrief = '';
-  const ai = el => (el.setAttribute('data-ai', ''), el);
-  const chatBar = h('div.home-ask', chatIn, ai(btn('Ask', () => askBrief(chatIn.value), '.primary')));
-  const copyBtn = btn('Copy', () => navigator.clipboard.writeText(lastBrief).then(() => toast('Copied')));
-  const againBtn = h('button.icon-btn', { type: 'button', title: 'Refresh', 'aria-label': 'Refresh', html: icon('refresh', 14), on: { click: () => runBrief() } });
-  const briefBox = h('div.home-brief', { hidden: true }, briefBody,
-    h('div.home-brief-foot', briefNote, copyBtn, againBtn, btn('Hide', () => { briefBox.hidden = true; sumBtn.textContent = 'Show summary'; })),
-    chatLog, chatBar);
+  const askBtn = bornButton('Ask', 'send', '#14D3A8', () => askBrief(chatIn.value));
+  askBtn.setAttribute('data-ai', '');
+  const copyBtn = bornButton('Copy', 'copy', '#55CDDA', () => navigator.clipboard.writeText(lastBrief).then(() => {
+    copyBtn.say('Copied', 'check'); toast('Copied'); setTimeout(() => copyBtn.say('Copy', 'copy'), 1600);
+  }));
+  const againBtn = bornButton('Again', 'refresh', '#FFAC2F', () => runBrief());
+  const hideBtn = bornButton('Hide', 'x', '#D98BC9', () => { brief.hide(); sumText.textContent = 'Show summary'; });
+  const brief = createBriefView({ render: markdown, buttons: [copyBtn, againBtn, hideBtn], ask: askBtn, note: briefNote, chatLog, chatIn });
 
   async function askBrief(question) {
     if (chatBusy || !question.trim()) return;
     chatBusy = true; chatIn.value = '';
-    const reply = h('div.bc-ai.is-wait', 'Thinking…');
+    const reply = h('div.bc-ai', h('span.hb-think', { role: 'status', 'aria-label': 'Thinking' }, h('i'), h('i'), h('i')));
     chatLog.append(h('div.bc-me', question), reply); chatLog.scrollTop = chatLog.scrollHeight;
+    const say = typer(reply, markdown, () => { chatLog.scrollTop = chatLog.scrollHeight; });
     try {
       let text = question;
       if (!chatThread) { chatThread = new AiThread(host, 'Briefing chat'); text = `My briefing for today:\n${lastBrief}\n\nNotes it was made from:\n${await gather(files || [])}\n\nAnswer briefly in Markdown. My question: ${question}`; }
-      const ans = await chatThread.ask(text, { onUpdate: t => { reply.classList.remove('is-wait'); reply.innerHTML = markdown(t); chatLog.scrollTop = chatLog.scrollHeight; } });
-      reply.classList.remove('is-wait'); reply.innerHTML = markdown(unfence(ans));
-    } catch (e) { reply.classList.remove('is-wait'); reply.textContent = `Couldn’t answer: ${e.message}`; }
+      const ans = await chatThread.ask(text, { onUpdate: t => say.feed(t) });
+      await say.finish(unfence(ans));
+    } catch (e) { say.stop(); reply.textContent = `Couldn’t answer: ${e.message}`; }
     chatBusy = false; chatLog.scrollTop = chatLog.scrollHeight;
   }
   chatIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); askBrief(chatIn.value); } e.stopPropagation(); });
 
-  const ready = on => { for (const el of [copyBtn, againBtn, chatBar]) el.hidden = !on; };
-  const showBrief = b => {
+  const ready = on => { copyBtn.hidden = againBtn.hidden = !on; chatIn.parentElement.hidden = !on; };
+  const keep = b => {
     lastBrief = unfence(b.text);
-    briefBody.innerHTML = markdown(lastBrief);
     briefNote.textContent = `Updated ${clock(new Date(b.at))}`;
-    briefBox.hidden = false; ready(true); sumBtn.textContent = 'Summarize again';
+    ready(true); sumText.textContent = 'Summarize again';
   };
   async function runBrief() {
     if (briefCtl) return;
-    if (briefBox.hidden && lastBrief && sumBtn.textContent === 'Show summary') { briefBox.hidden = false; sumBtn.textContent = 'Summarize again'; return; }
+    if (!brief.isOpen && lastBrief && sumText.textContent === 'Show summary') { brief.show(); sumText.textContent = 'Summarize again'; return; }
     briefCtl = new AbortController();
     chatThread = null; chatLog.replaceChildren();
-    briefBox.hidden = false; ready(false); briefNote.textContent = '';
-    briefBody.textContent = 'Reading your tasks and recent work…';
-    try { showBrief(await makeBriefing(host, files || [], { signal: briefCtl.signal, onUpdate: t => { briefBody.innerHTML = markdown(t); } })); }
-    catch (e) { if (!briefCtl?.signal.aborted) { briefBody.textContent = `Couldn’t make it: ${e.message}`; againBtn.hidden = false; } }
-    finally { briefCtl = null; }
+    ready(false); briefNote.textContent = '';
+    sumText.textContent = 'Writing'; working(true);
+    brief.writing('Reading your tasks and recent work…');
+    try {
+      const b = await makeBriefing(host, files || [], { signal: briefCtl.signal, onUpdate: t => brief.write(t) });
+      await brief.finish(unfence(b.text));
+      keep(b); play('success');
+    } catch (e) {
+      if (!briefCtl?.signal.aborted) { brief.fail(`Couldn’t make it: ${e.message}`); againBtn.hidden = false; sumText.textContent = 'Summarize my day'; }
+    } finally { briefCtl = null; working(false); }
   }
 
   // ---------- what is due and what is next, said in that one line ----------
@@ -235,7 +254,7 @@ export async function renderHome(root, host) {
   const door = createDoor(() => host.navigate('#/quotes'));
 
   // ---------- put it together ----------
-  const summary = sec('home-day', h('div.home-bar', line, sumBtn), briefBox);
+  const summary = sec('home-day', h('div.home-bar', line, sumBtn), brief.el);
   const main = h('div.home-main', h('div.home-col', summary), band,
     h('div.home-col', sec('home-files', filesBar, list)));
   const page = h('div.screen.tk-page.home-page', head, h('div.home-body', day.el, main), door.el);
@@ -265,7 +284,7 @@ export async function renderHome(root, host) {
   const unsubscribe = onNotify(paintToday);
   paintToday();
   const cached = phone ? null : cachedBriefing();
-  if (cached) { showBrief(cached); if (!briefingAuto()) { briefBox.hidden = true; sumBtn.textContent = 'Show summary'; } }   // folded away unless asked for every day
+  if (cached) { keep(cached); brief.set(lastBrief); if (briefingAuto()) brief.show(); else sumText.textContent = 'Show summary'; }   // folded away unless asked for every day
   loadCalendar().then(ev => { if (!gone) { events = ev; paintToday(); } }).catch(() => {});   // offline: Today shows tasks only
   await load();
   if (!gone) {
@@ -275,7 +294,7 @@ export async function renderHome(root, host) {
   }
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && !phone) runBrief();
-  return () => { gone = true; door.destroy(); making.destroy(); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
+  return () => { gone = true; door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
 }
 
 // a high five the first time Home opens in a sitting

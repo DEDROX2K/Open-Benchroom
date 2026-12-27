@@ -5,6 +5,7 @@ import { play } from './sound.js';
 import { occurrences, moveBlock, newEvent } from './calendar-model.js';
 import { saveCalendar } from './calendar-store.js';
 import { createCalendar } from './calendar-view.js';
+import { bootIn, bootOut } from './opening.js';
 
 const FOLD = 'benchroom.home.day';
 /** `open(key)` goes to the calendar, with that block's details when there is one. Returns { el, paint(events), ready }. */
@@ -12,14 +13,23 @@ export function createDay(open) {
   let events = [];
   const changed = () => { saveCalendar(); cal.paint(); };
   const cal = createCalendar({
-    hour: 5, canResize: true,
+    hour: 6, hourHeight: 32, canResize: true,
     items: (from, to) => occurrences(events, from, to).map(o => ({ id: o.key, title: o.ev.title || 'Untitled', start: o.start, end: o.end, allDay: !!o.ev.allDay, color: o.ev.color === '#06705A' ? '#00C875' : o.ev.color, done: !!o.state.doneAt, running: !!o.state.runningSince })),
     dayHead: (d, i) => h('b.hd-name', i ? 'Tomorrow' : 'Today'),
     onPick: item => open(item.id),
     onCreate: (start, end, allDay) => { const ev = newEvent({ start, end, allDay }); events.push(ev); play('add'); changed(); open(ev.id); },
     onMove: (item, start, end, allDay) => { const ev = events.find(e => e.id === item.id.split('@')[0]); if (ev && start) { moveBlock(ev, item.start, item.end, start, end, allDay); changed(); } },
   });
-  const fold = h('button.hd-fold', { type: 'button', on: { click: () => { localStorage.setItem(FOLD, shut() ? '0' : '1'); play('toggle'); paintFold(); } } });
+  let moving = false;
+  const fold = h('button.hd-fold', { type: 'button', on: { click: async () => {
+    if (moving) return;
+    moving = true; play('expand');
+    const opening = shut();
+    if (!opening) await bootOut(cal.el);
+    localStorage.setItem(FOLD, opening ? '0' : '1'); paintFold();
+    if (opening) { cal.paint(); await bootIn(cal.el); }
+    moving = false;
+  } } });
   const el = h('aside.hd', { 'aria-label': 'Today and tomorrow' }, cal.el, fold);
   const shut = () => localStorage.getItem(FOLD) !== '0';
   function paintFold() {

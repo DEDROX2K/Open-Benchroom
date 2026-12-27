@@ -1,6 +1,7 @@
 // Shell: router, live events from the server, and the host that module web files plug into.
 import './focus-ring.js';
 import { installIconLife, navigating } from './icon-life.js';
+import { installLabelIcons } from './label-icons.js';
 import * as ui from './ui.js';
 import { confirmDialog } from './dialog.js';
 const { api, h, toast, $ } = ui;
@@ -37,6 +38,7 @@ import { setupInstall } from './install.js';
 import { isPhone } from './device.js';
 import { waiting } from './loading.js';
 import { build } from './game.js';
+import { installMoments } from './moments.js';
 
 // the screens with no sequence of their own, and what each is built from, one element after another
 const PARTS = {
@@ -254,14 +256,14 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   applyLook(); installTheme(); showBoot(); installFields(); installEdgeFade();
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
-  if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installIconLife(); renderHandoff($('#app'), handoff); return; }
+  if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installMoments(); installIconLife(); renderHandoff($('#app'), handoff); return; }
   if (location.hash === '#/styleguide') { await route(); return; } // design reference, needs no sign-in
   // The very first time on this device, the loading screen shows for two seconds, whatever there is to wait for.
   const first = !localStorage.getItem('benchroom.seen');
   localStorage.setItem('benchroom.seen', '1');
   if (!auth.isSignedIn()) {
     if (first) await waiting('Benchroom', () => {}, { after: 0, least: 2000 });
-    installSound(host); installIconLife(); renderLogin($('#app'), { appName: 'Benchroom' }); return;
+    installSound(host); installMoments(); installIconLife(); renderLogin($('#app'), { appName: 'Benchroom' }); return;
   }
   // Signed in: start the app. If that takes a while, the loading screen covers the wait.
   await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', first ? start : start(), first ? { after: 0, least: 2000 } : { after: 600, unless: () => $('#app').childElementCount > 0 });
@@ -279,8 +281,8 @@ async function start() {
     await loadModules().catch(e => toast(`Modules didn’t load: ${e.message}`));
   }
   mountChrome(host);
-  installSound(host);
-  installSelectionEvents(); installTooltips(); setupInstall(); installIconLife();
+  installSound(host); installMoments();
+  installSelectionEvents(); installTooltips(); setupInstall(); installIconLife(); installLabelIcons();
   installNotifications(host);
   installCalendarReminders();
   if (!isPhone()) installAppChat(host);

@@ -10,6 +10,7 @@ import { normalizeWorkbench, doneId } from './workbench-model.js';
 import { loadCalendar, saveCalendar, flushCalendar, onCalendarState } from './calendar-store.js';
 import { createCalendar } from './calendar-view.js';
 import { COLORS, REPEATS, moveBlock, newEvent, occurrences, setState, stateOf, spentSeconds, startTimer, stopTimers, summary, parseTime, duration, dayOf, stampOf } from './calendar-model.js';
+import { BLEEPS } from './bleeps.js';
 
 const VIEWS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['list', 'List']];
 const HOUR = 3600000;
@@ -209,7 +210,7 @@ export async function renderCalendar(root, host) {
       if (!ghost) return;
       play('drop');
       // nowhere to land: it goes back where it came from
-      if (!drop || !at?.date) { ghost.drop().then(() => row.classList.remove('is-placeholder')); return; }
+      if (!drop || !at?.date) { BLEEPS.flyHome(); ghost.drop().then(() => row.classList.remove('is-placeholder')); return; }
       ghost.remove(); row.classList.remove('is-placeholder');
       const start = new Date(at.date); if (at.allDay) start.setHours(9, 0, 0, 0);
       fromTask(task, start);

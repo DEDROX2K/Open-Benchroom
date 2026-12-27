@@ -4,6 +4,7 @@
 import { api } from './ui.js';
 import { newCanvas, newNode, newEdge } from './canvas/canvas-ops.js';
 import { memoryText } from './prefs.js';
+import { BLEEPS, LOOPS } from './bleeps.js';
 
 /** "Voices" for documents: a tone of voice added to the question. (The canvas voices need a local module; these always work.) */
 export const DOC_VOICES = [
@@ -32,17 +33,19 @@ export class AiThread {
     const stop = () => { if (this.runId) api(`/api/runs/${this.runId}/cancel`, { method: 'POST' }).catch(() => {}); };
     signal?.addEventListener('abort', stop);
     const until = Date.now() + 4 * 60 * 1000;
-    while (Date.now() < until) {
+    BLEEPS.thinking();
+    let quiet = null; // slow ticks while the reply is being written; only that it is, never what
+    try { while (Date.now() < until) {
       await new Promise(res => setTimeout(res, 450));
       if (signal?.aborted) throw new Error('Stopped.');
       const { canvas } = await api(`/api/canvases/${this.canvas.id}`);
       const edge = canvas.edges.find(e => e.from === prompt.id), reply = edge && canvas.nodes.find(n => n.id === edge.to);
       if (!reply) continue;
-      if (reply.text) onUpdate?.(reply.text);
+      if (reply.text) { quiet ||= LOOPS.writing(); onUpdate?.(reply.text); }
       if (reply.status === 'error') throw new Error(reply.error || 'The model didn’t answer.');
       if (reply.status === 'cancelled') throw new Error('Stopped.');
       if (reply.status === 'done') { this.canvas = canvas; this.last = reply.id; this.usage = reply.generation?.usage || null; return reply.text; }
-    }
+    } } finally { quiet?.(); }
     throw new Error('The model took too long.');
   }
 }

@@ -5,6 +5,7 @@
 //   - <px-clip name="empty-shrug"> plays one of the pack's animations anywhere, shadow roots included.
 // Loops run only while something is happening; everything else plays once. Nothing plays if the system asks for less motion.
 import { CLIPS, HOVER } from './icon-clips.js';
+import { FACE_BLINK } from './face.js';
 import { setPose } from './pixel-cursor.js';
 
 // what the cursor wears (change a line to try another animation)
@@ -61,13 +62,19 @@ if (typeof customElements !== 'undefined' && !customElements.get('px-clip')) {
 export const clip = (name, { size = 21, loop = false } = {}) => `<px-clip name="${name}" size="${size}"${loop ? ' loop' : ''}></px-clip>`;
 
 // ---------- an icon's own motion ----------
+// (the large face is drawn at twice the grid: face.js)
 // The pack draws none for the three kinds of file, so theirs are ours: a page gets written, a list fills, a board's cards light.
 const PAGE = 'M1 0H7V7H1V6H0V5H1V4H0V3H1V2H0V1H1ZM2 1V6H6V1Z', TICKS = 'M0 1H1V2H0ZM0 3H1V4H0ZM0 5H1V6H0Z';
 const LINE = y => `M2 ${y}H7V${y + 1}H2Z`;
 const CARDS = ['M0 0H3V7H0Z', 'M4 0H7V3H4Z', 'M4 4H7V7H4Z'], HOLES = ['M2 1H1V6H2Z', 'M6 1H5V2H6Z', 'M6 5H5V6H6Z'];
 const board = lit => CARDS.map((card, i) => card + (i === lit ? '' : HOLES[i])).join('');
+// the Compass mark isn't on the grid, so its needle is turned here
+const RING = 'M2 0H5V1H2ZM1 1H2V2H1ZM5 1H6V2H5ZM0 2H1V5H0ZM6 2H7V5H6ZM1 5H2V6H1ZM5 5H6V6H5ZM2 6H5V7H2Z';
+const NEEDLES = ['M2 4H3V5H2ZM3 3H4V4H3ZM4 2H5V3H4Z', 'M3 2H4V5H3Z', 'M2 2H3V3H2ZM3 3H4V4H3ZM4 4H5V5H4Z', 'M2 3H5V4H2Z'];
 const MOTIONS = {
   ...HOVER,
+  'benchroom-face': FACE_BLINK,
+  compass: [[160, 160, 160, 160], [NEEDLES[1], NEEDLES[2], NEEDLES[3], NEEDLES[0]].map(n => RING + n)],
   file: [[160, 160, 160], [PAGE + 'M3 2H5V3H3Z', PAGE + 'M3 2H5V3H3ZM3 4H5V5H3Z', PAGE]],
   list: [[160, 160, 160], [TICKS + LINE(1), TICKS + LINE(1) + LINE(3), TICKS + LINE(1) + LINE(3) + LINE(5)]],
   canvas: [[160, 160, 160], [board(0), board(1), board(2)]],
@@ -77,7 +84,7 @@ function motion(svg, data) {
   const path = svg.querySelector('path');
   if (!path || running.has(svg) || svg.querySelector('style') || calm) return;
   const was = path.getAttribute('d'), box = svg.getAttribute('viewBox');
-  svg.setAttribute('viewBox', '0 0 7 7');
+  svg.setAttribute('viewBox', data[2] || '0 0 7 7');
   running.set(svg, play(path, data, { done: () => { path.setAttribute('d', was); svg.setAttribute('viewBox', box); running.delete(svg); } }));
 }
 /** Play an icon's own motion now, without a pointer (the Compass game shows its buttons off). */
@@ -138,7 +145,7 @@ export function installIconLife() {
   installed = true;
   let acted = -1e9, asked = -1e9, over = null;
   addEventListener('pointerover', e => {
-    const path = e.composedPath(), b = path.find(n => n instanceof Element && n.matches(PRESS + ', .tab, .home-row')), on = sel => path.some(n => n instanceof Element && n.matches(sel));
+    const path = e.composedPath(), b = path.find(n => n instanceof Element && n.matches(PRESS + ', .tab, .home-row, .ic-title')), on = sel => path.some(n => n instanceof Element && n.matches(sel));
     want.hover = on(AI) ? CURSOR.ai : on(MAKE) ? CURSOR.make : null; dress();
     if (b === over) return;
     over = b;

@@ -1,4 +1,4 @@
-// A button opens into more buttons (docs/OPENING-MOTION.md): each row is born in four frames (colour, black, struck
+// A button opens into more buttons (docs/BOOT-SEQUENCE.md): each row is born in four frames (a sliver, a blank, struck
 // through, done), one frame after the row above it; closing takes them back, last first. Styles in unfold.css.
 import { h, icon } from './ui.js';
 import { BEAT, still } from './game.js';

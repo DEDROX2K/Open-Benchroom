@@ -15,7 +15,7 @@
 .kal .kal-tab.on { border-radius: 4px; background: #2D2D2D; color: #fff; }
 
 .kal-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; border-radius: 4px; background: #fff; }
-.kal-inner { display: grid; grid-template-columns: 56px repeat(var(--days), minmax(var(--min, 96px), 1fr)); grid-template-rows: auto auto 1152px; min-width: 100%; width: max-content; box-sizing: border-box; }
+.kal-inner { display: grid; grid-template-columns: 56px repeat(var(--days), minmax(var(--min, 96px), 1fr)); grid-template-rows: auto auto calc(var(--kal-hour, 48px) * 24); min-width: 100%; width: max-content; box-sizing: border-box; }
 .kal-scroll > .kal-inner { width: auto; }
 .kal-corner, .kal-dayhead, .kal-allday { position: sticky; background: #fff; }
 .kal-corner { left: 0; top: 0; z-index: 5; height: 44px; }
@@ -26,7 +26,7 @@
 .kal-allday { top: 44px; z-index: 3; min-height: 28px; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 2px; border-left: 1px solid #EDEDEF; border-bottom: 1px solid #D9D9D9; }
 .kal-hours { position: sticky; left: 0; z-index: 2; background: #fff; }
 .kal-hours span { position: absolute; right: 8px; transform: translateY(-50%); color: #6E6E73; font-size: 11px; }
-.kal-col { position: relative; min-width: 0; border-left: 1px solid #EDEDEF; background: repeating-linear-gradient(#EDEDEF 0 1px, transparent 1px 48px); }
+.kal-col { position: relative; min-width: 0; border-left: 1px solid #EDEDEF; background: repeating-linear-gradient(#EDEDEF 0 1px, transparent 1px var(--kal-hour, 48px)); }
 .kal-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; z-index: 1; }
 
 .kal .kal-ev { position: relative; box-sizing: border-box; min-width: 0; min-height: 24px; display: flex; gap: 4px; overflow: hidden; padding: 4px 8px; border-radius: 4px; background: #00C875; color: #06362A; font-size: 12px; line-height: 16px; text-align: left; user-select: none; touch-action: none; cursor: var(--cur-grab, grab); }

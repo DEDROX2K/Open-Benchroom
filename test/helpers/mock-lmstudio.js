@@ -9,8 +9,8 @@ export function startMockLm({ port = 0, model = 'qwen3.5-9b-uncensored', context
     req.on('data', c => { raw += c; });
     req.on('end', async () => {
       const json = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
-      if (req.url === '/v1/models') return json(200, { data: [{ id: state.model, object: 'model' }] });
-      if (req.url === '/api/v0/models') return json(200, { data: [{ id: state.model, state: 'loaded', loaded_context_length: state.contextLength }] });
+      if (req.url === '/v1/models') return json(200, { data: (state.downloaded || [state.model]).map(id => ({ id, object: 'model' })) });
+      if (req.url === '/api/v0/models') return json(200, { data: (state.downloaded || [state.model]).map(id => ({ id, state: id === state.model && !state.empty ? 'loaded' : 'not-loaded', loaded_context_length: id === state.model && !state.empty ? state.contextLength : null })) });
       if (req.url === '/v1/chat/completions' && req.method === 'POST') {
         const body = JSON.parse(raw || '{}');
         state.requests.push({ body, at: Date.now() });

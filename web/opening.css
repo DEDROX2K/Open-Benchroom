@@ -1,0 +1,46 @@
+/* The opening of the Boot Sequence (opening.js): data-f is the frame. And the pieces let loose (sprites.js). */
+.bt-rel { position: relative; }
+.bt-wait > :not(.bt), .bt-wait > :not(.bt) * { visibility: hidden !important; }
+.bt { position: absolute; inset: 0; z-index: 40; overflow: hidden; border-radius: 4px; pointer-events: none; visibility: visible; }
+.bt i { position: absolute; display: block; visibility: hidden; }
+
+/* 1 to 3: two lines cross, each with a square riding on it */
+.bt-v { top: 0; width: 4px; background: #14D3A8; }
+.bt-h { height: 4px; background: #14D3A8; }
+.bt-a, .bt-b { width: 16px; height: 16px; border-radius: 4px; background: #14D3A8; }
+.bt:is([data-f="1"], [data-f="2"], [data-f="3"]) i { visibility: visible; }
+.bt[data-f="1"] .bt-v { left: 16%; height: 32%; }
+.bt[data-f="1"] .bt-h { right: 0; top: 80%; width: 32%; }
+.bt[data-f="1"] .bt-a { left: 16%; top: 32%; margin-left: -6px; }
+.bt[data-f="1"] .bt-b { right: 32%; top: 80%; margin-top: -6px; }
+.bt[data-f="2"] .bt-v { left: 50%; height: 100%; }
+.bt[data-f="2"] .bt-h { right: 0; top: 50%; width: 100%; }
+.bt[data-f="2"] .bt-a { left: 50%; top: 50%; margin: -8px 0 0 -6px; }
+.bt[data-f="2"] .bt-b { display: none; }
+.bt[data-f="3"] .bt-v { left: 82%; height: 100%; }
+.bt[data-f="3"] .bt-h { right: 0; top: 18%; width: 100%; }
+.bt[data-f="3"] .bt-a { left: 82%; bottom: 0; margin-left: -6px; }
+.bt[data-f="3"] .bt-b { left: 0; top: 18%; margin-top: -6px; }
+
+/* 4 to 8: upright rectangles grow from the middle until all is covered, then let go */
+.bt-cols { position: absolute; inset: 0; display: flex; gap: 4px; }
+.bt-cols i { position: static; flex: 1; border-radius: 4px; background: #D9D9D9; box-shadow: inset 0 4px 0 #14D3A8, inset 0 -4px 0 #14D3A8; }
+.bt:is([data-f="4"], [data-f="5"], [data-f="6"], [data-f="7"], [data-f="8"]) .bt-cols i { visibility: visible; }
+.bt[data-f="4"] .bt-cols i:nth-child(odd) { transform: scaleY(.32); }
+.bt[data-f="4"] .bt-cols i:nth-child(even) { transform: scaleY(.12); }
+.bt[data-f="5"] .bt-cols i:nth-child(odd) { transform: scaleY(.72); }
+.bt[data-f="5"] .bt-cols i:nth-child(even) { transform: scaleY(.48); }
+.bt[data-f="6"] .bt-cols { gap: 0; }
+.bt[data-f="7"] .bt-cols i:nth-child(odd) { transform: scaleY(.4); }
+.bt[data-f="7"] .bt-cols i:nth-child(even) { transform: scaleY(.72); }
+.bt[data-f="8"] .bt-cols i:nth-child(odd) { transform: scaleY(.08); }
+.bt[data-f="8"] .bt-cols i:nth-child(even) { transform: scaleY(.24); }
+
+/* ---------- loose pieces ---------- */
+.sp { position: fixed; z-index: 200; left: 0; top: 0; display: grid; grid-template-columns: repeat(3, 8px); grid-auto-rows: 8px; place-content: center; box-sizing: border-box; width: 40px; height: 40px; border: 2px solid var(--c); border-radius: 4px; pointer-events: none; }
+.sp i.on { background: var(--c); }
+.sp.solid { background: var(--c); }
+.sp.solid i.on { background: #0F0F0A; }
+.sp.bare { border-color: transparent; }
+.sp[data-f="small"] { scale: .4; }
+.sp[data-f="blink"] { visibility: hidden; }

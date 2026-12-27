@@ -6,6 +6,7 @@
 import { h, icon } from '../ui.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { OPEN, still, BEAT } from '../game.js';
+import { BLEEPS } from '../bleeps.js';
 
 const L = 262, T = 224, W = 1490, H = 680;
 const x = v => `${((v - L) / W) * 100}%`, y = v => `${((v - T) / H) * 100}%`;
@@ -61,13 +62,15 @@ const wires = () => `<svg class="cmb-wires" viewBox="${L} ${T} ${W} ${H}" aria-h
     <circle cx="${c.dot[0]}" cy="${c.dot[1]}" r="9" fill="none" stroke-width="2.5"/><circle cx="${c.dot[0]}" cy="${c.dot[1]}" r="4" stroke="none"/></g>`).join('')}</svg>`;
 
 /** The eyelids, in the figure's own 1158 square. They only ever show inside the eye's hole (centre 626.5, 81, radius 27). */
-const EYE = '<svg class="cmb-eye" viewBox="0 0 1158 1158" aria-hidden="true"><clipPath id="cmb-socket"><circle cx="626.5" cy="81" r="29"/></clipPath><g clip-path="url(#cmb-socket)"><g transform="rotate(-4 626.5 81)"><rect class="cmb-lid top" x="580" y="1" width="94" height="80"/><rect class="cmb-lid low" x="580" y="81" width="94" height="80"/></g></g></svg>';
+// each figure masks with its own name: with a shared one, a hidden figure's mask is the one found, and the lids spill out
+let eyes = 0;
+const eye = () => { const id = `cmb-socket-${++eyes}`; return `<svg class="cmb-eye" viewBox="0 0 1158 1158" aria-hidden="true"><clipPath id="${id}"><circle cx="626.5" cy="81" r="29"/></clipPath><g clip-path="url(#${id})"><g transform="rotate(-4 626.5 81)"><rect class="cmb-lid top" x="580" y="1" width="94" height="80"/><rect class="cmb-lid low" x="580" y="81" width="94" height="80"/></g></g></svg>`; };
 
 /** `on`: { card(id), justify() }. Returns { el, parts(), arrive(beat, going), update(counts) }. */
 export function createBodyMap(on, late, show) {
   const title = late(h('h2.cmb-title', { style: `left:${x(879)};top:${y(237)};width:${wide(265)}` }, 'Open Your Brain'));
   const figure = late(h('div.cmb-figure', { style: `left:${x(785.5)};top:${y(402)};width:${wide(430.3)}` },
-    h('img', { src: new URL('./figure.png', import.meta.url).href, alt: '', width: 1158, height: 1158 }), h('span', { html: EYE })));
+    h('img', { src: new URL('./figure.png', import.meta.url).href, alt: '', width: 1158, height: 1158 }), h('span', { html: eye() })));
   const lines = h('div.cmb-lines', { html: wires() });
   const counts = new Map();
   const cards = CARDS.map(c => {
@@ -85,6 +88,7 @@ export function createBodyMap(on, late, show) {
   const look = () => {
     if (!el.classList.contains('awake')) return;
     el.classList.remove('seen'); figure.getBoundingClientRect(); el.classList.add('seen'); // from the start every time
+    BLEEPS.eye();
   };
   figure.addEventListener('click', look);
   figure.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); look(); } });
@@ -106,6 +110,7 @@ export function createBodyMap(on, late, show) {
       show(figure);
       await beat(pixels(figure, speed) + 2); if (!going()) return;
       el.classList.add('awake');
+      BLEEPS.eye();
       await beat(8); if (!going()) return;
       show(stem()); line(stem().querySelector('path'), 4);
       await beat(4); if (!going()) return;
@@ -113,7 +118,7 @@ export function createBodyMap(on, late, show) {
       await beat(3);
       for (const [i, c] of CARDS.entries()) {
         if (!going()) return;
-        show(wire(c.id)); line(wire(c.id).querySelector('path'), 6);
+        show(wire(c.id)); line(wire(c.id).querySelector('path'), 6); BLEEPS.line();
         await beat(6); if (!going()) return;
         cards[i].classList.add('say');
         open(cards[i]);
