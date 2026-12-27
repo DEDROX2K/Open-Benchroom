@@ -109,7 +109,7 @@ if (!cursors) { console.error('Could not read the cursor shapes from cursors/cur
 fs.writeFileSync(path.join(ROOT, 'web', 'pixel-cursor-shapes.js'), `${HEAD}export const CURSORS = ${cursors[1]};\n`);
 console.log(`Wrote ${Object.keys(out).length} icons and ${Object.keys(JSON.parse(cursors[1])).length} cursors.`);
 
-// Every icon in the pack, for copying into Figma from #/styleguide. Only the style guide loads this.
+// Every icon in the pack: Compass and the Life timeline pick their pictures from it.
 const everyDir = path.join(PACK, 'icons', '14');
 const every = Object.fromEntries(fs.readdirSync(everyDir).filter(f => f.endsWith('.svg')).sort()
   .map(f => [f.slice(0, -4), /<path d="([^"]+)"/.exec(fs.readFileSync(path.join(everyDir, f), 'utf8'))[1]]));

@@ -1,6 +1,6 @@
 # Design system
 
-Live reference: `#/styleguide` (needs no sign-in). Tokens and components: `web/ds.css`, loaded last on the page and adopted by the task list's shadow root. `test/design-system.test.js` fails the build when a stylesheet steps off the scale.
+Tokens and components: `web/ds.css`, loaded last on the page and adopted by the task list's shadow root. `test/design-system.test.js` fails the build when a stylesheet steps off the scale.
 
 **Language:** sharp edges, flat surfaces, mono type, choppy "old machine" motion.
 

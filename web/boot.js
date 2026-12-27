@@ -16,7 +16,7 @@ export const BOOT_HIDDEN = true;
 
 export function showBoot() {
   if (BOOT_HIDDEN) return;
-  if (!look().boot || sessionStorage.getItem('benchroom.booted') || /styleguide/.test(location.hash)) return;
+  if (!look().boot || sessionStorage.getItem('benchroom.booted')) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   sessionStorage.setItem('benchroom.booted', '1');
   const box = document.createElement('div');

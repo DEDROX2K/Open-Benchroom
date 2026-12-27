@@ -128,7 +128,7 @@ export function setTheme(next) {
 export function installTheme() {
   // drawings in dark ink are drawn in light ink in the dark; this rule names no colour, so the theme leaves it alone
   const art = document.createElement('style');
-  art.textContent = 'html[data-theme="dark"] :is(.cmb-figure img, .ms-organ, .lg-art, .si-art, .brand-mark, .wordmark img, img[src$=".svg"]) { filter: invert(.92) hue-rotate(180deg); }';
+  art.textContent = 'html[data-theme="dark"] :is(.cmb-figure img, .ms-organ, .lg-art, .si-art, .brand-mark, .wordmark img, img[src$=".svg"]) { filter: invert(.92) hue-rotate(180deg); } html[data-theme="dark"] .cmb-eye { filter: brightness(.92); }'; // the last: eyelids turned down to the figure's off-white
   document.head.append(art);
   apply();
   addEventListener('load', () => theme() === 'dark' && paintAll());

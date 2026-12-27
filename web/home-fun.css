@@ -24,7 +24,7 @@
 .hm-panel[hidden] { display: none; }
 .hm-list { position: relative; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; width: 270px; margin-left: auto; margin-right: 30px; padding: 8px 0 7px; }
 /* the darker slab the rows lie across */
-.hm-slab { position: absolute; left: 17px; right: -13px; top: 0; bottom: 0; background: #C9C9CC; }
+.hm-slab { position: absolute; left: -8px; right: -8px; top: 0; bottom: 0; background: #C9C9CC; }
 .hm-panel .uf-row { z-index: 1; height: var(--ds-h-lg); border-radius: 0; }
 .hm-panel .uf-row .uf-text { border-radius: 0; background: linear-gradient(90deg, #D9D9D9 calc(100% - 16px), #C9C9CC 0 calc(100% - 11px), #D9D9D9 0); }
 .hm-panel .uf-row .uf-plus { display: none; }

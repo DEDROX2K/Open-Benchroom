@@ -13,14 +13,12 @@ import { mountChrome } from './chrome.js';
 import * as auth from './auth.js';
 import { renderLogin, renderHandoff } from './login.js';
 import { relay, probeRelay } from './relay.js';
-import { renderDriveCheck } from './drive-check.js';
 import { scaffold, fileName, cleanTitle } from './files.js';
 import * as drive from './drive.js';
 import { newNode } from './canvas/canvas-ops.js';
 import { renderWorkbench } from './workbench.js';
 import { renderPage } from './page.js';
 import { installAppChat } from './chat-dock.js';
-import { renderStyleguide } from './styleguide.js';
 import { installCompass } from './compass/compass.js';
 import { applyLook } from './look.js';
 import { installTheme } from './theme.js';
@@ -39,6 +37,7 @@ import { isPhone } from './device.js';
 import { waiting } from './loading.js';
 import { build } from './game.js';
 import { offerFullscreen } from './immerse.js';
+import { renderLost } from './lost.js';
 import { installMoments } from './moments.js';
 import { installHaptics } from './haptics.js';
 
@@ -214,12 +213,10 @@ async function route() {
     else if (parts[0] === 'plan' && parts[1]) cleanup = await renderPlan(box, host, parts[1]);
     else if (parts[0] === 'calendar') cleanup = await renderCalendar(box, host);
     else if (parts[0] === 'quotes') cleanup = await renderQuotes(box);
-    else if (parts[0] === 'styleguide') cleanup = renderStyleguide(box);
-    else if (parts[0] === 'drive-check') cleanup = await renderDriveCheck(box, host);
     else if (parts[0] === 'settings') cleanup = await renderSettings(box, host, parts[1]);
     else if (parts[0] === 'model') location.replace('#/settings/ai'); // the old Model screen lives in Settings now
     else if (host.screens.has(parts[0])) cleanup = await host.screens.get(parts[0])(box, parts.slice(1), host);
-    else { box.append(h('div.screen', h('div.empty', 'Nothing here. ', h('a', { href: '#/' }, 'Go home')))); }
+    else cleanup = renderLost(box, host);
   } catch (e) {
     console.error(e); failed = true;
     box.replaceChildren(h('div.screen', h('div.settings', h('h1', 'Something went wrong'), h('p', e.message), h('a', { href: '#/' }, 'Go home'))));
@@ -260,7 +257,6 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installMoments(); installHaptics(); installIconLife(); renderHandoff($('#app'), handoff); return; }
-  if (location.hash === '#/styleguide') { await route(); return; } // design reference, needs no sign-in
   // The very first time on this device, the loading screen shows for two seconds, whatever there is to wait for.
   const first = !localStorage.getItem('benchroom.seen');
   localStorage.setItem('benchroom.seen', '1');

@@ -33,6 +33,7 @@ export class ElectronDesktop {
       if (cmd === 'minimize') win.minimize();
       else if (cmd === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize();
       else if (cmd === 'close') win.close();
+      else if (cmd === 'fullscreen') e.sender.executeJavaScript('document.documentElement.requestFullscreen()', true).catch(() => {}); // Esc leaves it
     });
   }
 

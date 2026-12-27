@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('benchroomWindow', {
   minimize: () => ipcRenderer.send('benchroom:window', 'minimize'),
   maximize: () => ipcRenderer.send('benchroom:window', 'maximize'),
   close: () => ipcRenderer.send('benchroom:window', 'close'),
+  fullscreen: () => ipcRenderer.send('benchroom:window', 'fullscreen'),
   onMaximized: fn => ipcRenderer.on('benchroom:maximized', (_e, on) => fn(!!on)),
 });

@@ -2,7 +2,7 @@
    Benchroom design system. Loaded LAST on the page, and adopted by the task list's shadow root.
    One scale for everything: sharp corners (3px and 4px), three control heights, six type sizes, a 4px spacing grid,
    and the choppy "old machine" motion (steps(3, end)). Nothing in the app should invent its own number: use these.
-   The live reference is #/styleguide. The rules are in docs/DESIGN-SYSTEM.md, and test/design-system.test.js enforces the scale.
+   The rules are in docs/DESIGN-SYSTEM.md, and test/design-system.test.js enforces the scale.
    ========================================================================== */
 :root {
   /* corners: sharp. 0 is allowed, 50% only for true circles (dots, avatars) */
@@ -153,23 +153,6 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
 
 /* ---------- Motion: transitions use --ds-step; the global steps(3) rule lives in blue.css (page) and workbench.css (task list) ---------- */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-
-/* ---------- style guide page (#/styleguide) ---------- */
-.dsg-icons { display: flex; flex-wrap: wrap; gap: var(--ds-s1); }
-.dsg-icons > [hidden] { display: none; }
-.dsg { max-width: 920px; margin: 0 auto; padding: var(--ds-s6) var(--ds-s5) 96px; font: 400 var(--ds-fs-md)/1.5 var(--mono); color: var(--ds-ink); }
-.dsg h1 { margin: 0 0 var(--ds-s2); font: 600 var(--ds-fs-2xl)/1.2 var(--head, var(--mono)); }
-.dsg h2 { margin: 0 0 var(--ds-s3); font: 600 var(--ds-fs-xl)/1.2 var(--head, var(--mono)); }
-.dsg-lede { margin: 0 0 var(--ds-s5); color: var(--ds-ink-2); }
-.dsg-sec { margin: 0 0 var(--ds-s6); padding-top: var(--ds-s4); border-top: 1px solid var(--ds-line); }
-.dsg-row { display: flex; flex-wrap: wrap; gap: var(--ds-s3); align-items: flex-end; margin-bottom: var(--ds-s3); }
-.dsg-card { display: grid; gap: var(--ds-s2); justify-items: start; min-width: 120px; }
-.dsg-box { width: 64px; height: 64px; background: var(--ds-accent); }
-.dsg-sw { width: 96px; height: 48px; border: 1px solid var(--ds-line); border-radius: var(--ds-r1); }
-.dsg-cap { color: var(--ds-ink-2); font-size: var(--ds-fs-xs); }
-.dsg-type { display: grid; gap: 2px; margin-bottom: var(--ds-s3); }
-.dsg-opt { display: inline-flex; align-items: center; gap: var(--ds-s2); font-size: var(--ds-fs-md); }
-.dsg-hop:hover { transform: translate(2px, -2px); }
 
 /* ==========================================================================
    Blocks and rows: the Tasks look, shared by every page (class prefix tk-). A page is a flat grey ground with one

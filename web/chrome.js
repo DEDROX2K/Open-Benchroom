@@ -116,7 +116,7 @@ export function mountChrome(host) {
     const away = !here && !!route;
     screenBar.hidden = !away; tabsEl.hidden = newTabBtn.hidden = away;
     if (away) {
-      screenName.textContent = (route[0].toUpperCase() + route.slice(1)).replace(/-/g, ' ');
+      screenName.textContent = SCREEN_ICON[route] || host.screens.has(route) ? (route[0].toUpperCase() + route.slice(1)).replace(/-/g, ' ') : 'Not found';
       screenIcon.innerHTML = icon(SCREEN_ICON[route] || 'file', 14);
       screenBar.classList.toggle('own-head', OWN_HEAD.includes(route)); // these say their name themselves on a phone
     }

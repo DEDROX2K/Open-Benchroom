@@ -141,15 +141,6 @@ input.field:focus, textarea.field:focus, select.field:focus { border-color: var(
 .settings h1 { background: none; color: var(--ink); }
 .stopped h1 { background: none; color: var(--ink); }
 
-/* ---------- styleguide route (#/styleguide) ---------- */
-.sg { max-width: 760px; margin: 0 auto; padding: 56px 28px 120px; }
-.sg h1 { margin: 0 0 6px; font-family: var(--sans); font-size: 34px; font-weight: 400; text-transform: none; }
-.sg p { color: var(--ink-2); }
-.sg section { margin: 40px 0; }
-.sg .row { flex-wrap: wrap; gap: 12px; }
-.sg .sw { width: 92px; height: 64px; padding: 6px; font-family: var(--sans); font-size: 11px; border: 1px solid var(--line-2); }
-.sg .poster { text-align: center; font-family: var(--sans); font-size: 16px; line-height: 1.5; text-transform: none; padding: 40px 0; }
-
 /* ---------- poster (home + sign-in): centred mono microcopy, ref 2 ---------- */
 .poster { text-align: center; font-family: var(--sans); font-size: 16px; line-height: 1.55; text-transform: none; color: var(--ink); }
 .poster .strike { color: var(--ink); }
