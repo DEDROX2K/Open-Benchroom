@@ -82,7 +82,13 @@ export function mountChrome(host) {
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
   tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
-  const bar = h('header.chrome', h('div.bar-brand', navBtn, wordmark), tabsEl, newTabBtn, h('div.ch-drag'), themeButton(), bell, stamp, winBox);
+  // Settings, Calendar, Quotes and the like are not files: instead of the tabs they get their own bar, with a way out
+  let lastPlace = '#/';                    // Home or the file you were on: where Close goes back to
+  const screenName = h('span.screen-name');
+  const closeScreen = () => host.navigate(lastPlace);
+  const screenBar = h('div.bar-screen', { hidden: true }, screenName,
+    h('button.screen-close', { type: 'button', title: 'Close and go back (Ctrl+W)', html: icon('x', 12) + '<span>Close</span>', on: { click: closeScreen } }));
+  const bar = h('header.chrome', h('div.bar-brand', navBtn, wordmark), screenBar, tabsEl, newTabBtn, h('div.ch-drag'), themeButton(), bell, stamp, winBox);
   document.body.classList.add('has-chrome');
   if (win) document.body.classList.add('frameless');
   document.body.prepend(bar);
@@ -106,8 +112,10 @@ export function mountChrome(host) {
   }
   function paintTabs() {
     const here = hereOf(), phone = isPhone(), route = location.hash.replace(/^#\/?/, '').split('/')[0];
-    // a screen that isn't a file (Settings, Model...) shows as a tab that goes away when you leave it
-    const temp = !here && route ? [h('div.tab.on.temp', { 'aria-current': 'page' }, h('span.tt', route[0].toUpperCase() + route.slice(1)))] : [];
+    const away = !here && !!route;
+    screenBar.hidden = !away; tabsEl.hidden = newTabBtn.hidden = away;
+    if (away) screenName.textContent = (route[0].toUpperCase() + route.slice(1)).replace(/-/g, ' ');
+    else lastPlace = location.hash || '#/';
     tabsEl.replaceChildren(
       ...tabs.filter(t => !(phone && t.k === 'canvas')).map(t => {
         const on = !!here && here.k === t.k && here.id === t.id;
@@ -115,7 +123,7 @@ export function mountChrome(host) {
           on: { click: e => { if (!e.target.closest('.tx')) goTab(t); }, auxclick: e => { if (e.button === 1) { e.preventDefault(); closeTab(t); } } } },
           h('span.tk', { title: TAG[t.k], html: icon(KIND_ICON[t.k], 14) }), h('span.tt', t.t || 'Untitled'),
           h('button.tx', { type: 'button', title: 'Close tab', 'aria-label': `Close ${t.t || 'tab'}`, html: icon('x', 12), on: { click: () => closeTab(t) } }));
-      }), ...temp);
+      }));
     tabsEl.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function syncTabs() {
@@ -145,7 +153,8 @@ export function mountChrome(host) {
   }
   function closeCurrent() {
     const here = hereOf(), t = here && tabs.find(x => x.k === here.k && x.id === here.id);
-    if (t) closeTab(t); // on Home or Settings there is no tab to close, and Ctrl+W never closes the app
+    if (t) closeTab(t);
+    else if (!screenBar.hidden) closeScreen(); // on Home there is nothing to close, and Ctrl+W never closes the app
   }
   addEventListener('keydown', e => {
     if (document.querySelector('.dlg-scrim')) return;

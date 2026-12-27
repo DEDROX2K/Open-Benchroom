@@ -34,7 +34,6 @@ body .opts > .on, body .opts > button:hover, body .opts > button:focus-visible {
 body .opts > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; box-shadow: none; }
 
 /* ---- board composer: Send was black on cobalt ---- */
-:root:root .hub .hub-send, :root:root .hub.reply .hub-send { color: #fff; border-radius: 0 0 4px 0; font: 500 14px var(--sans); }
 
 /* ---- page ---- */
 
@@ -47,7 +46,6 @@ body .opts > button:focus-visible { outline: 2px solid var(--blue); outline-offs
 /* ---- weights: 400 and 500, 600 for titles only ---- */
 
 :root:root .cv .node .nb strong, :root:root .cv .node.root .nb { font-weight: 600; }
-:root:root .hub .vchip, :root:root .hub .vchip .vn { font-weight: 500; }
 .tw-h { font-weight: 600; letter-spacing: 0; }
 
 /* ---- sharp corners everywhere: 4px ---- */

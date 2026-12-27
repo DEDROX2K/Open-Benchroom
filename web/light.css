@@ -120,16 +120,11 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 
 /* canvas nodes: white card, coloured label tab on top (label colour stays whatever the voice picks) */
 .node, .cv-world .hub { border: 0; border-radius: 4px; background: #fff; color: var(--ink); }
-.cv-world .hub { box-shadow: 0 1px 0 var(--line); }
 .node .nh { background: transparent; color: var(--ink); border-bottom: 0; }
 .node .nh .hl { color: var(--ink) !important; background: none !important; text-transform: none; font: 600 12px var(--sans); }
 .node .nb, .node .nb p, .hub textarea { color: var(--ink); }
 .node .nf .fb { color: var(--ink-2); font-family: var(--sans); } .node .nf .fb:hover { background: var(--ink); color: #fff; }
 .node.s-streaming .nh { background: transparent; }
-.hub .chip.on { background: var(--hot); color: var(--on-hot); }
-.hub .chip:hover { background: var(--hover); color: var(--ink); }
-.hub .foot { border-top: 1px solid var(--line); }
-.hub .foot .stamp { border-color: var(--line-2); color: var(--ink-2); }
 
 /* document sheet and the chat panel beside it */
 
@@ -211,10 +206,6 @@ body.nv-open { overflow: hidden; }
 .cp-tasks li span { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
 
 /* (the canvas Context meter styles moved to .side-ctx below) */
-.hub .ctx { display: block; border: 0; border-radius: 4px; background: #F2F2F4; padding: 8px 12px 10px; margin: 0 0 10px; }
-.hub .ctx-head { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; background: transparent; padding: 0; width: 100%; font: 12px var(--mono); color: var(--ink-2); }
-.hub .ctx-bar { border: 0; border-radius: 4px; background: #E3E3E7; height: 6px; overflow: hidden; margin-top: 6px; }
-.hub .ctx-body { padding-top: 8px; font-size: 12px; }
 
 
 .cp-body { overflow-wrap: anywhere; }
@@ -223,32 +214,7 @@ body.nv-open { overflow: hidden; }
 ::selection, .nb ::selection, .cp-body ::selection, .dlg-msg ::selection { background: rgba(6, 112, 90, .2); color: inherit; }
 
 /* ---------- Canvas chat box: the new design ---------- */
-.cv-world .hub { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; width: 580px; overflow: visible; color: var(--ink); }
-.cv-world .hub.reply { width: 420px; padding: 0; background: none; border-radius: 0; }
-.hub-top { gap: 10px; min-height: 42px; padding: 0 0 12px; align-items: center; }
-.hub .vchip { height: 42px; padding: 0 16px 0 14px; border-radius: 4px; font: 700 14px var(--sans); letter-spacing: 0; text-transform: none; gap: 8px; }
-.hub .vchip .vn { font-weight: 700; }
-.hub .vplus { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); }
-.hub-reply { font: 16px var(--sans); color: #9C9CA6; gap: 10px; margin-right: 4px; }
-.hub.reply .hub-top { min-height: 34px; gap: 8px; padding-bottom: 10px; }
-.hub.reply .vchip { height: 34px; padding: 0 12px; border-radius: 4px; font-size: 14px; }
-.hub.reply .vplus { width: 34px; height: 34px; border-radius: 50%; }
-.cv-world .hub .hub-panel, .cv-world .hub.reply .hub-panel { position: relative; margin: 0; padding: 20px 24px 64px; background: #fff; border-radius: 4px; box-shadow: 0 1px 0 rgba(22, 23, 31, .04); }
-.cv-world .hub.reply .hub-panel { padding: 16px 20px 56px; }
-.cv-world .hub textarea { min-height: 64px; max-height: none; overflow-y: auto; padding: 0; font: 24px/1.35 var(--sans); color: var(--ink); }
-.cv-world .hub.reply textarea { min-height: 52px; font-size: 16px; }
-.cv-world .hub textarea::placeholder { color: #BFC0C7; }
-.hub-send-row { position: absolute; right: 0; bottom: 0; padding: 0; border: 0; margin: 0; }
-.hub .hub-send, .hub.reply .hub-send { height: 38px; padding: 0 24px; border: 0; border-radius: 4px; background: var(--hot); color: #000; font: 20px var(--sans); }
-.hub.reply .hub-send { height: 34px; padding: 0 18px; font-size: 16px; }
-.hub-len { left: calc(100% + 12px); top: 0; gap: 6px; }
-.hub-len button { width: 44px; height: 62px; padding-top: 12px; border-radius: 4px; background: #F1F1F3; color: #C3C3C9; }
-.hub-len button:hover { background: #E8E8EB; }
-.hub-len button.on { background: #fff; color: #6A6A72; }
-.hub.reply .hub-len button { width: 38px; height: 54px; }
 /* the connection point: a notch on the box with a stem that carries on to the next node */
-.hub .hub-panel::after { content: ''; position: absolute; left: 50%; bottom: -20px; width: 46px; height: 20px; margin-left: -23px; background: #fff; clip-path: polygon(0 0, 100% 0, 59% 100%, 41% 100%); }
-.hub .hub-panel::before { content: ''; position: absolute; left: 50%; bottom: -44px; width: 8px; height: 26px; margin-left: -4px; background: #fff; }
 
 /* the Context meter, now at the top of the right panel */
 .side-ctx { flex: none; padding: 12px 14px 4px; }
@@ -263,24 +229,8 @@ body.nv-open { overflow: hidden; }
 .cv .node.mine .nb strong { font-weight: 600; }
 .cv .node.mine .nb code, .cv .node.mine .nb pre { font-family: var(--mono); }
 .cv .node.mine .writer, .cv .node.mine .writer .ProseMirror { font-family: var(--sf); font-size: 14px; }
-.cv-world .hub textarea, .cv-world .hub.reply textarea { font-family: var(--sf); font-weight: 400; letter-spacing: 0; }
 
 /* The reply box is the same size as the nodes around it: 380 wide, the same text size and padding */
-.cv-world .hub.reply { width: 380px; }
-.hub.reply .hub-top { min-height: 28px; gap: 6px; padding-bottom: 8px; }
-.hub.reply .hub-reply { font-size: 12px; gap: 6px; }
-.hub.reply .hub-reply svg { width: 17px; height: 9px; }
-.hub.reply .vchip { height: 28px; padding: 0 10px; font-size: 12px; gap: 6px; }
-.hub.reply .vchip .vi svg { width: 14px; height: 14px; }
-.hub.reply .vplus { width: 28px; height: 28px; }
-.cv-world .hub.reply .hub-panel { padding: 14px 16px 48px; border-radius: 4px; }
-.cv-world .hub.reply textarea { min-height: 44px; font-size: 14px; line-height: 1.55; }
-.hub.reply .hub-send { height: 30px; padding: 0 16px; font-size: 14px; }
-.hub.reply .hub-len { left: calc(100% + 8px); gap: 4px; }
-.hub.reply .hub-len button { width: 32px; height: 44px; padding-top: 8px; }
-.hub.reply .hub-len svg { transform: scale(.8); transform-origin: top center; }
-.hub.reply .hub-panel::after { width: 36px; height: 16px; margin-left: -18px; bottom: -16px; }
-.hub.reply .hub-panel::before { height: 20px; bottom: -34px; }
 
 /* ---------- Dropdowns: the same menu as "More", never the browser's own select ---------- */
 .menu { z-index: 700; }
@@ -571,14 +521,6 @@ body.nv-open { overflow: hidden; }
 .icon-btn { border: 0; }
 
 /* ---- composer, as designed: no notch or stem under the box (the edge draws its own pointer once you send), stacked answer-length cards ---- */
-.hub .hub-panel::after, .hub .hub-panel::before, .hub.reply .hub-panel::after, .hub.reply .hub-panel::before { content: none; display: none; }
-.cv-world .hub .hub-panel, .cv-world .hub.reply .hub-panel { border-radius: 4px; box-shadow: none; }
-.hub-len, .hub.reply .hub-len { left: calc(100% + 12px); top: 0; gap: 8px; }
-.hub-len button, .hub.reply .hub-len button { width: 52px; height: 78px; padding: 12px 0 0; border-radius: 4px; background: #F3F3F5; color: #C4C4CA; }
-.hub-len button:hover { background: #E9E9EC; }
-.hub-len button.on, .hub.reply .hub-len button.on { background: #fff; color: #6A6A72; box-shadow: 0 1px 8px rgba(22, 23, 31, .06); }
-.hub.reply .hub-len svg { transform: none; }
-.hub-reply svg, .hub.reply .hub-reply svg { width: 17px; height: 9px; flex: none; align-self: flex-end; margin-bottom: 4px; }
 
 /* ---- cursors: Kubai line cursors (cursors.css) everywhere, including the elements the browser gives its own cursor ---- */
 html, body { cursor: var(--cur-default); }
@@ -643,25 +585,11 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 .chrome .tab-new:hover { background: #F7F7F8; }
 
 /* ---- reply box: who you answer, then the quote, then the text box with its length cards beside it ---- */
-.hub .hub-panel .hub-len { position: absolute; left: calc(100% + 12px); top: 0; }
-.hub.reply .hub-top { align-items: center; row-gap: 8px; padding-bottom: 8px; }
-.hub-quote { order: 5; flex: 1 1 100%; display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 0; border-left: 3px solid var(--blue); border-radius: 0 4px 4px 0; background: #fff; color: var(--ink-2); font: 12px/1.5 var(--sf); }
-.hub-quote span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.hub-quote button { flex: none; width: 20px; height: 20px; border-radius: 4px; color: var(--ink-3); }
-.hub-quote button:hover { background: #EDEDEF; color: var(--ink); }
-.hub.reply .hub-len { left: calc(100% + 8px); }
 
 /* ---- selected node: a thin dark grey edge (follows the cut corner and the pill shape) ---- */
 .cv .node.selected:not(.txt), .cv .node.card.selected { outline: 0; box-shadow: none; filter: drop-shadow(1px 0 0 #3A3A40) drop-shadow(-1px 0 0 #3A3A40) drop-shadow(0 1px 0 #3A3A40) drop-shadow(0 -1px 0 #3A3A40); }
 
 /* ---- answer-length cards: small, one column the height of the text box, never taller than it ---- */
-.hub .hub-panel .hub-len, .hub.reply .hub-panel .hub-len { top: 0; bottom: 0; left: calc(100% + 8px); gap: 6px; }
-.hub .hub-len button, .hub.reply .hub-len button { flex: 1 1 0; min-height: 0; width: 40px; height: auto; padding: 8px 0 0; border-radius: 4px; align-items: flex-start; overflow: hidden; }
-.hub .hub-len svg, .hub.reply .hub-len svg { transform: scale(.7); transform-origin: top center; }
-.cv-world .hub .hub-panel { min-height: 168px; }
-.cv-world .hub.reply .hub-panel { min-height: 150px; }
-.hub .hub-len button, .hub.reply .hub-len button { padding-top: 6px; }
-.hub .hub-len svg, .hub.reply .hub-len svg { transform: none; width: 20px; height: auto; flex: none; }
 
 /* ---- card header without seams: one painted surface (no border strip, no overlapping margins), tab exactly the header's height,
    and the body tucked 1px under it, so no hairline shows at fractional zoom ---- */
@@ -692,3 +620,10 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
   html.wb-bare .chrome { display: none; }
   html.wb-bare .notif { top: 48px; }
 }
+
+/* a screen that isn't a file (Settings, Calendar, Quotes): its name and Close stand where the tabs were */
+.chrome .bar-screen { display: flex; align-items: center; gap: 12px; margin-left: 4px; -webkit-app-region: no-drag; }
+.chrome .bar-screen[hidden], .chrome .bar-tabs[hidden], .chrome .tab-new[hidden] { display: none; }
+.chrome .screen-name { font-family: var(--head); font-size: 14px; color: var(--ink); white-space: nowrap; }
+.chrome .screen-close { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border: 0; border-radius: 4px; background: #fff; color: var(--ink); font: 12px var(--mono); }
+.chrome .screen-close:hover { background: #F7F7F8; }

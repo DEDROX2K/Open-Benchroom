@@ -52,8 +52,7 @@ export async function renderHome(root, host) {
   const ROWS = ['0110110', '1111111', '0010110'];
   const squares = h('div.home-squares', { 'aria-hidden': 'true' }, Array.from({ length: 7 * 12 }, (_, col) => ROWS.map((bits, row) =>
     h('i' + (bits[col % 7] === '1' ? '' : '.no'), (col * 3 + row) % 11 ? {} : { class: 'blink', style: `animation-delay:${(col % 5) * 320}ms` }))));
-  const back = h('button.home-back', { type: 'button', 'aria-label': 'Back', title: 'Back', html: icon('chevron-left', 16), on: { click: () => history.back() } });
-  const head = h('header.home-top', back, h('h1.home-title', 'Benchroom'), squares, createBtn);
+  const head = h('header.home-top', h('h1.home-title', 'Benchroom'), squares, createBtn);
   const day = createDay(key => { if (key) sessionStorage.setItem('benchroom.calPick', key); host.navigate('#/calendar'); });
 
   // ---------- the day in one line, with the AI summary behind it ----------
@@ -263,7 +262,7 @@ export async function renderHome(root, host) {
   root.append(page);
   day.paint(events);
   // the screen builds up one piece at a time; the rows take their turn once the files are here
-  const began = performance.now(), top = [back, head.querySelector('.home-title'), squares, createBtn, ...day.el.children, summary];
+  const began = performance.now(), top = [head.querySelector('.home-title'), squares, createBtn, ...day.el.children, summary];
   const bandAt = top.length * BEAT, under = [...band.children, ...filesBar.querySelectorAll('.home-tab'), filesBar.querySelector('.home-line2')];
   build(top);
   build(under, bandAt);

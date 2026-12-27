@@ -3,6 +3,7 @@
 // Screens that know more (a menu shutting, a model loading) call their own. Only that something happened is heard;
 // nothing typed, pasted or written is read.
 import { BLEEPS } from './bleeps.js';
+import { buzz } from './haptics.js';
 
 const TEXT = 'input:not([type=range], [type=checkbox], [type=radio], [type=button], [type=submit], [type=color], [type=file]), textarea, [contenteditable="true"], .ProseMirror';
 
@@ -13,6 +14,7 @@ export function installMoments() {
     const now = performance.now();
     if (now - (last[name] || 0) < ms) return;
     last[name] = now;
+    if (name === 'born') buzz(name); // each thing that arrives taps once
     BLEEPS[name]();
   };
   const seen = el => { if (!el.getClientRects().length) return false; const b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight; };

@@ -239,22 +239,6 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
 
 /* ---------- Canvas: the chat box (hub) sits in the canvas at the origin; replies grow around it ---------- */
 .cv-stage { background-color: var(--bg); background-image: radial-gradient(circle, rgba(218,221,240,.22) 1px, transparent 1.5px); }
-.cv-world .hub { position: absolute; left: -290px; top: -100px; width: 580px; padding: 0; z-index: 2; background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-ink); box-shadow: none; }
-.hub .win-tab { position: absolute; left: -1px; top: -22px; height: 22px; padding: 0 10px; display: flex; align-items: center; background: var(--bg-deep); color: var(--ink); font: 12px var(--sans); text-transform: none; border: 1px solid var(--ink-2); border-bottom: 0; }
-.hub .hub-voices { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 8px 10px 0; }
-.hub .chip { height: 24px; padding: 0 8px; border: 0; background: none; color: var(--paper-2); font: 12px var(--sans); text-transform: none; }
-.hub .chip:hover { background: rgba(6, 112, 90,.1); color: var(--paper-ink); }
-.hub .chip.on { background: var(--hot); color: var(--on-hot); }
-.hub .ctx { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 6px 12px 0; font: 11px var(--mono); color: var(--paper-2); }
-.hub .ctx b { font-weight: 500; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--paper-ink); }
-.hub .ctx button { height: 20px; padding: 0 7px; border: 1px solid var(--paper-2); background: none; font: 11px var(--mono); color: var(--paper-2); }
-.hub .ctx button:hover { background: var(--paper-ink); color: var(--paper); }
-.hub textarea { display: block; width: 100%; min-height: 28px; max-height: 220px; padding: 6px 12px 8px; border: 0; outline: 0; resize: none; background: transparent; color: var(--paper-ink); font: 16px/24px var(--sans); }
-.hub textarea::placeholder { color: var(--paper-2); }
-.hub .foot { display: flex; align-items: center; gap: 6px; padding: 6px 10px 10px; border-top: 1px dashed var(--paper-2); }
-.hub .foot .stamp { border-color: var(--paper-ink); color: var(--paper-ink); }
-.hub .foot .stamp.hot { border-color: var(--hot); color: var(--hot); }
-.hub .foot .stamp.solid { background: var(--paper-ink); color: var(--paper); }
 .cv-edges path.e { stroke: var(--ink-2); stroke-width: 1; }
 .cv-edges path.e.k-root { stroke-dasharray: 2 5; opacity: .7; }
 .cv.blank .cv-banner { opacity: .9; }
@@ -312,8 +296,6 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
 
   .cv .tools { transform: scale(1.1); transform-origin: top right; }
   .node .nf .fb { height: 36px; min-width: 36px; }
-  .hub textarea { font-size: 16px; }   /* 16px stops iOS zooming the page when you tap the box */
-  .hub .chip { height: 32px; }
   .cv-banner { left: 8px; right: 8px; width: auto; }
 }
 @media (pointer: coarse) { .btn, .chip, .tg { min-height: 36px; } }
@@ -348,8 +330,6 @@ html[data-look="paper"] .win { border-color: var(--paper-ink); }
 svg.px rect { shape-rendering: crispEdges; }
 li.pix { list-style: none; display: flex; align-items: center; gap: 16px; padding: 18px 12px; color: var(--paper-2); font: 12px var(--sans); text-transform: none; }
 
-.hub-pet { position: absolute; left: -290px; top: -190px; display: none; align-items: center; gap: 14px; color: var(--ink-2); font: 12px var(--sans); text-transform: none; }
-.cv.blank .hub-pet { display: flex; }
 
 @media (max-width: 700px) { .mascot { display: none; } }
 
@@ -401,42 +381,16 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .cp-voices .chip:hover:not(.on) { background: rgba(6, 112, 90,.1); color: var(--paper-ink); }
 
 @media (max-width: 700px) {
-  .cv-world .hub { width: calc(100vw - 24px); left: calc((100vw - 24px) / -2); }
-  .hub .foot .btn { min-height: 36px; }
-  .hub-pet { left: calc((100vw - 24px) / -2); top: -170px; }
 }
 
-.hub[hidden] { display: none !important; }
 
 /* ---------- the chat box, redesigned: voice chips on top, a white text panel, the model pill below, answer length on the right ---------- */
-.cv-world .hub { width: 580px; padding: 8px 8px 10px; background: linear-gradient(#F7F7F9, #E8E8EC); border: 1px solid #D3D3DB; border-radius: 4px; color: #17171C; box-shadow: none; }
-.hub .win-tab { display: none; }
-.hub-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 48px; padding: 4px 2px 10px; }
-.hub-reply { display: inline-flex; align-items: center; gap: 8px; margin-right: 2px; color: #9A9AA6; font: 16px var(--sans); letter-spacing: 0; }
-.hub-reply svg { color: #B4B4BE; }
 .vchip { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; color: #fff; font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: 0; }
 .vchip .vi { display: grid; place-items: center; }
 .vchip .vx { display: grid; place-items: center; border: 0; background: none; color: #111; padding: 0 0 0 6px; }
 .vchip .vx:hover { color: #fff; }
 .vplus { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #4A4A55; }
 .vplus:hover { background: #17171C; color: #fff; }
-.hub-panel { margin: 0 -12px; padding: 12px 18px 8px; background: #fff; border-radius: 4px; }
-.cv-world .hub textarea { display: block; width: 100%; min-height: 60px; max-height: 240px; padding: 0; border: 0; outline: 0; resize: none; background: none; color: #17171C; font: 24px/1.3 var(--sans); letter-spacing: 0; }
-.cv-world .hub textarea::placeholder { color: #8E929B; }
-.hub-send-row { display: flex; align-items: center; gap: 8px; padding: 6px 0 8px; border-bottom: 1px dashed #D3D3DB; }
-.hub-send { height: 36px; padding: 0 20px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; background: var(--hot); color: var(--on-hot); font: 20px var(--sans); letter-spacing: 0; }
-.hub-send:hover { filter: brightness(1.08); }
-.hub-ghost { height: 28px; padding: 0 10px; border: 1px solid #C6C6CE; border-radius: 4px; background: none; color: #55555F; font: 12px var(--sans); text-transform: none; }
-.hub-ghost:hover { background: #17171C; color: #fff; }
-.hub-bottom { padding: 14px 2px 4px; }
-.hub-pill { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 8px 14px; border: 1px solid #C9C9D2; border-radius: 4px; background: #fff; color: #1D1D24; font: 16px var(--sans); letter-spacing: -.02em; }
-.hub-pill span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hub-pill .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--hot); }
-.hub-warn { display: grid; place-items: center; }
-.hub-len { position: absolute; left: calc(100% + 12px); top: 0; display: flex; flex-direction: column; gap: 8px; }
-.hub-len button { width: 40px; height: 66px; display: flex; justify-content: center; align-items: flex-start; padding: 12px 0 0; border: 0; border-radius: 4px; background: #14D3A8; color: #06503F; }
-.hub-len button:hover { background: #3FE0BC; }
-.hub-len button.on { background: #fff; color: #000; }
 @media (max-width: 700px) { .hub-len { left: auto; right: 6px; top: -40px; flex-direction: row; } .hub-len button { width: 44px; height: 34px; padding: 4px 0 0; } .hub-len svg { transform: scale(.6); transform-origin: top center; } }
 .menu { max-height: min(60vh, 440px); overflow-y: auto; }
 .vchip.dark .vx { color: #fff; }
@@ -463,16 +417,6 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .cv-edges path.e { stroke: #fff; stroke-width: 3; }
 
 /* ---------- the chat box when replying: narrower and lighter ---------- */
-.cv-world .hub.reply { width: 420px; padding: 6px 6px 8px; }
-.hub.reply .hub-top { min-height: 40px; gap: 6px; padding-bottom: 8px; }
-.hub.reply .vchip { height: 36px; padding: 0 10px; font-size: 14px; gap: 6px; }
-.hub.reply .vplus { width: 32px; height: 32px; }
-.hub.reply .hub-reply { font-size: 14px; }
-.hub.reply .hub-panel { margin: 0 -8px; padding: 10px 14px 4px; }
-.cv-world .hub.reply textarea { min-height: 44px; font-size: 16px; }
-.hub.reply .hub-send { height: 30px; font-size: 16px; padding: 0 16px; }
-.hub.reply .hub-bottom { padding-top: 10px; }
-.hub.reply .hub-pill { font-size: 14px; padding: 6px 10px; }
 .cv .node { background: transparent; }
 .cv .node > :not(.nh) { background: #fff; }
 .cv .node > .nh + * { margin-top: 0; }
@@ -481,9 +425,6 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .vchip, .cv .node .nh .who { font-family: var(--sans); }
 
 /* replying is minimal and square: who you answer, the text, Send; no model name, no round corners */
-.cv-world .hub.reply, .hub.reply .hub-panel, .hub.reply .vplus, .hub.reply .hub-send { border-radius: 4px; }
-.hub.reply .hub-bottom, .hub.reply .hub-ghost { display: none; }
-.hub.reply .hub-send-row { border-bottom: 0; }
 
 /* ---------- tabs ---------- */
 .bar-tabs { position: fixed; top: var(--bar-h); left: 0; right: 0; z-index: 69; height: var(--tabs-h); display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden; background: var(--bg-deep); border-bottom: 1px solid var(--line); scrollbar-width: none; -webkit-app-region: no-drag; }
@@ -570,19 +511,11 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 .sel-actions { position: fixed; z-index: 660; display: flex; gap: 4px; }
 .sel-actions button { height: 32px; padding: 0 12px; border: 0; background: var(--hot); color: var(--on-hot); font: 12px var(--sans); text-transform: none; letter-spacing: -.03em; }
 .sel-actions button:hover { background: var(--bg-deep); color: var(--ink); }
-.hub-quote { flex: 1 1 100%; display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-left: 3px solid var(--hot); background: rgba(6, 112, 90,.07); color: #17171C; font: 12px/1.45 var(--sans); letter-spacing: 0; }
-.hub-quote span { flex: 1; }
-.hub-quote button { border: 0; background: none; color: #55555F; padding: 0; display: grid; place-items: center; }
-.hub-quote button:hover { color: #17171C; }
 
 /* ---------- answer length buttons: solid light blue tiles, like the reference ---------- */
-.hub-len button { background: #14D3A8; color: #06503F; opacity: 1; backdrop-filter: none; }
-.hub-len button:hover { background: #3FE0BC; }
-.hub-len button.on { background: #fff; color: #000; }
 
 /* ---------- the chat box arrives piece by piece, each part easing out ---------- */
 @keyframes hub-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.hub .ent, .hub.ent { animation: hub-in .38s cubic-bezier(.16, .84, .3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
 @media (prefers-reduced-motion: reduce) { .hub .ent, .hub.ent { animation: none; } }
 
 /* ---- chat panel: Context section ---- */

@@ -40,7 +40,6 @@ const WHO = { prompt: 'You', note: 'Note', reply: 'Model', summary: 'Summary', v
 const STATUS_TEXT = { queued: 'queued', streaming: 'writing…', error: 'error', cancelled: 'cancelled', idle: '' };
 // Black or white text for a coloured header.
 const onColor = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#fff'; const n = parseInt(m[1], 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? '#111' : '#fff'; };
-const REPLY_W = 380; // the chat box is narrower when replying, closer to the width of the answers
 const newId = p => `${p}_${crypto.randomUUID()}`;
 
 export async function renderCanvas(root, host, id) {
@@ -72,12 +71,11 @@ class CanvasScreen {
     this.edgesEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.edgesEl.setAttribute('class', 'cv-edges');
     this.nodesEl = h('div.cv-nodes');
-    // The chat box (hub) lives in the canvas itself, at the origin: replies grow around it and it pans and zooms with them.
-    this.world.append(this.framesEl, this.edgesEl, this.nodesEl, this.buildComposer());
+    this.world.append(this.framesEl, this.edgesEl, this.nodesEl);
     const graphEl = h('canvas.cv-graph');
     this.stage.append(this.world, graphEl);
 
-    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom());
+    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom(), this.buildComposer()); // the writing box stays put; the board moves under it
     const mm = h('canvas.minimap');
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     root.append(this.el);
@@ -106,8 +104,8 @@ class CanvasScreen {
     }
     this.selectDefault();
     this.applyView();
-    this.placeHub(HUB.x, HUB.y);
-    if (canvas.nodes.length) this.hideHub(); else { this.hubShown = true; requestAnimationFrame(() => this.enterHub()); setTimeout(() => this.input.focus(), 50); }
+    this.updateCtx();
+    if (!canvas.nodes.length) setTimeout(() => this.input.focus(), 480); // once it has arrived: a hidden box cannot take focus
   }
 
   // Switching tabs keeps the canvas alive in the background: it is measured again when it comes back, and saved when it leaves.
@@ -203,42 +201,33 @@ class CanvasScreen {
   buildComposer() {
     this.active = [];                 // the voices that will answer (none = the plain model)
     this.len = 0; this.lenTouched = false;
-    this.input = h('textarea', { rows: 2, placeholder: this.readOnly ? 'This board is read-only.' : 'Send…', disabled: this.readOnly, spellcheck: true });
+    this.input = h('textarea', { rows: 1, placeholder: '', 'aria-label': 'Write to the board', disabled: this.readOnly, spellcheck: true });
     this.input.addEventListener('input', () => { this.growInput(); this.slashMenu(); this.meter?.update(); });
     this.input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send({ inspect: e.ctrlKey || e.metaKey }); }
-      if (e.key === 'Escape') { this.input.blur(); if (this.c.nodes.length && !this.input.value.trim()) this.hideHub(); }
+      if (e.key === 'Escape') { e.stopPropagation(); this.input.blur(); }
     });
-    const small = (label, title, opts) => h('button.hub-ghost', { type: 'button', title, disabled: this.readOnly, on: { click: () => this.send(opts) } }, label);
-    this.topRow = h('div.hub-top');
-    this.pill = h('button.hub-pill', { type: 'button', title: 'Model', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } });
-    // text lines: the fewer the lines the thicker they are, and the last line of each is short
-    const lines = n => icon(n <= 1 ? 'len-short' : n === 2 ? 'len-medium' : 'len-long', 20);
-    this.lenBox = h('div.hub-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-label': l.label, html: lines(l.lines),
-      on: { click: () => { this.len = i; this.lenTouched = true; this.paintLen(); this.input.focus(); } } })));
+    this.topRow = h('div.dock-who');
+    this.pill = h('button.dock-pill', { type: 'button', title: 'Model', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } });
+    this.lenBox = h('div.dock-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-pressed': 'false',
+      on: { click: () => { this.len = i; this.lenTouched = true; this.paintLen(); this.input.focus(); } } }, ['Short', 'Medium', 'Long'][i])));
     // What the reply will carry: the thread above the node you are answering, your draft and the chosen voices.
     this.meter = new ContextMeter({ host: this.host, getDoc: () => '',
-      getThread: () => { const out = []; for (let id = this.replying ? this.sel : null, k = 0; id && k < 60; id = this.parentOf(id), k++) { const n = this.node(id); if (n?.text) out.unshift({ text: n.text, who: REPLY_TYPES.has(n.type) ? 'ai' : 'me' }); } const d = this.input.value.trim(); if (d) out.push({ text: d, who: 'me' }); return out; },
+      getThread: () => { const out = []; for (let id = this.replyTarget()?.id, k = 0; id && k < 60; id = this.parentOf(id), k++) { const n = this.node(id); if (n?.text) out.unshift({ text: n.text, who: REPLY_TYPES.has(n.type) ? 'ai' : 'me' }); } const d = this.input.value.trim(); if (d) out.push({ text: d, who: 'me' }); return out; },
       getVoice: () => this.active.map(v => v.name).join(', '),
       getUsage: () => this.node(this.sel)?.generation?.usage || null, openSettings: () => this.host.navigate('#/settings') });
-    this.hub = h('div.hub', this.topRow,
-      h('div.hub-panel', this.input,
-        h('div.hub-send-row',
-          h('button.hub-send', { type: 'button', title: 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, 'Send')),
-        this.lenBox));
+    this.dock = h('div.cv-dock', h('h2.dock-ask', 'What are you working out?'), this.topRow, this.input,
+      h('div.dock-bar', this.lenBox,
+        h('button.dock-send', { type: 'button', title: 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, 'Send')));
     this.renderTop(); this.paintLen();
-    return this.hub;
+    return this.dock;
   }
 
-  // The box grows with what you type, up to about half the screen, then scrolls inside itself.
-  growInput() {
-    if (!this.replying) {
-      const longest = Math.max(0, ...this.input.value.split('\n').map(l => l.length)), w = Math.max(580, Math.min(900, Math.round(longest * 9 + 80)));
-      if (w !== this.hubW) { const cx = (this.hubPos?.x ?? HUB.x) + (this.hubW || HUB.w) / 2; this.hubW = w; this.hub.style.width = w + 'px'; this.hub.style.transition = 'width .3s cubic-bezier(.2,0,0,1), left .3s cubic-bezier(.2,0,0,1)'; this.placeHub(cx - w / 2, this.hubPos?.y ?? HUB.y); }
-    }
-    autosize(this.input, Math.max(90, (this.stage.clientHeight * 0.5) / (this.view?.z || 1)));
-    clearTimeout(this.timers.grow); this.timers.grow = setTimeout(() => { if (this.hubShown) this.revealHub(); }, 200); // keep the whole box on screen as it grows
-  }
+  /** The card the next message answers: the chosen one (a loose text or several at once answer nothing). */
+  replyTarget() { const n = this.multi.size ? null : this.node(this.sel); return n && n.type !== 'text' ? n : null; }
+
+  // The box grows with what you type, up to about a third of the window, then scrolls inside itself. Its width never changes.
+  growInput() { autosize(this.input, Math.max(96, innerHeight * 0.32)); }
 
   paintLen() { [...this.lenBox.children].forEach((b, i) => { b.classList.toggle('on', i === this.len); b.setAttribute('aria-pressed', String(i === this.len)); }); }
 
@@ -251,44 +240,29 @@ class CanvasScreen {
       h('span.vi', { html: shapeSvg(shape || 'ring', '#fff', 18) }), h('span.vn', name),
       onRemove ? h('button.vx', { type: 'button', title: `Remove ${name}`, 'aria-label': `Remove ${name}`, html: icon('x', 14), on: { click: onRemove } }) : null);
     const kids = [];
-    const n = this.replying ? this.node(this.sel) : null;
+    const n = this.replyTarget();
+    this.input.placeholder = this.readOnly ? 'This board is read-only.' : n ? 'Reply…' : 'Write a question, or paste anything…';
+    if (!this.lenTouched) this.len = n ? 1 : 0; // a first question gets a short answer, a reply a medium one
+    this.paintLen();
     if (n) {
       const who = n.voiceName || n.lensName || WHO[n.type] || 'You', v = voiceByName(who), lk = this.look(n);
-      kids.push(h('span.hub-reply', { html: icon('reply', 16) + '<span>Replying to</span>' }),
+      kids.push(h('span.dock-reply', { html: icon('reply', 14) + '<span>Replying to</span>' }),
         chip(who, v?.color || lk.color, v?.font, v?.shape || lk.shape, () => this.newThought()));
     }
     const replyingName = n ? (n.voiceName || n.lensName || WHO[n.type] || 'You') : null;
     for (const v of this.active.filter(x => x.name !== replyingName)) kids.push(chip(v.name, v.color, v.font, v.shape, () => { this.active = this.active.filter(x => x !== v); this.renderTop(); this.input.focus(); }));
-    const plus = h('button.vplus', { type: 'button', title: 'Add a voice', 'aria-label': 'Add a voice', html: icon('plus', 20), on: { click: () => menu(plus, [{ head: 'Answer in the voice of' },
+    const plus = h('button.vplus', { type: 'button', title: 'Answer in the voice of…', 'aria-label': 'Add a voice', html: icon('plus', 14) + '<span>Voice</span>', on: { click: () => menu(plus, [{ head: 'Answer in the voice of' },
       ...VOICES.filter(v => !this.active.includes(v)).map(v => ({ label: v.name, run: () => { this.active.push(v); this.renderTop(); this.input.focus(); } }))]) } });
     kids.push(plus);
-    if (this.excerpt) kids.push(h('div.hub-quote', h('span', `“${this.excerpt.length > 160 ? this.excerpt.slice(0, 160) + '…' : this.excerpt}”`),
+    if (this.excerpt) kids.push(h('div.dock-quote', h('span', `“${this.excerpt.length > 160 ? this.excerpt.slice(0, 160) + '…' : this.excerpt}”`),
       h('button', { type: 'button', title: 'Reply without the quote', 'aria-label': 'Remove the quote', html: icon('x', 14), on: { click: () => { this.excerpt = ''; this.renderTop(); this.input.focus(); } } })));
     this.topRow.replaceChildren(...kids);
   }
 
-  /** The hub's box in canvas coordinates (its height is what is drawn). */
-  hubBox() { const p = this.hubPos || HUB; return { x: p.x, y: p.y, w: this.hub?.offsetWidth || HUB.w, h: (this.hub?.offsetHeight || HUB.h) + 26 }; }
-
-  // The chat box shows on an empty canvas. After the first question it goes away; Reply (or Enter on a node) brings it
-  // back right under that node, and New thought (or Enter with nothing selected) at the middle of the screen.
-  placeHub(x, y) { this.hubPos = { x: Math.round(x), y: Math.round(y) }; this.hub.style.left = this.hubPos.x + 'px'; this.hub.style.top = this.hubPos.y + 'px'; }
-  showHub() {
-    this.hubShown = true; this.hub.hidden = false; this.hub.classList.toggle('reply', !!this.replying);
-    if (this.replying) { this.hubW = 0; this.hub.style.width = ''; } else this.growInput();
-    if (!this.lenTouched) this.len = this.replying ? 1 : 0; // a first question gets a short answer, a reply a medium one (change it with the buttons on the right)
-    this.input.placeholder = this.replying ? 'Reply…' : 'Send…';
-    this.paintHub(); this.updateCtx(); this.paintLen();
-    requestAnimationFrame(() => { this.enterHub(); this.input.focus(); this.revealHub(); });
-  }
-  // The box arrives piece by piece: the card, then each part from the top down, each one easing in (see .ent in blue.css).
-  enterHub() {
-    const els = [this.hub, ...this.topRow.children, this.hub.querySelector('.hub-panel'), this.hub.querySelector('.hub-bottom'), ...this.lenBox.children].filter(Boolean);
-    els.forEach((el, i) => { el.style.setProperty('--i', i); el.classList.remove('ent'); void el.offsetWidth; el.classList.add('ent'); });
-    clearTimeout(this.timers.ent);
-    this.timers.ent = setTimeout(() => els.forEach(el => { el.classList.remove('ent'); el.style.removeProperty('--i'); }), els.length * 70 + 700);
-  }
-  hideHub() { this.excerpt = ''; this.hubShown = false; this.hub.hidden = true; this.input.blur(); this.lenTouched = false; }
+  /** Where a new, unanswering thought goes: round the middle of what is on screen (layout.js keeps cards apart). */
+  hubBox() { const r = this.stage.getBoundingClientRect(), c = this.toWorld(r.left + this.visW() / 2, r.top + this.stage.clientHeight / 2); return { x: c.x - HUB.w / 2, y: c.y - 100, w: HUB.w, h: HUB.h }; }
+  /** After sending, or when several cards are picked: put the writing box back to plain. */
+  hideHub() { this.excerpt = ''; this.lenTouched = false; this.input.blur(); }
   showSelActions({ text, rect, host }) {
     this.hideSelActions();
     const nodeEl = host.closest('.node');
@@ -309,28 +283,12 @@ class CanvasScreen {
   replyTo(n, excerpt = '') {
     if (!n || this.readOnly) return;
     this.excerpt = excerpt.trim().slice(0, 600);
-    this.select(n.id); this.replying = true;
-    const nh = this.els.get(n.id)?.offsetHeight || n.h || 120;
-    const spot = this.replySpot(n, nh); this.placeHub(spot.x, spot.y);
-    this.showHub();
-  }
-  // Where the reply box goes: right under the card you answer; if another card is in the way, beside it (right, then left);
-  // and only if both are taken, further down past what is in the way.
-  replySpot(n, nh) {
-    const w = REPLY_W, hgt = 280, hit = (x, y) => this.c.nodes.some(o => o.id !== n.id && o.x < x + w + 24 && o.x + o.w > x - 24 && o.y < y + hgt && o.y + (this.els.get(o.id)?.offsetHeight || o.h || 120) + 24 > y);
-    const x0 = n.x + n.w / 2 - w / 2, y0 = n.y + nh + 36;
-    if (!hit(x0, y0)) return { x: x0, y: y0 };
-    for (const x of [n.x + n.w + 32, n.x - w - 32]) if (!hit(x, n.y)) return { x, y: n.y };
-    let y = y0;
-    for (let k = 0; k < 20; k++) { const o = this.c.nodes.find(o => o.id !== n.id && o.x < x0 + w + 24 && o.x + o.w > x0 - 24 && o.y < y + hgt && o.y + (this.els.get(o.id)?.offsetHeight || o.h || 120) + 24 > y); if (!o) break; y = o.y + (this.els.get(o.id)?.offsetHeight || o.h || 120) + 36; }
-    return { x: x0, y };
+    this.select(n.id); this.renderTop(); this.input.focus();
+    this.ensureVisible(n);
   }
   newThought() {
     if (this.readOnly) return;
-    this.select(null); this.replying = false; this.excerpt = '';
-    const c = this.toWorld(this.stage.getBoundingClientRect().left + this.visW() / 2, this.stage.getBoundingClientRect().top + this.stage.clientHeight / 2);
-    this.placeHub(c.x - HUB.w / 2, c.y - 100);
-    this.showHub();
+    this.excerpt = ''; this.select(null); this.renderTop(); this.input.focus();
   }
   // Pan the canvas just enough that node `n` is fully on screen (used for the question you just sent and its answer).
   ensureVisible(n) {
@@ -338,20 +296,20 @@ class CanvasScreen {
     const el = this.els.get(n.id), h = el?.offsetHeight || n.h || 120, z = this.view.z, s = this.stage;
     const top = this.view.y + n.y * z, bot = top + h * z, left = this.view.x + n.x * z, right = left + n.w * z;
     let dy = 0, dx = 0;
-    if (bot > s.clientHeight - 60) dy = s.clientHeight - 60 - bot;
+    const floor = s.clientHeight - (this.dock.offsetHeight || 160) - 40; // the writing box lies over the foot of the board
+    if (bot > floor) dy = floor - bot;
     if (top + dy < 90) dy = 90 - top;
     if (right > this.visW() - 20) dx = this.visW() - 20 - right;
     if (left + dx < 20) dx = 20 - left;
     if (dx || dy) this.flyView(this.view.x + dx, this.view.y + dy, this.view.z, 450);
   }
 
-  // Smooth camera: ease the view to x, y, z. Any touch of the mouse wheel or a drag takes the camera back.
+  // The camera: moves the view to x, y, z in six frames. Any touch of the mouse wheel or a drag takes the camera back.
   flyView(x, y, z, ms = 900) {
     cancelAnimationFrame(this.fly); const v = this.view, a = { x: v.x, y: v.y, z: v.z }, t0 = performance.now();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 0;
-    const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = now => {
-      const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = ease(k);
+      const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = Math.ceil(k * 6) / 6;
       v.x = a.x + (x - a.x) * e; v.y = a.y + (y - a.y) * e; v.z = a.z + (z - a.z) * e; this.applyView();
       if (k < 1) this.fly = requestAnimationFrame(step); else { this.fly = 0; this.saveViewSoon(); }
     };
@@ -370,15 +328,6 @@ class CanvasScreen {
       const z = Math.max(ZMIN, Math.min(1, (W - 140) / n.w));
       this.flyView(W / 2 - (n.x + n.w / 2) * z, 110 - n.y * z, z, 1200);
     }
-  }
-
-  // Scroll the canvas just enough that the whole chat box is on screen.
-  revealHub() {
-    const r = this.hub.getBoundingClientRect(), s = this.stage.getBoundingClientRect(), tail = 48;
-    let dy = 0, dx = 0;
-    if (r.bottom + tail > s.bottom - 16) dy = s.bottom - 16 - r.bottom - tail; else if (r.top < s.top + 60) dy = s.top + 60 - r.top;
-    if (r.right > s.left + this.visW() - 8) dx = s.left + this.visW() - 8 - r.right; else if (r.left < s.left + 8) dx = s.left + 8 - r.left;
-    if (dx || dy) this.flyView(this.view.x + dx, this.view.y + dy, this.view.z, 500);
   }
 
   // "/" in the composer lists commands.
@@ -421,6 +370,7 @@ class CanvasScreen {
     // Keep what was in the middle in the middle of what is still visible.
     this.view.x += (before - this.sideW()) / 2; this.applyView();
     this.el.classList.toggle('side-open', open);
+    this.dock.style.right = `${this.sideW()}px`;
     this.sideBtn?.classList.toggle('on', open);
     if (open) this.panel?.shown?.();
     this.drawMinimapSoon();
@@ -472,7 +422,7 @@ class CanvasScreen {
       const pending = this.pendingSelect;
       if (pending && pending.runId === p.runId) {
         this.pendingSelect = null;
-        if (p.nodeId && this.sel === pending.promptId) setTimeout(() => { this.select(p.nodeId); this.ensureVisible(this.node(p.nodeId)); }, 120);
+        if (p.nodeId && this.sel === pending.promptId) setTimeout(() => { this.select(p.nodeId); this.ensureVisible(this.node(p.nodeId)); setTimeout(() => { this.clearOf(p.nodeId); this.ensureVisible(this.node(p.nodeId)); }, 600); }, 120); // again once the words are drawn
       }
       if (p.status === 'error' && p.error && this.myRuns?.has(p.runId)) {
         toast(p.error.code === 'offline' ? 'LM Studio isn’t running, so nothing was sent.' : p.error.code === 'over-budget' ? p.error.message : `Didn’t finish: ${p.error.message}`,
@@ -500,6 +450,15 @@ class CanvasScreen {
       const v = n.generation?.runId && this.runVoice.get(n.generation.runId);
       if (v && n.voiceName !== v.name) { Object.assign(n, { voiceName: v.name, color: v.color, type: 'voiceReply' }); this.ops([{ op: 'patchNode', id: n.id, patch: { voiceName: v.name, color: v.color, type: 'voiceReply' }, noHistory: true }]); }
     }
+  }
+
+  // A reply is placed before its question has been drawn: under a long one it would land on top of it, so move it down.
+  clearOf(id) {
+    const n = this.node(id), up = this.node(this.parentOf(id)), h = up && this.els.get(up.id)?.offsetHeight;
+    if (!n || !h || this.readOnly || n.y >= up.y + h + 48 || n.y < up.y - 24 || n.x + n.w < up.x || n.x > up.x + up.w) return;
+    n.y = Math.round(up.y + h + 48);
+    this.place(this.els.get(id), n); this.renderEdges(); this.drawMinimapSoon();
+    this.ops([{ op: 'patchNode', id, patch: { y: n.y }, noHistory: true }]);
   }
 
   // Several voices answer the same question at once and the server places each before the others exist, so they can land on the
@@ -552,6 +511,7 @@ class CanvasScreen {
     const status = n.status || 'idle';
     el.className = `node s-${status}` + (REPLY_TYPES.has(n.type) ? ' rc' : ' mine') + (this.isRoot(n) ? ' root' : '') + (this.isMaster(n) ? ' master' : '') + (n.pinned ? ' pinned' : '') + ((n.id === this.sel || this.multi?.has(n.id)) ? ' selected' : '') + (n.collapsed ? ' collapsed' : '') + (n.type === 'text' ? ' txt' : this.isMaster(n) ? '' : ' card' + (isWide(n) ? ' wide' : ''));
     el.style.setProperty('--c', this.colorOf(n));
+    if (n.type === 'prompt' && (n.text?.length > 600 || n.text?.split('\n').length > 10)) el.classList.add('long');
     this.place(el, n);
     if (this.isMaster(n)) {
       el.replaceChildren(...[h('div.nb', { html: markdown(n.text || '') }),
@@ -796,9 +756,8 @@ class CanvasScreen {
     const ns = this.c.nodes;
     if (!ns.length) { this.centerOn(0, 0, 1); return; }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    if (this.hubShown) { const hb = this.hubBox(); x0 = hb.x; y0 = hb.y; x1 = hb.x + hb.w; y1 = hb.y + hb.h; }
     for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
-    const W = this.visW() - 120, H = this.stage.clientHeight - 160;
+    const W = this.visW() - 120, H = this.stage.clientHeight - 300;
     const z = Math.min(1, Math.max(ZMIN, Math.min(W / (x1 - x0), H / (y1 - y0))));
     this.view.z = z;
     this.view.x = 60 + (W - (x1 - x0) * z) / 2 - x0 * z;
@@ -902,7 +861,7 @@ class CanvasScreen {
     this.c.title = 'Untitled'; this.titleEl.textContent = 'Untitled'; document.title = 'Untitled — Benchroom';
     this.renderAll();
     await this.ops([...ids.map(id => ({ op: 'deleteNode', id })), { op: 'patchCanvas', patch: { title: 'Untitled' } }]);
-    this.showHub?.(null); this.input.focus();
+    this.updateCtx(); this.input.focus();
   }
 
   // The local model gives an untitled canvas its name, once, from the first question. (A title made from the words shows meanwhile.)
@@ -923,9 +882,9 @@ class CanvasScreen {
     const text = quote + typed;
     this.excerpt = '';
     play('send');
-    const parent = this.node(this.sel);
+    const parent = this.replyTarget();
     const w = parent ? 380 : 460;
-    const pos = this.spot(parent, w, 90); // (the chat box doesn't block: it is about to go away)
+    const pos = this.spot(parent, w, 90);
     this.hideHub();
     const node = { id: newId('n'), type: 'prompt', text, x: Math.round(pos.x), y: Math.round(pos.y), w, h: 90, status: 'done' };
     const ops = [{ op: 'addNode', node }];
@@ -1221,7 +1180,7 @@ class CanvasScreen {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.multi.size && !this.readOnly) { e.preventDefault(); this.deleteMulti(); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && !this.readOnly) { if (this.isMaster(this.node(this.sel))) this.restart(); else this.remove([this.sel]); }
       else if (e.key === 'Enter') { e.preventDefault(); this.sel ? this.replyTo(this.node(this.sel)) : this.newThought(); }
-      else if (e.key === 'Escape') { if (this.multi.size) this.pickMulti([]); else if (this.hubShown && this.c.nodes.length) this.hideHub(); else { this.clearTextSelection(); this.select(null); } }
+      else if (e.key === 'Escape') { if (this.multi.size) this.pickMulti([]); else { this.clearTextSelection(); this.select(null); } }
     };
     addEventListener('keydown', key); addEventListener('keyup', key);
     this.offs.push(() => { removeEventListener('keydown', key); removeEventListener('keyup', key); });
@@ -1240,7 +1199,7 @@ class CanvasScreen {
       this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
       return;
     }
-    if (e.target.closest('.minimap, .hub, .topbar, .zoomctl, .side, .menu')) return;
+    if (e.target.closest('.minimap, .cv-dock, .topbar, .zoomctl, .side, .menu')) return;
     // Pan calls preventDefault, which keeps focus where it was: leave the composer by hand so G, I, F work.
     if (document.activeElement === this.input && !e.target.closest('textarea, input, [contenteditable="true"]')) this.input.blur();
     const ae = document.activeElement; // pan stops the browser moving focus, so a note being typed in must be left by hand

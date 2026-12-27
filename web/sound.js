@@ -4,6 +4,7 @@
 // tonette hears presses on its own (buttons, checkboxes, radios, tabs, menus, dialogs, sliders). What only the code knows,
 // like whether a save worked or something was deleted, is played with play().
 import * as tonette from './vendor/tonette/index.js';
+import { buzz } from './haptics.js';
 
 const KEY = 'benchroom.sound2';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -41,6 +42,7 @@ export const setVolume = v => { state.volume = Math.min(1, Math.max(0, Number(v)
 const last = new Map();
 /** Play one moment's sound. It also stands in for the plain tap of the press that led here (one action, one sound). */
 export function play(name, options) {
+  buzz(name); // felt as well as heard, and still felt with the sound off
   tonette.claim();
   if (!state.on || !SOUNDS[name]) return;
   const now = performance.now();

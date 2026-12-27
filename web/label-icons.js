@@ -6,7 +6,7 @@ import { icon } from './ui.js';
 import { moveIcon } from './icon-life.js';
 
 export const HEADINGS = [
-  [/^Benchroom$/, 'benchroom-face', 28], [/^Settings$/, 'settings'], [/^Quotes$/, 'quote'], [/^Calendar$/, 'calendar'],
+  [/^Benchroom$/, 'benchroom-face', 28], [/^Settings$/, 'benchroom-face', 28], [/^Quotes$/, 'quote'], [/^Calendar$/, 'calendar'],
   [/^Account$/, 'user'], [/^Model$/, 'model'], [/^Connection$/, 'link'], [/^Replies$/, 'reply'], [/^Quick chat$/, 'chat'],
   [/^To schedule$/, 'clock'], [/^Week of /, 'calendar'], [/^How many days/, 'calendar'], [/^Open Your Brain$/, 'think'],
   [/^Appearance|^Look/, 'palette'], [/^Sound/, 'sound'], [/^Notifications/, 'bell'], [/^Files|^Data/, 'folder'],
@@ -24,7 +24,7 @@ export const BUTTONS = [
 const HEADS = 'h1, h2';
 const CONTROLS = 'button, a.btn, [role="menuitem"]';
 // the user's own words, and places drawn by their own code
-const THEIRS = '[contenteditable], .bn-editor, .home-name, .tab, .kal-ev, .qu-card, .tk-row, .pg-title';
+const THEIRS = '.home-title, [contenteditable], .bn-editor, .home-name, .tab, .kal-ev, .qu-card, .tk-row, .pg-title';
 const PICTURE = 'svg, img, canvas, px-clip, .hm-glyph';
 
 function dress(el, table, heading) {

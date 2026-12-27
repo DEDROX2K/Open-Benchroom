@@ -1,11 +1,10 @@
-// Home's "Create a new file" (docs/BOOT-SEQUENCE.md). A slim upright menu that lies over the page (nothing under it
-// moves): it boots open, then its choices are born one at a time. The pattern square at its foot lets loose a handful of
-// pieces. The button itself never moves. Styles in home-fun.css.
+// Home's "Create a new file" (user's drawing, 2026-12-27). Pressed, a slab drops under the button and
+// its choices slide in one after another; they leave the same way, last first. The two little pills at its foot let the
+// pieces loose. The button itself never moves. Styles in home-fun.css.
 import { h, icon } from './ui.js';
-import { still } from './game.js';
+import { BEAT, still } from './game.js';
 import { play } from './sound.js';
-import { unfold, unfoldRow } from './unfold.js';
-import { bootIn, bootOut } from './opening.js';
+import { unfoldRow } from './unfold.js';
 import { burst } from './sprites.js';
 import { BLEEPS } from './bleeps.js';
 
@@ -35,35 +34,33 @@ export function createMake(choices) {
   button.addEventListener('pointerleave', rest);
 
   const rows = choices.map(c => unfoldRow({ ...c, run: () => { shut(); c.run(); } }));
-  const born = unfold(rows, { sound: false });
-  const x = h('button.hm-x', { type: 'button', 'aria-label': 'Close', html: icon('x', 14), on: { click: () => shut() } });
-  const mark = h('button.hm-mark', { type: 'button', 'aria-label': 'Let the pieces loose', on: { click: () => burst() } },
-    [...'101010001'].map(on => h('i' + (on === '1' ? '.on' : ''))));
+  rows.forEach((row, i) => { row.dataset.f = 4; row.style.setProperty('--i', i + 2); });
+  const loose = h('button.hm-loose', { type: 'button', 'aria-label': 'Let the pieces loose', on: { click: () => burst() } }, h('i'), h('i'));
   const panel = h('div.hm-panel', { role: 'group', 'aria-label': 'Create a new file', hidden: true },
-    h('div.hm-top', h('span.hm-tag', { 'aria-hidden': 'true' }, `x${choices.length}`), h('div.hm-head', h('span', 'New file'), x)),
-    rows,
-    h('div.hm-foot', h('span.hm-code', { 'aria-hidden': 'true' }), mark));
+    h('div.hm-list', h('span.hm-slab', { 'aria-hidden': 'true' }), rows),
+    h('div.hm-foot', h('i.hm-tick'), h('i.hm-rule'), loose, h('i.hm-rule.end')));
+  panel.style.setProperty('--last', rows.length + 2);
   const drawer = h('div.hm', panel);
+  const pause = frames => new Promise(done => setTimeout(done, still() ? 0 : frames * BEAT));
 
   async function spread(byKeys) {
     if (open) return;
-    open = true; const mine = ++turn;
+    open = true; turn++;
     button.setAttribute('aria-expanded', 'true'); rest();
-    panel.hidden = false; play('expand');
-    await bootIn(panel);
-    if (mine !== turn) return;
-    born.open();
-    if (byKeys) rows[0].focus();
+    panel.classList.remove('closing'); panel.hidden = false; play('expand');
+    if (!byKeys) return;
+    const mine = turn;
+    await pause(5);
+    if (mine === turn) rows[0].focus();
   }
   async function shut() {
     if (!open) return;
     open = false; const mine = ++turn;
     button.setAttribute('aria-expanded', 'false'); rest();
     if (panel.contains(document.activeElement)) button.focus();
-    await born.close();
-    if (mine !== turn) return;
     BLEEPS.menuClose();
-    await bootOut(panel);
+    panel.classList.add('closing');
+    await pause(rows.length + 5);
     if (mine === turn) panel.hidden = true;
   }
   button.addEventListener('click', e => (open ? shut() : spread(e.detail === 0)));
@@ -75,6 +72,6 @@ export function createMake(choices) {
 
   return {
     button, drawer,
-    destroy() { turn++; clearInterval(spin); born.close(); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc); },
+    destroy() { turn++; clearInterval(spin); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc); },
   };
 }

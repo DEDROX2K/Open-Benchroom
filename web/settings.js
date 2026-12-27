@@ -10,6 +10,7 @@ import { look, setLook } from './look.js';
 import { remindersOn, setReminders } from './notify.js';
 import { briefingAuto, setBriefingAuto } from './briefing.js';
 import { soundOn, setSound, soundVolume, setVolume, play } from './sound.js';
+import { canBuzz, hapticsOn, setHaptics } from './haptics.js';
 import { prices, setPrices, prompts, savePrompt, forgetPrompt, memoryOn, setMemoryOn, memoryFile, forgetMemoryCache } from './prefs.js';
 import { modelSection } from './model.js';
 import { screenHead, arrive } from './game.js';
@@ -63,7 +64,8 @@ export async function renderSettings(root, host, wanted) {
     phone ? null : row('Summary on Home', toggle(briefingAuto(), v => setBriefingAuto(v), 'Summary on Home'), 'Writes the AI summary by itself when Home opens (it needs the model). Off: press Summarize my day when you want it.'));
   section('look', 'Sound',
     row('Sound effects', toggle(soundOn(), v => setSound(v), 'Sound effects'), 'Soft, low sounds for what you do, made live by tonette. You can also switch it at the bottom of the left panel.'),
-    row('Volume', vol));
+    row('Volume', vol),
+    canBuzz() ? row('Vibration', toggle(hapticsOn(), v => setHaptics(v), 'Vibration'), 'Short taps from your phone when you press things, when they arrive and when something is done.') : null);
 
   // ---------- AI (the relay, on the web) ----------
   if (!local && !phone) {

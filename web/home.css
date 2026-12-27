@@ -12,8 +12,7 @@
 .home-top { flex: none; display: flex; align-items: stretch; gap: 8px; height: var(--ds-h-lg); margin-bottom: 8px; }
 .home-top > :first-child { border-radius: 0 4px 4px 0; }
 .home-top > :last-child { border-radius: 4px 0 0 4px; }
-.home-back { flex: none; width: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: #fff; color: #0F0F0A; }
-.home-title { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; width: 298px; margin: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 24px/32px var(--mono); }
+.home-title { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; width: 350px; margin: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 24px/32px var(--mono); }
 .home-squares { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 12px); grid-auto-columns: 12px; gap: 4px; align-content: center; justify-content: space-between; overflow: hidden; }
 .home-squares i { border-radius: 4px; background: #fff; }
 .home-squares i.no { visibility: hidden; }

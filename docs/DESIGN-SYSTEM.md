@@ -92,3 +92,5 @@ One module, `web/sound.js` (tonette). A new feature is not finished until its mo
 - **One action, one sound**, played when the result is known. None on hover, scroll or page load.
 - **Subtle:** every sound goes through `soften` (lower, nothing above 1.6 kHz, quiet). Don't add one around it.
 - `data-sound="name"` gives one element another sound, `data-sound="none"` silences it.
+
+**Vibration** (phones): `web/haptics.js`. Anything played with `play()`, every press and every arriving element is felt too; it has its own switch in Settings. A new sound name that should feel stronger than a tick goes in its `PATTERNS`. Keep them short.
