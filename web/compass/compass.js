@@ -410,6 +410,7 @@ export function installCompass(host) {
         data, back: () => go('home'),
         born: year => { data().born = year; save(); },
         lanes: n => { data().lanes = n; save(); },
+        name: (line, words) => { const names = [...(data().names || [])]; names[line] = words; data().names = Array.from(names, n => n || ''); save(); },
         save: m => {
           const t = data(), i = t.moments.findIndex(x => x.id === m.id);
           if (i < 0) t.moments.push(m); else if (t.moments[i] !== m) t.moments[i] = m;

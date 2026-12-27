@@ -93,6 +93,7 @@ test('life timeline: the newer copy of each moment wins, and ranges stay inside 
   b.timeline = { born: 1991, lanes: 2, at: 2, moments: [{ id: 'x', from: 2001, text: 'new', at: 2 }, { id: 'y', from: 2002, text: 'back', at: 3 }] };
   const t = mergeData(a, b).timeline;
   assert.equal(t.born, 1990); assert.equal(t.lanes, 3);
+  assert.deepEqual(mergeData({ ...a, timeline: { ...a.timeline, names: ['Home'] } }, b).timeline.names, ['Home']); // line names go with the newer copy
   assert.deepEqual(liveMoments(t).map(m => m.text), ['new']);
   assert.deepEqual(rangeFor(null, 1994, 2026), [1994, 2027]);
   assert.deepEqual(rangeFor(3, 1994, 2026), [2024, 2027]);
