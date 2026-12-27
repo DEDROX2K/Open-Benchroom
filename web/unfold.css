@@ -1,0 +1,15 @@
+/* The rows of an opening menu (unfold.js, docs/OPENING-MOTION.md): nothing, colour, black, struck through, a button.
+   Every change is a whole frame. */
+.uf-row { position: relative; display: flex; flex: none; box-sizing: border-box; width: 100%; height: var(--ds-h-md); padding: 0; border: 0; border-radius: 4px; background: none; color: #0F0F0A; font: 400 var(--ds-fs-md)/1 var(--mono); text-align: left; white-space: nowrap; visibility: hidden; cursor: var(--cur-pointer, pointer); }
+.uf-row[data-f] { visibility: visible; }
+.uf-text { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 4px; background: #D9D9D9; }
+.uf-row:is([data-f="1"], [data-f="2"]) .uf-text { background: var(--uf, #E03C34); }
+.uf-row:is([data-f="1"], [data-f="2"]) .uf-text > * { visibility: hidden; }
+.uf-row[data-f="1"] .uf-text { margin-right: 24px; }
+.uf-row[data-f="2"] .uf-text { background: #0F0F0A; }
+.uf-row[data-f="3"] .uf-text::after { content: ''; position: absolute; left: 0; top: calc(50% - 2px); width: 56%; height: 4px; background: var(--uf, #E03C34); }
+/* under the pointer: the whole row takes the colour, and a + stands beside it (the words don't move) */
+.uf-plus { display: none; position: absolute; right: calc(100% + 8px); top: 0; align-items: center; justify-content: center; width: var(--ds-h-md); height: var(--ds-h-md); border-radius: 4px; background: var(--uf, #E03C34); color: #0F0F0A; font: 400 var(--ds-fs-xl)/1 var(--mono); }
+.uf-row[data-f="4"]:is(:hover, :focus-visible) .uf-plus { display: flex; }
+.uf-row[data-f="4"]:is(:hover, :focus-visible) .uf-text { background: var(--uf, #E03C34); }
+.uf-pic { display: inline-flex; }
