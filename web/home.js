@@ -16,6 +16,7 @@ import { AiThread } from './aichat.js';
 import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-import.js';
 import { isPhone, noAi } from './device.js';
 import * as drive from './drive.js';
+import { seedStarter } from './starter.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
 import { dueNow, onNotify, forgetWorkbench, scanAll } from './notify.js';
@@ -264,7 +265,7 @@ export async function renderHome(root, host) {
 
   async function load() {
     paintFiles();
-    try { files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); door.fill(files).catch(() => {}); }
+    try { files = await drive.listFiles(); if (await seedStarter(files).catch(() => false)) files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); door.fill(files).catch(() => {}); }
     catch (e) {
       if (e instanceof auth.AuthError) return;
       synced.textContent = 'Not synced';

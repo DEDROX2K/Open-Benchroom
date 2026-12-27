@@ -779,6 +779,7 @@ html.ld-boot .ld-first { display: block; }
 .ld .ld-home.gm-later { visibility: hidden; }
 .ld .ld-home { width: 40px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 0 4px 4px 0; background: #D9D9D9; color: #2D2D2D; box-shadow: none; }
 .ld .ld-title { flex: none; display: flex; align-items: center; padding: 0 40px; border-radius: 4px; background: #fff; color: #0F0F0A; font-size: 24px; white-space: nowrap; }
+.ld-face { display: flex; margin-right: 12px; }
 .ld .ld-bar { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; padding: 0 32px; border-radius: 4px; background: #D9D9D9; color: #B4B4B6; font-size: 24px; white-space: nowrap; }
 .ld-pixels { flex: none; display: grid; grid-template-columns: repeat(8, 11px); grid-auto-rows: 11px; gap: 2px; align-content: center; padding-right: 4px; }
 .ld-pixels i { border-radius: 4px; background: #fff; animation: tc-blink 3s steps(1, end) infinite; }

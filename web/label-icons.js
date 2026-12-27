@@ -6,7 +6,7 @@ import { icon } from './ui.js';
 import { moveIcon } from './icon-life.js';
 
 export const HEADINGS = [
-  [/^Benchroom$/, 'benchroom-face', 28], [/^Settings$/, 'benchroom-face', 28], [/^Quotes$/, 'quote'], [/^Calendar$/, 'calendar'],
+  [/^Benchroom$/, 'benchroom-face', 28], [/^Quotes$/, 'quote'], [/^Calendar$/, 'calendar'],
   [/^Account$/, 'user'], [/^Model$/, 'model'], [/^Connection$/, 'link'], [/^Replies$/, 'reply'], [/^Quick chat$/, 'chat'],
   [/^To schedule$/, 'clock'], [/^Week of /, 'calendar'], [/^How many days/, 'calendar'], [/^Open Your Brain$/, 'think'],
   [/^Appearance|^Look/, 'palette'], [/^Sound/, 'sound'], [/^Notifications/, 'bell'], [/^Files|^Data/, 'folder'],

@@ -12,12 +12,13 @@
 .ms-name { font: 400 28px var(--mono); fill: #0F0F0A; }
 .ms-bar { fill: #D9D9D9; }
 .ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-bar { animation: ms-read 1.76s steps(1, end) infinite; animation-delay: calc(var(--i) * 160ms); }
+.ms[data-phase="ready"] .ms-bar { fill: #00C776; }
 .ms[data-phase="unloading"] .ms-bar { animation-delay: calc((10 - var(--i)) * 160ms); }
 @keyframes ms-read { 0% { fill: #00C776; } 18%, 100% { fill: #D9D9D9; } }
 
 .ms-signals { color: #0F0F0A; visibility: hidden; }
 .ms-signal { stroke-width: 3.5; fill: none; }
-.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"], [data-phase="ready"]) .ms-signals { visibility: visible; }
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-signals { visibility: visible; }
 
 .ms-liquid { fill: #00C776; }
 .ms-liquid.dry { fill: #979797; }
@@ -25,13 +26,17 @@
 /* the organ opens from the middle, and beats */
 .ms-organ { transform-box: fill-box; transform-origin: center; visibility: hidden; }
 .ms:is([data-phase="loading"], [data-phase="switching"]) .ms-organ { visibility: visible; animation: ms-born .24s steps(3, end) both, ms-beat .96s steps(1, end) .24s infinite; }
-.ms[data-phase="ready"] .ms-organ { visibility: visible; animation: ms-beat 2.4s steps(1, end) infinite; }
+/* awake: a slow beat, while it floats and tips a little, three frames to a move */
+.ms[data-phase="ready"] .ms-organ { visibility: visible; animation: ms-slow 3.2s steps(1, end) infinite, ms-float 8s steps(3, end) infinite; }
+@keyframes ms-slow { 0% { scale: 1.07; } 10% { scale: 1; } 20% { scale: 1.04; } 30%, 100% { scale: 1; } }
+@keyframes ms-float { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 6px -18px; rotate: 4deg; } 50% { translate: 0 -4px; rotate: 0deg; } 75% { translate: -6px 16px; rotate: -4deg; } }
 .ms[data-phase="unloading"] .ms-organ { visibility: visible; animation: ms-beat 1.6s steps(1, end) infinite; }
 @keyframes ms-born { from { transform: scale(.2); } }
 @keyframes ms-beat { 0% { transform: scale(1.05); } 17% { transform: none; } 34% { transform: scale(1.03); } 51%, 100% { transform: none; } }
 
-.ms-bit { fill: #D9D9D9; }
-.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-bit { animation: ms-bit 1.28s steps(1, end) infinite; animation-delay: calc(var(--i) * 160ms); }
+/* the little squares and dots are only there while it works */
+.ms-bit { fill: #D9D9D9; visibility: hidden; }
+.ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-bit { visibility: visible; animation: ms-bit 1.28s steps(1, end) infinite; animation-delay: calc(var(--i) * 160ms); }
 @keyframes ms-bit { 0% { fill: #00C776; } 25% { visibility: hidden; } 50%, 100% { fill: #D9D9D9; visibility: visible; } }
 
 /* nothing there: the words go quiet */

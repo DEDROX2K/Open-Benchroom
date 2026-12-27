@@ -37,7 +37,7 @@ export async function waiting(name, work, { after = 400, least = 900, back = nul
   const g = game(), { alive, every } = g;
   const cover = document.querySelector('.ld-first'); // already on screen from the page itself: carry on from it
   const home = late(back ? h('button.ld-home', { type: 'button', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: () => { leave(); back(); } } }) : h('i.ld-home'));
-  const title = late(h('p.ld-title', 'Loading'));
+  const title = late(h('p.ld-title', h('span.ld-face', { 'aria-hidden': 'true', html: icon('benchroom-face', 28) }), 'Loading'));
   const bar = late(h('p.ld-bar', WORDS));
   const pixels = h('div.ld-pixels', { 'aria-hidden': 'true' }, Array.from({ length: 40 }, (_, i) => h('i' + (PIXELS[i] === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 13) * 230}ms` })));
   const corner = late(h('p.ld-note.ld-corner', WORDS));

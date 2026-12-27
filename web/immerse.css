@@ -16,7 +16,7 @@
 .im-go:hover { background: #D3D3D6; }
 .im-no { flex: none; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 4px; background: #DFDFDF; color: #0F0F0A; }
 .im-no:hover { background: #E03C34; color: #fff; }
-.immerse.is-on .im-go { background: var(--im); color: #0F5A34; }
+.immerse.is-on .im-go { background: #58DA86; color: #0F5A34; }
 .im-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(#E03C34 calc(var(--p, 0) * 1turn), #BDBDBD 0); -webkit-mask: radial-gradient(closest-side, transparent 62%, #000 64%); mask: radial-gradient(closest-side, transparent 62%, #000 64%); }
 .immerse.is-on .im-dot { background: #00C46A; -webkit-mask: none; mask: none; }
 .im-squares { grid-area: 3 / 3; min-width: 0; margin-left: 16px; overflow: hidden; display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, 29px); grid-auto-columns: 29px; gap: 8px; align-content: space-between; }

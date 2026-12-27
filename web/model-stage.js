@@ -100,8 +100,8 @@ export function createModelStage() {
       main.setAttribute('d', piece(466, 926, pinch));
       slats.forEach((p, i) => p.setAttribute('d', piece(...SLATS[i], pinch)));
     }
-    // empty leaves a grey puddle; full stops short of the top
-    fluid.setAttribute('d', liquid(1072 - level * 650, turn));
+    // empty leaves a grey puddle; loaded, the tank is green to the top
+    fluid.setAttribute('d', liquid(1072 - level * 760, turn));
     fluid.classList.toggle('dry', level < .02);
     const back = phase === 'unloading';
     lines.forEach((l, i) => l.setAttribute('stroke-dashoffset', (back ? 1 : -1) * run * (26 + i * 4)));

@@ -28,11 +28,10 @@ export function offerFullscreen() {
     await away([['wipe', root]]);
     root.remove();
   }
-  async function take() {
+  function take() {
     if (gone) return; clearInterval(ticking);
-    const asked = page.requestFullscreen().catch(() => false); // now, while this is still the user's click
-    root.classList.add('is-on'); label.textContent = 'Full screen';
-    if (await asked === false) label.textContent = 'Not allowed here';
+    page.requestFullscreen().catch(() => {}); // now, while this is still the user's click; some never answer, so no waiting
+    root.classList.add('is-on'); label.textContent = 'Full screen'; hint.textContent = 'Enjoy.';
     setTimeout(close, BEAT * 10); // long enough to see it turn green
   }
   const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
