@@ -52,6 +52,9 @@ a.pill.go { display: inline-flex; align-items: center; background: #14D3A8; colo
 :is(#hero, #compass-hero) .gm-choices .gm-google { padding: 0 20px; font-size: 16px; }
 :is(#hero, #compass-hero) a.gm-google { display: flex; align-items: center; justify-content: center; gap: 8px; height: var(--ds-h-lg); border-radius: 4px; background: #14D3A8; color: #06503F; text-decoration: none; white-space: nowrap; }
 :is(#hero, #compass-hero) a.gm-google:not(.gm-later) { animation: gm-grow .24s steps(3, end) both; }
+/* the Android download: a quiet button beside the green one */
+:is(#hero, #compass-hero) a.gm-google:not(.go) { background: #fff; color: #0F0F0A; }
+:is(#hero, #compass-hero) a.gm-google:not(.go):hover { background: #0F0F0A; color: #fff; }
 :is(#hero, #compass-hero) .gm-google.off { border-radius: 4px calc(var(--ds-h-lg) / 2) calc(var(--ds-h-lg) / 2) 4px; background: var(--block); color: var(--ink-2); cursor: var(--cur-not-allowed, not-allowed); }
 :is(#hero, #compass-hero) .gm-google.off:hover { background: var(--block); color: var(--ink-2); }
 .down { position: absolute; bottom: 16px; left: 4.9vw; display: flex; align-items: center; gap: 8px; height: var(--ds-h-sm); padding: 0 12px; border-radius: 4px; background: #fff; font-size: 12px; text-decoration: none; }
@@ -110,6 +113,8 @@ h3.say { margin: 48px 0 8px; font: 400 28px/36px var(--mono); }
 .end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .pill { height: var(--ds-h-lg); padding: 0 32px; border: 0; border-radius: var(--ds-pill); background: #fff; }
 .pill:hover:not(.off) { background: var(--ink); color: #fff; }
+a.pill:not(.go) { display: inline-flex; align-items: center; justify-content: center; color: inherit; text-decoration: none; }
+a.pill:not(.go):hover { color: #fff; }
 .pill.off { background: var(--block); color: var(--ink-2); }
 
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 24px 16px max(24px, env(safe-area-inset-bottom)); color: var(--ink-2); font-size: 12px; }

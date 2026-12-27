@@ -10,7 +10,7 @@ const APP = 'https://open-benchroom.pages.dev';
 const MENUS = [
   { shape: 'list', title: 'Start', name: 'Start here', rows: [
     { text: 'Open app', icon: 'right', href: APP },
-    { text: 'Download', icon: 'download', data: { 'data-download': '' } },
+    { text: 'Android app', icon: 'download', href: 'Benchroom.apk', data: { download: 'Benchroom.apk' } },
     { text: 'Set up', icon: 'settings', href: '#setup' },
   ] },
   { shape: 'strip', title: 'Workbench', name: 'What is inside', rows: [

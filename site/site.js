@@ -13,7 +13,6 @@ import { installSound, play, soundOn, setSound, soundVolume, setVolume, onSoundC
 import { installIconLife } from './kit/icon-life.js';
 import { installTooltips } from './kit/tooltip.js';
 import { figure } from './figure.js';
-import { buildOpeners } from './openers.js';
 import { installAppearSounds } from './appear.js';
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -27,20 +26,6 @@ installAppearSounds();
 installIconLife();
 installTooltips();
 installTheme();
-
-// ---------- the download is switched off: it has no address at all, and says why when pressed ----------
-let toastTimer;
-function toast(text) {
-  const t = $('#toast');
-  t.textContent = text; t.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
-}
-addEventListener('click', e => {
-  if (!e.target.closest?.('[data-download]')) return;
-  play('warning');
-  toast('Not ready yet. The download opens when we are done.');
-});
 
 const soundButton = $('#sound');
 const paintSound = on => { soundButton.innerHTML = icon(on ? 'sound' : 'mute'); soundButton.setAttribute('aria-pressed', String(on)); soundButton.setAttribute('data-tip', soundButton.title); soundButton.removeAttribute('title'); };
@@ -82,7 +67,7 @@ function hero(root, notes, next) {
   const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
   const art = figure();
   const around = h('button.gm-google', { type: 'button', on: { click: () => welcome() } }, h('span.gm-ic', { html: icon('right', 16) }), h('span', 'Show me around'));
-  const download = h('button.gm-google.off', { type: 'button', 'data-download': true, 'aria-disabled': 'true', title: 'Not ready yet' }, h('span.gm-ic', { html: icon('download', 16) }), h('span', 'Download · soon'));
+  const download = h('a.gm-google', { href: 'Benchroom.apk', download: 'Benchroom.apk' }, h('span.gm-ic', { html: icon('download', 16) }), h('span', 'Android app'));
   const down = late(h('a.down', { href: next }, 'Scroll to look inside ↓'));
   const online = h('a.gm-google.go', { href: 'https://open-benchroom.pages.dev' }, h('span.gm-ic', { html: icon('hand-raised', 16) }), h('span', 'Open the app'));
   const choices = [labelled(online), labelled(around), labelled(download)];
@@ -305,7 +290,7 @@ addEventListener('click', e => {
 addEventListener('popstate', () => go(location.hash));
 
 // ---------- up and down, a slide at a time ----------
-const slides = () => $$('#openers, #hero, #compass-hero, main > section').filter(s => s.offsetHeight);
+const slides = () => $$('#hero, #compass-hero, main > section').filter(s => s.offsetHeight);
 const pager = $$('.pager button');
 for (const button of pager) {
   button.innerHTML = icon(button.dataset.step < 0 ? 'chevron-up' : 'chevron-down');
@@ -342,7 +327,6 @@ $('#spaces').append(...GROUPS.flatMap(([name, list]) => [
   h('ul.cards', list.map(([space, , built]) => h(`li.a${built ? '' : '.soon'}`, h('b', h('span.space-ic', { html: icon('c-' + SPACE_ICONS[space], 16) }), space, built ? null : h('em', 'Soon'))))),
 ]));
 
-buildOpeners($('#openers'));
 openBar(); // the first screen is this one now, so the top bar builds with it
 buildViewers();
 buildWake($('#wake .col'));

@@ -13,19 +13,43 @@ let pose = null, redraw = () => {};
 export function setPose(d) { pose = d; redraw(); }
 
 function install() {
-  const root = document.documentElement, box = document.createElement('canvas'), ink = box.getContext('2d');
+  const root = document.documentElement;
+  // Inside a frame of a page that draws the pointer (the website's live demos), that page draws it: one pointer, not
+  // one here and another left behind at the frame's edge.
+  let outer = null;
+  try { if (window !== parent && parent.pixelCursorAt) outer = parent; } catch { /* another site's page */ }
+  if (outer) {
+    root.classList.add('pixel-cursor');
+    const tell = e => { const r = frameElement.getBoundingClientRect(); outer.pixelCursorAt(e.clientX + r.left, e.clientY + r.top, e.pointerType); };
+    for (const t of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(t, tell, { capture: true, passive: true });
+    return;
+  }
+  const box = document.createElement('canvas'), ink = box.getContext('2d');
   box.id = 'pixel-cursor'; box.hidden = true; box.setAttribute('aria-hidden', 'true');
   root.classList.add('pixel-cursor');
   let x = -1, y = -1, shown = '', ratio = 0, cell = 1, queued = false;
   const hide = () => { box.hidden = true; };
-  const under = () => { let e = document.elementFromPoint(x, y); while (e?.shadowRoot) { const i = e.shadowRoot.elementFromPoint(x, y); if (!i || i === e) break; e = i; } return e; };
+  // what is really under the pointer: through shadow roots, and into frames of our own
+  const under = () => {
+    let px = x, py = y, e = document.elementFromPoint(px, py);
+    for (;;) {
+      let next = e?.shadowRoot?.elementFromPoint(px, py);
+      if (!next && e?.tagName === 'IFRAME' && e.contentDocument) {
+        const r = e.getBoundingClientRect();
+        next = e.contentDocument.elementFromPoint(px - r.left, py - r.top);
+        if (next) { px -= r.left; py -= r.top; }
+      }
+      if (!next || next === e) return e;
+      e = next;
+    }
+  };
   function update() {
     queued = false;
     const e = x < 0 ? null : under(); if (!e) return hide();
     const ours = /^url\("data:image\/svg\+xml.*,\s*([a-z-]+)$/.exec(getComputedStyle(e).cursor);
     if (!ours) return hide();
     const name = CURSORS[ours[1]] ? ours[1] : 'default';
-    const home = e.closest('dialog:modal, :popover-open') || document.body; // open dialogs sit above everything else
+    const home = (e.ownerDocument === document && e.closest('dialog:modal, :popover-open')) || document.body; // open dialogs sit above everything else
     if (box.parentNode !== home) home.append(box);
     const dressed = pose && !/^(text|vertical-text)$|grab|resize|move/.test(name); // a text box comes first; drag and resize shapes stay themselves
     const [rows, hx, hy] = dressed ? [null, 3.5, 3.5] : CURSORS[name]; // a picture is clicked with its middle
@@ -50,6 +74,7 @@ function install() {
     box.style.transform = `translate(${snap(x, hx) - at.left}px, ${snap(y, hy) - at.top}px)`;
   }
   redraw = update;
+  window.pixelCursorAt = (clientX, clientY, pointerType) => move({ clientX, clientY, pointerType });
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
   const move = e => { if (e.pointerType === 'touch') return hide(); x = e.clientX; y = e.clientY; update(); };
   for (const t of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(t, move, { capture: true, passive: true });
