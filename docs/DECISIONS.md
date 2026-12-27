@@ -177,3 +177,4 @@ Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are impo
 ## Android app (2026-12-27)
 
 The APK is a Trusted Web Activity: the same web app, full screen, run by the phone's browser (a WebView would not allow Google sign-in). Source in `android/`, built by `node scripts/apk.js` with the Android SDK and the JDK that Android Studio installs: no Gradle, no libraries, no downloads. Package `app.benchroom.twa`. The release key lives outside the repository (`~/.android/benchroom-release.p12`) and must be kept: without it installed apps cannot be updated. `web/.well-known/assetlinks.json` names the key and must be published.
+- 2026-12-27 (user): the model loading screen is their pipe-and-tank design (web/model-stage.js): the pipe pinches and the tank fills on load, the same backwards on unload, open and grey with no model.

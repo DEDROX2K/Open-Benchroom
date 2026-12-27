@@ -6,7 +6,7 @@ import { createModelStage } from './model-stage.js';
 
 const secs = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`; };
 const STATE_WORD = { loaded: 'Ready', loading: 'Loading', unloaded: 'No model loaded', offline: 'LM Studio offline', unknown: 'Checking' };
-const STEP = { done: ['Done', '#33D391'], running: ['Working', '#FDAB3D'], error: ['Failed', '#FF8A98'], pending: ['Waiting'], skipped: ['Skipped'], cancelled: ['Cancelled'] };
+const STEP = { done: 'Done', running: 'Working', error: 'Failed', pending: 'Waiting', skipped: 'Skipped', cancelled: 'Cancelled' };
 
 /** Builds the section. Returns { el, destroy }. */
 export function modelSection(host) {
@@ -39,13 +39,11 @@ export function modelSection(host) {
   const unloadBtn = btn('Unload model', () => { from = ''; act('/api/model/unload'); }, '', 'Free the memory the model uses (lms unload --all)');
   const checkBtn = h('button.icon-btn', { type: 'button', title: 'Check again', 'aria-label': 'Check again', html: icon('refresh', 14), on: { click: async () => { await api('/api/model/refresh', { method: 'POST' }).catch(() => {}); host.refreshStatus(); } } });
 
-  const steps = h('div.tk-sec');
+  const steps = h('div');
   const err = h('p.set-error', { hidden: true });
-  const log = h('pre.set-log', { hidden: true });
-  const elapsed = h('span.tk-note');
-  const logBtn = btn('Show output', () => { log.hidden = !log.hidden; logBtn.textContent = log.hidden ? 'Show output' : 'Hide output'; log.scrollTop = log.scrollHeight; });
+  const log = h('pre.ms-log');
   log.addEventListener('scroll', () => { follow = log.scrollTop + log.clientHeight >= log.scrollHeight - 8; });
-  const jobBox = h('div.tk-sec.ms-job', steps, err, h('div.set-jobfoot', elapsed, h('span.tk-gap'), logBtn), log);
+  const jobBox = h('div.ms-job', { hidden: true }, h('div.ms-steps', steps, err), log);
   const uses = h('p.set-fine');
 
   const el = h('section.tk-sec.ms-sec', { 'data-find': 'model lm studio load unload' },
@@ -64,13 +62,8 @@ export function modelSection(host) {
     jobBox.hidden = !job;
     show(m, st, running);
     if (!job) return;
-    elapsed.textContent = `${job.state === 'running' ? 'running' : job.state} · ${secs((job.endedAt || Date.now()) - job.startedAt)}`;
-    steps.replaceChildren(...job.steps.map((s, i) => {
-      const [word, color] = STEP[s.state] || [s.state];
-      return h('div.tk-row', h('span.tk-cell', String(i + 1)), h('span.tk-name', h('span.tk-text', s.label)), h('span.tk-gap'),
-        h('span.tk-block', color ? { style: { background: color } } : {}, word),
-        h('span.tk-date', s.startedAt ? secs((s.endedAt || Date.now()) - s.startedAt) : '–'));
-    }));
+    steps.replaceChildren(...job.steps.map((s, i) => h('div.ms-step', h('span', String(i + 1)), h('span', s.label), h('span', STEP[s.state] || s.state),
+      h('span', s.startedAt ? secs((s.endedAt || Date.now()) - s.startedAt) : '–'))));
     err.hidden = !job.error; err.textContent = job.error || '';
     log.textContent = job.lines.map(l => `${new Date(l.at).toLocaleTimeString()}  ${l.text}`).join('\n') || 'Waiting for output…';
     if (follow) log.scrollTop = log.scrollHeight;
@@ -83,11 +76,11 @@ export function modelSection(host) {
     const phase = running ? (unload ? 'unloading' : from && from !== wanted ? 'switching' : 'loading')
       : st === 'loaded' ? 'ready' : job?.state === 'error' ? 'failed' : st === 'loading' ? 'loading' : st === 'offline' ? 'offline' : st === 'unloaded' ? 'empty' : 'checking';
     if (!running) from = '';
+    el.toggleAttribute('data-quiet', ['empty', 'offline', 'failed'].includes(phase));
     stage.set({
       phase, name: nameOf(phase === 'ready' ? m.model || wanted : unload ? m.model || wanted : wanted), from: nameOf(from),
       progress: running ? job.progress : null,
-      seconds: running ? secs(Date.now() - job.startedAt) : '',
-      line: job?.lines.at(-1)?.text || (st === 'loaded' ? 'Waiting for a question.' : 'Choose a model and load it.'),
+      ms: running ? Date.now() - job.startedAt : 0,
     });
   }
 
