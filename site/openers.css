@@ -104,3 +104,6 @@
 .op.strip .op-text, .op.frame .op-text { flex-direction: column; justify-content: space-between; align-items: flex-start; padding-top: 8px; }
 .op.frame .op-row:nth-child(n+3) .op-text { align-items: flex-end; }
 .op-row:is([data-f="1"], [data-f="2"]) .op-text > * { visibility: hidden; }
+
+/* a phone goes straight to the first screen: the squares that open into buttons are for a screen with room */
+@media (max-width: 640px) { #openers { display: none; } }
