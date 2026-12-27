@@ -51,6 +51,8 @@ export function installCompass(host) {
   // one button to the other side of the app (user, 2026-12-26): it names where it takes you
   const toggle = h('button.cm-toggle', { type: 'button', on: { click: () => (open ? toBenchroom() : enterCompass()) } });
   document.querySelector('header.chrome .bell')?.before(toggle);
+  // on Compass the face is a house (user, 2026-12-27): the face itself is on the button back to Benchroom
+  document.querySelector('header.chrome .bar-mark')?.append(h('span.bar-home', { 'aria-hidden': 'true', html: icon('home', 24) }));
   // the face goes home on whichever side you are: on Compass's, it is Compass's home (asked before the bar's own handler)
   document.querySelector('header.chrome .bar-mark')?.addEventListener('click', e => {
     if (!open) return;
@@ -60,7 +62,7 @@ export function installCompass(host) {
 
   const saveView = () => localStorage.setItem(VIEW, JSON.stringify(view));
   const paintToggle = () => {
-    const [to, pic] = open ? ['Benchroom', 'eye'] : ['Compass', 'compass'];
+    const [to, pic] = open ? ['Benchroom', 'benchroom'] : ['Compass', 'compass'];
     toggle.innerHTML = `${icon(pic, 14)}<span>${to}</span>`; toggle.title = `Go to ${to}`; toggle.setAttribute('aria-label', `Go to ${to}`);
   };
   const paintStatus = () => { status.textContent = S.status; };

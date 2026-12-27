@@ -49,3 +49,27 @@
 /* the one way in stays red in the dark */
 [data-theme="dark"] :is(#hero, #compass-hero) .gm-stage a.gm-google.go { background: #14D3A8; color: #06503F; }
 [data-theme="dark"] .brand img { filter: invert(1); }
+
+/* try it: the app derives these for itself; the website says them here */
+[data-theme="dark"] .ms { color: var(--ink); }
+[data-theme="dark"] :is(.ms-head) { background: var(--block); }
+[data-theme="dark"] :is(.ms-pipe, .ms-bar, .ms-bit) { fill: var(--block); }
+[data-theme="dark"] .ms-card, [data-theme="dark"] .ms-steps { fill: var(--top); background: var(--top); }
+[data-theme="dark"] .ms-name { fill: var(--ink); }
+[data-theme="dark"] .ms-signals { color: var(--ink); }
+[data-theme="dark"] .ms-organ { filter: invert(.92); }
+[data-theme="dark"] .ms:is([data-phase="empty"], [data-phase="offline"], [data-phase="failed"]) .ms-bar { fill: var(--ground); }
+[data-theme="dark"] #wake .wake-picks .pill[aria-checked="true"] { background: var(--ink); color: var(--ground); }
+
+/* the body map: the app derives these for itself; the website says them here */
+[data-theme="dark"] .cmb-figure img { filter: invert(.92); }
+[data-theme="dark"] .cmb-stem path { stroke: var(--ink); }
+[data-theme="dark"] .cmb-stem rect { fill: var(--ground); stroke: var(--ink); }
+[data-theme="dark"] .cmb-pixels i { background: var(--ground); }
+[data-theme="dark"] .cmb-title { background: var(--top); color: var(--ink); border-color: var(--ink); }
+[data-theme="dark"] :is(.cmh .cmb-card, .cmb-name, .cmh .cmb-card small) { color: var(--ink); }
+[data-theme="dark"] :is(.cmh .cmb-card .cmb-name, .cmh .cmb-card small) { background: var(--top); }
+[data-theme="dark"] .cmh .cmb-card small { color: var(--ink-2); }
+[data-theme="dark"] .cmh .cmb-card { background: var(--top); }
+/* the eyelids turn with the figure they are drawn on */
+[data-theme="dark"] .cmb-eye { fill: var(--ink); }

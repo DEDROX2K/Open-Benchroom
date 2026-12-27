@@ -1,10 +1,11 @@
 // The Habit loop (user's design, 2026-12-26): one habit a row, the lie that keeps it going hung under it in red, then why it
-// matters and what to do about it. The flower at the end of a habit says how strong it is, 1 to 5. There is always one
-// empty row at the bottom: typing in it makes it a loop and opens the next. Rows are lifted and dragged like everything
+// matters and what to do about it. The flower at the end of a habit says how strong it is, 1 to 5. A plus under the last row opens a
+// new one; with nothing written yet, one empty row is there to start in. Rows are lifted and dragged like everything
 // else (drag.js). Played with the game-feel kit (docs/GAME-FEEL.md), under the same head as Fear and Calibration.
 import { h, icon } from '../ui.js';
 import { game, late, show, away } from '../game.js';
 import { startDrag } from './drag.js';
+import { leftEmpty } from '../rows.js';
 
 export const FIELDS = [
   { id: 'habit', head: 'The habit', example: 'e.g. Late-night scrolling' },
@@ -21,7 +22,7 @@ const newId = () => `l${Math.random().toString(36).slice(2, 9)}`;
 /** `io`: { rows(), born(), change(id, field, value), remove(id), reorder(ids), back(), scroller, host }. Returns { el, update(), leave(), destroy() }. */
 export function createLoopMap(io) {
   const g = game(), { beat, alive } = g;
-  let arrived = false, blank = newId();
+  let arrived = false, blank = null, under = null; // the one empty row, only when there is one, and the row it sits under (user, 2026-12-27)
 
   const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
   const title = late(h('h2.tc-title', 'Habit Loop'));
@@ -32,8 +33,16 @@ export function createLoopMap(io) {
 
   const heads = [['habit', 'The habit'], ['why', 'Why does it matter?'], ['solution', 'The solution?']].map(([id, text]) => late(h(`div.lm-th.lm-th-${id}`, h('span', text))));
   const list = h('div.lm-rows');
+  /** The empty row, under row `id` or at the bottom. */
+  function open(id = null) {
+    if (!blank) { blank = newId(); under = id; update(); }
+    const row = list.querySelector(`[data-id="${blank}"]`);
+    row.querySelectorAll('.gm-later').forEach(show);
+    row.querySelector('.lm-box').focus();
+  }
+  const add = late(h('button.lm-add', { type: 'button', on: { click: () => open() } }, h('span', { html: icon('plus', 14) }), 'Add a habit'));
   const el = h('div.tc.lt.lm', h('header.tc-top', back, title, count, pixels),
-    h('div.lm-main', h('div.lm-sheet', h('div.lm-grid.lm-heads', heads), list)));
+    h('div.lm-main', h('div.lm-sheet', h('div.lm-grid.lm-heads', heads), list, add)));
 
   /** A box for a few words. It wraps, takes no line breaks, and Enter walks on. */
   function field(f, value) {
@@ -73,11 +82,12 @@ export function createLoopMap(io) {
       const box = e.target, text = box.textContent.replace(/[\r\n]+/g, ' ').slice(0, 200);
       if (box.textContent !== text) box.textContent = text;
       if (!text) box.replaceChildren(); // so the example comes back
-      if (id === blank) { // the empty row is a loop now: open the next one under it
+      if (id === blank) { // the empty row is a loop now
         if (!text) return;
-        blank = newId();
+        blank = under = null;
         node.dataset.card = id;
         io.change(id, box.dataset.field, text);
+        save(); // it stays where it was written
         update();
         return;
       }
@@ -88,7 +98,15 @@ export function createLoopMap(io) {
       const i = boxes.indexOf(e.target);
       if (e.key !== 'Enter' || i < 0) return;
       e.preventDefault();
-      (boxes[i + 1] || node.nextElementSibling?.querySelector('.lm-box'))?.focus();
+      if (boxes[i + 1]) boxes[i + 1].focus();
+      else if (node.dataset.card) open(node.dataset.card); // the next one, right underneath
+    });
+    // left with nothing in it, the row goes; the only one stays
+    leftEmpty(node, () => boxes.every(b => !b.textContent.trim()) && list.children.length > 1, async () => {
+      await away([['wipe', node]]);
+      if (!node.isConnected || node.contains(document.activeElement) || boxes.some(b => b.textContent.trim())) return node.getAnimations().forEach(a => a.cancel());
+      if (node.dataset.id === blank) blank = under = null; else io.remove(node.dataset.id);
+      node.remove(); update();
     });
     grip.addEventListener('pointerdown', e => { if (node.dataset.card) startDrag(e, { item: node, parts: () => node.children, list, scroller: el.querySelector('.lm-main'), host: io.host, onDrop: save }); });
     grip.addEventListener('keydown', e => {
@@ -103,7 +121,7 @@ export function createLoopMap(io) {
   }
   const save = () => {
     const last = list.querySelector(`[data-id="${blank}"]`);
-    if (last) list.append(last); // the empty row stays at the bottom
+    if (last) { list.append(last); under = null; } // after a move, the empty row waits at the bottom
     io.reorder([...list.children].filter(n => n.dataset.card).map(n => n.dataset.id));
   };
 
@@ -116,7 +134,9 @@ export function createLoopMap(io) {
   function update() {
     const born = io.born();
     age.hidden = !born; age.textContent = born ? `Age ${NOW - born} · Are you happy now?` : '';
-    const rows = [...io.rows(), { id: blank }];
+    if (!io.rows().length) blank ||= newId(); // nothing yet: one row to write in
+    const rows = [...io.rows()];
+    if (blank) { const i = rows.findIndex(r => r.id === under); rows.splice(i < 0 ? rows.length : i + 1, 0, { id: blank }); }
     const have = new Map([...list.children].map(n => [n.dataset.id, n]));
     rows.forEach((r, i) => {
       let node = have.get(r.id);
@@ -135,7 +155,7 @@ export function createLoopMap(io) {
   async function play() {
     for (const part of [back, title, count, pixels, ...heads]) { if (!alive()) return; show(part); await beat(); }
     for (const part of list.querySelectorAll('.gm-later')) { if (!alive()) return; show(part); await beat(); }
-    arrived = true;
+    show(add); arrived = true;
     list.querySelectorAll('.gm-later').forEach(show);
     g.showOff(el);
   }
@@ -144,7 +164,7 @@ export function createLoopMap(io) {
   play();
   async function leave() {
     el.style.pointerEvents = 'none'; age.hidden = true;
-    await away([['wipe', [back, title, count, pixels]], ['wipe', [...heads, ...list.querySelectorAll('.lm-cell, .lm-lie')]]]);
+    await away([['wipe', [back, title, count, pixels, add]], ['wipe', [...heads, ...list.querySelectorAll('.lm-cell, .lm-lie')]]]);
   }
   return { el, update, leave, destroy() { g.destroy(); age.remove(); el.remove(); } };
 }

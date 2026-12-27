@@ -53,7 +53,7 @@
   .ms-head { padding: 0 12px; font-size: var(--ds-fs-md); }
   .ms-scene { width: min(240px, 70%); margin: 8px auto 0; }
   .ms-under-name { display: block; }
-  .ms .ms-signals { visibility: hidden; }
+  .ms .ms-scene .ms-signals { visibility: hidden; }
   .ms-job { grid-template-columns: 1fr; row-gap: 8px; }
   .ms-steps { padding: 12px; }
 }

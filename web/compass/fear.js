@@ -1,13 +1,16 @@
 // Fear (user's pictures, 2026-12-25): record one in three stages, each part showing once the one before it is written,
-// then the list of them all. Data: fear-data.js. Nothing is sent to the AI.
+// then the list of them all. Changed to the user's pictures of 2026-12-27: the rating sits under the last questions.
+// Data: fear-data.js. Nothing is sent to the AI.
 import { h, icon, toast } from '../ui.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { game, late, show, away } from '../game.js';
 import { play as sound } from '../sound.js';
 import { startDrag } from './drag.js';
+import { leftEmpty } from '../rows.js';
+import { ARROW } from '../target.js';
 import { TYPES, BODY, HEAT, CHAIN, STATES, blankFear, liveFears, draftFear, reached, pickBody, column, stateOf, moveFear } from './fear-data.js';
 
-const flame = (size = 16) => `<svg class="ic" viewBox="0 0 14 14" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS.fire}"/></svg>`;
+const STAGES = [['edit', 'Name it: the fear, its kind, and where it hits'], ['contrast', 'What makes it weaker or stronger'], ['arrow-down', 'Drill down to what it means, and how strong it is']];
 const ic = (name, size = 14) => h('span.tc-ic', { html: icon(name, size) });
 const NOW = new Date().getFullYear();
 
@@ -20,12 +23,14 @@ export function createFear(io) {
   const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: () => (!listing && liveFears(io.list()).length ? toList() : io.back()) } }));
   const title = late(h('h2.tc-title'));
   const bar = late(h('p.fr-bar'));
-  const main = h('div.fr-main'), top = h('div.fr-top');
-  const parts = () => [...top.children, ...main.firstElementChild?.children || []];
+  const main = h('div.fr-main');
+  const parts = () => [...main.firstElementChild?.children || []];
+  const later = h('button.fr-later', { type: 'button', hidden: true, on: { click: () => leaveRecord() } }, h('span', { html: ARROW }), h('span', 'Do this later?'));
+  const leaveRecord = () => (liveFears(io.list()).length ? toList() : io.back());
   const steps = h('nav.fr-steps', { 'aria-label': 'Stages' });
   const add = h('button.fr-add', { type: 'button', hidden: true, on: { click: () => start() } }, ic('plus'), h('span', 'Add new fear'), ic('sparkles'));
   const cap = h('i.fr-cap', { hidden: true });
-  const el = h('div.tc.lt.fr', h('header.tc-top', back, title, bar, add, cap), top, main, steps);
+  const el = h('div.tc.lt.fr', h('header.tc-top', back, title, bar, later, add, cap), main, steps);
   const age = h('div.lt-age', { hidden: true });
   document.body.append(age);
 
@@ -72,23 +77,32 @@ export function createFear(io) {
     if (dx) node.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 240, easing: 'steps(3, end)' });
   }
 
+  /** Until something is written, the screen can still be put off; after that it is a record. */
+  function head() {
+    const fresh = stage === 1 && !f.title.trim();
+    title.textContent = fresh ? 'List of Fears' : 'Record Fear';
+    later.hidden = !fresh;
+    back.classList.toggle('plain', stage === 1 && !fresh);
+  }
+  /** Back and on, in the corner. */
+  const nav = (goBack, label, on) => h('div.fr-nav.fr-in',
+    h('button.fr-back', { type: 'button', 'aria-label': 'Back', html: ARROW, on: { click: goBack } }),
+    h('button.fr-on', { type: 'button', on: { click: on } }, h('span', label), h('span', { html: ARROW })));
+
   // ---------- stage 1: the basics ----------
   function basics() {
-    const kinds = h('div.fr-slot.fr-kinds'), heat = h('div.fr-slot.fr-heat'), side = h('div.fr-slot.fr-side');
+    const kinds = h('div.fr-slot.fr-kinds'), side = h('div.fr-slot.fr-side'), way = h('div.fr-slot.fr-way');
     const ask = h('p.fr-ask', 'Add your fear here, the vaguer it feels, the more worth writing it down.');
     let wait = 0;
 
-    const heading = write('input', 'title', f.title, v => { f.title = v; }, { type: 'text', class: 'fr-name', placeholder: 'e.g. ‘Being laid off’', 'aria-label': 'Your fear', maxlength: 120, autocomplete: 'off' });
+    const heading = write('input', 'title', f.title, v => { f.title = v; head(); }, { type: 'text', class: 'fr-name', placeholder: 'e.g. ‘Being laid off’', 'aria-label': 'Your fear', maxlength: 120, autocomplete: 'off' });
     const where = write('input', 'where', f.where, v => { f.where = v; fit(); }, { type: 'text', class: 'fr-where', placeholder: 'where were you', 'aria-label': 'Where were you', maxlength: 120, autocomplete: 'off' });
     const fit = () => { where.size = Math.max(14, where.value.length + 1); };
     const story = write('textarea', 'story', f.story, v => { f.story = v; }, { class: 'fr-story', 'aria-label': 'What happened', placeholder: 'Walk me through the last time this fear hit you. Where do you feel this fear first in your body, and what happened right before?' });
     fit();
-    const column = h('div.fr-col.fr-in', ask, heading, where, h('div.fr-write', story, heat), kinds);
-
-    const paintTitle = () => {
-      heading.style.setProperty('--heat', f.heat ? HEAT[f.heat - 1] : '#fff');
-      ask.classList.toggle('dim', !!f.story.trim());
-    };
+    const column = h('div.fr-col.fr-in', ask, heading, where, story, kinds);
+    // the question bows out once it has been answered (when a kind is picked, never while typing)
+    const paintAsk = () => { ask.hidden = !!(f.story.trim() && f.types.length); };
     function check(quiet) {
       const got = reached(f);
       let came = reveal(kinds, got.kinds, () => h('div.fr-row.fr-in',
@@ -98,18 +112,10 @@ export function createFear(io) {
           e.currentTarget.setAttribute('aria-pressed', String(f.types.includes(name)));
           keep('types'); check();
         }))));
-      came = reveal(heat, got.heat, () => {
-        const blocks = HEAT.map((color, i) => h('button.fr-level', { type: 'button', style: `--heat:${color}`, 'aria-label': `Fear level ${i + 1} of 5`, on: { click: () => { f.heat = i + 1; keep('heat'); paintHeat(); paintTitle(); check(); } } }, h('span', String(i + 1)), h('span.fr-flame', { html: flame(14) })));
-        const paintHeat = () => blocks.forEach((b, i) => { b.setAttribute('aria-pressed', String(f.heat === i + 1)); b.classList.toggle('faded', !!f.heat && f.heat !== i + 1); });
-        paintHeat();
-        return h('div.fr-levels.fr-in', { role: 'group', 'aria-label': 'How strong the fear is' }, blocks);
-      }) || came;
       if (got.body && !side.firstChild) { slide(column, () => reveal(side, true, bodyAsk)); came = true; }
-      const more = side.querySelector('.fr-next');
-      if (more) {
-        if (got.more && more.classList.contains('gm-later')) { show(more); came = true; }
-        more.classList.toggle('gm-later', !got.more);
-      }
+      came = reveal(way, got.more, () => nav(leaveRecord, 'Enter more details', () => goStage(2))) || came;
+      if (way.firstChild) way.hidden = !got.more;
+      paintAsk();
       if (came && !quiet) sound('progress');
     }
     function bodyAsk() {
@@ -118,8 +124,7 @@ export function createFear(io) {
         chips.forEach((c, i) => c.setAttribute('aria-pressed', String(f.body.includes(BODY[i]))));
         keep('body'); check();
       }));
-      return h('div.fr-body.fr-in', h('p', 'Where does the fear hit your body first? (Select all that apply)'), h('div.fr-chips', chips),
-        late(h('button.fr-next', { type: 'button', on: { click: () => goStage(2) } }, h('span', 'Enter more details'), ic('sparkles'))));
+      return h('div.fr-body.fr-in', h('p', 'Where does the fear hit your body first? (Select all that apply)'), h('div.fr-chips', chips));
     }
 
     // the kinds wait for the heading to be written, not for its first letter
@@ -127,66 +132,75 @@ export function createFear(io) {
     heading.addEventListener('change', () => check());
     heading.addEventListener('keydown', e => { if (e.key === 'Enter') { check(); where.focus(); } });
     where.addEventListener('keydown', e => { if (e.key === 'Enter') story.focus(); });
-    story.addEventListener('input', () => { paintTitle(); check(); });
-    paintTitle();
+    story.addEventListener('input', () => check());
+    paintAsk();
     queueMicrotask(() => { check(true); if (!f.title) heading.focus(); });
-    return h('div.fr-one', column, side);
+    return h('div.fr-one', column, side, way);
   }
 
-  // ---------- what was written before, above stages 2 and 3 ----------
-  const banner = () => h('div.fr-banner.fr-in', { style: `--heat:${HEAT[(f.heat || 1) - 1]}` }, h('b', String(f.heat)), h('span', { html: flame(21) }), h('span.fr-banner-name', f.title));
-  const summary = (...before) => h('div.fr-sum.fr-in', h('i.fr-end'), before,
-    h('button.fr-said', { type: 'button', title: 'Change the basics', on: { click: () => goStage(1) } }, f.story),
-    h('button.fr-at', { type: 'button', title: 'Change the basics', on: { click: () => goStage(1) } }, f.where || 'Somewhere'),
-    h('i.fr-end'));
-
-  // ---------- stage 2: after, weaker, stronger ----------
+  // ---------- stage 2: weaker, stronger ----------
   function details() {
-    const next = late(h('button.fr-next', { type: 'button', on: { click: () => goStage(3) } }, h('span', 'Go deeper'), ic('sparkles')));
-    const check = () => { if (reached(f).deeper && next.classList.contains('gm-later')) { show(next); sound('progress'); } };
     const hint = '(time of day, being alone, fatigue)';
     function many(field, label, cls) {
-      const rows = h('div.fr-many'), plus = h('button.fr-plus', { type: 'button', 'aria-label': `Add another: ${label}`, html: icon('plus', 14), on: { click: () => { if (f[field].length >= 8) return; f[field].push(''); add(f[field].length - 1).focus(); paint(); } } });
-      const paint = () => { plus.disabled = !f[field].at(-1)?.trim() || f[field].length >= 8; };
-      function add(i) {
-        const input = write('input', `${field}${i}`, f[field][i], v => { f[field][i] = v; paint(); check(); }, { type: 'text', class: 'fr-in', placeholder: hint, 'aria-label': `${label} ${i + 1}`, maxlength: 200, autocomplete: 'off' });
-        input.addEventListener('keydown', e => { if (e.key === 'Enter') plus.click(); });
-        rows.append(input);
+      const rows = h('div.fr-many'), plus = h('button.fr-plus', { type: 'button', 'aria-label': `Add another: ${label}`, html: icon('plus', 14) });
+      const list = f[field];
+      for (let i = list.length - 1; i >= 0 && list.length > 1; i--) if (!list[i].trim()) list.splice(i, 1);
+      const at = input => [...rows.children].indexOf(input);
+      const paint = () => { plus.disabled = !list.at(-1)?.trim() || list.length >= 8; };
+      const name = () => [...rows.children].forEach((r, i) => r.setAttribute('aria-label', `${label} ${i + 1}`));
+      function make(value) {
+        const input = h('input.fr-in', { type: 'text', placeholder: hint, maxlength: 200, autocomplete: 'off' });
+        input.value = value;
+        input.addEventListener('input', () => { const i = at(input); list[i] = input.value; keep(`${field}${i}`, input.value); paint(); });
+        input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (input.value.trim()) after(at(input)); } });
+        leftEmpty(input, () => !input.value.trim() && rows.children.length > 1, async () => {
+          await away([['wipe', input]]);
+          if (!input.isConnected || input.value.trim() || document.activeElement === input || rows.children.length < 2) return input.getAnimations().forEach(a => a.cancel());
+          list.splice(at(input), 1); input.remove(); name(); paint(); keep(field);
+        });
         return input;
       }
-      f[field].forEach((_, i) => add(i));
-      paint();
+      /** The one underneath: an empty one already there is used, not doubled. */
+      function after(i) {
+        const next = rows.children[i + 1];
+        if (next && !next.value.trim()) return next.focus();
+        if (list.length >= 8) return;
+        const input = make('');
+        list.splice(i + 1, 0, '');
+        rows.insertBefore(input, next || null);
+        name(); paint(); input.focus();
+      }
+      plus.addEventListener('click', () => after(list.length - 1));
+      rows.append(...list.map(make));
+      name(); paint();
       return h(`section.fr-list.${cls}.fr-in`, h('h3', label), rows, plus);
     }
-    const after = write('textarea', 'after', f.after, v => { f.after = v; check(); }, { placeholder: hint, 'aria-label': 'How you feel five minutes after' });
-    check();
-    top.replaceChildren(banner(), summary());
     return h('div.fr-two',
       h('div.fr-three',
-        h('section.fr-after.fr-in', h('h3', 'How do you feel five minutes after you escape or avoid the situation?'), after),
-        many('weaker', 'What makes it weaker?', 'weak'),
+        many('weaker', 'What makes the fear weaker?', 'weak'),
         many('stronger', 'What makes the fear stronger?', 'strong')),
-      next);
+      nav(() => goStage(1), 'Drill down', () => goStage(3)));
   }
 
-  // ---------- stage 3: downward ----------
+  // ---------- stage 3: downward, then how strong it is ----------
   function deeper() {
     const done = late(h('button.fr-next', { type: 'button', on: { click: () => {
       f.done = true; keep('done'); sound('done'); open.clear(); toList();
     } } }, h('span', f.done ? 'Save fear' : 'Register fear'), ic('sparkles')));
     const boxes = CHAIN.map((q, i) => write('input', `chain${i}`, f.chain[i], v => { f.chain[i] = v; paint(); }, { type: 'text', placeholder: q, 'aria-label': q, maxlength: 300, autocomplete: 'off' }));
     const arrows = [1, 2].map(() => h('span.fr-arrow', { 'aria-hidden': 'true', html: `<svg class="ic" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS['arrow-down']}"/></svg>` }));
+    const levels = HEAT.map((color, i) => h('button.fr-level', { type: 'button', style: `--heat:${color}`, 'aria-label': `Fear level ${i + 1} of 5`, on: { click: () => { f.heat = i + 1; keep('heat'); paint(); } } }, String(i + 1)));
     // each box waits, faint, until the one above it has something in it
     function paint() {
       boxes.forEach((b, i) => { const on = i === 0 || !!f.chain[i - 1].trim() || !!f.chain[i].trim(); b.disabled = !on; b.classList.toggle('faint', !on); if (i) arrows[i - 1].classList.toggle('faint', !on); });
-      if (f.chain[0].trim() || f.done) show(done);
+      levels.forEach((b, i) => { b.setAttribute('aria-pressed', String(f.heat === i + 1)); b.classList.toggle('faded', !!f.heat && f.heat !== i + 1); });
+      if ((reached(f).rated || f.done) && done.classList.contains('gm-later')) { show(done); sound('progress'); }
     }
     boxes.forEach((b, i) => b.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (boxes[i + 1] && !boxes[i + 1].disabled) boxes[i + 1].focus(); else done.click(); } }));
     paint();
-    const thumbs = h('button.fr-thumbs', { type: 'button', 'aria-label': 'Back to what makes it weaker and stronger', title: 'Back to what you wrote', on: { click: () => goStage(2) } }, ['after', 'weak', 'strong'].map(c => h(`i.${c}`)));
-    top.replaceChildren(banner(), summary(thumbs));
     return h('div.fr-two',
       h('div.fr-chain.fr-in', h('p.fr-question', CHAIN[0]), boxes[0], arrows[0], boxes[1], arrows[1], boxes[2]),
+      h('div.fr-rate.fr-in', h('p', 'How strong is it?'), h('div.fr-levels', { role: 'group', 'aria-label': 'How strong the fear is' }, levels)),
       done);
   }
 
@@ -194,20 +208,23 @@ export function createFear(io) {
     listing = false;
     el.classList.add('recording'); el.classList.remove('boarding');
     add.hidden = cap.hidden = true;
-    back.classList.toggle('plain', stage === 1);
-    title.textContent = 'Record Fear'; bar.textContent = '';
-    top.replaceChildren();
+    head();
+    bar.textContent = '';
+    bar.classList.toggle('titled', stage > 1);
+    el.dataset.stage = stage;
+    // past the basics the fear's name stands in the bar; pressing it goes back to them
+    if (stage > 1) bar.replaceChildren(h('i.fr-link'), h('button.fr-pill', { type: 'button', title: 'Change the basics', on: { click: () => goStage(1) } }, f.title), h('i.fr-rail'));
     main.replaceChildren([basics, details, deeper][stage - 1]());
     steps.hidden = false;
-    const y = n => (n === stage ? 10 : 18);
-    const line = h('span.fr-line', { 'aria-hidden': 'true', html: `<svg viewBox="0 0 84 32" width="84" height="32"><path d="M14 ${y(1)} L42 ${y(2)} L70 ${y(3)}"/></svg>` });
-    steps.replaceChildren(line, ...[1, 2, 3].map(n => h(`button.fr-step${n === stage ? '.on' : ''}`, { type: 'button', 'aria-label': `Stage ${n}`, 'aria-current': n === stage ? 'step' : null, disabled: n > seen, on: { click: () => n !== stage && goStage(n) } }, h('i'))));
+    const y = n => (n === stage ? 18 : 26);
+    const line = h('span.fr-line', { 'aria-hidden': 'true', html: `<svg viewBox="0 0 124 44" width="124" height="44"><path d="M18 ${y(1)} L62 ${y(2)} L106 ${y(3)}"/></svg>` });
+    steps.replaceChildren(line, ...STAGES.map(([mark, words], i) => { const n = i + 1; return h(`button.fr-step${n === stage ? '.on' : ''}`, { type: 'button', title: words, 'aria-label': `Stage ${n}: ${words}`, 'aria-current': n === stage ? 'step' : null, 'aria-disabled': n > seen ? 'true' : null, html: `<svg class="ic" viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[mark]}"/></svg>`, on: { click: () => n !== stage && n <= seen && goStage(n) } }); }));
   }
 
   // ---------- the list: a board of three columns ----------
   function list() {
     listing = true;
-    top.replaceChildren();
+    later.hidden = true; bar.classList.remove('titled');
     el.classList.remove('recording'); el.classList.add('boarding');
     back.classList.remove('plain');
     steps.hidden = true;
@@ -297,7 +314,7 @@ export function createFear(io) {
     },
     async leave() {
       el.style.pointerEvents = 'none'; age.hidden = true;
-      await away([['wipe', [back, title, bar, ...(add.hidden ? [] : [add, cap])]], ['wipe', parts()], ['shrink', steps]]);
+      await away([['wipe', [back, title, bar, ...(add.hidden ? [] : [add, cap]), ...(later.hidden ? [] : [later])]], ['wipe', parts()], ['shrink', steps]]);
     },
     destroy() { g.destroy(); age.remove(); el.remove(); },
   };

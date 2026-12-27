@@ -1,0 +1,64 @@
+/* The app's Compass body map (web/compass/body-map.js), its rules copied from web/compass.css. */
+.cmh { display: flex; flex-direction: column; gap: 40px; padding: 24px 0 48px; }
+.cmb { position: relative; box-sizing: border-box; width: min(1080px, calc(100% - 32px)); aspect-ratio: 1490 / 680; margin: 0 auto; }
+.cmb-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cmb-wire.gm-later, .cmb-stem.gm-later { visibility: hidden; }
+.cmb-title { position: absolute; box-sizing: border-box; margin: 0; padding: 0; border-bottom: 6px solid #0F0F0A; background: #fff; color: #0F0F0A; font: 400 16px/24px var(--mono); text-align: center; white-space: nowrap; }
+.cmb-figure { position: absolute; }
+.cmb-pixels { position: absolute; inset: 0; pointer-events: none; }
+.cmb-pixels i { position: absolute; width: calc(100% / 18 + 1px); height: calc(100% / 18 + 1px); background: #EDEDEF; }
+.cmb-figure img { display: block; width: 100%; height: auto; }
+.cmb-eye { position: absolute; inset: 0; width: 100%; height: 100%; fill: #000; }
+.cmb-lid { transform: translateY(1px); }
+.cmb-lid.low { transform: translateY(-1px); }
+.cmb.awake .cmb-lid { animation: cmb-wake-top var(--wake, .48s) both, cmb-top 10s var(--wake, .48s) infinite; }
+.cmb.awake .cmb-lid.low { animation-name: cmb-wake-low, cmb-low; }
+@keyframes cmb-wake-top { 0%, 33% { transform: translateY(1px); } 33.01%, 66% { transform: translateY(-3px); } 66.01%, 100% { transform: translateY(-30px); } }
+@keyframes cmb-wake-low { 0%, 33% { transform: translateY(-1px); } 33.01%, 66% { transform: translateY(5px); } 66.01%, 100% { transform: translateY(30px); } }
+@keyframes cmb-top {
+  0%, 45% { transform: translateY(-30px); } 45.01%, 46.8% { transform: translateY(1px); }
+  46.81%, 76% { transform: translateY(-3px); } 76.01%, 77.8% { transform: translateY(1px); }
+  77.81%, 79.6% { transform: translateY(-30px); } 79.61%, 81.4% { transform: translateY(1px); }
+  81.41%, 100% { transform: translateY(-30px); }
+}
+@keyframes cmb-low {
+  0%, 45% { transform: translateY(30px); } 45.01%, 46.8% { transform: translateY(-1px); }
+  46.81%, 76% { transform: translateY(5px); } 76.01%, 77.8% { transform: translateY(-1px); }
+  77.81%, 79.6% { transform: translateY(30px); } 79.61%, 81.4% { transform: translateY(-1px); }
+  81.41%, 100% { transform: translateY(30px); }
+}
+.cmh .cmb-card { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: 0; height: var(--ds-h-lg); padding: 0; background: #fff; text-align: left; }
+.cmh .cmb-card:is(:hover, :focus-visible) { z-index: 3; }
+.cmb-count { order: -1; flex: none; align-self: stretch; min-width: 44px; border-radius: 4px 0 0 4px; background: var(--c); color: #fff; font: 400 16px/44px var(--mono); text-align: center; }
+.cmb-card.left .cmb-count { order: 2; border-radius: 0 4px 4px 0; }
+.cmb-card::after { content: ""; position: absolute; top: 16px; left: 100%; border: 6px solid transparent; border-right: 0; border-left-color: var(--c); }
+.cmb-card.right::after { left: auto; right: 100%; border: 6px solid transparent; border-left: 0; border-right-color: var(--c); }
+.cmb-name { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; font-size: 16px; line-height: 20px; white-space: nowrap; }
+.cmb-card small { position: absolute; box-sizing: border-box; top: calc(100% + 4px); left: 0; right: 0; padding: 8px 12px; border-radius: 4px; background: #fff; font: 400 12px/16px var(--mono); color: #6E6E73; visibility: hidden; clip-path: inset(0 0 100% 0); }
+.cmh .cmb-card.say small, .cmh .cmb-card:is(:hover, :focus-visible) small { visibility: visible; clip-path: inset(0); animation: cmb-say .24s steps(3, end); }
+@keyframes cmb-say { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+.cmb-ic { display: inline-flex; flex: none; }
+.cmb { user-select: none; }
+.cmb-figure img { pointer-events: none; -webkit-user-drag: none; }
+.cmb-figure[role="button"] { cursor: var(--cur-pointer, pointer); border-radius: 4px; }
+.cmb-figure[role="button"]:active { translate: none; }
+.cmb.awake.seen .cmb-lid { animation: cmb-see-top .72s both, cmb-top 10s .72s infinite; }
+.cmb.awake.seen .cmb-lid.low { animation-name: cmb-see-low, cmb-low; }
+@keyframes cmb-see-top { 0%, 11.1% { transform: translateY(1px); } 11.11%, 22.2% { transform: translateY(-30px); } 22.21%, 33.3% { transform: translateY(1px); } 33.31%, 44.4% { transform: translateY(-30px); } 44.41%, 55.5% { transform: translateY(1px); } 55.51%, 66.6% { transform: translateY(-30px); } 66.61%, 77.7% { transform: translateY(1px); } 77.71%, 88.8% { transform: translateY(-3px); } 88.81%, 100% { transform: translateY(-30px); } }
+@keyframes cmb-see-low { 0%, 11.1% { transform: translateY(-1px); } 11.11%, 22.2% { transform: translateY(30px); } 22.21%, 33.3% { transform: translateY(-1px); } 33.31%, 44.4% { transform: translateY(30px); } 44.41%, 55.5% { transform: translateY(-1px); } 55.51%, 66.6% { transform: translateY(30px); } 66.61%, 77.7% { transform: translateY(-1px); } 77.71%, 88.8% { transform: translateY(5px); } 88.81%, 100% { transform: translateY(30px); } }
+.cmh .cmb-justify { position: absolute; justify-content: center; gap: 12px; height: var(--ds-h-md); padding: 0; background: #DF3A34; color: #fff; font-size: 16px; white-space: nowrap; }
+.cmh .cmb-justify:hover { background: #C8302B; }
+.cmb-justify span { display: inline-flex; color: #0F0F0A; }
+.cmb-justify span:nth-child(2) { color: #fff; }
+.cmb-justify .back { rotate: 180deg; }
+@media (max-width: 900px) {
+  .cmb { aspect-ratio: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .cmb-lines { display: none; }
+  .cmb > .cmb-title { position: static; width: auto !important; padding: 0 16px; }
+  .cmb > .cmb-figure { position: relative; left: auto !important; top: auto !important; width: min(320px, 100%) !important; }
+  .cmh .cmb > .cmb-card { position: relative; left: auto !important; top: auto !important; width: 100% !important; flex-wrap: wrap; height: auto; }
+  .cmb-card .cmb-name { height: var(--ds-h-lg); }
+  .cmh .cmb > .cmb-card small { order: 3; position: static; flex-basis: 100%; visibility: visible; clip-path: none; }
+  .cmb-card::after { display: none; }
+  .cmh .cmb > .cmb-justify { position: static; width: 100% !important; }
+}

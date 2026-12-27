@@ -25,13 +25,13 @@ export function moveFear(list, id, state, index) {
 export const draftFear = list => (list || []).filter(f => !f.gone && !f.done && f.title?.trim()).sort((a, b) => b.at - a.at)[0] || null;
 
 const said = text => !!text?.trim();
-/** What each part of a record has earned: a title brings the kinds, a description the heat, heat the body question. */
+/** What each part of a record has earned: a title brings the kinds, a description the body question. The strength (1 to
+ * 5) is asked last, on the way down (user, 2026-12-27). */
 export const reached = f => ({
   kinds: said(f.title),
-  heat: said(f.title) && said(f.story),
-  body: said(f.title) && said(f.story) && f.heat > 0,
-  more: said(f.title) && f.heat > 0 && f.types.length > 0 && f.body.length > 0,
-  deeper: said(f.after) || f.weaker.some(said) || f.stronger.some(said),
+  body: said(f.title) && said(f.story),
+  more: said(f.title) && said(f.story) && f.types.length > 0 && f.body.length > 0,
+  rated: f.heat > 0 && said(f.chain[0]),
 });
 
 /** Picking a body sign. "-None-" stands alone. */

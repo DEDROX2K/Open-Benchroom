@@ -5,6 +5,8 @@ import { h, icon } from './kit/ui.js';
 import { game, late, show, still } from './kit/game.js';
 import { beat, arrive, leave, words, type, untype } from './motion.js';
 import { buildScreens, buildViewers } from './screens.js';
+import { buildWake } from './wake.js';
+import { compassMap } from './compass-map.js';
 import { waiting } from './kit/loading.js';
 import { installTheme } from './theme.js';
 import { installSound, play, soundOn, setSound, soundVolume, setVolume, onSoundChange } from './kit/sound.js';
@@ -60,14 +62,6 @@ const NOTES = [
   { head: 'Lay Ideas On A Board', icon: 'board-new', text: 'Put thoughts side by side and draw the lines between them.', art: ['11000', '11000', '00100', '00011', '00011'] },
   { head: 'Find Your Compass', icon: 'compass', text: 'Write about your past, present and future, then check in each week.', art: ['00100', '01110', '11111', '01110', '00100'] },
   { head: 'Your Files Are Yours', icon: 'folder', text: 'They stay in a hidden folder in your own Google Drive.', art: ['01110', '01010', '11111', '11011', '11111'] },
-];
-const COMPASS_NOTES = [
-  { head: 'Find Your Compass', icon: 'compass', text: 'The side about you: past, present and future.', art: ['00100', '01110', '11111', '01110', '00100'] },
-  { head: 'Calibration', icon: 'c-user', text: 'Sixty statements, drawn as a five-trait map.', art: ['00100', '01010', '10001', '01010', '00100'] },
-  { head: 'Sector Grid', icon: 'c-grid', text: 'Each part of life: now, and as you want it.', art: ['11011', '11011', '00000', '11011', '11011'] },
-  { head: 'Loop Map', icon: 'c-loop', text: 'Habit, trigger, and the lie that keeps it going.', art: ['01110', '10001', '10101', '10000', '01111'] },
-  { head: 'Fear', icon: 'c-fire', text: 'Name it, rate it, follow it down.', art: ['00100', '00110', '01110', '11111', '01110'] },
-  { head: 'Life Timeline', icon: 'c-timeline', text: 'Your eras, their moments, how each felt.', art: ['10000', '10000', '11111', '00001', '00001'] },
 ];
 
 function hero(root, notes, next) {
@@ -351,6 +345,7 @@ $('#spaces').append(...GROUPS.flatMap(([name, list]) => [
 buildOpeners($('#openers'));
 openBar(); // the first screen is this one now, so the top bar builds with it
 buildViewers();
+buildWake($('#wake .col'));
 // each screen is built as you reach it, one part after another
 buildScreens();
 const page = game();
@@ -378,7 +373,7 @@ if ('IntersectionObserver' in window) {
 
 const once = make => { let open, done = false; return () => { if (done) return; done = true; open = make(); open(); }; };
 openHero = once(() => hero($('#hero'), NOTES, '#pages'));
-openCompass = once(() => hero($('#compass-hero'), COMPASS_NOTES, '#compass-look'));
+openCompass = once(() => { openBar(); return compassMap($('#compass-hero'), '#compass-look'); });
 if (document.documentElement.dataset.side === 'compass') openCompass();
 // someone who has been here before, or came by a link to one screen, goes straight in
 // a first visit starts on the loading screen (already in the page), then the welcome

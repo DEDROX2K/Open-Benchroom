@@ -3,7 +3,7 @@
 // Type to filter; ↑/↓ move between rows, Enter opens, F2 renames, Delete removes (after a confirm).
 import { play } from './sound.js';
 import { clip, finished } from './icon-life.js';
-import { h, ago, toast, markdown, icon } from './ui.js';
+import { h, ago, toast, markdown, icon, menu } from './ui.js';
 import { createMake } from './home-make.js';
 import { createDoor } from './home-door.js';
 import { confirmDialog } from './dialog.js';
@@ -137,7 +137,7 @@ export async function renderHome(root, host) {
 
   // ---------- files ----------
   const shown = () => (files || []).filter(f => drive.kindOf(f.name) && !(phone && drive.kindOf(f.name) === 'canvas'))
-    .sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''));
+    .sort((a, b) => (oldest ? -1 : 1) * (b.modifiedTime || '').localeCompare(a.modifiedTime || ''));
 
   const fileRow = f => {
     const kind = drive.kindOf(f.name), title = drive.titleOf(f.name), fav = drive.isFavourite(f);
@@ -180,6 +180,18 @@ export async function renderHome(root, host) {
   });
 
   const synced = h('span.home-meta', 'Syncing…');
+  let oldest = false;
+  const pickFilter = e => {
+    const tick = (label, on) => (on ? `${label}  ✓` : label);
+    menu(e.currentTarget, [
+      { head: 'Sort' },
+      { label: tick('Latest first', !oldest), run: () => { oldest = false; paintFiles(); } },
+      { label: tick('Oldest first', oldest), run: () => { oldest = true; paintFiles(); } },
+      { head: 'Show' },
+      { label: tick('All files', !only), run: () => { only = ''; paintFiles(); } },
+      ...FILTERS.filter(([k]) => k !== 'canvas').map(([kind, label]) => ({ label: tick(label, only === kind), icon: KINDS[kind].icon, run: () => { only = kind; paintFiles(); } })),
+    ]);
+  };
   const only_ = kind => () => { only = only === kind ? '' : kind; paintFiles(); }; // pressed again, it shows everything
   // each filter arrives as its picture alone, and takes its word once the screen is up; it is the word's width all along
   const chips = FILTERS.filter(([k]) => !(phone && k === 'canvas')).map(([kind, label]) => h('button.home-tab', { type: 'button', 'data-kind': kind, 'aria-label': label, on: { click: only_(kind) } },
@@ -193,7 +205,7 @@ export async function renderHome(root, host) {
   const all = h('button.home-all', { type: 'button', on: { click: () => { only = ''; find.value = q = ''; paintToday(); paintFiles(); } } }, 'All files');
   const band = h('div.home-band', h('i'), starred, all, h('i'));
   const filesBar = h('div.home-tools', h('div.home-chips', chips), h('div.home-line2', h('label.home-search', find), synced,
-    h('button.home-import', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Import'), picker));
+    phone ? h('button.home-import.home-filter', { type: 'button', 'aria-label': 'Filter and sort', title: 'Filter and sort', 'aria-haspopup': 'menu', html: icon('filter', 14), on: { click: pickFilter } }) : h('button.home-import', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Import'), picker));
 
   function paintFiles() {
     starred.classList.toggle('on', only === 'fav'); starred.setAttribute('aria-pressed', String(only === 'fav'));

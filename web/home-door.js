@@ -20,7 +20,6 @@ export function createDoor(onOpen) {
     [0, 1, 2].map(i => part(`qd-bump.b${i}`)),
     part('qd-square'), h('span.qd-badge', { 'aria-hidden': 'true' }, count), h('span.qd-code', { 'aria-hidden': 'true', html: BARCODE }));
 
-  const phone = matchMedia('(max-width: 640px)').matches;
   let timer = null;
   const set = state => {
     el.dataset.s = state;
@@ -28,10 +27,10 @@ export function createDoor(onOpen) {
     document.body.classList.toggle('door-open', state === 'open' || state === 'hover');
   };
   const rest = () => { clearTimeout(timer); set('rest'); };
-  if (phone || still()) rest();
+  if (still()) rest();
   else timer = setTimeout(() => { if (!el.isConnected) return; play('expand'); set('open'); timer = setTimeout(rest, HOLD); }, WAIT);
 
-  const point = () => { if (phone) return; clearTimeout(timer); play('expand'); set('hover'); };
+  const point = () => { clearTimeout(timer); play('expand'); set('hover'); };
   el.dataset.ownHover = '1';
   el.addEventListener('pointerenter', point);
   el.addEventListener('click', () => BLEEPS.quote());

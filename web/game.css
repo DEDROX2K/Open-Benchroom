@@ -41,7 +41,7 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 }
 .gm-stage .gm-sliver:not(.gm-later), .gm-stage .gm-card:not(.gm-later), .gm-stage input.gm-input:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
 .gm-stage button:not(.gm-later), .gm-col i:not(.gm-later) { animation: gm-grow .24s steps(3, end) both; }
-.gm-stage .gm-shrink, .gm-stage.gm-leaving .gm-strip, .gm-stage.gm-leaving .gm-answers { animation: gm-shut .24s steps(3, end) both; }
+.gm-stage .gm-shrink, .gm-stage.gm-page .gm-shrink, .gm-stage.gm-leaving .gm-strip, .gm-stage.gm-leaving .gm-answers { animation: gm-shut .24s steps(3, end) both; }
 @keyframes gm-grow { from { transform: scale(0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .gm-stage * { animation: none !important; } }
 /* A phone: the squares own the top of the screen, the question sits under them, and the answers are under the thumb. */
@@ -70,6 +70,8 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .gm-bar { position: absolute; top: 0; left: 0; right: 0; height: 32px; -webkit-app-region: drag; }
 .si-tag { position: absolute; top: 0; left: var(--si-l); z-index: 1; height: var(--ds-h-lg); padding: 0 24px; border-radius: 0 0 4px 4px; background: var(--si-grey); color: #4A4A4F; font: 400 28px/44px var(--mono); }
 .si-tag:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
+.si-logo { display: inline-flex; flex: none; }
+.si-tag { display: flex; align-items: center; gap: 12px; }
 .si-art { position: absolute; left: 71vw; width: 29vw; top: calc(var(--si-ty) - 29vw * 140 / 580); }
 .si-art svg { display: block; width: 100%; }
 .si-art:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
@@ -78,7 +80,7 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .si-target .si-core { fill: var(--si-red); stroke: none; }
 .si-target .tc-ring:nth-of-type(-n+2) { rx: 50%; }
 .si-title .gm-slide:not(.on) { display: none; }
-.si-main { position: absolute; left: 0; right: 0; top: max(248px, 33.6vh); }
+.si-main { position: absolute; left: 0; right: 0; top: max(248px, 33.6vh); transition: top .24s steps(3, end); }
 .si-head { display: flex; justify-content: space-between; align-items: flex-end; width: var(--si-w); margin: 0 0 7px var(--si-l); }
 .si-title { display: grid; justify-items: start; padding: 0 24px; border-radius: 4px; background: #fff; }
 .si-title:not(.gm-later), .si-card:not(.gm-later), .si-sliver:not(.gm-later), .si-arrows:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
@@ -120,15 +122,15 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 /* signed in (the desktop app's sign-in went through): the same page in green, the squares passing in a wave */
 .gm-stage.gm-page.si-done { --si-red: #14D3A8; }
 .si-done .si-main { top: max(280px, 45vh); }
-.si-name { width: max-content; margin: 0 0 8px var(--si-l); padding: 0 24px; border-radius: 4px; background: var(--si-grey); color: #4A4A4F; font: 400 28px/44px var(--mono); }
-.si-name:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
+.si-done .si-title { background: var(--si-grey); }
+.si-done .si-title h1 { color: #4A4A4F; }
+.si-title .si-logo { margin-right: 12px; vertical-align: -4px; }
 .si-done .si-sliver { background: var(--si-red); }
 .si-done .si-card { background: #fff; border-top-width: 8px; cursor: auto; user-select: text; }
 .si-done .si-card p { max-width: 600px; font-size: 28px; line-height: 28px; color: #0F0F0A; }
 .si-done .gm-col { gap: 5px; }
 .si-done .gm-col.low { translate: 0 28px; }
 .si-done .gm-pixels { overflow: visible; min-width: 0; flex: 1; clip-path: inset(0 0 -40px 0); }
-.si-foot { display: flex; justify-content: flex-end; width: var(--si-w); margin: 12px 0 0 var(--si-l); }
 .si-blob { width: 48px; height: 48px; color: var(--si-red); }
 .si-blob svg { display: block; width: 100%; height: 100%; }
 .si-blob:not(.gm-later) { animation: gm-grow .24s steps(3, end) both; }
@@ -138,30 +140,42 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 @keyframes si-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .si-done * { animation: none !important; } }
 
-/* a phone: the squares on top, the note under them, the button under the thumb, the banner along the bottom */
+/* a phone (the user's picture, 2026-12-27): the name at the top, the body under it, then the note, the button, a band
+   of small squares and a strip along the foot */
 @media (max-width: 640px) {
-  .gm-stage.gm-page { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: auto; --si-l: 16px; --si-w: auto; }
-  .si-tag { position: static; align-self: flex-start; margin-left: 16px; font-size: 20px; flex: none; }
-  .si-art, .si-target, .si-sliver { display: none; }
-  .si-main { position: static; margin: auto 0; padding: 16px 0; display: flex; flex-direction: column; }
-  .si-head { order: 1; width: auto; margin: 16px 16px 7px; gap: 8px; }
-  .si-title { align-content: center; min-height: var(--ds-h-lg); padding: 0 12px; min-width: 0; }
-  .si-title h1 { font-size: 16px; white-space: normal; line-height: 22px; align-self: center; }
-  .gm-stage .si-arrows button { width: 48px; }
+  .gm-stage.gm-page { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden auto; --si-l: 16px; --si-w: auto; --si-ty: clamp(170px, 29vh, 245px); }
+  .gm-stage.gm-page::after { content: ''; flex: none; height: 16px; background: var(--si-grey); }
+  .si-tag { top: 24px; left: 0; height: 56px; padding: 0 32px 0 40px; border-radius: 0 4px 4px 0; color: #0F0F0A; font-size: 24px; }
+  .si-art { left: 104px; width: 372px; top: calc(var(--si-ty) - 90px); }
+  .gm-page .tc-target.si-target { left: 116px; width: 176px; height: 176px; margin: -88px 0 0 -88px; } /* as big as on a computer */
+  .si-sliver { display: none; }
+  .gm-page .si-main { position: relative; top: auto; flex: none; margin-top: auto; display: flex; flex-direction: column; }
+  .si-head { order: 1; width: auto; margin: 0 16px 6px; gap: 8px; }
+  .si-title { align-content: center; min-height: 32px; min-width: 0; padding: 0 16px; background: var(--si-grey); }
+  .si-title h1 { font-size: 16px; line-height: 22px; white-space: normal; }
+  .si-title .si-logo { margin-right: 8px; }
+  .gm-stage .si-arrows button { width: 44px; height: var(--ds-h-sm); }
+  .gm-stage .si-arrows .si-prev { border-radius: calc(var(--ds-h-sm) / 2) 4px 4px calc(var(--ds-h-sm) / 2); }
+  .gm-stage .si-arrows .si-next { border-radius: 4px calc(var(--ds-h-sm) / 2) calc(var(--ds-h-sm) / 2) 4px; }
+  .si-arrow { width: 28px; height: 20px; }
   .si-strip { display: contents; }
-  .gm-page .gm-col { gap: 5px; }
-  .gm-page .gm-pixels { order: 0; flex: none; height: 136px; justify-content: center; margin: 0 16px; }
-  .si-card { order: 2; width: auto; min-height: 168px; margin: 0 16px; }
-  .si-card p { font-size: 14px; }
-  .gm-page .gm-answers { order: 3; width: auto; align-items: stretch; margin: 8px 16px 0; }
-  .gm-page .gm-google { width: 100%; font-size: 16px; }
-  .si-star { display: none; }
-  .si-name { order: -1; margin: 0 16px 16px; font-size: 20px; }
-  .si-done .gm-pixels { clip-path: none; margin: 0 16px 40px; }
-  .si-done .si-card { min-height: 0; }
+  .si-card { order: 2; width: auto; min-height: 152px; margin: 0 16px; padding: 16px 16px 8px; }
+  .si-card p { font-size: 12px; line-height: 18px; }
+  .gm-page .gm-answers { order: 3; width: auto; margin: 8px 16px 0; align-items: stretch; }
+  .gm-page .gm-choices { display: flex; align-items: center; gap: 12px; }
+  .gm-page .gm-google { flex: 1; min-width: 0; height: var(--ds-h-md); padding: 0 12px; font-size: 20px; }
+  .si-star { position: static; flex: none; width: 36px; height: var(--ds-h-md); }
+  .gm-page .gm-note { position: absolute; bottom: calc(100% + 8px); left: 16px; right: 16px; min-height: 0; margin: 0; text-align: center; }
+  .gm-page .gm-pixels, .gm-page.si-done .gm-pixels { order: 4; flex: none; height: 86px; gap: 4px; justify-content: center; margin: 8px 0; clip-path: none; overflow: hidden; }
+  .gm-page .gm-col, .gm-page.si-done .gm-col { width: 14px; gap: 4px; justify-content: flex-start; }
+  .gm-page .gm-col i { width: 14px; height: 14px; }
+  .si-done .gm-col.low { translate: 0 18px; }
+  .gm-page .gm-answers > .si-blob { align-self: flex-end; width: 36px; height: 36px; }
   .si-done .si-card p { font-size: 20px; line-height: 28px; }
-  .si-foot { order: 3; width: auto; margin: 12px 16px 0; }
-  .gm-note { text-align: center; }
+}
+/* a short phone has no room for the body */
+@media (max-width: 640px) and (max-height: 619px) {
+  .si-art, .si-target { display: none; }
 }
 /* a wide window has room for the sizes in the user's pictures */
 @media (min-width: 1600px) {

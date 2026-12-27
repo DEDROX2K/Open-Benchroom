@@ -35,6 +35,17 @@ The Tasks page is the reference (user, 2026-12-23). Classes are in `ds.css`, pre
 
 Not moved over yet: the sidebar and tabs, the Pages and Board chrome.
 
+## Rows you add
+
+A list of boxes the writer adds to (fear's weaker and stronger, the habit loop, timeline moments, and whatever comes next):
+
+- **Enter while writing** opens the next one right underneath and puts the cursor in it. A box made of several fields walks
+  them first and opens the next row from the last. Enter in an empty box does nothing.
+- **Left empty, it goes**: on clicking elsewhere, moving on or closing. It waits out a press, so the thing clicked never
+  moves from under the pointer (`leftEmpty` in `web/rows.js`).
+- **The only one stays**, so there is somewhere to write.
+- A plus button may sit under the list to come back and add one later; it is faint while the last box is empty.
+
 ## Moving things (lift and drag)
 
 Every grabbable thing in the app feels the same. They all use one piece of code, `carry()` in `web/carry.js`; a new drag

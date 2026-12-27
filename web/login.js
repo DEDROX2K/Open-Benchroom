@@ -2,11 +2,12 @@
 // whenever there is no Google token. A card of notes the person turns with the arrows, squares running off to the right
 // (they redraw for each note, and fill again while Google is out), the body with its mark, and the
 // Google button, there from the start.
-import { h } from './ui.js';
+import { h, icon } from './ui.js';
 import * as auth from './auth.js';
 import { game, late, show, still } from './game.js';
 import { TARGET, ARROW } from './target.js';
 import { BLEEPS } from './bleeps.js';
+import { logoSvg } from './logo-anim.js';
 
 const NOTES = [
   { head: 'Ask Your Own AI', text: 'It runs on your computer without internet - it is you and your subconscious. Bring it all out dear. This is the place to put down every bit of your fear and internal traits in an interactive palette.', art: ['00100', '01010', '10101', '01010', '00100'] },
@@ -25,11 +26,14 @@ const MARK = TARGET.replace('</svg>', '<rect class="si-core" x="-11" y="-11" wid
 // the green clover under the signed-in card
 const BLOB = `<svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><circle cx="32" cy="32" r="25"/>${[[32, 13], [51, 32], [32, 51], [13, 32]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13"/>`).join('')}</svg>`;
 
+// the Benchroom head: from our pixel icons on a computer; on a phone the round-eyed one, larger (the user's picture)
+const logo = height => h('span.si-logo', { 'aria-hidden': 'true', html: matchMedia('(max-width: 640px)').matches ? logoSvg({ height }) : icon('benchroom', 28) });
+
 /** The page. `notes` is one or more { head, text, art }. */
 function stage(root, notes) {
   const g = game();
   const phone = matchMedia('(max-width: 640px)').matches;
-  const squares = g.squares(phone ? { width: innerWidth - 32 } : {});
+  const squares = g.squares(phone ? { width: (Math.ceil(innerWidth / 18) | 1) * 30 - 5 } : {});
   // every note sits in the same place, so nothing shifts when one changes
   const pages = notes.map(n => {
     const words = t => t.split(' ').map(w => late(h('span.gm-word', w)));
@@ -44,7 +48,7 @@ function stage(root, notes) {
   const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
   const choices = h('div.gm-choices');
   const note = h('div.gm-note', { role: 'status' });
-  const tag = late(h('div.si-tag', 'Benchroom'));
+  const tag = late(h('div.si-tag', logo(34), 'Benchroom'));
   const art = late(h('div.si-art', { html: BODY }));
   const mark = late(h('div.tc-target.si-target'));
   const el = h('main.gm-stage.gm-page', h('div.gm-bar', { 'aria-hidden': 'true' }), tag, art, mark,
@@ -127,7 +131,39 @@ function stage(root, notes) {
     squares.el.classList.toggle('si-busy', on);
     squares.settle(); squares.fill();
   }
-  return { g, el, busy, choices, remark, open };
+
+  /** Every other block of five columns sits a square lower; the blocks travel along, a column at a time. */
+  function wave() {
+    const columns = [...squares.el.children];
+    let t = 0;
+    const step = () => columns.forEach((c, x) => c.classList.toggle('low', Math.floor((x + t) / 5) % 2 === 1));
+    step();
+    if (!still()) g.every(320, () => { t++; step(); });
+  }
+
+  /** Signed in (the user's design, 2026-12-27): the same screen changes where it stands, nothing is wiped. The card
+   * moves down and takes the news, red turns green, the button gives way to the clover, the squares start to roll. */
+  async function done(appName) {
+    ++run; // whatever was still forming stops
+    const words = g.say('p', `You’re signed in. Go back to ${appName}; you can close this tab.`);
+    // the old words and the button go first; the name at the top goes down to sit on the card
+    for (const e of [pages[at].el.firstChild, choices, note, tag]) e.classList.add('gm-shrink');
+    await g.beat(3); if (!g.alive()) return;
+    squares.el.classList.remove('si-busy');
+    el.classList.add('si-done');
+    BLEEPS.signIn();
+    tag.remove();
+    pages[at].title.querySelector('h1').prepend(logo(20));
+    card.setAttribute('role', 'status');
+    card.replaceChildren(words);
+    const blob = late(h('span.si-blob', { 'aria-hidden': 'true', html: BLOB }));
+    choices.parentElement.replaceChildren(blob);
+    wave();
+    await g.beat(3); if (!g.alive()) return;
+    if (still()) [...words.children].forEach(show); else await words.enter();
+    if (g.alive()) show(blob);
+  }
+  return { g, el, busy, choices, remark, open, done };
 }
 
 const googleButton = (g, onClick) => g.button('button.gm-google', null, 'Continue With Google', { on: { click: onClick } },
@@ -179,47 +215,6 @@ export function renderLogin(root, { notice = '' } = {}) {
   s.open();
 }
 
-/** After the desktop app's sign-in went through (the user's design): the same figure, everything green, the squares
- * rolling by in a wave. Each thing arrives, then keeps moving in jumps. */
-export function renderSignedIn(root, { appName = 'Benchroom' } = {}) {
-  const g = game();
-  const phone = matchMedia('(max-width: 640px)').matches;
-  const squares = g.squares(phone ? { width: innerWidth - 32 } : {});
-  const art = late(h('div.si-art', { html: BODY }));
-  const mark = late(h('div.tc-target.si-target'));
-  const sliver = late(h('i.si-sliver', { 'aria-hidden': 'true' }));
-  const tag = late(h('div.si-name', 'Benchroom'));
-  const words = g.say('p', `You’re signed in. Go back to ${appName}; you can close this tab.`);
-  const card = late(h('div.si-card', { role: 'status' }, words));
-  const blob = late(h('span.si-blob', { 'aria-hidden': 'true', html: BLOB }));
-  const el = h('main.gm-stage.gm-page.si-done', h('div.gm-bar', { 'aria-hidden': 'true' }), art, mark,
-    h('div.si-main', tag, h('div.si-strip', sliver, card, squares.el), h('div.si-foot', blob)));
-  // the white diamonds, the same little picture the first note draws
-  [...squares.el.children].forEach((col, x) => [...col.children].forEach((c, y) => c.classList.toggle('w', NOTES[0].art[y]?.[x % 5] === '1')));
-  root.replaceChildren(el);
-
-  /** Every other block of five columns sits a square lower; the blocks travel along, a column at a time. */
-  function wave() {
-    const columns = [...squares.el.children];
-    let t = 0;
-    const step = () => columns.forEach((c, x) => c.classList.toggle('low', Math.floor((x + t) / 5) % 2 === 1));
-    step();
-    if (!still()) g.every(320, () => { t++; step(); });
-  }
-  (async () => {
-    BLEEPS.signIn();
-    show(sliver); await g.beat();
-    show(tag); await g.beat();
-    show(card); await g.beat(2);
-    wave(); squares.fill();
-    if (still()) [...words.children].forEach(show); else await words.enter();
-    if (!g.alive()) return;
-    show(art); await g.beat(3); if (!g.alive()) return;
-    show(mark); mark.innerHTML = MARK; await g.beat(3); if (!g.alive()) return;
-    show(blob);
-  })();
-}
-
 // The page the desktop app opens in the user's browser: sign in with Google, pass the token to the app, done.
 export function renderHandoff(root, nonce, { appName = 'Benchroom' } = {}) {
   const s = stage(root, [{ head: appName, text: 'This signs in the desktop app on this computer.', art: NOTES[0].art }]), { g } = s;
@@ -230,8 +225,7 @@ export function renderHandoff(root, nonce, { appName = 'Benchroom' } = {}) {
       s.busy(true);
       await wait;
       await auth.handOff(nonce);
-      s.el.classList.add('gm-leaving'); await g.beat(3); g.destroy();
-      renderSignedIn(root, { appName });
+      await s.done(appName);
     } catch (e) {
       s.busy(false); google.disabled = false;
       s.remark(/cancel/i.test(e.message) ? '' : e.message);
