@@ -38,6 +38,7 @@ import { setupInstall } from './install.js';
 import { isPhone } from './device.js';
 import { waiting } from './loading.js';
 import { build } from './game.js';
+import { offerFullscreen } from './immerse.js';
 import { installMoments } from './moments.js';
 import { installHaptics } from './haptics.js';
 
@@ -269,6 +270,7 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   }
   // Signed in: start the app. If that takes a while, the loading screen covers the wait.
   await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', first ? start : start(), first ? { after: 0, least: 2000 } : { after: 600, unless: () => $('#app').childElementCount > 0 });
+  offerFullscreen();
 })();
 
 async function start() {
@@ -282,6 +284,8 @@ async function start() {
     startHeartbeat();
     await loadModules().catch(e => toast(`Modules didn’t load: ${e.message}`));
   }
+  const markAi = () => document.documentElement.classList.toggle('no-ai', isPhone() || (host.state.serverless && !host.state.relay));
+  markAi(); host.on('relay', markAi);
   mountChrome(host);
   installSound(host); installMoments(); installHaptics();
   installSelectionEvents(); installTooltips(); setupInstall(); installIconLife(); installLabelIcons();

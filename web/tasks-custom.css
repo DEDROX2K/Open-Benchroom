@@ -38,7 +38,7 @@
 .group .datecell { justify-content: center; }
 .group .date, .group .datecell .date { flex: none; width: 120px; margin: 0 auto; border-radius: 999px; }
 .group .date.is-empty, .group .datecell .date.is-empty { width: 86px; border-radius: 999px; }
-.group .date.is-late { box-shadow: inset 0 0 0 1px #E5372F; }
+.group .date.is-late { padding: 0; box-shadow: inset 0 0 0 1px #E5372F; } /* no inset: the sign and the date sit in the middle together */
 .group .numwrap.is-empty:not(:focus-within) { width: 39px; padding: 0; justify-content: center; }
 
 /* the cost tile: the pointed shape from the mock-up. The two ends keep their shape and the middle stretches with the figure. */
@@ -175,7 +175,7 @@
   .group .row--item > .col-cost { grid-column: var(--c-cost); }
   .group .row--item > .col-number { grid-column: var(--c-number); }
   .group .row--item > .col-progress { grid-column: var(--c-progress); }
-  .group .row--item > .cb { opacity: 0; width: 24px; } /* no wider than its column, or the tick sits under the name */
+  .group .row--item > .cb { opacity: 1; width: 24px; } /* no wider than its column, or the tick sits under the name */
   .group .group__copy { opacity: 1; }
   .wb-root:not(.is-embed) .add-group { display: none; } /* the bar below has New section */
   .group .row--item.is-sel > .cb { opacity: 1; }

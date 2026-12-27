@@ -121,10 +121,12 @@ export async function renderSettings(root, host, wanted) {
   }
 
   // ---------- the page ----------
-  const find = h('input.tk-input', { placeholder: 'Find a setting', 'aria-label': 'Find a setting', autocomplete: 'off', spellcheck: false });
+  const find = h('input.tk-input', { placeholder: isPhone() ? 'Find' : 'Find a setting', 'aria-label': 'Find a setting', autocomplete: 'off', spellcheck: false });
   const tabBtns = tabs.map(([id, label]) => h('button.set-tab', { type: 'button', 'data-tab': id, on: { click: () => { tab = id; find.value = q = ''; history.replaceState(null, '', `#/settings/${id}`); paint(); arrive(page); } } }, h('span.set-pic', { html: icon(TAB_ICONS[id], 14) }), label));
   const none = h('p.tk-empty', 'No setting matches.');
-  const page = h('div.screen.tk-page.set-page', screenHead('Settings', find), h('div.tk-col',
+  const head = screenHead('Settings', find);
+  head.firstChild.replaceWith(h('button.gh-back', { type: 'button', title: 'Back to Home', 'aria-label': 'Back to Home', html: icon('chevron-left', 14), on: { click: () => { location.hash = '#/'; } } }));
+  const page = h('div.screen.tk-page.set-page', head, h('div.tk-col',
     h('nav.set-tabs.gm-a', { 'aria-label': 'Sections', style: '--n:1' }, tabBtns),
     ...Object.values(panes), none));
   arrive(page);

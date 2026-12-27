@@ -273,3 +273,5 @@ body .chrome .bar-brand { gap: 8px; padding: 0 8px; }
 body .chrome .theme-btn svg { width: 14px; height: 14px; }
 /* a toast's button keeps to one line on a phone */
 #toast button { flex: none; white-space: nowrap; }
+/* no model here (phones, and the web version without a relay): no AI buttons */
+html.no-ai [data-ai] { display: none !important; }

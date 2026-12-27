@@ -14,7 +14,7 @@ import { createBriefView, bornButton } from './home-brief.js';
 import { typer } from './typer.js';
 import { AiThread } from './aichat.js';
 import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-import.js';
-import { isPhone } from './device.js';
+import { isPhone, noAi } from './device.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
@@ -64,7 +64,7 @@ export async function renderHome(root, host) {
   const PICTURES = ['010101010', '010111010', '101010101', '000010000'];
   paint(PICTURES[0]);
   const sumText = h('span', 'Summarize my day');
-  const sumBtn = phone ? null : h('button.home-sum', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } },
+  const sumBtn = noAi() ? null : h('button.home-sum', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } },
     h('span.hm-glyph', { 'aria-hidden': 'true' }, cells), sumText, h('span.hm-bits', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
   let stepping = null;
   const working = on => {
@@ -315,7 +315,7 @@ export async function renderHome(root, host) {
     words(rowsAt + (Math.min(list.children.length, 24) + 3) * BEAT);
   }
   scanAll().catch(() => {});
-  if (!cached && briefingAuto() && files && !phone) runBrief();
+  if (!cached && briefingAuto() && files && !noAi()) runBrief();
   return () => { gone = true; door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
 }
 

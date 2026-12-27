@@ -8,7 +8,7 @@ import { buzz } from './haptics.js';
 
 const KEY = 'benchroom.sound2';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-let state = { on: true, volume: 0.5, ...read() };
+let state = { on: true, volume: 0.6, ...read() };
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
 const PITCH = 0.6;    // about nine semitones down

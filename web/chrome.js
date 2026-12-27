@@ -79,15 +79,16 @@ export function mountChrome(host) {
   bell.addEventListener('click', () => { sessionStorage.setItem('benchroom.seen', String(waiting())); bell.classList.remove('blink'); openPanel(); });
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
+  const SCREEN_ICON = { settings: 'settings', calendar: 'calendar', quotes: 'quote' }, OWN_HEAD = ['settings', 'quotes'];
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
   tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
   // Settings, Calendar, Quotes and the like are not files: instead of the tabs they get their own bar, with a way out
   let lastPlace = '#/';                    // Home or the file you were on: where Close goes back to
-  const screenName = h('span.screen-name');
+  const screenIcon = h('span.tk'), screenName = h('span.tt');
   const closeScreen = () => host.navigate(lastPlace);
-  const screenBar = h('div.bar-screen', { hidden: true }, screenName,
-    h('button.screen-close', { type: 'button', title: 'Close and go back (Ctrl+W)', html: icon('x', 12) + '<span>Close</span>', on: { click: closeScreen } }));
+  const screenBar = h('div.bar-screen', { hidden: true }, h('div.tab.on', { 'aria-current': 'page' }, screenIcon, screenName,
+    h('button.tx', { type: 'button', title: 'Close and go back (Ctrl+W)', 'aria-label': 'Close', html: icon('x', 12), on: { click: closeScreen } })));
   const bar = h('header.chrome', h('div.bar-brand', navBtn, wordmark), screenBar, tabsEl, newTabBtn, h('div.ch-drag'), themeButton(), bell, stamp, winBox);
   document.body.classList.add('has-chrome');
   if (win) document.body.classList.add('frameless');
@@ -114,7 +115,11 @@ export function mountChrome(host) {
     const here = hereOf(), phone = isPhone(), route = location.hash.replace(/^#\/?/, '').split('/')[0];
     const away = !here && !!route;
     screenBar.hidden = !away; tabsEl.hidden = newTabBtn.hidden = away;
-    if (away) screenName.textContent = (route[0].toUpperCase() + route.slice(1)).replace(/-/g, ' ');
+    if (away) {
+      screenName.textContent = (route[0].toUpperCase() + route.slice(1)).replace(/-/g, ' ');
+      screenIcon.innerHTML = icon(SCREEN_ICON[route] || 'file', 14);
+      screenBar.classList.toggle('own-head', OWN_HEAD.includes(route)); // these say their name themselves on a phone
+    }
     else lastPlace = location.hash || '#/';
     tabsEl.replaceChildren(
       ...tabs.filter(t => !(phone && t.k === 'canvas')).map(t => {

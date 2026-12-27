@@ -29,6 +29,9 @@
 .qu-done { flex: none; height: var(--ds-h-md); padding: 0 16px; border: 0; border-radius: var(--ds-pill); background: #0F0F0A; color: #fff; font: 400 var(--ds-fs-sm)/1 var(--mono); }
 @media (max-width: 640px) {
   .qu-count { display: none; }
+  .qu-page .gh-bar { display: none; } /* only the count lived there */
+  .qu-page .gh-title { flex: 1; min-width: 0; }
+  .qu-page .qu-back, .qu-page .gh > :last-child { border-radius: 4px; }
   .qu-body { padding: 0 8px 64px; }
   .qu-words, .qu-write.writer .doc-editor .bn-editor { font-size: var(--ds-fs-lg); line-height: 24px; }
   .qu-who { font-size: 16px; } /* under 16px a phone zooms in to type */

@@ -16,7 +16,7 @@ import { openFileMenu, fileItems } from './file-menu.js';
 import { download } from './page-tools.js';
 import { noteWorkbench, dueCount } from './notify.js';
 import { localDay } from './due.js';
-import { isPhone } from './device.js';
+import { isPhone, noAi } from './device.js';
 import { ChatPanel } from './doc-chat.js';
 import { mountWriter } from './writer.js';
 import { carry } from './carry.js';
@@ -383,7 +383,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
           <button class="group__del" data-act="gdel" data-g="${g.id}" aria-label="Delete section" title="Delete section">${icon('trash', 14)}</button>
           <span class="group__count">${countText} ${n === 1 ? 'task' : 'tasks'}</span>
         </div>
-        ${isPhone() ? '' : `<button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button>`}
+        ${noAi() ? '' : `<button class="group__ai" data-act="ai" data-g="${g.id}" aria-label="Plan this section with AI" title="Plan with AI">${icon('ai-chat', 22)}</button>`}
       </div>
       ${folded ? '' : `
       <div class="row row--head">
@@ -586,9 +586,9 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     } catch (e) { toast(`Couldn’t read the earlier saves: ${e.message}`); }
   }
 
-  // The names alone, as a bulleted list: the picked tasks if any are, else every section under its name.
-  function copyTasks() {
-    const parts = S.groups.map(g => ({ name: g.name, items: g.items.filter(i => i.name?.trim() && (!sel.size || sel.has(i.id))) })).filter(p => p.items.length);
+  // The names alone, as a bulleted list: the picked tasks if any are (from any section), else the section whose button it was.
+  function copyTasks(gid) {
+    const parts = S.groups.filter(g => sel.size || g.id === gid).map(g => ({ name: g.name, items: g.items.filter(i => i.name?.trim() && (!sel.size || sel.has(i.id))) })).filter(p => p.items.length);
     const n = parts.reduce((all, p) => all + p.items.length, 0);
     if (!n) return toast('No tasks to copy.');
     const list = p => p.items.map(i => `- ${i.name.trim()}`).join('\n');
@@ -696,51 +696,42 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     el.querySelector('button')?.focus({ preventScroll: true });
   }
 
-  // ---------- date picker: pick a start and an end, with a trail that follows the pointer ----------
-  const plural = n => `${n} ${n === 1 ? 'day' : 'days'}`;
-  function dateSpan() {
-    const { i } = findItem(pop.itemId);
-    if (pop.a) { const e = pop.hover || pop.a; return pop.a <= e ? [pop.a, e] : [e, pop.a]; }
-    return i?.date ? [i.date, i.date] : null;
-  }
+  // ---------- date picker: today is a red star, the chosen day a dark tag, and a green trail runs between them ----------
   function paintDate() {
     const el = $('.pop--date'); if (!el) return;
-    const sp = dateSpan();
+    const { i } = findItem(pop.itemId), sel = i?.date || null, today = localDay(), end = pop.hover || sel;
     el.querySelectorAll('.dp-day').forEach(btn => {
-      const d = btn.dataset.d, inside = !!sp && d >= sp[0] && d <= sp[1];
-      btn.classList.toggle('in-range', inside && sp[0] !== sp[1]);
-      btn.classList.toggle('is-start', inside && d === sp[0]);
-      btn.classList.toggle('is-end', inside && d === sp[1]);
+      const d = btn.dataset.d;
+      btn.classList.toggle('in-trail', !!end && d !== today && d !== sel && (today < end ? d > today && d <= end : d < today && d >= end));
+      btn.classList.toggle('is-sel', d === sel);
+      btn.classList.toggle('is-before', d === sel && sel < today);   // the tag points back at today
+      btn.setAttribute('aria-pressed', String(d === sel));
     });
-    const note = el.querySelector('.dp-note');
-    if (sp) note.innerHTML = `<span>Deadline ${fmtDate(sp[1])}</span>`;
-    else note.innerHTML = '<span>Pick a deadline</span>';
   }
-  function openDatePop(itemId, anchor, ym, keep = false, a = null) {
+  function openDatePop(itemId, anchor, ym, keep = false) {
     $('.pop:not([data-closing])')?.remove();
     const { i } = findItem(itemId); if (!i) return;
     const base = ym || (i.date ? { y: +i.date.slice(0, 4), m: +i.date.slice(5, 7) - 1 } : { y: new Date().getFullYear(), m: new Date().getMonth() });
-    pop = { kind: 'date', itemId, anchor, a, hover: null, ...base };
+    pop = { kind: 'date', itemId, anchor, hover: null, ...base };
     const { y, m } = base, off = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = localDay();
     const title = new Date(y, m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-    const wd = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<span>${d}</span>`).join('');
-    let cells = '';
-    for (let n = 0; n < off; n++) cells += '<span></span>';
+    // five working days, a sliver of space, then the weekend on its own ground
+    const col = n => (n % 7 < 5 ? n % 7 + 1 : n % 7 + 2), rows = Math.ceil((off + days) / 7);
+    const names = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<span>${d}</span>`);
+    let cells = `<i class="dp-weekend" style="grid-row:1 / span ${rows}"></i>`;
     for (let d = 1; d <= days; d++) {
-      const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      cells += `<button class="dp-day${date === today ? ' is-today' : ''}" data-act="dpick" data-d="${date}">${d}</button>`;
+      const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, n = off + d - 1;
+      cells += `<button class="dp-day${date === today ? ' is-today' : ''}" style="grid-column:${col(n)};grid-row:${Math.floor(n / 7) + 1}" data-act="dpick" data-d="${date}">${d}</button>`;
     }
     const el = document.createElement('div');
     el.className = 'pop pop--date' + (keep ? ' instant' : '');
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Pick a date');
     el.innerHTML = `<div class="dp-head"><button class="dp-nav" data-act="dprev" aria-label="Previous month">${icon('chevron-left', 16)}</button><b>${title}</b><button class="dp-nav dp-next" data-act="dnext" aria-label="Next month">${icon('chevron-right', 16)}</button></div>
-      <div class="dp-grid dp-wd">${wd}</div><div class="dp-grid dp-days">${cells}</div>
-      <div class="dp-note" aria-live="polite"></div>
-      <div class="dp-foot"><button class="pop__btn" data-act="dtoday">Today</button>${i.date ? '<button class="pop__btn" data-act="dclear">Clear</button>' : ''}</div>`;
+      <div class="dp-wd"><div>${names.slice(0, 5).join('')}</div><div>${names.slice(5).join('')}</div></div><div class="dp-days">${cells}</div>`;
     wb.appendChild(el);
     paintDate();
     place(el, anchor);
-    (el.querySelector('.is-end') || el.querySelector('.is-today') || el.querySelector('.dp-day'))?.focus({ preventScroll: true });
+    (el.querySelector('.is-sel') || el.querySelector('.is-today') || el.querySelector('.dp-day'))?.focus({ preventScroll: true });
   }
 
   // ---------- AI planner: ask for a list, press Insert, the lines become tasks ----------
@@ -1310,7 +1301,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'fltclear': flt.clear(); render(); break;
       case 'fltmenu': if (fltOpen) closeFlt(); else { fltOpen = true; render(); } break;
       case 'gcolor': g.color = GROUP_COLORS[(GROUP_COLORS.indexOf(g.color) + 1) % GROUP_COLORS.length]; save(); render(); break;
-      case 'gcopy': copyTasks(); break;
+      case 'gcopy': copyTasks(gid); break;
       case 'gdel': {
         const run = () => {
           const at = S.groups.indexOf(g);
@@ -1330,16 +1321,12 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       }
       case 'dprev': case 'dnext': {
         const d = new Date(pop.y, pop.m + (a === 'dnext' ? 1 : -1), 1);
-        openDatePop(pop.itemId, pop.anchor, { y: d.getFullYear(), m: d.getMonth() }, true, pop.a); break;
+        openDatePop(pop.itemId, pop.anchor, { y: d.getFullYear(), m: d.getMonth() }, true); break;
       }
       case 'dpick': {
         const { i } = findItem(pop.itemId); if (!i) break;
         const d = t.dataset.d;
-        change(i.id, { date: d, start: null }); closePop(); render(); break;
-      }
-      case 'dtoday': case 'dclear': {
-        const { i } = findItem(pop.itemId); if (!i) break;
-        change(i.id, { date: a === 'dclear' ? null : localDay(), start: null }); closePop(); render(); break;
+        change(i.id, { date: d === i.date ? null : d, start: null }); closePop(); render(); break;   // the chosen day again takes it off
       }
       case 'addopen': { const row = t.closest('.row--sum'), inp = row?.querySelector('.add-input'); if (!inp) break; row.classList.add('is-adding'); inp.tabIndex = 0; inp.focus(); break; }
       case 'colmenu': { if (pop?.kind === 'cols') closePop(); else openColMenu(t, gid); break; }

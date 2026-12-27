@@ -624,6 +624,5 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 /* a screen that isn't a file (Settings, Calendar, Quotes): its name and Close stand where the tabs were */
 .chrome .bar-screen { display: flex; align-items: center; gap: 12px; margin-left: 4px; -webkit-app-region: no-drag; }
 .chrome .bar-screen[hidden], .chrome .bar-tabs[hidden], .chrome .tab-new[hidden] { display: none; }
-.chrome .screen-name { font-family: var(--head); font-size: 14px; color: var(--ink); white-space: nowrap; }
-.chrome .screen-close { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border: 0; border-radius: 4px; background: #fff; color: var(--ink); font: 12px var(--mono); }
-.chrome .screen-close:hover { background: #F7F7F8; }
+/* a screen that isn't a file: its tab is wider than its name by the cross, and a phone leaves out what the page's own head says */
+@media (max-width: 700px) { .chrome .bar-screen.own-head { display: none; } .chrome .bar-screen .tab { min-width: 0; } }
