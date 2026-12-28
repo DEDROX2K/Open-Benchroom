@@ -47,4 +47,18 @@ html:not(#pop) body .bn-suggestion-menu > :nth-child(5) { animation-delay: .16s;
 html:not(#pop) body .bn-suggestion-menu > :nth-child(n+6) { animation-delay: .2s; }
 
 /* no soft shadows anywhere (user): the editor's own menus and bars had them, and in dark mode they glowed */
-.mantine-Menu-dropdown, .mantine-Popover-dropdown, .mantine-Paper-root, .bn-toolbar, .bn-suggestion-menu, .bn-suggestion-menu > * { box-shadow: none !important; }
+/* the editor's own stylesheet draws its shadows from these: none of them */
+.bn-root, .bn-root[data-color-scheme], .bn-mantine {
+  --bn-shadow-default: none !important; --bn-shadow-subtle: none !important;
+  --mantine-shadow-xs: none !important; --mantine-shadow-sm: none !important; --mantine-shadow-md: none !important; --mantine-shadow-lg: none !important; --mantine-shadow-xl: none !important;
+}
+.mantine-Menu-dropdown, .mantine-Popover-dropdown, .mantine-Paper-root, .bn-toolbar, .bn-suggestion-menu, .bn-suggestion-menu > *, .bn-tooltip { box-shadow: none !important; }
+/* and its hints look like ours (web/tooltip.js) */
+html body .bn-mantine .bn-tooltip { padding: 6px 9px; border: 0; border-radius: 4px; background: #16171F; color: #fff; font: 12px/1.35 var(--mono); }
+html body .bn-mantine .bn-tooltip * { color: inherit; font: inherit; }
+
+/* the desktop app's zoom level (web/zoom.js) */
+.zoom-pop { position: fixed; z-index: 700; top: 56px; right: 8px; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 4px; background: #fff; color: #0F0F0A; animation: menu-in .24s steps(3, end) backwards; }
+.zoom-pop b { min-width: 56px; text-align: center; font: 400 14px/20px var(--mono); }
+.zoom-pop button { display: inline-flex; align-items: center; justify-content: center; min-width: var(--ds-h-md); height: var(--ds-h-md); padding: 0 8px; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 12px/1 var(--mono); cursor: var(--cur-pointer, pointer); }
+.zoom-pop button:hover { background: #D9D9D9; }

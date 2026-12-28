@@ -17,6 +17,7 @@ import { selectionEvents } from '../textfx.js';
 import { VOICES, voiceByName, LENGTHS, tweaksFor } from './voices.js';
 
 import { art } from '../pixelart.js';
+import { isPhone } from '../device.js';
 import { usageText, prompts, savePrompt, memoryText } from '../prefs.js';
 import { suggestTitle, suggestTags } from '../autotag.js';
 import * as drive from '../drive.js';
@@ -35,8 +36,8 @@ import { mark } from '../typer.js';
 import { pageSheets } from '../sheets.js';
 
 const ZMIN = 0.1, ZMAX = 3;
-const CARD_W = 380, WIDE_W = 800, WIDE_AT = 700; // a long answer gets a double-width card with two columns
-function fitW(n) { const t = (n.text || '').replace(/[#*_`>\-]/g, ''), longest = Math.max(0, ...t.split('\n').map(l => l.length)); return Math.max(240, Math.min(CARD_W, Math.round(longest * 8.4 + 56))); }
+const CARD_W = 360, WIDE_W = 720, WIDE_AT = 700; // a long answer gets a double-width card with two columns
+function fitW(n) { const t = (n.text || '').replace(/[#*_`>\-]/g, ''), longest = Math.max(0, ...t.split('\n').map(l => l.length)); return Math.max(280, Math.min(CARD_W, Math.round(longest * 9.6 + 40))); }
 function isWide(n) { return REPLY_TYPES.has(n.type) && (n.text || '').length > WIDE_AT; }
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
 const WHO = { prompt: 'You', note: 'Note', reply: 'Model', summary: 'Summary', voiceReply: 'Voice', lensReply: 'Lens', scene: 'Scene', argument: 'Argument',
@@ -79,7 +80,7 @@ class CanvasScreen {
     const graphEl = h('canvas.cv-graph');
     this.stage.append(this.world, graphEl);
 
-    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildZoom(), this.buildComposer()); // the writing box stays put; the board moves under it
+    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildToolbar(), this.buildComposer(), this.buildSelBar()); // the writing box stays put; the board moves under it
     const mm = h('canvas.minimap');
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     if (!readOnly) { // the pages of this board, bottom right
@@ -109,7 +110,11 @@ class CanvasScreen {
     // a text left empty (the page closed while it was being typed) is not kept
     const empty = readOnly ? [] : canvas.nodes.filter(n => n.type === 'text' && !n.text?.trim()).map(n => n.id);
     if (empty.length) this.remove(empty, true).then(() => this.undo.pop());
-    if (!canvas.view || (canvas.view.x === 0 && canvas.view.y === 0 && canvas.nodes.length)) this.fit(false);
+    if (!canvas.view || (canvas.view.x === 0 && canvas.view.y === 0 && canvas.nodes.length)) {
+      this.fit(false);
+      // never open so far out that the words can't be read: then show the top of the board at a readable size
+      if (canvas.nodes.length && this.view.z < 0.75) { const n = canvas.nodes[0]; this.centerOn(n.x + n.w / 2, n.y + this.stage.clientHeight / 3, 0.75); }
+    }
     else if (!canvas.nodes.length) this.centerOn(0, 0, Math.min(1, (this.visW() - 24) / HUB.w));
     if (innerWidth < 700) { // phone: open at reading size, on the newest thought (or on the chat box of an empty board)
       const n = canvas.nodes.length ? this.node(this.sel) || canvas.nodes[0] : null;
@@ -226,12 +231,12 @@ class CanvasScreen {
     openFileMenu(anchor, [
       { head: `${asked} ${asked === 1 ? 'question' : 'questions'} · ${answers} ${answers === 1 ? 'answer' : 'answers'}` },
       { label: 'Find on board (Ctrl+F)', icon: 'search', run: () => this.finder.open() },
-      this.sideEl && { label: 'Context and inspector (I)', icon: 'inspector', run: () => this.toggleSide() },
+      this.sideEl && !isPhone() && { label: 'Context and inspector (I)', icon: 'inspector', run: () => this.toggleSide() },
       !this.readOnly && { label: 'Add text (N)', icon: 'edit', run: () => this.addNote() },
       '-', { head: 'View' },
       { label: 'Fit everything (F)', icon: 'fit', run: () => this.fit() },
       { label: 'Graph view (G)', icon: 'graph', run: () => this.toggleGraph() },
-      !this.readOnly && { label: `Mode: ${mode}`, icon: 'sparkles', run: () => this.modeMenu(anchor) },
+      !this.readOnly && !isPhone() && { label: `Mode: ${mode}`, icon: 'sparkles', run: () => this.modeMenu(anchor) },
       ...fileItems({
         host: this.host, kind: 'canvas', fileId: this.store.fileId, meta: this.meta, title: () => cleanTitle(this.c.title),
         duplicate: this.store.kind === 'drive' && (() => { const title = `${cleanTitle(this.c.title)} copy`; return drive.createFile(fileName(title, 'canvas'), { ...structuredClone(this.c), id: `c_${crypto.randomUUID().slice(0, 8)}`, title }); }),
@@ -242,12 +247,48 @@ class CanvasScreen {
     ]);
   }
 
-  buildZoom() {
-    this.zoomLabel = h('button.z', { title: 'Reset to 100%', on: { click: () => this.zoomAt(1 / this.view.z) } }, '100%');
-    return h('div.zoomctl',
-      h('button.icon-btn', { title: 'Zoom in', html: icon('plus', 16), on: { click: () => this.zoomAt(1.25) } }),
-      this.zoomLabel,
-      h('button.icon-btn', { title: 'Zoom out', html: icon('minus', 16), on: { click: () => this.zoomAt(0.8) } }));
+  // The board's tools: choose several cards, write on the board, zoom.
+  buildToolbar() {
+    const b = (label, ic, run, word) => h('button', { type: 'button', title: label, 'aria-label': label, html: icon(ic, 16) + (word ? `<span class="word">${word}</span>` : ''), on: { click: run } });
+    this.zoomLabel = h('button.z', { type: 'button', title: 'Back to 100%', on: { click: () => this.zoomAt(1 / this.view.z) } }, '100%');
+    this.pickBtn = b('Choose several cards', 'check', () => this.setPicking(!this.picking), 'Select');
+    this.pickBtn.setAttribute('aria-pressed', 'false');
+    return h('div.cv-toolbar', { role: 'toolbar', 'aria-label': 'Board tools' },
+      this.readOnly ? null : this.pickBtn,
+      this.readOnly ? null : b('Add text (N)', 'edit', () => this.addNote(), 'Text'),
+      h('span.sep'),
+      b('Zoom out', 'minus', () => this.zoomAt(0.8)), this.zoomLabel, b('Zoom in', 'plus', () => this.zoomAt(1.25)),
+      b('Fit everything (F)', 'fit', () => this.fit()));
+  }
+
+  // Shown while several cards are chosen (or Select is on): what can be done with all of them.
+  buildSelBar() {
+    this.selCount = h('span.n', { role: 'status' });
+    this.selSend = h('button.go', { type: 'button', html: icon('task', 16) + '<span>Send to tasks</span>', on: { click: () => this.tasksFromPicked() } });
+    this.selDel = h('button.bad', { type: 'button', html: icon('trash', 16) + '<span>Delete</span>', on: { click: () => this.deleteMulti() } });
+    this.selBarEl = h('div.cv-selbar', { hidden: true }, this.selCount, this.selSend, this.selDel,
+      h('button', { type: 'button', title: 'Done', 'aria-label': 'Stop choosing', html: icon('x', 16), on: { click: () => { this.setPicking(false); this.pickMulti([]); } } }));
+    return this.selBarEl;
+  }
+  paintSelBar() {
+    if (!this.selBarEl) return;
+    const n = this.multi.size, show = !this.readOnly && (this.picking || n > 1);
+    this.selBarEl.hidden = !show;
+    this.selCount.textContent = n ? `${n} ${n === 1 ? 'card' : 'cards'}` : 'Tap the cards you want';
+    this.selSend.disabled = this.selDel.disabled = !n;
+  }
+  setPicking(on) {
+    this.picking = on;
+    this.pickBtn.setAttribute('aria-pressed', String(on));
+    this.el.classList.toggle('picking', on);
+    this.stage.classList.toggle('picking', on);
+    if (on) { this.input.blur(); this.select(null); this.pickMulti([]); }
+    else this.pickMulti([]);
+  }
+  tasksFromPicked() {
+    const nodes = [...this.multi].map(id => this.node(id)).filter(n => n?.text?.trim()).sort((a, b) => a.y - b.y || a.x - b.x);
+    if (!nodes.length) { toast('Choose a card with words in it.'); return; }
+    this.makeTask(nodes);
   }
 
   buildComposer() {
@@ -261,7 +302,7 @@ class CanvasScreen {
     });
     this.topRow = h('div.dock-who');
     this.pill = h('button.dock-pill', { type: 'button', title: 'Model', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } });
-    this.lenBox = h('div.dock-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-label': l.label, 'aria-pressed': 'false', html: icon(l.lines <= 1 ? 'len-short' : l.lines === 2 ? 'len-medium' : 'len-long', 16),
+    this.lenBox = h('div.dock-len', { role: 'group', 'aria-label': 'Answer length' }, LENGTHS.map((l, i) => h('button', { type: 'button', title: l.label, 'aria-label': l.label, 'aria-pressed': 'false', html: `<span>${['Short', 'Medium', 'Long'][i] || l.label}</span>`,
       on: { click: () => { this.len = i; this.lenTouched = true; this.paintLen(); this.input.focus(); } } })));
     // What the reply will carry: the thread above the node you are answering, your draft and the chosen voices.
     this.meter = new ContextMeter({ host: this.host, getDoc: () => '',
@@ -269,8 +310,8 @@ class CanvasScreen {
       getVoice: () => this.active.map(v => v.name).join(', '),
       getUsage: () => this.node(this.sel)?.generation?.usage || null, openSettings: () => this.host.navigate('#/settings') });
     this.dock = h('div.cv-dock', h('h2.dock-ask', 'What are you working out?'), this.topRow, this.input,
-      h('div.dock-bar', this.lenBox,
-        h('button.dock-send', { type: 'button', title: 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, 'Send')));
+      h('div.dock-bar', isPhone() ? null : this.lenBox,
+        h('button.dock-send', { type: 'button', title: isPhone() ? 'Add a card' : 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, isPhone() ? 'Add' : 'Send')));
     this.renderTop(); this.paintLen();
     return this.dock;
   }
@@ -293,7 +334,7 @@ class CanvasScreen {
       onRemove ? h('button.vx', { type: 'button', title: `Remove ${name}`, 'aria-label': `Remove ${name}`, html: icon('x', 14), on: { click: onRemove } }) : null);
     const kids = [];
     const n = this.replyTarget();
-    this.input.placeholder = this.readOnly ? 'This board is read-only.' : n ? 'Reply…' : 'Write a question, or paste anything…';
+    this.input.placeholder = this.readOnly ? 'This board is read-only.' : n ? 'Reply…' : isPhone() ? 'Write or paste anything…' : 'Write a question, or paste anything…';
     if (!this.lenTouched) this.len = n ? 1 : 0; // a first question gets a short answer, a reply a medium one
     this.paintLen();
     if (n) {
@@ -305,7 +346,7 @@ class CanvasScreen {
     for (const v of this.active.filter(x => x.name !== replyingName)) kids.push(chip(v.name, v.color, v.font, v.shape, () => { this.active = this.active.filter(x => x !== v); this.renderTop(); this.input.focus(); }));
     const plus = h('button.vplus', { type: 'button', title: 'Answer in the voice of…', 'aria-label': 'Add a voice', html: icon('plus', 14) + '<span>Voice</span>', on: { click: () => menu(plus, [{ head: 'Answer in the voice of' },
       ...VOICES.filter(v => !this.active.includes(v)).map(v => ({ label: v.name, run: () => { this.active.push(v); this.renderTop(); this.input.focus(); } }))]) } });
-    kids.push(plus);
+    if (!isPhone()) kids.push(plus);
     if (this.excerpt) kids.push(h('div.dock-quote', h('span', `“${this.excerpt.length > 160 ? this.excerpt.slice(0, 160) + '…' : this.excerpt}”`),
       h('button', { type: 'button', title: 'Reply without the quote', 'aria-label': 'Remove the quote', html: icon('x', 14), on: { click: () => { this.excerpt = ''; this.renderTop(); this.input.focus(); } } })));
     this.topRow.replaceChildren(...kids);
@@ -506,10 +547,20 @@ class CanvasScreen {
 
   // A reply is placed before its question has been drawn: under a long one it would land on top of it, so move it down.
   clearOf(id) {
-    const n = this.node(id), up = this.node(this.parentOf(id)), h = up && this.els.get(up.id)?.offsetHeight;
-    if (!n || !h || this.readOnly || n.y >= up.y + h + 48 || n.y < up.y - 24 || n.x + n.w < up.x || n.x > up.x + up.w) return;
-    n.y = Math.round(up.y + h + 48);
-    this.place(this.els.get(id), n); this.renderEdges(); this.drawMinimapSoon();
+    const n = this.node(id), el = this.els.get(id);
+    if (!n || !el || this.readOnly || n.pinned) return;
+    const tall = x => this.els.get(x.id)?.offsetHeight || x.h || 120;
+    let y = n.y;
+    for (let again = true, k = 0; again && k < 40; k++) {
+      again = false;
+      for (const o of this.c.nodes) {
+        if (o === n || o.type === 'text' || n.x >= o.x + o.w + 16 || n.x + n.w <= o.x - 16 || y >= o.y + tall(o) + 32 || y + el.offsetHeight <= o.y - 16) continue;
+        y = Math.round(o.y + tall(o) + 48); again = true;
+      }
+    }
+    if (y === n.y) return;
+    n.y = y;
+    this.place(el, n); this.renderEdges(); this.drawMinimapSoon();
     this.ops([{ op: 'patchNode', id, patch: { y: n.y }, noHistory: true }]);
   }
 
@@ -561,27 +612,16 @@ class CanvasScreen {
     }
     if (el.classList.contains('editing')) { this.place(el, n); if (n.type === 'text') refreshText(this, n, el); return; }
     const status = n.status || 'idle';
-    el.className = `node s-${status}` + (REPLY_TYPES.has(n.type) ? ' rc' : ' mine') + (this.isRoot(n) ? ' root' : '') + (this.isMaster(n) ? ' master' : '') + (n.pinned ? ' pinned' : '') + ((n.id === this.sel || this.multi?.has(n.id)) ? ' selected' : '') + (n.collapsed ? ' collapsed' : '') + (n.type === 'text' ? ' txt' : this.isMaster(n) ? '' : ' card' + (isWide(n) ? ' wide' : ''));
+    el.className = `node s-${status}` + (REPLY_TYPES.has(n.type) ? ' rc' : ' mine') + (this.isRoot(n) ? ' root' : '') + (this.isMaster(n) ? ' master' : '') + (n.pinned ? ' pinned' : '') + ((n.id === this.sel || this.multi?.has(n.id)) ? ' selected' : '') + (n.collapsed ? ' collapsed' : '') + (n.type === 'text' ? ' txt' : ' card' + (isWide(n) && !this.isMaster(n) ? ' wide' : ''));
     el.style.setProperty('--c', this.colorOf(n));
     if (n.type === 'prompt' && (n.text?.length > 600 || n.text?.split('\n').length > 10)) el.classList.add('long');
     this.place(el, n);
-    if (this.isMaster(n)) {
-      el.replaceChildren(...[h('div.nb', { html: markdown(n.text || '') }),
-        this.readOnly ? null : h('button.restart', { type: 'button', title: 'Erase everything and start again', 'aria-label': 'Restart', html: icon('retry', 16) + '<span>Restart</span>', on: { click: e => { e.stopPropagation(); this.restart(); } } })].filter(Boolean));
-      return;
-    }
-
     if (n.type === 'text') { renderText(this, n, el); return; } // plain text written straight on the canvas (textnode.js)
 
-    const who = n.voiceName || n.lensName || WHO[n.type] || n.type;
-    const badges = h('span.badges',
-      n.private ? h('span', { title: 'Private', html: icon('lock', 14) }) : null,
-      n.pinned ? h('span', { title: 'Pinned', html: icon('pin', 14) }) : null,
-      n.starred ? h('span.star', { title: 'Starred', html: icon('star', 14) }) : null);
+    const who = this.isMaster(n) ? 'Question' : n.voiceName || n.lensName || WHO[n.type] || n.type;
     const lk = this.look(n);
     const ink = onColor(lk.color);
     el.style.setProperty('--hc', lk.color); el.style.setProperty('--hi', ink);
-    let head = h('div.nh', h('span.mark', { html: shapeSvg(lk.shape, ink, 20) }), h('span.who', who), badges);
 
     let body;
     if ((status === 'queued' || status === 'streaming') && !n.text) {
@@ -593,31 +633,29 @@ class CanvasScreen {
     }
 
     const err = n.status === 'error' && n.error ? h('div.err', n.error) : null;
-    const fb = (label, ic, title, run, on) => h(`button.fb${on ? '.on' : ''}`, { title, html: icon(ic) + (label ? `<span>${label}</span>` : ''), on: { click: e => { e.stopPropagation(); run(e); } } });
+    const fb = (label, ic, title, run, on) => h(`button.fb${on ? '.on' : ''}`, { type: 'button', title, 'aria-label': label || title, html: icon(ic, 16) + (label ? `<span>${label}</span>` : ''), on: { click: e => { e.stopPropagation(); run(e); } } });
     const use = status === 'done' ? usageText(n.generation?.usage) : '';
     const foot = h('div.nf', h('span.status', { title: use ? 'Tokens used by this reply (prompt + answer). Set prices in Settings to see a cost.' : '' }, [STATUS_TEXT[status] || '', n.partial ? 'partial' : '', use].filter(Boolean).join(' · ')));
     if (!this.readOnly) {
       if (status === 'queued' || status === 'streaming') foot.append(fb('Stop', 'stop', 'Stop this request', () => this.cancel(n)));
-      else if (status === 'error' || status === 'cancelled') foot.append(fb('Retry', 'retry', 'Run it again', () => this.retry(n)));
-      else foot.append(fb('Reply', 'reply', 'Reply to this (Enter)', () => this.replyTo(n)));
+      else if ((status === 'error' || status === 'cancelled') && !isPhone()) foot.append(fb('Retry', 'retry', 'Run it again', () => this.retry(n)));
+      else foot.prepend(...[fb('Reply', 'reply', 'Reply to this (Enter)', () => this.replyTo(n)), n.text?.trim() ? fb('Tasks', 'task', 'Send to tasks', () => this.makeTask([n])) : null].filter(Boolean));
       for (const a of this.host.nodeActions) if (!a.when || a.when(n)) foot.append(fb(a.label, a.icon || 'ask', a.title || a.label, e => a.run(n, this, e)));
       foot.append(fb('', 'star', n.starred ? 'Unstar' : 'Star', () => this.patch(n, { starred: !n.starred }), n.starred));
     }
     foot.append(fb('', 'more', 'More', e => this.moreMenu(n, e.currentTarget)));
-    {
-      // Every card looks the same, yours and the model's: pin and tasks at the top left, the label as a tab at the top right.
-      head = h('div.nh', h('span.nh-l', ...(this.readOnly ? [] : [fb('', 'pin', n.pinned ? 'Unpin: lets you move it again' : 'Pin: it stays where it is', () => { if (!n.pinned) BLEEPS.pin(); this.patch(n, { pinned: !n.pinned }); }, n.pinned),
-          n.text?.trim() && status === 'done' ? fb('', 'task', 'Suggest tasks from this', () => this.makeTask(n)) : null].filter(Boolean)), n.private ? h('span', { title: 'Private', html: icon('lock', 14) }) : null),
-        h('span.who-tab', h('span.mark', { html: shapeSvg(lk.shape, ink, 20) }), h('span.who', who)));
-    }
-    const more = body.classList.contains('clamped') ? h('button.fb', { on: { click: e => { e.stopPropagation(); el.dataset.expanded = '1'; this.renderNode(n); this.measureSoon(); } } }, 'Show more') : null;
-    // the footer lives inside the body: one block, text then actions
-    el.replaceChildren(...[head, h('div.nb', ...[body, err, more, foot].filter(Boolean))]);
+    // Who it is from as a tab hanging from the lid; the pin at the other end of the head.
+    const head = h('div.nh',
+      h('span.who-tab', h('span.mark', { html: shapeSvg(lk.shape, ink, 20) }), h('span.who', who)),
+      n.private ? h('span.nh-mark', { title: 'Private', html: icon('lock', 14) }) : null,
+      this.readOnly || this.isMaster(n) ? null : fb('', 'pin', n.pinned ? 'Unpin: lets you move it again' : 'Pin: it stays where it is', () => { if (!n.pinned) BLEEPS.pin(); this.patch(n, { pinned: !n.pinned }); }, n.pinned));
+    const more = body.classList.contains('clamped') ? h('button.fb.more', { on: { click: e => { e.stopPropagation(); el.dataset.expanded = '1'; this.renderNode(n); this.measureSoon(); } } }, 'Show more') : null;
+    el.replaceChildren(head, h('div.nb', ...[body, err, more].filter(Boolean)), foot);
     if (status === 'streaming' && n.text) mark(body);
   }
 
   // Every card is the same width, so a conversation reads as one even column; only plain text and the first question differ.
-  place(el, n) { if (n.type !== 'text' && !this.isMaster(n)) n.w = isWide(n) ? WIDE_W : REPLY_TYPES.has(n.type) ? fitW(n) : CARD_W; el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.type === 'text' && n.autoWidth !== false ? 'max-content' : n.w + 'px'; }
+  place(el, n) { if (n.type !== 'text') n.w = this.isMaster(n) ? ((n.text || '').length > 80 ? 480 : CARD_W) : isWide(n) ? WIDE_W : REPLY_TYPES.has(n.type) ? fitW(n) : CARD_W; el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.type === 'text' && n.autoWidth !== false ? 'max-content' : n.w + 'px'; }
 
   // Node heights come from the page; the canvas file keeps them so edges and layouts are right.
   measureSoon() { cancelAnimationFrame(this.timers.measure); this.timers.measure = requestAnimationFrame(() => this.measure()); }
@@ -713,11 +751,11 @@ class CanvasScreen {
       hit.addEventListener('pointerleave', () => this.edgeTip?.remove());
       if (first) drawn.set(e.id, -1e9); else if (!drawn.has(e.id)) drawn.set(e.id, now);
       const age = now - drawn.get(e.id);
-      if (age < 1300) { // a mask reveals the dashed line along its length
+      if (age < 720) { // a mask reveals the dashed line along its length
         const id = 'em-' + e.id, mask = mk('mask', { id, maskUnits: 'userSpaceOnUse', x: -20000, y: -20000, width: 40000, height: 40000 });
         const reveal = mk('path', { d, pathLength: 1, class: 'reveal' }); reveal.style.animationDelay = `-${Math.max(0, Math.round(age))}ms`;
         mask.append(reveal); this.edgesEl.append(mask); path.setAttribute('mask', `url(#${id})`);
-        extra.forEach(x => { x.style.animation = 'edge-fade .5s ease backwards'; x.style.animationDelay = `${Math.max(0, 700 - age)}ms`; });
+        extra.forEach(x => { x.style.animation = 'edge-fade .24s steps(3, end) backwards'; x.style.animationDelay = `${Math.max(0, 480 - age)}ms`; });
       }
       this.edgesEl.append(path, hit, ...extra);
       // While the answer is still being written, two or three quiet dots travel from the question to it.
@@ -810,11 +848,12 @@ class CanvasScreen {
     if (!ns.length) { this.centerOn(0, 0, 1); return; }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
-    const W = this.visW() - 120, H = this.stage.clientHeight - 300;
+    const top = 112, foot = (this.dock.offsetHeight || 160) + 40;
+    const W = this.visW() - 48, H = this.stage.clientHeight - top - foot;
     const z = Math.min(1, Math.max(ZMIN, Math.min(W / (x1 - x0), H / (y1 - y0))));
     this.view.z = z;
-    this.view.x = 60 + (W - (x1 - x0) * z) / 2 - x0 * z;
-    this.view.y = 80 + (H - (y1 - y0) * z) / 2 - y0 * z;
+    this.view.x = 24 + (W - (x1 - x0) * z) / 2 - x0 * z;
+    this.view.y = top + Math.max(0, H - (y1 - y0) * z) / 2 - y0 * z;
     this.applyView();
     if (save) this.saveViewSoon();
   }
@@ -872,6 +911,7 @@ class CanvasScreen {
     this.multi = new Set(ids);
     for (const id of ids) this.els.get(id)?.classList.add('selected');
     this.el.classList.toggle('multi', ids.length > 0);
+    this.paintSelBar();
   }
   pickMulti(ids) {
     if (ids.length) { const prev = this.sel; this.sel = null; if (prev) this.els.get(prev)?.classList.remove('selected'); }
@@ -939,7 +979,7 @@ class CanvasScreen {
     const w = parent ? 380 : 460;
     const pos = this.spot(parent, w, 90);
     this.hideHub();
-    const node = { id: newId('n'), type: 'prompt', text, x: Math.round(pos.x), y: Math.round(pos.y), w, h: 90, status: 'done' };
+    const node = { id: newId('n'), type: isPhone() ? 'note' : 'prompt', text, x: Math.round(pos.x), y: Math.round(pos.y), w, h: 90, status: 'done' };
     const ops = [{ op: 'addNode', node }];
     if (parent) ops.push({ op: 'addEdge', edge: { id: newId('e'), from: parent.id, to: node.id, label: '', kind: 'reply' } });
     // The first thought names an untitled canvas (the user can still rename it).
@@ -957,8 +997,8 @@ class CanvasScreen {
     this.select(node.id);
     requestAnimationFrame(() => this.focusNode(this.node(node.id), 'overview'));
     if (!(await this.ops(ops))) return;
-    if (this.namingGuess) { const g = this.namingGuess, tx = this.namingText; this.namingGuess = null; this.nameFromModel(tx, g); }
-    if (!(await this.aiReady())) return;
+    if (this.namingGuess) { const g = this.namingGuess, tx = this.namingText; this.namingGuess = null; if (!isPhone()) this.nameFromModel(tx, g); }
+    if (isPhone() || !(await this.aiReady())) return;
     try {
       const memory = await memoryText(), len = LENGTHS[this.len] || LENGTHS[1];
       // no voice picked: answer in the voice of the node you are replying to, so a conversation with one voice carries on
@@ -1011,11 +1051,10 @@ class CanvasScreen {
     }, 4000);
   }
 
-  // One click: the node becomes a task in your chosen workbench (asked once; see web/tasks.js).
-  // The Task button opens a window with suggested tasks, a table and the workbench and section to put them in.
-  makeTask(n) {
+  // Send to tasks: a window picks the file and the section (see task-window.js).
+  makeTask(nodes) {
     if (this.readOnly) return;
-    openTaskWindow({ host: this.host, node: n, canvas: this.c, open: id => this.host.navigate(`#/workbench/${encodeURIComponent(id)}`) });
+    openTaskWindow({ host: this.host, nodes, canvas: this.c, sent: () => { if (this.picking || this.multi.size) this.setPicking(false); }, open: id => this.host.navigate(`#/workbench/${encodeURIComponent(id)}`) });
   }
 
   async addNote(at) {
@@ -1116,14 +1155,14 @@ class CanvasScreen {
     const ro = this.readOnly;
     menu(anchor, [
       this.editable(n) ? { label: 'Edit text', icon: 'edit', disabled: ro, run: () => this.edit(n) } : null,
-      n.text?.trim() ? { label: 'Suggest tasks from this…', icon: 'task', run: () => this.makeTask(n, anchor, true) } : null,
+      n.text?.trim() ? { label: 'Send to tasks…', icon: 'task', run: () => this.makeTask([n]) } : null,
       { label: 'Copy text', icon: 'copy', run: () => navigator.clipboard.writeText(n.text || '').then(() => toast('Copied')) },
       (n.collapsed || (this.els.get(n.id)?.querySelector('.nt')?.offsetHeight || 0) > 48) && { label: n.collapsed ? 'Expand' : 'Collapse', icon: n.collapsed ? 'expand' : 'collapse', disabled: ro, run: () => this.patch(n, { collapsed: !n.collapsed }) },
-      n.generation?.runId && this.panel ? { label: 'Show in Inspector', icon: 'inspector', run: () => this.inspect(n.generation.runId) } : null,
+      n.generation?.runId && this.panel && !isPhone() ? { label: 'Show in Inspector', icon: 'inspector', run: () => this.inspect(n.generation.runId) } : null,
       n.type === 'prompt' && n.text?.trim() ? { label: 'Save as slash command', icon: 'star', run: () => { promptDialog({ title: 'Save as a slash command', label: 'Letters and dashes. You will type it after a / in the chat box.', value: suggestTitle(n.text, 24).toLowerCase() }).then(name => { const s = name && savePrompt(name, n.text); if (s) toast(`Saved. Type /${s} in the chat box.`); }); } } : null,
       n.history?.length && this.editable(n) ? { label: `Earlier versions (${n.history.length})`, icon: 'retry', run: () => this.historyMenu(n, anchor) } : null,
       '-',
-      { label: 'Delete', icon: 'trash', danger: true, disabled: ro, run: () => this.remove([n.id]) },
+      this.isMaster(n) ? { label: 'Erase and restart', icon: 'retry', danger: true, disabled: ro, run: () => this.restart() } : { label: 'Delete', icon: 'trash', danger: true, disabled: ro, run: () => this.remove([n.id]) },
     ].filter(Boolean));
   }
 
@@ -1233,7 +1272,7 @@ class CanvasScreen {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.multi.size && !this.readOnly) { e.preventDefault(); this.deleteMulti(); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && !this.readOnly) { if (this.isMaster(this.node(this.sel))) this.restart(); else this.remove([this.sel]); }
       else if (e.key === 'Enter') { e.preventDefault(); this.sel ? this.replyTo(this.node(this.sel)) : this.newThought(); }
-      else if (e.key === 'Escape') { if (this.multi.size) this.pickMulti([]); else { this.clearTextSelection(); this.select(null); } }
+      else if (e.key === 'Escape') { if (this.picking) this.setPicking(false); else if (this.multi.size) this.pickMulti([]); else { this.clearTextSelection(); this.select(null); } }
     };
     addEventListener('keydown', key); addEventListener('keyup', key);
     this.offs.push(() => { removeEventListener('keydown', key); removeEventListener('keyup', key); });
@@ -1252,16 +1291,17 @@ class CanvasScreen {
       this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
       return;
     }
-    if (e.target.closest('.minimap, .cv-dock, .topbar, .zoomctl, .side, .menu, .sheets')) return;
+    if (e.target.closest('.cv-dock, .topbar, .cv-toolbar, .cv-selbar, .side, .menu, .sheets')) return;
     // Pan calls preventDefault, which keeps focus where it was: leave the composer by hand so G, I, F work.
     if (this.titleEl?.isContentEditable) this.titleEl.blur();
     if (document.activeElement === this.input && !e.target.closest('textarea, input, [contenteditable="true"]')) this.input.blur();
     const ae = document.activeElement; // pan stops the browser moving focus, so a note being typed in must be left by hand
     if (ae?.matches?.('textarea.edit') && !e.target.closest('textarea.edit')) ae.blur();
     const nodeEl = e.target.closest('.node'), frameBar = e.target.closest('.fbar'), resize = e.target.closest('.fresize');
-    if (e.button === 0 && (e.ctrlKey || e.metaKey) && !this.space && !this.hand && !e.target.closest('.node.editing')) { // Ctrl: rectangle select
+    // Ctrl (or the Select tool): a tap adds or removes a card, a drag draws a rectangle
+    if (e.button === 0 && (e.ctrlKey || e.metaKey || this.picking) && !this.space && !this.hand && !e.target.closest('.node.editing, button')) {
       e.preventDefault();
-      const r = this.stage.getBoundingClientRect(), add = e.shiftKey;
+      const r = this.stage.getBoundingClientRect(), add = e.shiftKey || this.picking;
       this.gesture = { kind: 'marquee', sx: e.clientX, sy: e.clientY, moved: false, add, base: add ? [...this.multi, ...(this.sel ? [this.sel] : [])] : [], clickId: nodeEl?.dataset.id || null, box: h('div.cv-marquee'), r };
       this.stage.append(this.gesture.box); this.stage.setPointerCapture(e.pointerId);
       return;
@@ -1347,7 +1387,7 @@ class CanvasScreen {
         cur.has(g.clickId) ? cur.delete(g.clickId) : cur.add(g.clickId);
         this.pickMulti([...cur]);
       } else if (!g.moved && !g.add) this.pickMulti([]);
-      if (this.multi.size === 1) { const only = [...this.multi][0]; this.select(only); } // one card is the ordinary selection
+      if (this.multi.size === 1 && !this.picking) { const only = [...this.multi][0]; this.select(only); } // one card is the ordinary selection
       return;
     }
     if (g.kind === 'pan') { if (g.moved) this.saveViewSoon(); else if (!e.target.closest('.node, .frame')) this.select(null); return; }

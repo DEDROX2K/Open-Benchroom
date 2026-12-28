@@ -162,7 +162,7 @@ export function mountChrome(host) {
   }
   function syncTabs() {
     const here = hereOf();
-    if (here && !(isPhone() && here.k === 'canvas') && !tabs.some(x => x.k === here.k && x.id === here.id)) {
+    if (here && !tabs.some(x => x.k === here.k && x.id === here.id)) {
       const t = { ...here, t: '' }; tabs.push(t);
       while (tabs.length > MAX_TABS) tabs.splice(tabs.findIndex(x => x !== t), 1); // the oldest goes first
       saveTabs();
@@ -177,7 +177,7 @@ export function mountChrome(host) {
   // Ctrl+Tab / Ctrl+Shift+Tab or Ctrl+PageDown / PageUp: next / previous (Home counts as the first stop).
   // Ctrl+1..8 or Alt+1..8: that file tab, Ctrl+9 / Alt+9: the last one. Ctrl+W: close this tab. Ctrl+Shift+T: bring back the last closed tab.
   // (A web browser keeps Ctrl+Tab, Ctrl+W and Ctrl+Shift+T for itself; Alt+1..9 and Ctrl+Alt+arrows work there. The desktop app takes them all.)
-  function stops() { return [{ home: true }, ...tabs.filter(t => !(isPhone() && t.k === 'canvas'))]; }
+  function stops() { return [{ home: true }, ...tabs]; }
   function stopIndex() { const here = hereOf(); if (!here) return 0; const i = stops().findIndex(s => s.k === here.k && s.id === here.id); return i < 0 ? 0 : i; }
   function goStop(i) { const list = stops(), s = list[(i + list.length) % list.length]; s.home ? host.navigate('#/') : goTab(s); }
   function reopenTab() {
@@ -314,7 +314,7 @@ export function mountChrome(host) {
     const settings = link('settings', 'Settings', route === 'settings');
     const newBtn = h('button.nv-new', { type: 'button', title: 'New plan, page, tasks or board', html: `${icon('plus', 16)}<span>New</span>`, on: { click: go(openCmd) } });
     const starSec = h('div.nv-group'), tree = h('div.nv-group', h('div.nv-empty', { html: `${clip('loading-walk', { loop: true })} Loading…` }));
-    const TYPES = [['plan', 'Plans', 'calendar'], ['page', 'Pages', 'file'], ['workbench', 'Tasks', 'list'], ['canvas', 'Boards', 'canvas']].filter(t => !(isPhone() && t[0] === 'canvas'));
+    const TYPES = [['plan', 'Plans', 'calendar'], ['page', 'Pages', 'file'], ['workbench', 'Tasks', 'list'], ['canvas', 'Boards', 'canvas']];
     if (!navOpenKinds) { try { navOpenKinds = new Set(JSON.parse(localStorage.getItem('benchroom.navOpen')) || ['workbench']); } catch { navOpenKinds = new Set(['workbench']); } }
     if (here) navOpenKinds.add(here.k);   // the file you are on is never hidden in a closed group
     const fileRow = (f, child = false) => {
@@ -327,7 +327,7 @@ export function mountChrome(host) {
     };
     function paintFiles() {
       if (!navFiles) return;
-      const ok = navFiles.filter(f => drive.kindOf(f.name) && !(isPhone() && drive.kindOf(f.name) === 'canvas'));
+      const ok = navFiles.filter(f => drive.kindOf(f.name));
       const favs = ok.filter(drive.isFavourite);
       starSec.hidden = !favs.length;
       starSec.replaceChildren(h('div.nv-sec', 'Starred'), ...favs.map(f => fileRow(f)));
@@ -376,7 +376,7 @@ export function mountChrome(host) {
     return [
       { tag: 'Go', label: 'Home', run: go('#/') },
       { tag: 'Go', label: 'Calendar', run: go('#/calendar') },
-      isPhone() ? null : { tag: 'New', label: 'New board', run: () => make('canvas') },
+      { tag: 'New', label: 'New board', run: () => make('canvas') },
       { tag: 'New', label: 'New plan', run: () => make('plan') },
       { tag: 'New', label: 'New page', run: () => make('page') },
       { tag: 'New', label: 'New tasks', run: () => make('workbench') },
@@ -431,7 +431,7 @@ export function mountChrome(host) {
     setTimeout(() => cmd?.querySelector('.cmd-win')?.classList.remove('in'), 700); // the intro plays once, not on every repaint of the list
     drive.listFiles().then(fs => {
       if (!cmd) return;
-      recent = fs.filter(f => drive.kindOf(f.name) && !(isPhone() && drive.kindOf(f.name) === 'canvas')).sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || '')).slice(0, 8).map(f => {
+      recent = fs.filter(f => drive.kindOf(f.name)).sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || '')).slice(0, 8).map(f => {
         const kind = drive.kindOf(f.name);
         return { tag: KINDS[kind]?.tag || kind, label: drive.titleOf(f.name), run: () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`) };
       });

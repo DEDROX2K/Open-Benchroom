@@ -73,8 +73,6 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 .tg { border: 1px solid var(--line-2); border-radius: 4px; color: var(--ink); text-transform: none; font-family: var(--sans); }
 .tg[aria-checked="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 
- 
-
 #toast button { background: var(--blue); color: #fff; }
 
 /* headings that were upper-case mono on blue read better as plain text on light */
@@ -106,25 +104,12 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 .tab-new { border: 0; margin: 7px 0 0; width: 33px; height: 33px; align-self: flex-start; border-radius: 4px; color: var(--ink-2); }
 .tab-new:hover { background: #fff; color: var(--ink); }
 
-
 /* ---------- screens that painted themselves blue ---------- */
 .login { background: var(--bg); }
 .poster, .poster .strike { color: var(--ink); }
 .strike::after { background: var(--blue); }
 
-.cv-stage { background-color: var(--bg); background-image: radial-gradient(circle, rgba(22, 23, 31, .16) 1px, transparent 1.5px); }
-.cv-edges path.e { stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 1; }
-.cv-edges path.e.k-root { stroke-dasharray: none; opacity: 1; }
-.node.selected { outline: 2px solid var(--blue); outline-offset: 2px; }
-.node:hover { box-shadow: 0 0 0 1px var(--line-2); }
-
 /* canvas nodes: white card, coloured label tab on top (label colour stays whatever the voice picks) */
-.node, .cv-world .hub { border: 0; border-radius: 4px; background: #fff; color: var(--ink); }
-.node .nh { background: transparent; color: var(--ink); border-bottom: 0; }
-.node .nh .hl { color: var(--ink) !important; background: none !important; text-transform: none; font: 600 12px var(--sans); }
-.node .nb, .node .nb p, .hub textarea { color: var(--ink); }
-.node .nf .fb { color: var(--ink-2); font-family: var(--sans); } .node .nf .fb:hover { background: var(--ink); color: #fff; }
-.node.s-streaming .nh { background: transparent; }
 
 /* document sheet and the chat panel beside it */
 
@@ -146,13 +131,10 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 body.nv-open { overflow: hidden; }
 
 /* corners: 2px everywhere (dots and avatars stay round); these had their own radii in blue.css / style.css */
-.cv-world .hub, .hub-panel, .hub-pill, .hub-len button, .cv.empty .composer, .cv.empty .composer .foot, .hero-pill .pill, .ch-tab, .node, .composer, .minimap, .zoomctl, .tools, .qpanel, .cp-msg, .chip, .stamp, .badge, .btn, .icon-btn, input.field, textarea.field, select.field { border-radius: 4px; }
+.ch-tab, .tools, .qpanel, .cp-msg, .chip, .stamp, .badge, .btn, .icon-btn, input.field, textarea.field, select.field { border-radius: 4px; }
 
 /* ---- Unslop pass: sentence case, 4px rhythm ---- */
-.chip, .stamp, .win-tab, .win-title, .opts, .opts *, .menu, .menu *, #toast, .nhead, .nempty, .cp-head, .cp-voices .chip, .cp-hint, li.pix, .hub-pet, .hub .win-tab, .hub .chip, .login-msg, .vchip, .hub-ghost, .sel-actions button, .ctx-head, .node .nh .who, .node .nh .hl,
-.cmd-input, .sg h1, .sg .poster, .btn, .tg, .bar-title, .hchip { text-transform: none; letter-spacing: 0; }
-.vchip { font-weight: 500; font-size: 14px; }
-.node .nh .who { font-weight: 500; }
+.chip, .stamp, .win-tab, .win-title, .opts, .opts *, .menu, .menu *, #toast, .nhead, .nempty, .cp-head, .cp-voices .chip, .cp-hint, li.pix, .login-msg, .ctx-head, .cmd-input, .sg h1, .sg .poster, .btn, .tg, .bar-title, .hchip { text-transform: none; letter-spacing: 0; }
 
 .win-title { padding: 12px 16px; }
 .opts { padding: 8px; }
@@ -179,8 +161,8 @@ body.nv-open { overflow: hidden; }
 @media (max-width: 1100px) { .screen.ai-open { padding-right: 0; } }
 
 /* ---- Soft pill buttons: the primary button language (no borders, grey fill, fully round) ---- */
-.btn, .win .btn, .cp .btn, .tg, .stamp, .hub-ghost { border: 0; border-radius: 4px; background: #E3E3E7; color: var(--ink); font: 14px var(--sans); }
-.btn:hover, .win .btn:hover, .cp .btn:hover, .tg:hover, .stamp:hover, .hub-ghost:hover { background: #D8D8DD; border: 0; color: var(--ink); }
+.btn, .win .btn, .cp .btn, .tg, .stamp { border: 0; border-radius: 4px; background: #E3E3E7; color: var(--ink); font: 14px var(--sans); }
+.btn:hover, .win .btn:hover, .cp .btn:hover, .tg:hover, .stamp:hover { background: #D8D8DD; border: 0; color: var(--ink); }
 .btn { height: 33px; padding: 0 16px; }
 .btn.sm { height: 28px; padding: 0 12px; font-size: 12px; }
 .btn.primary, .win .btn.primary, .cp .btn.primary { background: var(--hot); border: 0; color: var(--on-hot); font-weight: 500; }
@@ -194,8 +176,8 @@ body.nv-open { overflow: hidden; }
 .stamp.dim { color: var(--ink-2); }
 .chip { border: 0; border-radius: 4px; background: #E3E3E7; color: var(--ink-2); }
 .chip:hover { background: #D8D8DD; color: var(--ink); }
-.cp-voices .chip, .hub .chip, .hub-len button { border: 0; border-radius: 4px; }
-.cp-voices .chip.on, .hub .chip.on { background: var(--ink); color: #fff; }
+.cp-voices .chip { border: 0; border-radius: 4px; }
+.cp-voices .chip.on { background: var(--ink); color: #fff; }
 .chip.blue { background: var(--ink); color: #fff; }
 
 .cp-tasks { margin-top: 10px; background: #fff; border-radius: 4px; padding: 10px 12px; }
@@ -206,7 +188,6 @@ body.nv-open { overflow: hidden; }
 .cp-tasks li span { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
 
 /* (the canvas Context meter styles moved to .side-ctx below) */
-
 
 .cp-body { overflow-wrap: anywhere; }
 
@@ -225,10 +206,6 @@ body.nv-open { overflow: hidden; }
 
 /* ---------- Canvas type: what you write is in the system sans, what the model writes stays mono ---------- */
 :root { --sf: "Chivo", system-ui, sans-serif; }
-.cv .node.mine .nb, .cv .node.mine.root .nb, .cv .node.mine .nb p, .cv .node.mine .nb li { font: 400 14px/1.55 var(--sf); letter-spacing: 0; }
-.cv .node.mine .nb strong { font-weight: 600; }
-.cv .node.mine .nb code, .cv .node.mine .nb pre { font-family: var(--mono); }
-.cv .node.mine .writer, .cv .node.mine .writer .ProseMirror { font-family: var(--sf); font-size: 14px; }
 
 /* The reply box is the same size as the nodes around it: 380 wide, the same text size and padding */
 
@@ -247,114 +224,25 @@ body.nv-open { overflow: hidden; }
 /* ---------- Canvas lines: they draw themselves out, and a few quiet dots travel along them while a reply is on its way ---------- */
 @keyframes edge-draw { to { stroke-dashoffset: 0; } }
 @keyframes edge-fade { from { opacity: 0; } }
-.cv-edges .edot { fill: var(--blue); opacity: .45; }
-@media (prefers-reduced-motion: reduce) { .cv-edges mask path.reveal { animation: none; stroke-dashoffset: 0; } .cv-edges .edot { display: none; } }
 
 /* ---------- Suggested tasks window: topic and a change box on the left, file, section and task pills on the right ---------- */
-.dlg-scrim:has(.tw) { background: rgba(237, 237, 239, .72); backdrop-filter: none; }
-.dlg.tw { width: min(1000px, 100%); max-height: calc(100vh - 32px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0; border: 0; border-radius: 4px; background: #fff; box-shadow: none; overflow: hidden; }
-.tw-left { padding: 40px 40px 32px; display: flex; flex-direction: column; gap: 20px; min-height: 0; border-right: 1px solid var(--line); }
-.tw-h { margin: 0; font: 700 32px/1.15 var(--sf); letter-spacing: -.02em; color: var(--ink); }
-.tw-topic { flex: 1; min-height: 80px; overflow: auto; color: #2A2B30; font: 16px/1.6 var(--sans); }
-.tw-chat { position: relative; background: #EDEDEF; border-radius: 4px; }
-.tw-change { display: block; width: 100%; min-height: 128px; padding: 18px 20px 56px; border: 0; background: none; color: var(--ink); font: 400 20px/1.4 var(--sf); resize: none; outline: 0; }
-.tw-change::placeholder { color: #A8A8AE; }
-.tw-refresh { position: absolute; right: 0; bottom: 0; height: 44px; padding: 0 28px; border: 0; background: var(--hot); color: #0B2A06; font: 20px var(--sans); cursor: var(--cur-pointer); transition: background-color .15s ease, opacity .15s ease; }
-.tw-refresh:hover:not(:disabled) { background: #11AB00; }
-.tw-refresh:disabled { opacity: .55; cursor: var(--cur-default); }
-.tw-right { padding: 40px 40px 24px; display: flex; flex-direction: column; min-height: 0; }
-.tw-where { margin-bottom: 36px; }
-.tw-sec { display: flex; align-items: flex-start; gap: 4px; margin: -4px 0 0 28px; }
-.tw-elbow { margin-top: 0; flex: none; }
-.tw-sec .dd { margin-top: 10px; }
-.dd.tw-pill { height: 52px; min-width: 0; max-width: 100%; padding: 0 22px; border-radius: 4px; background: #EDEDEF; color: var(--ink); font: 24px var(--sans); justify-content: flex-start; gap: 14px; }
-.dd.tw-pill:hover { background: #E4E4E7; }
-.dd.tw-pill .dd-c { margin-left: auto; opacity: .5; }
-.dd.tw-pill.sec { height: 48px; font-size: 20px; }
-.tw-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 4px 0; }
-.tw-row { display: flex; align-items: center; gap: 16px; }
-.tw-row.ent { animation: menu-in .24s steps(3, end) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
-.tw-box { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: #D9D9DC; cursor: var(--cur-pointer); transition: background-color .15s ease; }
-.tw-box.on { background: var(--hot); }
-.tw-box:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.tw-pilltask { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; max-width: calc(100% - 60px); height: 52px; padding: 0 8px 0 24px; border-radius: 4px; background: #F4F4F6; }
-.tw-row.off .tw-pilltask { opacity: .6; background: #E6E6E9; }
-.tw-name { min-width: 0; width: 100%; border: 0; background: none; outline: 0; color: var(--ink); font: 16px var(--sans); text-overflow: ellipsis; }
-.tw-row.off .tw-name { color: #8E8E96; }
-.tw-x { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 4px; background: none; color: var(--ink-3); cursor: var(--cur-pointer); opacity: 0; transition: opacity .15s ease, background-color .15s ease; }
-.tw-pilltask:hover .tw-x, .tw-x:focus-visible { opacity: 1; }
-.tw-x:hover { background: rgba(0, 0, 0, .07); color: var(--ink); }
-.tw-add { align-self: flex-start; width: 48px; height: 48px; margin-left: -2px; border: 0; border-radius: 4px; background: #E4F6E1; color: #0E9A00; display: grid; place-items: center; cursor: var(--cur-pointer); transition: background-color .15s ease; }
-.tw-add:hover { background: #D0F0CB; }
-.tw-wait { padding: 16px 4px; color: var(--ink-3); font: 16px var(--sans); }
-.tw-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 20px; }
-.tw-cancel, .tw-insert { height: 44px; padding: 0 24px; border: 0; border-radius: 4px; font: 16px var(--sans); cursor: var(--cur-pointer); transition: background-color .15s ease, opacity .15s ease; }
-.tw-cancel { background: none; color: var(--ink-2); } .tw-cancel:hover { background: #EDEDEF; }
-.tw-insert { background: var(--ink); color: #fff; } .tw-insert:hover:not(:disabled) { background: #000; } .tw-insert:disabled { opacity: .35; cursor: var(--cur-default); }
-@media (max-width: 760px) { .dlg.tw { grid-template-columns: 1fr; overflow: auto; } .tw-left { border-right: 0; border-bottom: 1px solid var(--line); padding: 24px; } .tw-right { padding: 24px; } .tw-h { font-size: 24px; } }
 
 /* ---------- The tree: dark dashed branches from a junction, a fixed rounded first question, reply cards with a label tab ---------- */
-.cv-edges path.e, .cv-edges path.e.k-root, .cv-edges path.e.k-lens, .cv-edges path.e.k-voice { stroke: #2B2C31; stroke-width: 3; stroke-dasharray: 16 10; stroke-linecap: butt; stroke-linejoin: round; fill: none; opacity: 1; animation: none !important; }
-.cv-edges mask path.reveal { stroke: #fff; stroke-width: 16; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; animation: edge-draw 1.2s cubic-bezier(.4, 0, .2, 1) forwards; }
-.cv-edges .earrow, .cv-edges .ejoin { fill: #2B2C31; stroke: none; }
-.cv-edges .edot { fill: #2B2C31; opacity: .5; }
 
 /* the first question */
-.cv .node.master { width: auto; background: #fff; border-radius: 4px !important; padding: 0; display: flex; align-items: center; box-shadow: none; outline: 0; cursor: var(--cur-default); }
-.cv .node.master .nb, .cv .node.mine.root.master .nb { flex: 1; min-width: 0; padding: 22px 36px; font: 600 24px/1.3 var(--sf) !important; letter-spacing: -.01em; color: #2A2D1F; text-align: center; user-select: text; cursor: var(--cur-default); }
-.cv .node.master .nb p, .cv .node.mine.master .nb p { margin: 0; font: inherit !important; letter-spacing: inherit !important; }
-.cv .node.master .nb strong { font-weight: 700; }
-.cv .node.master .restart { position: absolute; right: -8px; top: 50%; transform: translate(100%, -50%) translateX(-6px); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 4px; background: #fff; color: var(--ink-2); font: 12px var(--sans); cursor: var(--cur-pointer); opacity: 0; pointer-events: none; transition: opacity .15s ease, transform .15s ease, background-color .15s ease, color .15s ease; }
-.cv .node.master:hover .restart, .cv .node.master .restart:focus-visible { opacity: 1; pointer-events: auto; transform: translate(100%, -50%); }
-.cv .node.master .restart:hover { background: var(--ink); color: #fff; }
-.cv .node.master.selected { outline: 0; box-shadow: 0 0 0 2px var(--blue); }
 
 /* reply cards */
-.cv .node.rc { background: transparent; }
-.cv .node.rc .nh { position: relative; display: flex; align-items: flex-start; justify-content: space-between; min-height: 48px; padding: 0; gap: 8px; background: #fff; color: var(--ink); clip-path: none; border-top: 6px solid var(--hc, var(--blue)); border-radius: 4px 4px 0 0; }
-.cv .node.rc .nh::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 0; }
-.cv .node.rc .nh-l { display: flex; align-items: center; gap: 6px; padding: 10px 0 0 10px; }
-.cv .node.rc .nh-l .fb { width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 4px; background: #E8E8EB; color: var(--ink-3); }
-.cv .node.rc .nh-l .fb:nth-child(2) { border-radius: 4px; }
-.cv .node.rc .nh-l .fb:hover { background: var(--ink); color: #fff; }
-.cv .node.rc .nh-l .fb.on { background: var(--ink); color: #fff; }
-.cv .node.rc .nh-l .fb svg { width: 14px; height: 14px; }
-.cv .node.rc .who-tab { display: flex; align-items: center; gap: 8px; align-self: flex-start; margin: -6px 0 0 auto; height: 50px; min-width: 0; max-width: 70%; padding: 0 28px 0 16px; background: var(--hc, var(--blue)); color: var(--hi, #fff); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
-.cv .node.rc .who-tab .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 20px var(--sans); text-transform: none; letter-spacing: 0; color: inherit; }
-.cv .node.rc .nb { padding: 12px 24px 20px; background: #fff; }
-.cv .node.rc .nf { display: flex; align-items: stretch; padding: 0; gap: 0; background: transparent; }
-.cv .node.rc .nf .status { display: flex; align-items: center; padding: 0 14px 0 0; height: 32px; background: none; color: #8A8A92; font: 12px var(--sans); }
-.cv .node.rc .nf .status:empty { display: none; }
-.cv .node.rc .nf .fb { height: 32px; border-radius: 4px; background: none; color: #6B6B76; padding: 0 10px; }
-.cv .node.rc .nf .fb:hover { background: var(--ink); color: #fff; }
-.cv .node.rc .nf .status ~ .fb:first-of-type { margin-left: auto; }
-.cv .node.rc .nf .fb:not(:first-of-type) { padding: 0 10px; }
-.cv .node.pinned { box-shadow: 0 0 0 0 transparent; }
-.cv .node.pinned .nh-l .fb.on { background: var(--hc, var(--ink)); color: var(--hi, #fff); }
 
 /* the footer sits inside the body */
-.cv .node .nb { display: flex; flex-direction: column; }
-.cv .node .nb > .nt { min-width: 0; }
-.cv .node .nb > .nf { user-select: none; margin-top: auto; }
-.cv .node:not(.rc):not(.master) .nb > .nf { margin: 8px -10px 0; }
-.cv .node.rc .nb { padding: 12px 24px 0; }
-.cv .node.rc .nb > .nt { padding-bottom: 12px; }
-.cv .node.rc .nb > .nf { margin: 0; padding: 0 0 12px; }
-.cv .node .nb > .err { margin-top: 8px; }
-.cv .node .nb > .fb { align-self: flex-start; margin-bottom: 8px; }
-.cv .node.master .nb { background: transparent !important; border-radius: inherit; }
-
-.cv .node .nf { background: transparent !important; }
 
 /* ---------- Consistency pass: one overlay, one corner for cards, dropdowns as pills like the buttons beside them ---------- */
 .dlg-scrim { background: rgba(237, 237, 239, .72); }
-.dlg.tw { border-radius: var(--r-md); }
+
 .dd { height: 40px; padding: 0 14px 0 18px; border-radius: 4px; background: #E8E8EB; font-size: 14px; }
 .dd:hover { background: #DEDEE2; }
 .dd.field { min-width: 240px; max-width: 420px; }
 .win .dd { background: #E8E8EB; }
-.dd.tw-pill { height: 52px; border-radius: 4px; background: #EDEDEF; }
-.dd.tw-pill.sec { height: 48px; }
+
 .runsel .dd { width: 100%; }
 
 .dd.field { min-width: 200px; max-width: 320px; }
@@ -366,9 +254,8 @@ body.nv-open { overflow: hidden; }
   .chrome .gear { margin-left: auto; }
 }
 @media (max-width: 700px) {
-  
-  
-  .dd, .dd.field { max-width: 100%; min-width: 0; }
+
+.dd, .dd.field { max-width: 100%; min-width: 0; }
   .dd.field { width: 100%; }
   
   .settings{ overflow-x: clip; }
@@ -388,99 +275,24 @@ body.nv-open { overflow: hidden; }
 @media (max-width: 700px) { .login { gap: 20px; padding: 24px 12px; } }
 
 /* ---------- one card look: yours and the model's share the reply card (tab, pin and task at the top, footer below) ---------- */
-.cv .node.card { background: transparent; }
-.cv .node.card .nh { position: relative; display: flex; align-items: flex-start; justify-content: space-between; min-height: 48px; padding: 0; gap: 8px; background: #fff; color: var(--ink); clip-path: none; border-top: 6px solid var(--hc, var(--blue)); border-radius: 4px 4px 0 0; }
-.cv .node.card .nh::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 0; }
-.cv .node.card .nh-l { display: flex; align-items: center; gap: 6px; padding: 10px 0 0 10px; }
-.cv .node.card .nh-l .fb { width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 4px; background: #E8E8EB; color: var(--ink-3); }
-.cv .node.card .nh-l .fb:nth-child(2) { border-radius: 4px; }
-.cv .node.card .nh-l .fb:hover { background: var(--ink); color: #fff; }
-.cv .node.card .nh-l .fb.on { background: var(--ink); color: #fff; }
-.cv .node.card .nh-l .fb svg { width: 14px; height: 14px; }
-.cv .node.card .who-tab { display: flex; align-items: center; gap: 8px; align-self: flex-start; margin: -6px 0 0 auto; height: 50px; min-width: 0; max-width: 70%; padding: 0 28px 0 16px; background: var(--hc, var(--blue)); color: var(--hi, #fff); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
-.cv .node.card .who-tab .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 20px var(--sans); text-transform: none; letter-spacing: 0; color: inherit; }
-.cv .node.card .nb { padding: 12px 24px 20px; background: #fff; }
-.cv .node.card .nf { display: flex; align-items: stretch; padding: 0; gap: 0; background: transparent; }
-.cv .node.card .nf .status { display: flex; align-items: center; padding: 0 14px 0 0; height: 32px; background: none; color: #8A8A92; font: 12px var(--sans); }
-.cv .node.card .nf .status:empty { display: none; }
-.cv .node.card .nf .fb { height: 32px; border-radius: 4px; background: none; color: #6B6B76; padding: 0 10px; }
-.cv .node.card .nf .fb:hover { background: var(--ink); color: #fff; }
-.cv .node.card .nf .status ~ .fb:first-of-type { margin-left: auto; }
-.cv .node.card.selected { outline: 2px solid var(--hot); outline-offset: 6px; box-shadow: none; }
-.cv .node.card .nh .mark svg { flex: none; }
 
 /* ---------- card geometry from the Figma file (text element canvas.svg): the node box IS the card ---------- */
-.cv .node.card { padding: 0; gap: 0; border-radius: 4px; }
-.cv .node.card .nh { min-height: 0; height: 32px; box-sizing: border-box; border-top: 6px solid var(--hc, var(--blue)); border-radius: 4px 4px 0 0; align-items: flex-start; }
-.cv .node.card .nh-l { padding: 2px 0 0 8px; gap: 4px; }
-.cv .node.card .nh-l .fb { width: 22px; height: 22px; border-radius: 4px; }
-.cv .node.card .nh-l .fb:nth-child(2) { border-radius: 4px; }
-.cv .node.card .nh-l .fb svg { width: 12px; height: 12px; }
-.cv .node.card .who-tab { height: 32px; margin: -6px 0 0 auto; padding: 0 22px 0 14px; max-width: 75%; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 22px, 100% 100%, 0 100%); }
-.cv .node.card .who-tab .who { font: 700 16px var(--sans); }
-.cv .node.card .who-tab .mark svg { width: 16px; height: 16px; }
-.cv .node.card .nb { padding: 14px 20px 14px; border-radius: 0 0 4px 4px; }
-.cv .node.card.selected { outline: 2px solid var(--hot); outline-offset: 2px; }
+
 /* dashes from the Figma file: 34 long, 4 apart */
-.cv-edges path.e, .cv-edges path.e.k-root, .cv-edges path.e.k-lens, .cv-edges path.e.k-voice { stroke-dasharray: 34 4; }
 
 /* the card's own top-right corner is cut (as in the Figma file); the tab sits flush in it, nothing shows behind the cut */
-.cv .node.card .nh { clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 22px, 100% 100%, 0 100%); }
-.cv .node.card .who-tab { clip-path: none; padding: 0 24px 0 14px; }
+
 /* long answers: a double-width card with two columns */
-.cv .node.card.wide .nt { column-count: 2; column-gap: 48px; column-rule: 1px solid #E1E1E5; }
-.cv .node.card.wide .nt > :first-child { margin-top: 0; }
-.cv .node.card.wide .nt p, .cv .node.card.wide .nt li { break-inside: avoid-column; }
+
 /* selection hugs the real shape (cut corner included): four hard 2px offsets, no blur */
-.cv .node.card.selected { outline: 0; filter: drop-shadow(2px 0 0 var(--hot)) drop-shadow(-2px 0 0 var(--hot)) drop-shadow(0 2px 0 var(--hot)) drop-shadow(0 -2px 0 var(--hot)); }
 
 /* node lines and their pointers are white (#FFF) */
-.cv-edges path.e, .cv-edges path.e.k-root, .cv-edges path.e.k-lens, .cv-edges path.e.k-voice { stroke: #fff; stroke-width: 4; }
-.cv-edges .earrow, .cv-edges .ejoin { fill: #fff; }
-.cv-edges .edot { fill: #fff; opacity: .9; }
 
 /* ---------- text on the canvas, Figma's text tool: no card, a blue outline on hover / selection / typing ---------- */
-.cv .node.txt { --qt-blue: #06705A; padding: 0; gap: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: 0; filter: none; cursor: var(--cur-default); touch-action: none; width: max-content; }
-.cv .node.txt > * { background: transparent; }
-.cv .node.txt.fixed { max-width: none; }
-.cv .node.txt.dragging { cursor: var(--cur-grabbing); }
-.qt-text { display: block; box-sizing: border-box; min-width: 24px; min-height: calc(var(--qt-size, 24px) * 1.25 + 8px); padding: 4px 6px; font: 400 var(--qt-size, 24px)/1.25 var(--sf); letter-spacing: -.005em; white-space: pre; outline: none; -webkit-user-select: none; user-select: none; }
-.cv .node.txt.fixed .qt-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.cv .node.txt.editing .qt-text { cursor: var(--cur-text); -webkit-user-select: text; user-select: text; }
-.qt-text::selection { background: rgba(6, 112, 90, .28); }
-.cv .node.txt::after { content: ''; position: absolute; inset: 0; border: calc(1.5px * var(--ui, 1)) solid transparent; border-radius: calc(4px * var(--ui, 1)); pointer-events: none; }
-.cv .node.txt:hover::after { border-color: color-mix(in srgb, var(--qt-blue) 55%, transparent); }
-.cv .node.txt.selected::after, .cv .node.txt.editing::after { border-color: var(--qt-blue); }
-.cv .node.txt.dragging .qt-h, .cv .node.txt.dragging .qt-barwrap, .cv .node.txt.resizing .qt-barwrap { display: none; }
+
 /* handles: sides set a width, corners scale the text */
-.qt-h { --hs: calc(8px * var(--ui, 1)); --ho: calc(-4px * var(--ui, 1)); position: absolute; z-index: 3; width: var(--hs); height: var(--hs); box-sizing: border-box; border: calc(1px * var(--ui, 1)) solid var(--qt-blue, #06705A); border-radius: calc(4px * var(--ui, 1)); background: #fff; }
-.qt-h-nw { left: var(--ho); top: var(--ho); cursor: var(--cur-nwse-resize); } .qt-h-ne { right: var(--ho); top: var(--ho); cursor: var(--cur-nesw-resize); }
-.qt-h-sw { left: var(--ho); bottom: var(--ho); cursor: var(--cur-nesw-resize); } .qt-h-se { right: var(--ho); bottom: var(--ho); cursor: var(--cur-nwse-resize); }
-.qt-h-w { left: var(--ho); top: calc(50% + var(--ho)); cursor: var(--cur-ew-resize); } .qt-h-e { right: var(--ho); top: calc(50% + var(--ho)); cursor: var(--cur-ew-resize); }
-.cv .node.txt.editing .qt-h { display: none; }
+
 /* the dark floating toolbar: the same size on screen at any zoom */
-.qt-barwrap { position: absolute; left: 50%; bottom: 100%; z-index: 10; margin-bottom: calc(16px * var(--ui, 1)); transform: translateX(-50%) scale(var(--ui, 1)); transform-origin: bottom center; font: 14px var(--sf); -webkit-user-select: none; user-select: none; cursor: var(--cur-default); }
-.qt-barwrap.below { top: 100%; bottom: auto; margin: calc(16px * var(--ui, 1)) 0 0; transform-origin: top center; }
-.qt-bar { position: relative; display: flex; align-items: center; gap: 2px; height: 40px; padding: 4px; border-radius: 4px; background: #2C2C2C; color: #fff; white-space: nowrap; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
-.qt-sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: #444; }
-.qt-b { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 32px; height: 32px; margin: 0; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: #fff; font: 600 14px/1 var(--sf); cursor: var(--cur-pointer); }
-.qt-b:hover, .qt-b[aria-expanded="true"] { background: #444; }
-.qt-b[aria-pressed="true"] { background: #06705A; }
-.qt-b svg { width: 16px; height: 16px; }
-.qt-bold { font-weight: 800; } .qt-italic { font: italic 400 16px var(--head); }
-.qt-chev { width: 0; height: 0; border: 4px solid transparent; border-top-color: rgba(255, 255, 255, .7); border-bottom: 0; }
-.qt-color i, .qt-sw i { display: block; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
-.qt-pop { position: absolute; top: calc(100% + 8px); padding: 8px; border-radius: 4px; background: #2C2C2C; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
-.qt-colors { left: 0; display: grid; grid-template-columns: repeat(4, 28px); gap: 4px; }
-.qt-sw { display: grid; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: var(--cur-pointer); }
-.qt-sw:hover { background: #444; }
-.qt-sw[aria-checked="true"] i { box-shadow: 0 0 0 2px #2C2C2C, 0 0 0 3.5px #fff; }
-.qt-sizes { left: 48px; min-width: 168px; padding: 6px; }
-.qt-mi { position: relative; display: flex; align-items: center; width: 100%; height: 32px; margin: 0; padding: 0 10px 0 28px; border: 0; border-radius: 4px; background: transparent; color: #fff; font: 500 12px/1 var(--sf); text-align: left; cursor: var(--cur-pointer); }
-.qt-mi:hover { background: #444; }
-.qt-mi em { margin-left: auto; padding-left: 12px; font-size: 12px; font-style: normal; opacity: .5; }
-.qt-ck { position: absolute; left: 9px; display: none; font-size: 12px; }
-.qt-mi[aria-checked="true"] .qt-ck { display: block; }
 
 /* the model's name with a still status icon (check = running, hollow = not loaded, half = loading, cross = LM Studio off) */
 .stamp .mg, .nv-foot .mg { display: inline-flex; align-items: center; flex: none; }
@@ -515,11 +327,7 @@ body.nv-open { overflow: hidden; }
 .chrome .stamp, .chrome .bell, .chrome .gear { align-self: center; }
 
 /* canvas tools: no frame, one icon colour, Figma-style selected state (soft blue tint, blue icon) */
-.cv .tools { border: 0; background: none; padding: 0; gap: 4px; }
-.cv .tools .icon-btn { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 4px; color: var(--ink-2); background: none; display: grid; place-items: center; }
-.cv .tools .icon-btn svg, .cv .tools .icon-btn svg.ic { width: 20px; height: 20px; }
-.cv .tools .icon-btn:hover { background: #EDEDEF; color: var(--ink); }
-.cv .tools .icon-btn.on { background: rgba(6, 112, 90, .14); color: #06705A; }
+
 .icon-btn { border: 0; }
 
 /* ---- composer, as designed: no notch or stem under the box (the edge draws its own pointer once you send), stacked answer-length cards ---- */
@@ -552,32 +360,6 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 .bn-btn[aria-pressed="true"] { background: rgba(6, 112, 90, .1); color: var(--blue); }
 
 /* ---- text toolbar, as designed: a colour dot, then two grey pills (size + align, bold + italic) ---- */
-.qt-bar { height: auto; padding: 0; gap: 8px; background: none; box-shadow: none; border-radius: 0; color: #2F3318; }
-.qt-sep, .qt-chev { display: none; }
-.qt-grp { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 6px; border-radius: 4px; background: #D9D9D9; }
-.qt-b { color: #2F3318; min-width: 36px; height: 30px; padding: 0 8px; border-radius: 4px; }
-.qt-b:hover, .qt-b[aria-expanded="true"] { background: rgba(47, 51, 24, .12); }
-.qt-b[aria-pressed="true"] { background: #2F3318; color: #D9D9D9; }
-.qt-aa { font: 800 20px/1 var(--sf); letter-spacing: -.02em; }
-.qt-bold { font: 800 20px/1 var(--sf); } .qt-italic { font: italic 400 20px/1 var(--head); }
-.qt-b svg { width: 22px; height: 18px; }
-.qt-color { flex: none; width: 36px; height: 36px; min-width: 0; padding: 0; border-radius: 50%; background: #D9D9D9; box-shadow: 0 0 0 0 transparent; }
-.qt-color i { width: 36px; height: 36px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .22); border: 3px solid #444; box-sizing: border-box; }
-.qt-color:hover { background: transparent; }
-.qt-pop { background: #fff; box-shadow: none; }
-.qt-colors { top: calc(100% + 8px); }
-.qt-sw:hover, .qt-mi:hover { background: #EDEDEF; }
-.qt-sw i { box-shadow: inset 0 0 0 1px rgba(22, 23, 31, .15); }
-.qt-sw[aria-checked="true"] i { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #06705A; }
-.qt-mi { color: #2F3318; }
-.qt-sizes { left: 44px; }
-.qt-bar { gap: 4px; }
-.qt-grp { height: 36px; padding: 0 4px; gap: 4px; }
-.qt-b { min-width: 28px; height: 28px; }
-.qt-aa { font-size: 16px; } .qt-bold { font-size: 16px; } .qt-italic { font-size: 16px; }
-.qt-b svg { width: 18px; height: 14px; }
-.qt-color, .qt-color i { width: 36px; height: 36px; }
-.qt-sizes { left: 40px; }
 
 /* ---- top bar: #EDEDEF, easing softly into the canvas below ---- */
 .chrome, .chrome:root { position: fixed; }
@@ -589,32 +371,21 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 /* ---- reply box: who you answer, then the quote, then the text box with its length cards beside it ---- */
 
 /* ---- selected node: a thin dark grey edge (follows the cut corner and the pill shape) ---- */
-.cv .node.selected:not(.txt), .cv .node.card.selected { outline: 0; box-shadow: none; filter: drop-shadow(1px 0 0 #3A3A40) drop-shadow(-1px 0 0 #3A3A40) drop-shadow(0 1px 0 #3A3A40) drop-shadow(0 -1px 0 #3A3A40); }
 
 /* ---- answer-length cards: small, one column the height of the text box, never taller than it ---- */
 
 /* ---- card header without seams: one painted surface (no border strip, no overlapping margins), tab exactly the header's height,
    and the body tucked 1px under it, so no hairline shows at fractional zoom ---- */
-.cv .node.card .nh { border: 0; background: linear-gradient(var(--hc, var(--blue)) 0 6px, #fff 6px); position: relative; z-index: 1; height: 32px; }
-.cv .node.card .who-tab { margin: 0 0 0 auto; height: 100%; align-self: stretch; background: var(--hc, var(--blue)); }
-.cv .node.card .nh-l { padding-top: 8px; }
-.cv .node.card .nb { margin-top: -1px; padding-top: 15px; position: relative; }
 
 /* ---- Ctrl+drag rectangle selection ---- */
-.cv-marquee { position: absolute; z-index: 40; pointer-events: none; border: 1px solid #3A3A40; background: rgba(58, 58, 64, .07); border-radius: 4px; }
 
 /* ---- Restart button: shows on hover and stays for 1.5 s after the pointer leaves, so you can reach it across the gap ---- */
-.cv .node.master .restart { visibility: hidden; opacity: 0; pointer-events: auto; border-radius: 4px;
-  transition: opacity .2s ease 1.5s, transform .2s ease 1.5s, visibility 0s linear 1.7s, background-color .15s ease, color .15s ease; }
-.cv .node.master .restart::before { content: ''; position: absolute; left: -16px; top: -8px; bottom: -8px; width: 16px; } /* the pointer never falls into the gap */
-.cv .node.master:hover .restart, .cv .node.master .restart:hover, .cv .node.master .restart:focus-visible { visibility: visible; opacity: 1; transform: translate(100%, -50%); transition-delay: 0s; }
+
+ /* the pointer never falls into the gap */
 
 /* ---- the first question's white box: a 2px corner, like every other box ---- */
-.cv .node.master, .cv .node.master .nb, .cv .node.mine.root.master .nb { border-radius: 4px !important; }
 
 /* ---- selected node: a plain 1px rectangle with 4px of air around the card. Nothing else. ---- */
-.cv .node.selected:not(.txt), .cv .node.card.selected, .cv .node.master.selected { filter: none !important; box-shadow: none !important; outline: calc(1px * var(--ui, 1)) solid #3A3A40 !important; outline-offset: calc(4px * var(--ui, 1)) !important; }
-.cv .node.selected:not(.txt)::before, .cv .node.selected:not(.txt)::after { content: none !important; }
 
 /* a task list on a phone has its own header (back, name, notifications, menu), so the top bar steps aside */
 @media (max-width: 700px) {

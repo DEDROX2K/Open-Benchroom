@@ -45,9 +45,6 @@ body .opts > button:focus-visible { outline: 2px solid var(--blue); outline-offs
 
 /* ---- weights: 400 and 500, 600 for titles only ---- */
 
-:root:root .cv .node .nb strong, :root:root .cv .node.root .nb { font-weight: 600; }
-.tw-h { font-weight: 600; letter-spacing: 0; }
-
 /* ---- sharp corners everywhere: 4px ---- */
 .win, .menu, #toast, .notif, body .win, body .menu{ border-radius: 4px; }
 body .field, body .cmd-input, body .tg, body .chip, body .stamp{ border-radius: 4px; }

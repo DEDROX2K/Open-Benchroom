@@ -321,10 +321,6 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 }
 
 /* ---- find on a board ---- */
-.cv-find { position: absolute; z-index: 40; top: 56px; right: 16px; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid #C9C9CD; border-radius: 4px; background: #fff; color: #161616; font: 400 12px var(--mono); }
-.cv-find[hidden] { display: none; }
-.cv-find input { width: 200px; height: 28px; box-sizing: border-box; padding: 0 8px; border: 0; background: none; color: inherit; font: 400 12px var(--mono); }
-.cv-find-n:not(:empty) { padding: 0 4px; white-space: nowrap; }
 
 /* the AI switches: a chip each, teal when on (user, 2026-12-27). Narrow screens keep the picture; the word stays for readers. */
 .screen.doc .pg-bar .sg-toggle { height: var(--ds-h-sm); padding: 0 12px; gap: 8px; border: 0; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); }

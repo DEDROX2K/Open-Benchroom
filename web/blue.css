@@ -46,7 +46,7 @@ button, input, select, textarea { letter-spacing: inherit; }
 button:focus-visible, a:focus-visible, select:focus, input.field:focus, textarea.field:focus, .cmd-input:focus, input.rename:focus
   { outline: 2px dotted var(--ink); outline-offset: 5px; animation: focus-out .24s steps(3, end) both; }
 .win button:focus-visible, .win a:focus-visible, .win select:focus, .win input:focus, .win textarea.field:focus { outline-color: var(--paper-ink); }
-.writing :focus, .writing :focus-visible, [contenteditable]:focus, [contenteditable]:focus-visible, .composer textarea:focus { outline: 0; animation: none; }
+.writing :focus, .writing :focus-visible, [contenteditable]:focus, [contenteditable]:focus-visible { outline: 0; animation: none; }
 @keyframes focus-out { from { outline-offset: -2px; outline-color: transparent; } 34% { outline-color: currentColor; } to { outline-offset: 5px; } }
 a { color: var(--ink); text-decoration-color: var(--hot); text-underline-offset: 3px; }
 
@@ -195,18 +195,11 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
 /* ---------- settings ---------- */
 .settings { max-width: 760px; margin: 0 auto; padding: 5vh 20px 90px; }
 
- 
-
-  
 .tg { height: 28px; padding: 0 10px; border: 2px solid var(--paper-ink); background: transparent; color: var(--paper-ink); font-family: var(--sans); font-size: 12px; text-transform: none; }
 .tg[aria-checked="true"] { background: var(--paper-ink); color: var(--paper); }
 .tg:disabled { opacity: .4; }
 
 /* model screen (model.js) keeps its markup: .sset sections become paper windows */
-
- 
-
- 
 
 /* ---------- choppy motion, no shadows (old-machine rules, win over everything above) ---------- */
 :root:root:root { --fast: .18s; --slow: .24s; }
@@ -214,10 +207,8 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
 /* hover colour changes: 3 visible frames instead of a smooth fade */
 .btn, .icon-btn, .tg, .opts > button, .menu button, .stamp, .ch-win, .bar-mark, .tr, .tree-row { transition: background-color .18s, color .18s, border-color .18s, transform .18s; }
 /* blurred shadows become flat rings or nothing */
-.composer, .cv-banner, .minimap, .zoomctl, .tools, .qpanel, .side { box-shadow: none; }
-.node:hover { box-shadow: 0 0 0 1px var(--line-2); }
-.node.selected { box-shadow: 0 0 0 2px var(--ink); }
-.node.dragging { box-shadow: 0 0 0 1px var(--line-2); }
+.tools, .qpanel, .side { box-shadow: none; }
+
 @keyframes node-blink { 0% { box-shadow: 0 0 0 1px var(--c); } 50% { box-shadow: 0 0 0 3px var(--c); } }
 
 /* ---------- document (Milkdown / Crepe) ---------- */
@@ -229,38 +220,25 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
 .milkdown-slash-menu li.selected, .milkdown-slash-menu .menu-item.selected, .milkdown-slash-menu li:hover { background: var(--hot); color: var(--on-hot); }
 
 /* ---------- Canvas: the chat box (hub) sits in the canvas at the origin; replies grow around it ---------- */
-.cv-stage { background-color: var(--bg); background-image: radial-gradient(circle, rgba(218,221,240,.22) 1px, transparent 1.5px); }
-.cv-edges path.e { stroke: var(--ink-2); stroke-width: 1; }
-.cv-edges path.e.k-root { stroke-dasharray: 2 5; opacity: .7; }
-.cv.blank .cv-banner { opacity: .9; }
+
 /* nodes are small title-tab windows */
-.node { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-ink); border-radius: 4px; margin-top: 0; }
-.node .nh { background: var(--bg-deep); color: var(--ink); height: 26px; padding: 0 8px; border-bottom: 1px solid var(--paper-ink); }
-.node .nh .hl { color: var(--ink) !important; background: none !important; font: 12px var(--sans); text-transform: none; padding: 0; }
-.node .nb, .node .nb p { color: var(--paper-ink); }
-.node .nf .fb { color: var(--paper-2); font-family: var(--sans); }
-.node .nf .fb:hover { background: var(--paper-ink); color: var(--paper); }
-.node.selected { outline: 2px solid var(--hot); outline-offset: 2px; box-shadow: none; }
-.node.s-streaming .nh { background: var(--hot); }
-.node textarea.edit { background: var(--paper); color: var(--paper-ink); border: 1px dashed var(--paper-2); border-radius: 4px; }
+
 /* the old icon font is gone: .ms is plain mono text now (glyphs like + x v) */
 .ms { font: inherit !important; width: auto !important; height: auto !important; overflow: visible !important; font-variation-settings: normal !important; font-feature-settings: normal !important; }
 
 /* ---------- screen entrance: pieces slide in a short way, in hard steps (no rotation, no fade-smoothing) ---------- */
 @keyframes fly { from { transform: translate(var(--fx, 0), var(--fy, 12px)); visibility: hidden; } 1% { visibility: visible; } to { transform: none; } }
 .fly { animation: fly .32s steps(4, end) var(--fd, 0ms) both !important; }
-.cv-world .node.fly, .cv-world .hub.fly { animation-duration: .32s !important; }
+
 @media (prefers-reduced-motion: reduce) { .fly { animation: none !important; } }
 
 /* ---------- round 3 ---------- */
 /* cursor shows as-is; no hamburger; no zoom buttons or mode chip on the canvas; frames retired */
-.zoomctl, .cv .mode-chip, .cv .frame { display: none !important; }
+
 /* the canvas is smooth, not stepped */
-.cv, .cv *, .cv *::before, .cv *::after { transition-timing-function: ease-out !important; animation-timing-function: ease-out !important; }
-.cv .fly { animation-timing-function: ease-out !important; }
+
 /* thicker links; dotted ones flow from parent towards the new branch */
-.cv-edges path.e { stroke-width: 2; }
-.cv-edges path.e.k-root, .cv-edges path.e.k-lens, .cv-edges path.e.k-voice { stroke-dasharray: 3 7; stroke-linecap: butt; opacity: 1; animation: flow .8s linear infinite !important; animation-timing-function: linear !important; }
+
 @keyframes flow { to { stroke-dashoffset: -10; } }
 
 /* ---------- menus, popups and buttons come in with a short stepped slide ---------- */
@@ -285,9 +263,6 @@ body.has-chrome .qpanel { top: var(--chrome-h); }
   .cmd { padding-top: 6vh; }
   .cmd-win, .menu { max-width: calc(100vw - 16px); }
 
-  .cv .tools { transform: scale(1.1); transform-origin: top right; }
-  .node .nf .fb { height: 36px; min-width: 36px; }
-  .cv-banner { left: 8px; right: 8px; width: auto; }
 }
 @media (pointer: coarse) { .btn, .chip, .tg { min-height: 36px; } }
 
@@ -306,7 +281,7 @@ html[data-look="paper"]:root:root:root {
 }
 html[data-look="paper"] .bar-mark img { filter: invert(1); }
 html[data-look="paper"] body::before { mix-blend-mode: multiply; opacity: .04; }
-html[data-look="paper"] .cv-stage { background-image: radial-gradient(circle, rgba(23,23,28,.22) 1px, transparent 1.5px); }
+
 html[data-look="paper"] .win { border-color: var(--paper-ink); }
 
 /* ---------- boot screen ---------- */
@@ -320,7 +295,6 @@ html[data-look="paper"] .win { border-color: var(--paper-ink); }
 .mascot[data-mood="thinking"] { animation: none; }
 svg.px rect { shape-rendering: crispEdges; }
 li.pix { list-style: none; display: flex; align-items: center; gap: 16px; padding: 18px 12px; color: var(--paper-2); font: 12px var(--sans); text-transform: none; }
-
 
 @media (max-width: 700px) { .mascot { display: none; } }
 
@@ -385,49 +359,15 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .cp .btn.primary { background: var(--hot); border-color: var(--hot); color: var(--on-hot); }
 .cp-voices .chip:hover:not(.on) { background: rgba(6, 112, 90,.1); color: var(--paper-ink); }
 
-@media (max-width: 700px) {
-}
-
-
 /* ---------- the chat box, redesigned: voice chips on top, a white text panel, the model pill below, answer length on the right ---------- */
-.vchip { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; color: #fff; font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: 0; }
-.vchip .vi { display: grid; place-items: center; }
-.vchip .vx { display: grid; place-items: center; border: 0; background: none; color: #111; padding: 0 0 0 6px; }
-.vchip .vx:hover { color: #fff; }
-.vplus { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #4A4A55; }
-.vplus:hover { background: #17171C; color: #fff; }
-@media (max-width: 700px) { .hub-len { left: auto; right: 6px; top: -40px; flex-direction: row; } .hub-len button { width: 44px; height: 34px; padding: 4px 0 0; } .hub-len svg { transform: scale(.6); transform-origin: top center; } }
+
 .menu { max-height: min(60vh, 440px); overflow-y: auto; }
-.vchip.dark .vx { color: #fff; }
 
 /* ---------- answers and questions as cards: a coloured header with a cut corner, a plain white body in mono ---------- */
-.cv .node { background: #fff; color: #17171C; border: 0; box-shadow: none; }
-.cv .node .nh { height: auto; min-height: 44px; padding: 10px 14px; gap: 10px; background: var(--hc, var(--bg-deep)); color: var(--hi, #fff); border: 0;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
-.cv .node .nh .mark { display: grid; place-items: center; }
-.cv .node .nh .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: 0; color: inherit; }
-.cv .node .nh .badges { color: inherit; }
-.cv .node .nb { padding: 14px 16px 6px; font: 14px/1.6 var(--sans); letter-spacing: -.02em; color: #17171C; }
-.cv .node .nb strong { font-weight: 700; }
-.cv .node.root .nb { font: 700 16px/1.45 var(--sans); }
-.cv .node .nb p { color: inherit; }
-.cv .node .nf { padding: 2px 8px 8px; }
-.cv .node .nf .fb { color: #6B6B76; }
-.cv .node .nf .fb:hover { background: #17171C; color: #fff; }
-.cv .node .status { color: #8A8A96; }
-.cv .node.selected { outline: 3px solid var(--hot); outline-offset: 3px; box-shadow: none; }
-.cv .node.s-streaming .nh { background: var(--hc); }
-.cv .node.s-error { outline: 2px solid var(--hot); outline-offset: 2px; }
-.cv .node textarea.edit { background: #fff; color: #17171C; }
-.cv-edges path.e { stroke: #fff; stroke-width: 3; }
 
 /* ---------- the chat box when replying: narrower and lighter ---------- */
-.cv .node { background: transparent; }
-.cv .node > :not(.nh) { background: #fff; }
-.cv .node > .nh + * { margin-top: 0; }
 
 /* one font for every voice (chips and answer headers) */
-.vchip, .cv .node .nh .who { font-family: var(--sans); }
 
 /* replying is minimal and square: who you answer, the text, Send; no model name, no round corners */
 
@@ -513,15 +453,11 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 .chrome .tab { min-width: 120px; }
 
 /* ---------- the chips over text you have selected ---------- */
-.sel-actions { position: fixed; z-index: 660; display: flex; gap: 4px; }
-.sel-actions button { height: 32px; padding: 0 12px; border: 0; background: var(--hot); color: var(--on-hot); font: 12px var(--sans); text-transform: none; letter-spacing: -.03em; }
-.sel-actions button:hover { background: var(--bg-deep); color: var(--ink); }
 
 /* ---------- answer length buttons: solid light blue tiles, like the reference ---------- */
 
 /* ---------- the chat box arrives piece by piece, each part easing out ---------- */
 @keyframes hub-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .hub .ent, .hub.ent { animation: none; } }
 
 /* ---- chat panel: Context section ---- */
 .ctx { padding: 8px 10px 0; border-bottom: 1px dashed var(--paper-2); }

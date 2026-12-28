@@ -792,7 +792,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         <div class="prop"><span class="prop__k">${icon('clock', 16)}Time</span><input class="timein" data-field="time" data-id="${i.id}" value="${esc(i.time || '')}" placeholder="--:--" autocomplete="off" aria-label="Deadline time" size="5"></div>
         <div class="prop"><span class="prop__k">${icon('palette', 16)}Colour</span><button type="button" class="tcolor" aria-label="Pick a colour" title="Pick a colour" aria-expanded="false" style="background:${i.color || '#00C875'}"></button></div>
       </div>
-      ${i.source && !isPhone() ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
+      ${i.source ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the board: ${esc(i.source.title || 'source')}</a></div>` : ''}
       <div class="drawer__body"><slot name="notes"></slot></div>
     </aside>`;
     wb.appendChild(wrap);

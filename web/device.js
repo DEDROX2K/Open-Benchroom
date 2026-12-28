@@ -1,5 +1,4 @@
-// Phone detection. Canvases are for the web and the desktop app only; on a phone the app shows documents and
-// workbenches (and Home, Settings) and keeps canvases out of sight.
+// Phone and touch-tablet detection. Every file kind opens there; what they lack is the model (no AI in the app on a phone).
 // Half of a split screen (split.js) is narrow, but it is no phone: it asks the whole window.
 export const inPane = typeof window === 'object' && window.parent !== window && new URLSearchParams(window.location?.search).has('pane');
 const q = typeof matchMedia === 'function' ? (inPane ? window.parent : globalThis).matchMedia('(max-width: 700px), (hover: none) and (pointer: coarse)') : null;

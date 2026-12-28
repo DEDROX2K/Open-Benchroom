@@ -27,7 +27,7 @@ const clock = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2
 const FILTERS = [['plan', 'Plans'], ['workbench', 'Tasks'], ['page', 'Pages'], ['canvas', 'Boards']];
 
 export async function renderHome(root, host) {
-  const phone = isPhone();   // no boards and no model on a phone
+  const phone = isPhone();   // no model on a phone
   let files = null, events = [], q = '', favOnly = false, gone = false;
   const off = new Set(); // the kinds switched off: every filter is on to begin with (user)
 
@@ -46,7 +46,7 @@ export async function renderHome(root, host) {
     { label: 'New page', icon: 'page-new', colour: '#55CDDA', run: () => make('page')() },
     { label: 'New tasks', icon: 'tasks-new', colour: '#FFAC2F', run: () => make('workbench')() },
     { label: 'Days off', icon: 'calendar', colour: '#57DB87', run: () => make('plan')() },
-    ...(phone ? [] : [{ label: 'New board', icon: 'board-new', colour: '#D98BC9', run: () => make('canvas')() }]),
+    { label: 'New board', icon: 'board-new', colour: '#D98BC9', run: () => make('canvas')() },
     { label: 'New folder', icon: 'folder', colour: '#F8C537', run: () => folders.create() }, // Import is at the foot of the left panel
   ];
   const making = createMake(choices);

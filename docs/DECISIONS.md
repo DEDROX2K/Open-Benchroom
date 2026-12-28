@@ -202,3 +202,5 @@ The APK is a Trusted Web Activity: the same web app, full screen, run by the pho
 - 2026-12-28 (user): the page bar's View, Suggest, Think and Inspector are icon-only with hints; Suggest title sits on the reading-time line; the width button has a width icon and its own sound; the home link before a page's name is on phones only; a pressed or selected link shows as selected. Chat instructions go to the model in the system prompt.
 - 2026-12-28 (user): no soft (blurred) shadows anywhere; popups have no outline in its place (a light ring in box-shadow stayed white in dark mode), and only things being carried keep a shadow. On phones the page bar starts with a back arrow, and a page's title is 32px.
 - **Review has no standing helpline line** (user, 2026-12-28): it put the thought in people’s heads. The helpline still shows wherever written words suggest someone may be in danger.
+
+- 2026-12-28 (user): boards open on phones and touch tablets too (they were computer only). There is no model there: the writing box adds cards, and Send to tasks starts from the card’s own words.

@@ -35,6 +35,7 @@ import { installTooltips } from './tooltip.js';
 import { installFields } from './fields.js';
 import { setupInstall } from './install.js';
 import { isPhone, inPane } from './device.js';
+import { installZoom } from './zoom.js';
 import { waiting, passing } from './loading.js';
 import { installSplit } from './split.js';
 import { installPane, leavesPane } from './pane.js';
@@ -197,7 +198,7 @@ async function route() {
       return;
     }
   }
-  const key = KEEP.has(parts[0]) && parts[1] && !(parts[0] === 'canvas' && isPhone()) ? `${parts[0]}/${parts[1]}` : null;
+  const key = KEEP.has(parts[0]) && parts[1] ? `${parts[0]}/${parts[1]}` : null;
   const live = key && views.get(key);
   if (live) { // already open: just show it again
     live.box.hidden = false; live.at = Date.now(); active = live;
@@ -220,7 +221,6 @@ async function route() {
     if (!parts.length) cleanup = await renderHome(box, host);
     else if (parts[0] === 'page' && parts[1]) cleanup = await renderPage(box, host, parts[1]);
     else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(box, host, parts[1]);
-    else if (parts[0] === 'canvas' && parts[1] && isPhone()) { box.append(h('div.screen', h('div.settings', h('h1', 'Boards are for the web and desktop app'), h('p', 'Open this board on a computer. Pages and tasks work here.'), h('a', { href: '#/' }, 'Go home')))); }
     else if (parts[0] === 'canvas' && parts[1]) cleanup = await renderCanvas(box, host, parts[1]);
     else if (parts[0] === 'plan' && parts[1]) cleanup = await renderPlan(box, host, parts[1]);
     else if (parts[0] === 'calendar') cleanup = await renderCalendar(box, host);
@@ -271,7 +271,7 @@ addEventListener('keydown', e => {
 auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
 
 (async function boot() {
-  applyLook(); installTheme(); showBoot(); installFields(); installEdgeFade();
+  applyLook(); installTheme(); showBoot(); installFields(); installEdgeFade(); installZoom();
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installMoments(); installHaptics(); installIconLife(); renderHandoff($('#app'), handoff); return; }

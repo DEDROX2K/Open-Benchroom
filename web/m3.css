@@ -144,22 +144,12 @@ milkdown-toolbar [data-toolbar-item="ask"], milkdown-toolbar [data-toolbar-item=
 milkdown-toolbar [data-toolbar-item="ask"] { background: #D5F5ED; }
 
 /* ---- Board text toolbar: same tonal pills, same buttons, same active colour as the Pages toolbar ---- */
-.qt-grp { background: #F1F1F6; box-shadow: none; }
-.qt-b { color: #17171C; }
-.qt-b:hover, .qt-b[aria-expanded="true"] { background: rgba(23, 23, 28, .08); }
-.qt-b[aria-pressed="true"] { background: #D5F5ED; color: #06503F; }
-.qt-color { background: #F1F1F6; box-shadow: none; }
-.qt-color:hover { background: #F1F1F6; }
-.qt-pop { border-radius: 4px; box-shadow: none; }
-.qt-mi { color: #17171C; }
-.qt-sw:hover, .qt-mi:hover { background: rgba(23, 23, 28, .08); }
 
 /* ---------- text boxes: one light grey focus ring, #C9C9C9, in place of the dark blue or black ones ---------- */
-body input:focus-visible, body textarea:focus-visible, body select:focus-visible, body [contenteditable]:focus-visible, body .tw-box:focus-visible,
-body input.field:focus, body textarea.field:focus, body select.field:focus, body .cmd-input:focus, body .win input:focus, body .win textarea.field:focus { outline: 2px solid #C9C9C9 !important; outline-offset: 0; animation: none; }
+body input:focus-visible, body textarea:focus-visible, body select:focus-visible, body [contenteditable]:focus-visible, body input.field:focus, body textarea.field:focus, body select.field:focus, body .cmd-input:focus, body .win input:focus, body .win textarea.field:focus { outline: 2px solid #C9C9C9 !important; outline-offset: 0; animation: none; }
 body input.field:focus, body textarea.field:focus, body select.field:focus { border-color: #C9C9C9 !important; box-shadow: none !important; }
-body .quick-input:focus-within, body .composer:focus-within, body .qp-box:focus-within, body .node textarea.edit:focus, body .stage.focus { border-color: #C9C9C9 !important; box-shadow: none !important; }
-body .writing :focus, body .writing :focus-visible, body [contenteditable]:focus, body .composer textarea:focus { outline: 0 !important; }
+body .quick-input:focus-within, body .qp-box:focus-within, body .stage.focus { border-color: #C9C9C9 !important; box-shadow: none !important; }
+body .writing :focus, body .writing :focus-visible, body [contenteditable]:focus { outline: 0 !important; }
 
 /* top tabs are as wide as their title, up to a limit */
 body .chrome .tab { flex: 0 1 auto; min-width: 136px; max-width: var(--tab-max, 240px); }
@@ -196,7 +186,7 @@ body.nv-instant #app, body.nv-instant .nv { transition: none !important; }
 
 /* ---------- type: the whole app is mono except headings; hints are our own bubble ---------- */
 :root:root:root:root { --sf:"Chivo", system-ui, sans-serif; --head: "Chivo", system-ui, sans-serif; --sans:"Chivo", system-ui, sans-serif; --display: var(--head); }
-h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .section h2 { font-family: var(--head); }
+h1, h2, h3, h4, h5, h6, .poster, .win-title, .sg h1, .section h2 { font-family: var(--head); }
 .ob-tip { position: fixed; z-index: 100000; left: 0; top: 0; max-width: 280px; padding: 6px 9px; border-radius: 4px; background: #16171F; color: #fff; font: 12px/1.35 var(--mono); letter-spacing: 0; text-transform: none; pointer-events: none; opacity: 0; transform: scale(.96); transition: opacity .12s, transform .12s; box-shadow: none; }
 .ob-tip.on { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .ob-tip { transition: none; } }
