@@ -41,7 +41,7 @@ import { splitSidecar, joinSidecar, emptyData, flatten, findQuote, quoteOf } fro
 const MAX_IMAGE = 15 * 1024 * 1024;
 
 let cssReady = null;
-const loadCss = () => cssReady ||= Promise.all(['/vendor/blocknote/blocknote.css', '/blocks.css'].map(href => new Promise(res => {
+const loadCss = () => cssReady ||= Promise.all(['./vendor/blocknote/blocknote.css', './blocks.css'].map(p => new URL(p, import.meta.url).href).map(href => new Promise(res => {
   const l = h('link', { rel: 'stylesheet', href });
   l.onload = l.onerror = () => res(); document.head.append(l);
 })));

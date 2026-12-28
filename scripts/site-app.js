@@ -17,7 +17,13 @@ const ALONE = `<script>
     return { getItem: k => kept.has(k) ? kept.get(k) : null, setItem: (k, v) => { kept.set(k, String(v)); }, removeItem: k => { kept.delete(k); },
       clear: () => kept.clear(), key: i => [...kept.keys()][i] ?? null, get length() { return kept.size; } };
   };
-  for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { configurable: true, value: memory() });
+  // half of a split screen is a frame of its own: it shares the window's memory, so both halves see the same files
+  const half = window !== parent && new URLSearchParams(location.search).has('pane');
+  for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { configurable: true, value: half ? parent[name] : memory() });
+  // memory tells nobody it changed, so the window passes the theme on to its halves itself
+  if (!half) new MutationObserver(() => {
+    for (const f of document.querySelectorAll('iframe.split-frame')) f.contentWindow?.dispatchEvent(new f.contentWindow.StorageEvent('storage', { key: 'benchroom.theme' }));
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   localStorage.setItem('benchroom.seen', '1');
   if (navigator.serviceWorker) navigator.serviceWorker.register = () => new Promise(() => {});
   // a visitor's own computer is never knocked on from the website (the app looks for its local AI there)

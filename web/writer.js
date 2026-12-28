@@ -11,7 +11,7 @@ import { mountPreviews } from './linkpreview.js';
 
 const MAX_IMAGE = 15 * 1024 * 1024;
 let ready = null;
-const load = () => ready ||= Promise.all([import('./vendor/blocknote/blocknote.js'), ...['/vendor/blocknote/blocknote.css', '/blocks.css'].map(href => new Promise(res => {
+const load = () => ready ||= Promise.all([import('./vendor/blocknote/blocknote.js'), ...['./vendor/blocknote/blocknote.css', './blocks.css'].map(p => new URL(p, import.meta.url).href).map(href => new Promise(res => {
   if (document.querySelector(`link[href="${href}"]`)) return res();
   const l = h('link', { rel: 'stylesheet', href });
   l.onload = l.onerror = () => res(); document.head.append(l);
