@@ -63,6 +63,33 @@ const wires = () => `<svg class="cmb-wires" viewBox="${L} ${T} ${W} ${H}" aria-h
     ${c.id === 'loop' ? [0, 60, 120].map(a => `<ellipse cx="${c.dot[0]}" cy="${c.dot[1]}" rx="28" ry="10" fill="none" stroke-width="2" transform="rotate(${a} ${c.dot[0]} ${c.dot[1]})"/>`).join('') : ''}
     <circle cx="${c.dot[0]}" cy="${c.dot[1]}" r="9" fill="none" stroke-width="2.5"/><circle cx="${c.dot[0]}" cy="${c.dot[1]}" r="4" stroke="none"/></g>`).join('')}</svg>`;
 
+/** Narrow screens, where the cards sit under the figure: from each place on the body to the side of the screen, down it, into its card. */
+function edgeRuns(el, figure, cards) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'cmb-runs'); svg.setAttribute('aria-hidden', 'true');
+  const groups = CARDS.map(c => {
+    const g = svg.appendChild(document.createElementNS(ns, 'g'));
+    g.setAttribute('class', 'gm-later'); g.setAttribute('stroke', c.colour); g.setAttribute('fill', c.colour);
+    g.innerHTML = '<path fill="none" stroke-width="2"/><circle r="5" stroke="none"/>';
+    return g;
+  });
+  const route = () => {
+    if (!figure.offsetWidth) return;
+    const lane = { left: 0, right: 0 };
+    CARDS.forEach((c, i) => {
+      const card = cards[i], left = c.side === 'left', out = 6 + 6 * lane[c.side]++; // the first card takes the inside lane
+      const x = figure.offsetLeft + ((c.dot[0] - 785.5) / 430.3) * figure.offsetWidth, y = figure.offsetTop + ((c.dot[1] - 402) / 430.3) * figure.offsetHeight;
+      const edge = left ? card.offsetLeft : card.offsetLeft + card.offsetWidth;
+      groups[i].firstChild.setAttribute('d', `M${x} ${y} H${left ? edge - out : edge + out} V${card.offsetTop + 22} H${edge}`);
+      groups[i].lastChild.setAttribute('cx', x); groups[i].lastChild.setAttribute('cy', y);
+    });
+  };
+  const watcher = new ResizeObserver(route);
+  [el, figure, ...cards].forEach(e => watcher.observe(e));
+  return { svg, groups, route };
+}
+
 /** The eyelids, in the figure's own 1158 square. They only ever show inside the eye's hole (centre 626.5, 81, radius 27). */
 // each figure masks with its own name: with a shared one, a hidden figure's mask is the one found, and the lids spill out
 let eyes = 0;
@@ -87,6 +114,8 @@ export function createBodyMap(on, late, show) {
   const justify = late(h('button.cmb-justify', { type: 'button', style: `left:${x(785)};top:${y(870)};width:${wide(431)}`, on: { click: () => on.justify() } },
     h('span', { html: icon('right', 16) }), h('span', 'Justify your existence'), h('span.back', { html: icon('right', 16) })));
   const el = h('div.cmb', lines, title, figure, cards, justify);
+  const runs = edgeRuns(el, figure, cards);
+  el.append(runs.svg);
   // the figure answers: shock
   figure.setAttribute('role', 'button'); figure.setAttribute('aria-label', 'Look at me'); figure.tabIndex = 0;
   const look = () => {
@@ -103,7 +132,7 @@ export function createBodyMap(on, late, show) {
   return {
     el,
     parts: () => [title, figure, ...cards, justify],
-    hide() { cards.forEach(card => card.classList.remove('say')); el.classList.remove('awake', 'seen'); [title, figure, justify, ...cards, ...CARDS.map(c => wire(c.id)), stem()].forEach(late); },
+    hide() { cards.forEach(card => card.classList.remove('say')); el.classList.remove('awake', 'seen'); [title, figure, justify, ...cards, ...CARDS.map(c => wire(c.id)), ...runs.groups, stem()].forEach(late); },
     /** The figure comes through its squares with the eye shut and wakes; then, one card at a time, a line grows out of the body and the card opens at its end. */
     async arrive(wait, going) {
       let speed = arrived ? AGAIN : 1, skip;
@@ -138,6 +167,7 @@ export function createBodyMap(on, late, show) {
           show(wire(c.id)); line(wire(c.id).querySelector('path'), 6); if (speed < TAPPED) BLEEPS.line();
           await beat(6); if (!going()) return;
           cards[i].classList.add('say');
+          runs.route(); show(runs.groups[i]); line(runs.groups[i].firstChild, 6);
           open(cards[i]);
           await beat(3);
         }

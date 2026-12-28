@@ -52,7 +52,11 @@ export function createCalibration(io) {
     const x0 = a.right - o.left, y0 = a.top + a.height / 2 - o.top, x1 = b.left + b.width / 2 - o.left, y1 = b.top + b.height / 2 - o.top;
     const line = wire.firstChild || wire.appendChild(document.createElementNS(wire.namespaceURI, 'path'));
     line.setAttribute('pathLength', '1');
-    line.setAttribute('d', `M${x0} ${y0} H${x0 + (x1 - x0) * 0.55} L${x1 - Math.min(160, (x1 - x0) * 0.25)} ${y1} H${x1}`);
+    // one column: out to the nearer side of the screen, up it, and across to the place on the body
+    const left = x1 < o.width / 2;
+    line.setAttribute('d', matchMedia('(max-width: 640px)').matches
+      ? `M${left ? 12 : o.width - 12} ${y0} H${left ? 5 : o.width - 5} V${y1} H${x1}`
+      : `M${x0} ${y0} H${x0 + (x1 - x0) * 0.55} L${x1 - Math.min(160, (x1 - x0) * 0.25)} ${y1} H${x1}`);
     if (fresh) { line.style.animation = 'none'; line.getBoundingClientRect(); line.style.animation = ''; }
   }
 
@@ -96,6 +100,12 @@ export function createCalibration(io) {
       auto = !auto; picks++;
       localStorage.setItem(AUTO, auto ? '1' : '0');
       button.setAttribute('aria-pressed', String(auto));
+      // its name is said once, the first time it is ever touched
+      if (!localStorage.getItem(AUTO + '.said')) {
+        localStorage.setItem(AUTO + '.said', '1');
+        button.classList.add('say');
+        setTimeout(() => button.classList.remove('say'), 1920);
+      }
     } } }, h('span.tc-auto-word', h('span', 'Auto skip')), h('span.tc-ic', { html: icon('refresh', 14) }));
     return button;
   }
@@ -157,6 +167,8 @@ export function createCalibration(io) {
     draw(true);
     await beat(2);
     if (mine === turn) text.enter();
+    await beat(2);
+    if (mine === turn) draw(); // once the card is its full size
   }
 
   /** A card with no statement on it: the way in, and the rest between two stops. */

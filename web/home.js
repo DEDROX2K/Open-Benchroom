@@ -55,7 +55,8 @@ export async function renderHome(root, host) {
   const ROWS = ['0110110', '1111111', '0010110'];
   const squares = h('div.home-squares', { 'aria-hidden': 'true' }, Array.from({ length: 7 * 12 }, (_, col) => ROWS.map((bits, row) =>
     h('i' + (bits[col % 7] === '1' ? '' : '.no'), (col * 3 + row) % 11 ? {} : { class: 'blink', style: `animation-delay:${(col % 5) * 320}ms` }))));
-  const head = h('header.home-top', h('h1.home-title', 'Benchroom'), squares, createBtn);
+  const settingsBtn = h('button.home-gear', { type: 'button', 'aria-label': 'Settings', title: 'Settings', html: icon('settings', 18), on: { click: () => host.navigate('#/settings') } });
+  const head = h('header.home-top', settingsBtn, h('h1.home-title', 'Benchroom'), squares, createBtn);
   const day = createDay(key => { if (key) sessionStorage.setItem('benchroom.calPick', key); host.navigate('#/calendar'); });
 
   // ---------- the day in one line, with the AI summary behind it ----------
@@ -269,6 +270,15 @@ export async function renderHome(root, host) {
     }
   }
 
+  // a phone keeps the times to itself (home.css): each shows once, one after another, when you arrive, and goes again
+  function peekTimes(after) {
+    if (!matchMedia('(max-width: 700px)').matches) return;
+    [...list.querySelectorAll('.home-when')].slice(0, 12).forEach((when, i) => {
+      setTimeout(() => when.classList.add('peek'), after + i * BEAT * 2);
+      setTimeout(() => when.classList.remove('peek'), after + i * BEAT * 2 + 2400);
+    });
+  }
+
   // ---------- quotes: its only door (home-door.js) ----------
   const door = createDoor(() => host.navigate('#/quotes'));
 
@@ -285,7 +295,7 @@ export async function renderHome(root, host) {
   root.append(page);
   day.paint(events);
   // the screen builds up one piece at a time; the rows take their turn once the files are here
-  const began = performance.now(), top = [head.querySelector('.home-title'), squares, createBtn, ...day.el.children, summary];
+  const began = performance.now(), top = [settingsBtn, head.querySelector('.home-title'), squares, createBtn, ...day.el.children, summary];
   const bandAt = top.length * BEAT, under = [...band.querySelectorAll(':scope > :not(.home-chips), .home-tab'), filesBar.querySelector('.home-line2')];
   build(top);
   build(under, bandAt);
@@ -314,6 +324,7 @@ export async function renderHome(root, host) {
     const past = performance.now() - began, rowsAt = Math.max(0, bandAt + under.length * BEAT - past);
     build(list.children, rowsAt);
     words(rowsAt + (Math.min(list.children.length, 24) + 3) * BEAT);
+    peekTimes(rowsAt + (Math.min(list.children.length, 24) + 4) * BEAT);
   }
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && !noAi()) runBrief();

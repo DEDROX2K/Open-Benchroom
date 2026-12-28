@@ -62,8 +62,20 @@ export function calibrationIntro({ onExit, onStart }) {
     more: (r, s, u) => `M${r.left} ${r.cy} H${r.left - 27 * u} L${s.cx + 126 * u} ${s.cy + 81 * u} H${s.cx + 54 * u} L${s.cx} ${s.cy + 52 * u} V${s.cy}`,
   };
   const anchors = { why: name, how, what, more: backed };
+  // narrower than the design (compass.css): one column, so each line goes out to a side and down it to its note
+  const SIDES = { why: ['right', 8], how: ['right', 3], what: ['left', 8], more: ['left', 3] };
+  const narrow = matchMedia('(max-width: 1100px)');
+  /** Where something sits in the scrolled column, whatever it is being scaled by as it arrives. */
+  const place = node => { let x = 0, y = 0; for (let n = node; n && n !== el; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x, y }; };
+  function edge(key) {
+    const [side, inset] = SIDES[key], note = anchors[key], a = place(note), b = place(spots[key]);
+    const lane = side === 'left' ? inset : el.clientWidth - inset;
+    return `M${b.x} ${b.y} H${lane} V${a.y + 24} H${side === 'left' ? a.x : a.x + note.offsetWidth}`;
+  }
   function draw() {
     if (!el.isConnected || !el.offsetWidth) return;
+    wires.style.height = narrow.matches ? '0' : '';
+    if (narrow.matches) wires.style.height = `${el.scrollHeight}px`;
     const o = el.getBoundingClientRect(), u = o.width / 2000;
     const at = e => { const b = e.getBoundingClientRect(), left = b.left - o.left, top = b.top - o.top; return { left, top, right: left + b.width, cx: left + b.width / 2, cy: top + b.height / 2 }; };
     for (const key of wired) {
@@ -74,7 +86,7 @@ export function calibrationIntro({ onExit, onStart }) {
         line.setAttribute('pathLength', '1');
         line.setAttribute('stroke', SPOTS[key][2]);
       }
-      line.setAttribute('d', PATHS[key](at(anchors[key]), at(spots[key]), u));
+      line.setAttribute('d', narrow.matches ? edge(key) : PATHS[key](at(anchors[key]), at(spots[key]), u));
     }
   }
   const watcher = new ResizeObserver(draw);

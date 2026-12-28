@@ -3,7 +3,7 @@
 // `open` are not built yet and say "Soon".
 import { h, icon, toast } from '../ui.js';
 import { ALL_ICONS } from '../icons-all.js';
-import { game, late, show, away } from '../game.js';
+import { game, late, show, away, still } from '../game.js';
 import { STAGE_SHAPES } from './onboard.js';
 import { createBodyMap } from './body-map.js';
 
@@ -86,20 +86,49 @@ export function createHome(on) {
 
   let run = 0, undo = null;
   const around = () => [review, ...el.querySelectorAll('.cmh-group h3'), foot];
+  /** On a narrow screen the rest is below the fold: each part arrives as it is scrolled to, twice as quick. */
+  let watch = null;
+  const stopWatching = () => { watch?.disconnect(); watch = null; };
+  g.onEnd(stopWatching);
+  function onScroll(mine) {
+    const queue = [];
+    let busy = false;
+    const drain = async () => {
+      if (busy) return;
+      busy = true;
+      while (queue.length && mine === run && alive()) {
+        const node = queue.shift();
+        show(node);
+        node.getAnimations().forEach(a => { a.playbackRate = 2; });
+        await beat(.5);
+      }
+      busy = false;
+    };
+    watch = new IntersectionObserver(seen => {
+      for (const e of seen) if (e.isIntersecting) { watch.unobserve(e.target); queue.push(e.target); }
+      drain();
+    });
+    el.querySelectorAll('.cmh-review, .cmh-group h3, .cmh-tile, .cmh-story, .cmh-foot').forEach(node => watch.observe(node));
+  }
   /** Everything arrives each time the home is shown. */
   async function play() {
     const mine = ++run;
     undo?.(); undo = null; el.style.pointerEvents = '';
     const parts = [story, ...tiles, ...around()];
+    stopWatching();
     parts.forEach(late); map.hide();
     await beat(); if (mine !== run || !alive()) return;
+    const scrolled = !still() && matchMedia('(max-width: 900px)').matches;
+    if (scrolled) onScroll(mine);
     const speed = (await map.arrive(beat, () => mine === run && alive())) || 1; if (mine !== run || !alive()) return;
+    if (scrolled) return g.showOff(el);
     show(story); around().forEach(show);
     for (let i = 0; alive() && mine === run && i < tiles.length; i += 3) { tiles.slice(i, i + 3).forEach(show); await beat(1 / speed); }
     if (mine === run) g.showOff(el);
   }
   async function leave() {
     ++run;
+    stopWatching();
     el.style.pointerEvents = 'none';
     undo = await away([['shrink', map.parts()], ['wipe', story], ['wipe', around()], ['shrink', tiles]]);
   }

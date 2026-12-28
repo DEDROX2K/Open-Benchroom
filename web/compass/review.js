@@ -3,6 +3,7 @@
 // Snapshots and sums: review-data.js. Played with the game-feel kit, under the same head as Fear and the Sector grid.
 import { h, icon, dropdown } from '../ui.js';
 import { game, late, show, away } from '../game.js';
+import { ALL_ICONS } from '../icons-all.js';
 import { play as sound } from '../sound.js';
 import { crisisLine, hasCrisis } from './safety.js';
 import { STAGES, STAGE_NAMES, CHECKIN_REQUIRED } from './questions.js';
@@ -18,6 +19,7 @@ import { series, cycles, hasCycle, latest, weekCounts, gapSeries, thenAndNow, un
 const day = at => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const dayOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return day(new Date(y, m - 1, d)); };
 const VIEWS = ['Then and now', 'Fears', 'Habits', 'Sector gaps', 'Weekly check-ins', 'Comparison'];
+const VIEW_ICONS = ['clock', 'fire', 'loop', 'grid', 'check', 'users'];
 const STATE_NAMES = Object.fromEntries(STATES);
 
 /** `io`: { data(), history(), back(), ready(), open(screen), start }. Returns { el, update(), leave(), destroy() }. */
@@ -32,10 +34,11 @@ export function createReview(io) {
   const title = late(h('h2.tc-title', 'Review'));
   const pixels = h('div.tc-pixels', { 'aria-hidden': 'true' }, Array.from({ length: 24 }, (_, i) => h('i' + ('110011001100001100110011'[i] === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 11) * 320}ms` })));
   const main = h('div.tc-main');
-  const next = h('button.rv-next', { type: 'button', on: { click: () => { at = (at + 1) % VIEWS.length; paint(); main.scrollTop = 0; el.closest('.cm-scroll')?.scrollTo(0, 0); sound('open'); } } });
-  const foot = late(h('footer.rv-foot',
-    h('p', 'If you are thinking about hurting yourself or about not going on, please talk to a person now. ', h('b', `${line.name}: ${line.number}`)),
-    next));
+  const next = h('button.rv-next', { type: 'button', on: { click: () => go((at + 1) % VIEWS.length) } });
+  const foot = late(h('footer.rv-foot', next));
+  const go = i => { at = i; paint(); main.scrollTop = 0; el.closest('.cm-scroll')?.scrollTo(0, 0); sound('open'); };
+  const tabs = () => h('div.rv-tabs', VIEWS.map((name, i) => h('button', { type: 'button', title: name, 'aria-label': name, 'aria-pressed': String(i === at), on: { click: () => go(i) },
+    html: `<svg class="ic px21" data-i="${VIEW_ICONS[i]}" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[VIEW_ICONS[i]]}"/></svg>` })));
   const el = h('div.tc.rv', h('header.tc-top', back, title, pixels), main, foot);
 
   // ---------- the pieces ----------
@@ -180,6 +183,7 @@ export function createReview(io) {
     const from = io.history().from;
     next.replaceChildren(h('span', at === VIEWS.length - 1 ? 'Back to the first' : 'Next'), h('span', { html: icon('right', 16) }));
     main.replaceChildren(h('div.rv-view',
+      tabs(),
       h('div.tc-head', h('h3', `${VIEWS[at]} //`), h('span', { 'aria-label': `View ${at + 1} of ${VIEWS.length}` }, `${at + 1} / ${VIEWS.length}`)),
       h('p.rv-since', from ? `History starts on ${day(from)}. Anything changed before then was written over, so it isn’t here.` : 'History starts with the first snapshot. Anything changed before then was written over.'),
       DRAW[at]()));

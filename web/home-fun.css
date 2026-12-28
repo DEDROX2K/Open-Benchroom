@@ -111,6 +111,11 @@
 /* drawn back to its mark, nothing else is left around it */
 .qd-door[data-s="rest"] > :is(.qd-ring, .qd-line, .qd-under, .qd-chip, .qd-bump) { visibility: hidden; }
 @keyframes qd-born { from { visibility: hidden; } to { visibility: visible; } }
+/* on a phone it rests as a wide tab, not a square */
+@media (max-width: 700px) {
+  .qd-door[data-s="rest"], .qd-door[data-s="rest"] .qd-body { width: 96px; }
+  .qd-door[data-s="rest"] .qd-mark { left: 41px; }
+}
 /* the chat button makes room for the door, and steps out of the way of the card */
 /* (a class from app.js, not body:has(), which froze busy screens for seconds) */
 body.on-home .cd-fab { bottom: 48px; }

@@ -12,12 +12,14 @@
 .home-top { flex: none; display: flex; align-items: stretch; gap: 8px; height: var(--ds-h-lg); margin-bottom: 8px; }
 .home-top > :first-child { border-radius: 0 4px 4px 0; }
 .home-top > :last-child { border-radius: 4px 0 0 4px; }
-.home-title { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; width: 350px; margin: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 24px/32px var(--mono); }
+.home-title { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; width: calc(350px - var(--ds-h-lg) - 8px); margin: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 24px/32px var(--mono); }
 .home-squares { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 12px); grid-auto-columns: 12px; gap: 4px; align-content: center; justify-content: space-between; overflow: hidden; }
 .home-squares i { border-radius: 4px; background: #fff; }
 .home-squares i.no { visibility: hidden; }
 .home-squares i.blink { animation: home-blink 2.4s steps(1, end) infinite; }
 @keyframes home-blink { 0%, 40% { opacity: 1; } 40.01%, 55% { opacity: 0; } 55.01%, 100% { opacity: 1; } }
+.home-gear { flex: none; display: flex; align-items: center; justify-content: center; width: var(--ds-h-lg); padding: 0; border: 0; background: #D9D9D9; color: #0F0F0A; }
+.home-gear:hover { background: #C9C9CC; }
 .home-new { flex: none; display: flex; align-items: center; justify-content: center; padding: 0 20px; border: 0; border-radius: 4px; background: #D9D9D9; color: #0F0F0A; font: 400 var(--ds-fs-lg)/1 var(--mono); white-space: nowrap; }
 .home-new:hover { background: #C9C9CC; }
 .home-pic { display: inline-flex; margin-right: var(--ds-s2); }
@@ -66,6 +68,10 @@
 .home-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .home-tab.said .home-mark { display: none; }
 .home-tab.on { border-radius: 4px; background: var(--kind); color: #0F0F0A; }
+/* the row of kinds is one set of switches: round at its two ends, on or off */
+.home-chips > .home-tab { border-radius: 4px; }
+.home-chips > .home-tab:first-child { border-radius: calc(var(--ds-h-sm) / 2) 4px 4px calc(var(--ds-h-sm) / 2); }
+.home-chips > .home-tab:last-child { border-radius: 4px calc(var(--ds-h-sm) / 2) calc(var(--ds-h-sm) / 2) 4px; }
 .home-line2 { display: flex; align-items: center; gap: 12px; }
 .home-search { flex: 1; min-width: 0; display: flex; }
 /* there when you type (or point at it): the drawing has no box standing empty */
@@ -140,5 +146,8 @@ span.home-name { display: flex; align-items: center; }
   .home-tab { font-size: var(--ds-fs-sm); }
   .home-find { width: 100%; opacity: 1; font-size: var(--ds-fs-lg); } /* under 16px a phone zooms in to type */
   .home-line2 > .home-meta, .home-row .home-meta { display: none; }
-  .home-row { font-size: var(--ds-fs-sm); }
+  .home-row { font-size: var(--ds-fs-sm); position: relative; }
+  /* the time lies over the row's end only while it is being shown (home.js), so nothing moves for it */
+  .home-row > .home-when { position: absolute; top: 0; bottom: 0; right: 0; z-index: 1; margin: 0; visibility: hidden; }
+  .home-row > .home-when.peek { visibility: visible; }
 }
