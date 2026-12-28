@@ -83,7 +83,7 @@ class CanvasScreen {
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     if (!readOnly) { // the pages of this board, bottom right
       this.pager = pageSheets({ count: () => this.c.pages?.length || 1, current: () => Math.max(0, this.c.pages?.findIndex(p => p.id === this.c.activePage) ?? 0),
-        pick: i => this.turnPage({ op: 'switchPage', id: this.c.pages[i].id }), add: () => this.turnPage({ op: 'addPage' }), remove: i => this.removePage(i) });
+        pick: i => this.turnPage({ op: 'switchPage', id: this.c.pages[i].id }), add: () => this.turnPage({ op: 'addPage' }), remove: i => this.removePage(i), surface: () => this.world.children });
       this.el.append(this.pager.el);
     }
     root.append(this.el);

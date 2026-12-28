@@ -1,7 +1,8 @@
 // The top of the Compass home (user's design, 2026-12-26): a figure that wakes and blinks, "Open Your Brain" wired into
 // its head, and six cards each wired to a place on its body. A card is one bar (how many are inside it, its icon, its
-// name). Each says what it is as it arrives, falls quiet after a while, and says it again when pointed at. Click the
-// figure and it blinks hard and looks at you. Everything sits where it does in the drawing: the numbers here are
+// name). Each says what it is as it arrives, falls quiet after a while, and says it again when pointed at. The eye has
+// three looks (user, 2026-12-28): half open and blinking often on its own, wide open while the figure is pointed at,
+// and, tapped, wide with shock and then blinking fast at half. "Open Your Brain" is a secret way into Calibration. Everything sits where it does in the drawing: the numbers here are
 // the drawing's own, and the whole thing scales with the page.
 import { h, icon } from '../ui.js';
 import { ALL_ICONS } from '../icons-all.js';
@@ -72,6 +73,8 @@ export function createBodyMap(on, late, show) {
   const title = late(h('h2.cmb-title', { style: `left:${x(879)};top:${y(237)};width:${wide(265)}` }, 'Open Your Brain'));
   const figure = late(h('div.cmb-figure', { style: `left:${x(785.5)};top:${y(402)};width:${wide(430.3)}` },
     h('img', { src: new URL('./figure.png', import.meta.url).href, alt: '', width: 1158, height: 1158 }), h('span', { html: eye() })));
+  // no look of a button on purpose: it is a secret. The Calibration card is the way in that shows.
+  title.addEventListener('click', () => on.card('calibration'));
   const lines = h('div.cmb-lines', { html: wires() });
   const counts = new Map();
   const cards = CARDS.map(c => {
@@ -84,7 +87,7 @@ export function createBodyMap(on, late, show) {
   const justify = late(h('button.cmb-justify', { type: 'button', style: `left:${x(785)};top:${y(870)};width:${wide(431)}`, on: { click: () => on.justify() } },
     h('span', { html: icon('right', 16) }), h('span', 'Justify your existence'), h('span.back', { html: icon('right', 16) })));
   const el = h('div.cmb', lines, title, figure, cards, justify);
-  // the figure answers: a quick run of blinks, then wide open
+  // the figure answers: shock
   figure.setAttribute('role', 'button'); figure.setAttribute('aria-label', 'Look at me'); figure.tabIndex = 0;
   const look = () => {
     if (!el.classList.contains('awake')) return;
@@ -92,6 +95,7 @@ export function createBodyMap(on, late, show) {
     BLEEPS.eye();
   };
   figure.addEventListener('click', look);
+  figure.addEventListener('animationend', e => { if (e.animationName === 'cmb-shock-top') el.classList.remove('seen'); }); // back to itself
   figure.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); look(); } });
   const wire = id => lines.querySelector(`.cmb-wire[data-id="${id}"]`);
   const stem = () => lines.querySelector('.cmb-stem');

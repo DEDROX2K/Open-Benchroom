@@ -239,3 +239,27 @@
   .pop--labels .pop__new { height: 28px; font-size: 12px; }
   .pop--labels .pop__foot { margin-top: 4px; }
 }
+
+/* ---------- the cost tile while typing or pointed at: only the pointed shape, never a white square behind it ---------- */
+.group .row--item .col-cost .numwrap:focus-within { background: none; }
+.group .col-cost .numwrap:focus-within .numin::placeholder { color: transparent; } /* the dash made way for the cursor */
+.group .col-cost .numwrap:not(.is-empty):hover::before { background: #fff; }
+
+/* ---------- delete: a button past the end of a task, and a red look at what would go ---------- */
+.group .row--item { position: relative; }
+.row-del { position: absolute; left: 100%; top: calc(50% - 18px); width: 36px; height: 36px; display: none; place-items: center; padding: 0; border: 0; border-radius: 4px; background: none; color: #9A9BA5; cursor: var(--cur-pointer, pointer); }
+.row-del:hover, .row-del:focus-visible { color: #C4262E; background: #fff; }
+/* room past the table for it, taken from the page's margin, so nothing moves */
+@media (min-width: 701px) and (hover: hover) {
+  .group .scroll { margin: -2px -40px -2px -2px; padding: 2px 40px 2px 2px; }
+  .row-del { display: grid; opacity: 0; }
+  .row--item:hover .row-del, .row-del:focus-visible { opacity: 1; }
+}
+.wb-root.is-embed .row-del { display: none; }
+.wb-root.is-embed .group .scroll { margin: -2px; padding: 2px; }
+.group .row--item.is-doomed { border-radius: 4px; background: rgba(196, 38, 46, .14); outline: 2px solid #C4262E; }
+.group .row--item.is-doomed > :not(.row-del) { opacity: .45; }
+.group.is-doomed, .group.is-asking { border-radius: 4px; background: rgba(196, 38, 46, .1); outline: 2px solid #C4262E; outline-offset: 6px; }
+.group:is(.is-doomed, .is-asking) .row > :not(.group__bar) { opacity: .45; }
+.group:is(.is-doomed, .is-asking) .group__bar > :not(.group__del) { opacity: .45; }
+.group .numwrap:focus-within .numin { background: none !important; } /* one box, not a grey one inside the tile */

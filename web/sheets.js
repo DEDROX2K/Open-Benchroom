@@ -22,23 +22,34 @@ const SHEET = svg(55, 71, rect('sh-shadow', 2, 2, 53, 69, 1) + rect('sh-face', 0
   + [20, 26, 32, 38, 44, 50].map(y => rect('sh-ink', 5, y, 43, 1)).join(''));
 const NEW = svg(55, 71, rect('sh-slot', 0.5, 0.5, 52, 68, 1) + rect('sh-plus', 20, 34, 13, 1) + rect('sh-plus', 26, 28, 1, 13));
 
-/** opts: { count(), current(), pick(i), add(), remove(i) }. Call paint() whenever the pages change. */
+/** opts: { count(), current(), pick(i), add(), remove(i), surface() (what shows the open page) }. Call paint() whenever the pages change. */
 export function pageSheets(opts) {
   const el = h('nav.sheets', { 'aria-label': 'Pages of this file' });
   let open = false, leaving = false;
+
+  // nothing blips (user, 2026-12-28): the open sheet and what it shows are born again; a deleted one shuts first
+  const surface = () => [...(opts.surface?.() || [])];
+  const arrive = () => build([el.querySelector('.sheets-page.on'), ...surface()].filter(Boolean));
+  const turn = async i => { if (leaving) return; await opts.pick(i); arrive(); }; // a board turns its page in its own time
+  async function drop() {
+    if (leaving) return;
+    leaving = true; play('delete');
+    const back = await away([['wipe', [el.querySelector('.sheets-page.on'), ...surface()]]]);
+    back(); leaving = false; await opts.remove(opts.current()); arrive();
+  }
 
   const stack = () => h('button.sheets-pile', { type: 'button', title: opts.count() > 1 ? `${opts.count()} pages` : 'Pages', 'aria-label': 'Show the pages', 'aria-expanded': 'false', on: { click: () => show() } },
     BEHIND.slice(0, opts.count()).map(([x, y], i) => h('span', { style: { left: `${x}px`, top: `${y}px`, zIndex: 4 - i }, html: SMALL })));
 
   const spread = () => {
     const n = opts.count(), at = opts.current();
-    const thumbs = Array.from({ length: n }, (_, i) => h(`button.sheets-page${i === at ? '.on' : ''}`, { type: 'button', title: `${NTH[i]} page`, 'aria-label': `${NTH[i]} page`, 'aria-current': i === at ? 'page' : null, html: SHEET, on: { click: () => { if (i !== opts.current()) opts.pick(i); } } }));
-    if (n < MAX_SHEETS) thumbs.push(h('button.sheets-page.new', { type: 'button', title: 'New page', 'aria-label': 'New page', html: NEW, on: { click: () => { play('add'); opts.add(); } } }));
-    const arrow = (dir, to, label) => h(`button.sheets-${dir}`, { type: 'button', title: label, 'aria-label': label, disabled: to < 0 || to >= n, html: ARROW[dir], on: { click: () => opts.pick(to) } });
+    const thumbs = Array.from({ length: n }, (_, i) => h(`button.sheets-page${i === at ? '.on' : ''}`, { type: 'button', title: `${NTH[i]} page`, 'aria-label': `${NTH[i]} page`, 'aria-current': i === at ? 'page' : null, html: SHEET, on: { click: () => { if (i !== opts.current()) turn(i); } } }));
+    if (n < MAX_SHEETS) thumbs.push(h('button.sheets-page.new', { type: 'button', title: 'New page', 'aria-label': 'New page', html: NEW, on: { click: async () => { play('add'); await opts.add(); arrive(); } } }));
+    const arrow = (dir, to, label) => h(`button.sheets-${dir}`, { type: 'button', title: label, 'aria-label': label, disabled: to < 0 || to >= n, html: ARROW[dir], on: { click: () => turn(to) } });
     return [h('div.sheets-row', thumbs), h('div.sheets-bar',
       arrow('left', at - 1, 'Page before'),
       h('b', { role: 'status' }, `${NTH[at]} page`),
-      h('button.sheets-bin', { type: 'button', title: n > 1 ? 'Delete this page' : 'A file keeps at least one page', 'aria-label': 'Delete this page', disabled: n < 2, html: BIN, on: { click: () => { play('delete'); opts.remove(opts.current()); } } }),
+      h('button.sheets-bin', { type: 'button', title: n > 1 ? 'Delete this page' : 'A file keeps at least one page', 'aria-label': 'Delete this page', disabled: n < 2, html: BIN, on: { click: drop } }),
       arrow('right', at + 1, 'Page after'))];
   };
 

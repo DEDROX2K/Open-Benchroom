@@ -177,9 +177,11 @@ export async function renderHome(root, host) {
       ...FILTERS.filter(([k]) => k !== 'canvas').map(([kind, label]) => ({ label: tick(label, !off.has(kind)), icon: KINDS[kind].icon, run: () => flip(kind) })),
     ]);
   };
-  /** A kind off or on again. Switching the last one off turns them all back on: an empty list says nothing. */
+  /** With everything on, pressing a kind picks it alone; after that each press switches one on or off (user, 2026-12-28).
+   * Switching the last one off turns them all back on: an empty list says nothing. */
   function flip(kind) {
-    if (!off.delete(kind)) off.add(kind);
+    if (!off.size) for (const c of chips) { if (c.dataset.kind !== kind) off.add(c.dataset.kind); }
+    else if (!off.delete(kind)) off.add(kind);
     if (chips.every(c => off.has(c.dataset.kind))) off.clear();
     paintFiles();
   }
@@ -202,8 +204,8 @@ export async function renderHome(root, host) {
     addKind.dataset.kind = kind;
     addKind.replaceChildren(h('span.home-pic', { html: icon('plus', 14) }), `Create ${kind === 'workbench' ? 'tasks' : KINDS[kind].label.toLowerCase()}`);
   };
-  const band = h('div.home-band', h('i'), starred, all, h('i'));
-  const filesBar = h('div.home-tools', h('div.home-chips', chips), h('div.home-line2', h('label.home-search', find), synced, addKind,
+  const band = h('div.home-band', h('i'), starred, all, h('i'), h('div.home-chips', chips), h('i'));
+  const filesBar = h('div.home-tools', h('div.home-line2', h('label.home-search', find), synced, addKind,
     phone ? h('button.home-import.home-filter', { type: 'button', 'aria-label': 'Filter and sort', title: 'Filter and sort', 'aria-haspopup': 'menu', html: icon('filter', 14), on: { click: pickFilter } }) : h('button.home-import', { type: 'button', title: 'A new folder for your files', on: { click: () => folders.create() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Create folder')));
 
   function paintFiles() {
@@ -273,7 +275,7 @@ export async function renderHome(root, host) {
   const summary = sec('home-day', h('div.home-bar', line, sumBtn), brief.el);
   // they come in ten seconds after the app was opened (user); their room is kept, so nothing moves when they do
   const wait = 10000 - performance.now();
-  if (wait > 0) { summary.classList.add('home-wait'); setTimeout(() => { summary.classList.remove('home-wait'); if (summary.isConnected) build([line, sumBtn]); }, wait); }
+  if (wait > 0) { summary.classList.add('home-wait'); setTimeout(() => { summary.classList.remove('home-wait'); if (summary.isConnected) build([line, sumBtn].filter(Boolean)); }, wait); }
   const main = h('div.home-main', h('div.home-col', summary), band,
     h('div.home-col', sec('home-files', filesBar, folders.el, list)));
   const page = h('div.screen.tk-page.home-page', head, h('div.home-body', day.el, main), door.el);
@@ -283,7 +285,7 @@ export async function renderHome(root, host) {
   day.paint(events);
   // the screen builds up one piece at a time; the rows take their turn once the files are here
   const began = performance.now(), top = [head.querySelector('.home-title'), squares, createBtn, ...day.el.children, summary];
-  const bandAt = top.length * BEAT, under = [...band.children, ...filesBar.querySelectorAll('.home-tab'), filesBar.querySelector('.home-line2')];
+  const bandAt = top.length * BEAT, under = [...band.querySelectorAll(':scope > :not(.home-chips), .home-tab'), filesBar.querySelector('.home-line2')];
   build(top);
   build(under, bandAt);
   build([door.el], bandAt + under.length * BEAT);

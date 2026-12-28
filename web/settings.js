@@ -9,6 +9,7 @@ import { relayAddress, setRelayAddress, probeRelay } from './relay.js';
 import { look, setLook } from './look.js';
 import { remindersOn, setReminders } from './notify.js';
 import { briefingAuto, setBriefingAuto } from './briefing.js';
+import { CURRENCIES, automatic, chosen, choose, sign } from './currency.js';
 import { soundOn, setSound, soundVolume, setVolume, play } from './sound.js';
 import { canBuzz, hapticsOn, setHaptics } from './haptics.js';
 import { prices, setPrices, prompts, savePrompt, forgetPrompt, memoryOn, setMemoryOn, memoryFile, forgetMemoryCache } from './prefs.js';
@@ -54,6 +55,10 @@ export async function renderSettings(root, host, wanted) {
   section('general', 'Account',
     row(`Signed in as ${me?.email || me?.name || 'Google account'}`, act('Sign out', () => auth.signOut()), 'Your files live in this Google account’s hidden app folder on Drive. Nothing else is stored online.'),
     row('Desktop reminders', toggle(remindersOn(), async v => { const ok = await setReminders(v); if (v && !ok) { toast('Notifications are blocked for this site. Allow them in the browser, then try again.'); setTimeout(() => location.reload(), 1800); } }, 'Desktop reminders'), 'Once a day, a notification lists tasks that are overdue or due today. The bell in the top bar always shows them.'),
+    row('Currency', dropdown({
+      value: chosen(), title: 'Currency', onChange: v => choose(v),
+      options: [{ value: '', label: `Automatic (${automatic()} ${sign(automatic())})` }, ...[...new Set([...CURRENCIES, chosen()])].filter(Boolean).map(c => ({ value: c, label: sign(c) === c ? c : `${c} ${sign(c)}` }))],
+    }), 'The sign shown with task costs. Automatic goes by where this computer is. Only the sign changes: the figures are not converted.'),
     row('Widest tab', h('input.tk-input.num', { type: 'number', min: 120, max: 480, step: 20, value: look().tabMax, 'aria-label': 'Widest tab', on: { change: e => { const v = Math.max(120, Math.min(480, Number(e.target.value) || look().tabMax)); e.target.value = v; setLook({ tabMax: v }); } } }), 'Tabs are as wide as their title, up to this many pixels.'));
 
   // ---------- Look and sound ----------

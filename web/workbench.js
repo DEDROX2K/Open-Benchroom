@@ -2,6 +2,7 @@
 // Ported from the AirPaste prototype. It draws inside a shadow root with workbench.css so its class names can't
 // clash with the rest of the app. Saves to Drive 400 ms after the last change, and flushes when you leave.
 import { play } from './sound.js';
+import { sign } from './currency.js';
 import { clip } from './icon-life.js';
 import * as drive from './drive.js';
 import { confirmDialog } from './dialog.js';
@@ -196,6 +197,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     </span>` : ''}
     ${S.colOrder.includes('time') ? `<span class="timecell col-time"><input class="timein" data-field="time" data-id="${i.id}" value="${esc(i.time || '')}" placeholder="--:--" autocomplete="off" aria-label="Deadline time" size="5"></span>` : ''}
     ${S.colOrder.includes('cost') ? numCell('cost', i) : ''}${S.colOrder.includes('number') ? numCell('number', i) : ''}${S.colOrder.includes('progress') ? progCell(g, i) : ''}
+    <button class="row-del" data-act="idel" data-id="${i.id}" aria-label="Delete task" title="Delete task">${icon('trash', 14)}</button>
   </div>`;
   }
   const progLabel = p => (p.parent ? `${p.n}/${p.of}` : `${p.pct}%`);
@@ -214,9 +216,10 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     sheet.querySelector(`.row--item[data-id="${i.id}"]`)?.classList.toggle('is-sub', on);
     repaintProgress(g);
   }
-  const numCell = (c, i) => `<span class="numcell col-${c}"><label class="numwrap${i[c] == null ? ' is-empty' : ''}">${c === 'cost' ? '<i class="cur">$</i>' : ''}<input class="numin" data-field="${c}" data-id="${i.id}" inputmode="decimal" autocomplete="off" value="${esc(fmtNum(i[c]))}" placeholder="–" aria-label="${COL_NAMES[c]}" size="1"></label></span>`;
+  const curSign = () => `<i class="cur">${esc(sign())}</i>`;
+  const numCell = (c, i) => `<span class="numcell col-${c}"><label class="numwrap${i[c] == null ? ' is-empty' : ''}">${c === 'cost' ? curSign() : ''}<input class="numin" data-field="${c}" data-id="${i.id}" inputmode="decimal" autocomplete="off" value="${esc(fmtNum(i[c]))}" placeholder="–" aria-label="${COL_NAMES[c]}" size="1"></label></span>`;
   // Summary row: the totals for figures, and for Status and Priority a bar that shows how the tasks are spread over the labels.
-  const sumTotal = (g, c) => { const t = total(g, c); return t === '–' ? '–' : (c === 'cost' ? '<i class="cur">$</i>' : '') + t; };
+  const sumTotal = (g, c) => { const t = total(g, c); return t === '–' ? '–' : (c === 'cost' ? curSign() : '') + t; };
   const barPrev = new Map(), totPrev = new Map();   // what each bar and total showed last time, so a change can ease from it
   const spread = (g, col) => {
     const counts = new Map(); let n = 0;
@@ -420,7 +423,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       const key = el.dataset.key, to = el.dataset.v === '' ? null : Number(el.dataset.v), from = totPrev.get(key);
       totPrev.set(key, to);
       if (from == null || to == null || from === to) return;
-      const cur = key.endsWith(':cost') ? '<i class="cur">$</i>' : '', t0 = performance.now();
+      const cur = key.endsWith(':cost') ? curSign() : '', t0 = performance.now();
       const step = now => { const k = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - k, 3); el.innerHTML = cur + fmtNum(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     });
@@ -971,7 +974,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   }
   function liftRow() {
     const d = rowDrag;
-    d.ghost = carry({ host: wb, pieces: [...d.row.children].map(c => [c]), x: d.sx, y: d.sy });
+    d.ghost = carry({ host: wb, pieces: [...d.row.children].filter(c => !c.matches('.row-del')).map(c => [c]), x: d.sx, y: d.sy });
     d.from = d.row.getBoundingClientRect(); d.lifted = true; play('lift');
     d.row.classList.add('is-placeholder'); wb.classList.add('is-dragging-row');
     document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
@@ -1281,6 +1284,12 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'sel': { t.checked ? sel.add(id) : sel.delete(id); syncSel(); break; }
       case 'selall': { const on = t.checked; g.items.filter(matches).forEach(i => (on ? sel.add(i.id) : sel.delete(i.id))); syncSel(); break; }
       case 'bulkclear': sel.clear(); syncSel(); break;
+      case 'idel': {
+        const { g: gg, i } = findItem(id); if (!i) break;
+        const removed = [{ gid: gg.id, idx: gg.items.indexOf(i), item: i }];
+        gg.items = gg.items.filter(x => x !== i); sel.delete(id); save(); render(); play('delete');
+        toast(`Deleted “${i.name || 'task'}”`, { label: 'Undo', run: () => restoreItems(removed) }); break;
+      }
       case 'bulkdel': {
         const n = sel.size, removed = [];
         S.groups.forEach(gg => { gg.items.forEach((item, idx) => { if (sel.has(item.id)) removed.push({ gid: gg.id, idx, item }); }); gg.items = gg.items.filter(i => !sel.has(i.id)); });
@@ -1301,7 +1310,9 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
           g.items.forEach(i => sel.delete(i.id)); S.groups = S.groups.filter(x => x !== g); save(); render();
           toast(`Deleted “${g.name || 'section'}”`, { label: 'Undo', run: () => { S.groups.splice(Math.min(at, S.groups.length), 0, g); save(); render(); } });
         };
-        if (g.items.length) confirmDialog({ title: `Delete “${g.name}”?`, message: `Its ${g.items.length} ${g.items.length === 1 ? 'task goes' : 'tasks go'} with it.`, confirm: 'Delete', danger: true }).then(ok => { if (ok) run(); });
+        const gEl = t.closest('.group'); // stays red while you are asked
+        gEl?.classList.add('is-asking');
+        if (g.items.length) confirmDialog({ title: `Delete “${g.name}”?`, message: `Its ${g.items.length} ${g.items.length === 1 ? 'task goes' : 'tasks go'} with it.`, confirm: 'Delete', danger: true }).then(ok => { gEl?.classList.remove('is-asking'); if (ok) run(); });
         else run();
         break;
       }
@@ -1424,6 +1435,12 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   shadow.addEventListener('mouseover', e => {
     if (pop?.kind !== 'date') return;
   });
+  // pointing at a delete button shows what it would take: the whole section, or the one task
+  const doom = (e, on) => {
+    const b = e.target.closest?.('[data-act="gdel"], [data-act="idel"]');
+    if (b && !(e.relatedTarget && b.contains(e.relatedTarget))) b.closest(b.dataset.act === 'gdel' ? '.group' : '.row--item')?.classList.toggle('is-doomed', on);
+  };
+  for (const [type, on] of [['mouseover', true], ['focusin', true], ['mouseout', false], ['focusout', false]]) shadow.addEventListener(type, e => doom(e, on));
   shadow.addEventListener('mousedown', onRowDown);
   shadow.addEventListener('click', onRowPick, true);
   shadow.addEventListener('click', onClick);

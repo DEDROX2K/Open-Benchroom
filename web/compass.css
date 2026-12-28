@@ -250,32 +250,35 @@ body.compass-open .gm-stage { z-index: 2; }
 .cmb { position: relative; box-sizing: border-box; width: min(1080px, calc(100% - 32px)); aspect-ratio: 1490 / 680; margin: 0 auto; }
 .cmb-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cmb-wire.gm-later, .cmb-stem.gm-later { visibility: hidden; }
-.cmb-title { position: absolute; box-sizing: border-box; margin: 0; padding: 0; border-bottom: 6px solid #0F0F0A; background: #fff; color: #0F0F0A; font: 400 16px/24px var(--mono); text-align: center; white-space: nowrap; }
+.cmb-title { cursor: var(--cur-default, default); position: absolute; box-sizing: border-box; margin: 0; padding: 0; border-bottom: 6px solid #0F0F0A; background: #fff; color: #0F0F0A; font: 400 16px/24px var(--mono); text-align: center; white-space: nowrap; }
 .cmb-figure { position: absolute; }
 .cmb-pixels { position: absolute; inset: 0; pointer-events: none; }
 .cmb-pixels i { position: absolute; width: calc(100% / 18 + 1px); height: calc(100% / 18 + 1px); background: #EDEDEF; }
 .cmb-figure img { display: block; width: 100%; height: auto; }
 .cmb-eye { position: absolute; inset: 0; width: 100%; height: 100%; fill: #000; }
-/* shut until the figure wakes; then open for a while, a blink, a while narrowed as drawn, two blinks. Every look is held
-   (two stops of the same value) and changed at once, never glided between */
+/* shut until the figure wakes; then it rests half open, blinking often. Every look is held (two stops of the same value)
+   and changed at once, never glided between. Lids: shut 1 / -1, half -14 / 14, wide -30 / 30 (top / low) */
 .cmb-lid { transform: translateY(1px); }
 .cmb-lid.low { transform: translateY(-1px); }
-.cmb.awake .cmb-lid { animation: cmb-wake-top var(--wake, .48s) both, cmb-top 3.2s var(--wake, .48s) infinite; }
+.cmb.awake .cmb-lid { animation: cmb-wake-top var(--wake, .48s) both, cmb-top 1.6s var(--wake, .48s) infinite; }
 .cmb.awake .cmb-lid.low { animation-name: cmb-wake-low, cmb-low; }
-@keyframes cmb-wake-top { 0%, 33% { transform: translateY(1px); } 33.01%, 66% { transform: translateY(-3px); } 66.01%, 100% { transform: translateY(-30px); } }
-@keyframes cmb-wake-low { 0%, 33% { transform: translateY(-1px); } 33.01%, 66% { transform: translateY(5px); } 66.01%, 100% { transform: translateY(30px); } }
-/* it blinks often: once, then twice over, every few seconds */
+@keyframes cmb-wake-top { 0%, 33% { transform: translateY(1px); } 33.01%, 66% { transform: translateY(-3px); } 66.01%, 100% { transform: translateY(-14px); } }
+@keyframes cmb-wake-low { 0%, 33% { transform: translateY(-1px); } 33.01%, 66% { transform: translateY(5px); } 66.01%, 100% { transform: translateY(14px); } }
+/* it blinks all the time: once, then twice over, every second and a half */
 @keyframes cmb-top {
-  0%, 31.25% { transform: translateY(-30px); } 31.26%, 37.5% { transform: translateY(1px); }
-  37.51%, 68.75% { transform: translateY(-30px); } 68.76%, 75% { transform: translateY(1px); }
-  75.01%, 81.25% { transform: translateY(-30px); } 81.26%, 87.5% { transform: translateY(1px); }
-  87.51%, 100% { transform: translateY(-30px); }
+  0%, 40% { transform: translateY(-14px); } 40.01%, 50% { transform: translateY(1px); }
+  50.01%, 60% { transform: translateY(-14px); } 60.01%, 70% { transform: translateY(1px); }
+  70.01%, 100% { transform: translateY(-14px); }
 }
 @keyframes cmb-low {
-  0%, 31.25% { transform: translateY(30px); } 31.26%, 37.5% { transform: translateY(-1px); }
-  37.51%, 68.75% { transform: translateY(30px); } 68.76%, 75% { transform: translateY(-1px); }
-  75.01%, 81.25% { transform: translateY(30px); } 81.26%, 87.5% { transform: translateY(-1px); }
-  87.51%, 100% { transform: translateY(30px); }
+  0%, 40% { transform: translateY(14px); } 40.01%, 50% { transform: translateY(-1px); }
+  50.01%, 60% { transform: translateY(14px); } 60.01%, 70% { transform: translateY(-1px); }
+  70.01%, 100% { transform: translateY(14px); }
+}
+/* pointed at, it opens all the way */
+@media (hover: hover) {
+  .cmb.awake .cmb-figure:hover .cmb-lid { animation: none; transform: translateY(-30px); }
+  .cmb.awake .cmb-figure:hover .cmb-lid.low { transform: translateY(30px); }
 }
 /* a card: one bar centred on its line, the count on the line's side; what it is opens under it when pointed at */
 .cmh .cmb-card { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: 0; height: var(--ds-h-lg); padding: 0; background: #fff; text-align: left; }
@@ -294,10 +297,25 @@ body.compass-open .gm-stage { z-index: 2; }
 .cmb-figure img { pointer-events: none; -webkit-user-drag: none; }
 .cmb-figure[role="button"] { cursor: var(--cur-pointer, pointer); border-radius: 4px; }
 .cmb-figure[role="button"]:active { translate: none; }
-.cmb.awake.seen .cmb-lid { animation: cmb-see-top .72s both, cmb-top 3.2s .72s infinite; }
-.cmb.awake.seen .cmb-lid.low { animation-name: cmb-see-low, cmb-low; }
-@keyframes cmb-see-top { 0%, 11.1% { transform: translateY(1px); } 11.11%, 22.2% { transform: translateY(-30px); } 22.21%, 33.3% { transform: translateY(1px); } 33.31%, 44.4% { transform: translateY(-30px); } 44.41%, 55.5% { transform: translateY(1px); } 55.51%, 66.6% { transform: translateY(-30px); } 66.61%, 77.7% { transform: translateY(1px); } 77.71%, 88.8% { transform: translateY(-3px); } 88.81%, 100% { transform: translateY(-30px); } }
-@keyframes cmb-see-low { 0%, 11.1% { transform: translateY(-1px); } 11.11%, 22.2% { transform: translateY(30px); } 22.21%, 33.3% { transform: translateY(-1px); } 33.31%, 44.4% { transform: translateY(30px); } 44.41%, 55.5% { transform: translateY(-1px); } 55.51%, 66.6% { transform: translateY(30px); } 66.61%, 77.7% { transform: translateY(-1px); } 77.71%, 88.8% { transform: translateY(5px); } 88.81%, 100% { transform: translateY(30px); } }
+/* tapped: shock. Wide open and held, then blinking fast between wide and half (160ms a look), and back to itself */
+.cmb.awake.seen .cmb-figure .cmb-lid { animation: cmb-shock-top 2.4s both; }
+.cmb.awake.seen .cmb-figure .cmb-lid.low { animation-name: cmb-shock-low; }
+@keyframes cmb-shock-top {
+  0%, 33.33% { transform: translateY(-30px); } 33.34%, 40% { transform: translateY(-14px); }
+  40.01%, 46.66% { transform: translateY(-30px); } 46.67%, 53.33% { transform: translateY(-14px); }
+  53.34%, 60% { transform: translateY(-30px); } 60.01%, 66.66% { transform: translateY(-14px); }
+  66.67%, 73.33% { transform: translateY(-30px); } 73.34%, 80% { transform: translateY(-14px); }
+  80.01%, 86.66% { transform: translateY(-30px); } 86.67%, 93.33% { transform: translateY(-14px); }
+  93.34%, 100% { transform: translateY(-30px); }
+}
+@keyframes cmb-shock-low {
+  0%, 33.33% { transform: translateY(30px); } 33.34%, 40% { transform: translateY(14px); }
+  40.01%, 46.66% { transform: translateY(30px); } 46.67%, 53.33% { transform: translateY(14px); }
+  53.34%, 60% { transform: translateY(30px); } 60.01%, 66.66% { transform: translateY(14px); }
+  66.67%, 73.33% { transform: translateY(30px); } 73.34%, 80% { transform: translateY(14px); }
+  80.01%, 86.66% { transform: translateY(30px); } 86.67%, 93.33% { transform: translateY(14px); }
+  93.34%, 100% { transform: translateY(30px); }
+}
 .cmh .cmb-justify { position: absolute; justify-content: center; gap: 12px; height: var(--ds-h-md); padding: 0; background: #DF3A34; color: #fff; font-size: 16px; white-space: nowrap; }
 .cmh .cmb-justify:hover { background: #C8302B; }
 .cmb-justify span { display: inline-flex; color: #0F0F0A; }

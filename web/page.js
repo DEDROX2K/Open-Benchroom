@@ -327,7 +327,7 @@ export async function renderPage(root, host, fileId) {
       keep(); pages.splice(i, 0, gone); showPage(i); savePages();
     } });
   };
-  pager = pageSheets({ count: () => pages.length, current: () => cur, pick: turnTo, add: addPage, remove: removePage });
+  pager = pageSheets({ count: () => pages.length, current: () => cur, pick: turnTo, add: addPage, remove: removePage, surface: () => sheet.children });
   screen.append(pager.el);
   function openChat() {
     const chat = chats.open(), words = selected();
