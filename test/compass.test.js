@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { addMonths, cycleEnd, emptyData, newCycle, checkins, weekStates, dueCheckin, nextCheckin, parseDoc, setAnswer, readAnswer, writeDoc, mergeData, liveLoops, wordCount, fromYmd, phaseOf } from '../web/compass/model.js';
 import { scores, STATEMENTS } from '../web/compass/traits.js';
 import { blankFear, liveFears, draftFear, reached, pickBody, column, moveFear } from '../web/compass/fear-data.js';
+import { STARTERS, livePairs, blankPair, isEmpty, hasMoment, posAfter, preview } from '../web/compass/sides-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
 import { liveMoments, rangeFor, dateLabel } from '../web/compass/life-data.js';
 import { hasCrisis, crisisCount, crisisLine } from '../web/compass/safety.js';
@@ -126,4 +127,35 @@ test('fear board: a fear is Active until moved, and a move keeps both columns in
   assert.deepEqual(column(list, 'resolved').map(f => f.id), ['a']);
   assert.deepEqual(column(list, 'active').map(f => f.id), ['c', 'b']);
   assert.deepEqual(moveFear(list, 'nobody', 'working', 0), []);
+});
+
+test('light and shadow: the starting pairs are always there, own ones follow in order, empty ones are told apart', () => {
+  assert.deepEqual(livePairs([]).map(p => p.light), STARTERS.map(s => s.light));
+  assert.equal(hasMoment([]), false);
+  const list = [{ id: 'care', helped: 'I turned up.', cost: '', at: 1 }, { ...blankPair('q2', 2), light: 'Humour' }, { ...blankPair('q1', 1), light: 'Calm' }, { id: 'q0', gone: true, at: 3 }];
+  assert.deepEqual(livePairs(list).slice(4).map(p => p.id), ['q1', 'q2']);
+  assert.equal(livePairs(list)[1].helped, 'I turned up.');
+  assert.equal(livePairs(list)[1].shadow, 'People pleasing');
+  assert.equal(hasMoment(list), true);
+  assert.equal(posAfter(list, 'q1'), 1.5);
+  assert.equal(posAfter(list, 'q2'), 3);
+  assert.equal(posAfter(list), 3);
+  assert.equal(isEmpty(blankPair('q3', 3)), true);
+  assert.equal(isEmpty({ ...blankPair('q3', 3), cost: 'a moment' }), false);
+  assert.equal(isEmpty({ id: 'care' }), false);
+});
+
+test('light and shadow: each pair merges by its newer copy, and a removed one stays removed', () => {
+  const a = setup(), b = structuredClone(a);
+  a.sides = [{ id: 'care', helped: 'old', cost: '', at: 1 }, { ...blankPair('q1', 1), light: 'Calm', at: 1 }];
+  b.sides = [{ id: 'care', helped: 'new', cost: '', at: 2 }, { id: 'q1', gone: true, at: 2 }];
+  for (const m of [mergeData(a, b), mergeData(b, a)]) {
+    assert.equal(livePairs(m.sides)[1].helped, 'new');
+    assert.equal(livePairs(m.sides).length, STARTERS.length);
+  }
+});
+
+test('light and shadow: a moment is shown as plain words', () => {
+  assert.equal(preview('## A day\n\n- I **kept** going, [again](https://x.test)\n\n![pic](drive:1)'), 'A day I kept going, again');
+  assert.equal(preview(''), '');
 });
