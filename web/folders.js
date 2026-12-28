@@ -37,7 +37,7 @@ export function createFolders({ files, changed, forget }) {
   function tile(f) {
     const count = membersOf(f.id).length, on = f.id === inside;
     const art = h('span.hf-art');
-    const draw = (o = {}) => folderSvg({ colour: colourOf(f), icon: iconPath(f), open: on ? 2 : 0, ...o });
+    const draw = (o = {}) => folderSvg({ colour: colourOf(f), icon: iconPath(f), count, open: on ? 2 : 0, ...o });
     art.innerHTML = draw();
     const open = h('button.hf-open', { type: 'button', 'aria-label': `${nameOf(f)}, ${count} ${count === 1 ? 'file' : 'files'}`, on: { click: () => enter(on ? '' : f.id) } },
       art, h('span.hf-name', nameOf(f)), h('span.hf-count', String(count)));
@@ -57,13 +57,14 @@ export function createFolders({ files, changed, forget }) {
     }
     return node;
   }
-  /** The sheet goes in: the folder opens wide, takes it, and shuts with one bounce. */
+  /** One paper goes in: the folder opens, takes it, and shuts one paper thicker (three at the most). */
   async function swallow(id) {
     const node = el.querySelector(`[data-id="${id}"]`);
     if (!node?.draw) return;
     const art = node.querySelector('.hf-art'), d = node.draw;
+    const n = membersOf(id).length, count = Math.min(3, Math.max(0, n - 1)); // as it was before this one
     node.busy = true; play('drop');
-    await frames(art, [d({ open: 3, drop: 0 }), d({ open: 3, drop: 3 }), d({ open: 3, drop: 8 }), d({ open: 3, drop: 14 }), d({ open: 2 }), d({ open: 0, squash: 2 }), d({ open: 0 })], 80);
+    await frames(art, [d({ count, open: 2, drop: 0 }), d({ count, open: 3, drop: 4 }), d({ count, open: 3, drop: 10 }), d({ count, open: 3, drop: 16 }), d({ count, open: 2, drop: 24 }), d({ open: 2 }), d({ open: 1, squash: 1 }), d({ open: 0 })], 80);
     node.busy = false;
   }
 
@@ -215,19 +216,32 @@ export function createFolders({ files, changed, forget }) {
       over?.classList.remove('over'); over = t; over?.classList.add('over');
       if (over?.draw) { play('tick'); frames(over.querySelector('.hf-art'), [over.draw({ open: 2 }), over.draw({ open: 3 })], 80); }
     };
+    // the list scrolls while the file is held near its top or bottom, so one far down still reaches the folders
+    let scroller = row.parentElement, last = null, raf = 0;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    const roll = () => {
+      const page = !scroller, r = page ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect(), edge = 96;
+      const up = r.top + edge - last.clientY, down = last.clientY - (r.bottom - edge);
+      const by = up > 0 ? -Math.ceil(Math.min(1, up / edge) * 20) : down > 0 ? Math.ceil(Math.min(1, down / edge) * 20) : 0;
+      if (by) { (scroller || document.scrollingElement).scrollTop += by; hover(target(last.clientX, last.clientY)); }
+      raf = requestAnimationFrame(roll);
+    };
     const moved = ev => {
       if (ev.pointerId !== id) return;
       if (!held) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
         if (!el.querySelector('[data-drop]')) return;
         held = carry({ pieces: [[row]], x: x0, y: y0 }); row.classList.add('is-carried'); play('lift');
+        last = ev; raf = requestAnimationFrame(roll);
       }
+      last = ev;
       held.move(ev.clientX, ev.clientY);
       hover(target(ev.clientX, ev.clientY));
     };
     const end = ev => {
       if (ev.pointerId !== id) return;
       removeEventListener('pointermove', moved); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+      cancelAnimationFrame(raf);
       if (!held) return;
       const eat = c => { c.preventDefault(); c.stopPropagation(); };
       addEventListener('click', eat, true); setTimeout(() => removeEventListener('click', eat, true), 60);

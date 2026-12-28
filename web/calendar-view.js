@@ -4,6 +4,7 @@
 import { h, icon } from './ui.js';
 import { carry } from './carry.js';
 import { play } from './sound.js';
+import { bootIn, bootOut } from './opening.js';
 import { BLEEPS } from './bleeps.js';
 
 const HOUR = 48, SNAP = 15, HALF = 30, DAY_MIN = 24 * 60;
@@ -42,8 +43,9 @@ function lanes(list) {
 /**
  * items(from, to): [{ id, title, start: Date, end: Date, allDay, color, done, running, picked, due, fixed }]
  * Callbacks, all optional: onPick(item), onCreate(start, end, allDay), onMove(item, start, end, allDay), onDay(date).
- * canResize, head (title and arrows), views [[id, label]], extra (nodes for the head), dayHead(date, i), action(item) (a
- * button on a block), shelf {label, empty, items()} (a place for things with no day), timeless (month chips have no time),
+ * canResize, head (title and arrows), views [[id, label, icon?]] (with an icon the button is only that), title: false (no dates in the head), pickDays (Today
+ * opens a little month: press a day, or drag over several, to see just those), extra (nodes for the head), dayHead(date, i), action(item) (a
+ * button on a block), shelf {label, empty, items()} (a place for things with no day),
  * hour (the hour on top when it opens), min (the narrowest a day may get).
  */
 export function createCalendar(o = {}) {
@@ -54,7 +56,7 @@ export function createCalendar(o = {}) {
   const title = h('h2.kal-title');
   const tabs = h('div.kal-tabs', { role: 'group', 'aria-label': 'View' });
   const nav = (label, pic, run, text) => h('button.kal-nav' + (pic ? '.ic' : ''), { type: 'button', title: label, 'aria-label': label, on: { click: run } }, pic ? h('span', { html: icon(pic, 14) }) : text);
-  const head = o.head ? h('header.kal-head', title, nav('Earlier', 'chevron-left', () => step(-1)), nav('Today', null, () => setDate(new Date()), 'Today'), nav('Later', 'chevron-right', () => step(1)), h('span.kal-space', o.extra?.status || null), tabs, o.extra?.after || null) : null;
+  const head = o.head ? h('header.kal-head', o.title === false ? null : title, nav('Earlier', 'chevron-left', () => step(-1)), nav('Today', null, e => (o.pickDays ? pick(e.currentTarget) : setDate(new Date())), 'Today'), nav('Later', 'chevron-right', () => step(1)), h('span.kal-space', o.extra?.status || null), tabs, o.extra?.after || null) : null;
   const shelf = o.shelf ? h('div.kal-shelf') : null;
   const el = h('section.kal', head, grid, shelf);
   let view = o.view || 'week', date = new Date(), custom = null, days = [], opened = false, dragging = null, lastClick = 0;
@@ -63,6 +65,7 @@ export function createCalendar(o = {}) {
   function reckon() {
     if (custom) return custom.map(dayStart);
     if (view === 'day') return [dayStart(date)];
+    if (view === '3day') return Array.from({ length: 3 }, (_, i) => addDays(dayStart(date), i));
     if (view === 'week' || view === 'list') return Array.from({ length: 7 }, (_, i) => addDays(monday(date), i));
     const first = new Date(date.getFullYear(), date.getMonth(), 1), from = monday(first);
     const last = new Date(date.getFullYear(), date.getMonth() + 1, 0);
@@ -78,10 +81,11 @@ export function createCalendar(o = {}) {
     return `${fmt(a, { day: 'numeric', month: 'short' })} – ${end}, ${b.getFullYear()}`;
   }
   function step(n) {
-    date = view === 'month' ? new Date(date.getFullYear(), date.getMonth() + n, 1) : addDays(date, n * (view === 'day' ? 1 : 7));
+    if (custom && o.pickDays) { custom = custom.map(d => addDays(d, n * custom.length)); date = custom[0]; }
+    else date = view === 'month' ? new Date(date.getFullYear(), date.getMonth() + n, 1) : addDays(date, n * ({ day: 1, '3day': 3 }[view] || 7));
     paint();
   }
-  function setDate(d) { date = new Date(d); paint(); }
+  function setDate(d) { date = new Date(d); if (o.pickDays) custom = null; paint(); }
   function setView(v) { view = v; custom = null; opened = false; o.onView?.(v); paint(); }
 
   // ---------- drawing ----------
@@ -99,8 +103,8 @@ export function createCalendar(o = {}) {
     node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); o.onPick?.(item); } });
     return node;
   }
-  const label = (item, timed) => [timed ? h('b', clock(item.start)) : null, h('span', item.title)];
-  const chip = item => { const c = block(item, '.chip'); c.prepend(...label(item, !item.allDay && !o.timeless).filter(Boolean)); return c; };
+  // cards carry their name only (user): where they sit says when
+  const chip = item => { const c = block(item, '.chip'); c.prepend(h('span', item.title)); return c; };
   const on = (list, day) => { const next = addDays(day, 1); return list.filter(i => i.start < next && (i.end > day || i.start >= day)); };
 
   function paintGrid(list) {
@@ -117,7 +121,7 @@ export function createCalendar(o = {}) {
       for (const b of lanes(timed)) {
         const height = Math.max(24, ((b.to - b.from) / 60) * HOUR - 2);
         const node = block(b.item, height < 56 ? '.short' : '');
-        node.prepend(...label(b.item, true));
+        node.prepend(h('span', b.item.title));
         node.style.top = `${(b.from / 60) * HOUR}px`; node.style.height = `${height}px`;
         node.style.left = `${(b.lane / b.of) * 100}%`; node.style.width = `calc(${100 / b.of}% - 4px)`;
         if (o.canResize && !b.item.fixed) node.append(h('i.kal-size', { 'aria-hidden': 'true', on: { pointerdown: e => size(e, node, b.item) } }));
@@ -168,7 +172,11 @@ export function createCalendar(o = {}) {
     const x = grid.scrollLeft, y = grid.scrollTop;
     days = reckon();
     title.textContent = titleText();
-    tabs.replaceChildren(...(o.views || []).map(([id, text]) => h('button.kal-tab' + (view === id ? '.on' : ''), { type: 'button', 'aria-pressed': String(view === id), on: { click: () => setView(id) } }, text)));
+    tabs.replaceChildren(...(o.views || []).map(([id, text, pic]) => {
+      const sel = view === id && !(custom && o.pickDays);
+      return h('button.kal-tab' + (sel ? '.on' : '') + (pic ? '.ic' : ''), { type: 'button', 'aria-pressed': String(sel), ...(pic ? { title: text, 'aria-label': text } : {}), on: { click: () => setView(id) } },
+        pic ? h('span', { html: icon(pic, 14) }) : text);
+    }));
     el.dataset.view = custom ? 'days' : view;
     mine.clear();
     const { from, to } = range(), list = o.items?.(from, to) || [];
@@ -185,6 +193,64 @@ export function createCalendar(o = {}) {
     if (line) line.style.top = `${((d.getHours() * 60 + d.getMinutes()) / 60) * HOUR}px`;
   }
   const timer = setInterval(now, 30000);
+
+  // ---------- a little month to choose days from: press one, or drag over several ----------
+  let pop = null;
+  function closePick(now_) {
+    if (!pop) return;
+    const p = pop; pop = null;
+    removeEventListener('keydown', p.key, true); document.removeEventListener('pointerdown', p.down, true); removeEventListener('hashchange', p.gone);
+    if (now_ === true) p.el.remove(); else bootOut(p.el).then(() => p.el.remove());
+  }
+  function pick(anchor) {
+    if (pop) return closePick();
+    let month = new Date(days[0].getFullYear(), days[0].getMonth(), 1), a = null, b = null;
+    const name = h('b'), cells = h('div.kal-pick-days');
+    const span = () => (a && b ? [a, b].sort((x, y) => x - y) : custom ? [custom[0], custom.at(-1)] : null);
+    const mark = () => { const s = span(); for (const c of cells.querySelectorAll('button')) { const d = +new Date(`${c.dataset.date}T00:00`); c.classList.toggle('in', !!s && d >= s[0] && d <= s[1]); } };
+    const choose = () => {
+      const [from, to] = span(), n = Math.min(31, Math.round((to - from) / 86400000) + 1);
+      closePick(); play('select'); date = from; custom = Array.from({ length: n }, (_, i) => addDays(from, i)); opened = false; paint();
+    };
+    const draw_ = () => {
+      name.textContent = fmt(month, { month: 'long', year: 'numeric' });
+      const from = monday(month), end = addDays(monday(new Date(month.getFullYear(), month.getMonth() + 1, 0)), 7);
+      cells.replaceChildren(...Array.from({ length: Math.round((end - from) / 86400000) }, (_, i) => {
+        const d = addDays(from, i);
+        if (i < 7) cells.dataset.first = dayKey(from);
+        return h('button' + (d.getMonth() !== month.getMonth() ? '.off' : '') + (dayKey(d) === dayKey(new Date()) ? '.today' : ''), { type: 'button', 'data-date': dayKey(d), 'aria-label': fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }),
+          on: { click: e => { if (!e.detail) { a = b = d; choose(); } } } }, String(d.getDate()));
+      }));
+      mark();
+    };
+    const turn = n => h('button.kal-nav.ic', { type: 'button', 'aria-label': n < 0 ? 'Earlier month' : 'Later month', on: { click: () => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); draw_(); } } }, h('span', { html: icon(n < 0 ? 'chevron-left' : 'chevron-right', 14) }));
+    const box = h('div.kal-pick', { role: 'dialog', 'aria-label': 'Choose days' },
+      h('div.kal-pick-head', turn(-1), name, turn(1)),
+      h('div.kal-pick-week', { 'aria-hidden': 'true' }, Array.from({ length: 7 }, (_, i) => h('span', fmt(addDays(monday(new Date()), i), { weekday: 'narrow' })))),
+      cells,
+      h('button.kal-nav', { type: 'button', on: { click: () => { closePick(); setDate(new Date()); } } }, 'Today'));
+    const under = e => { const c = box.getRootNode().elementFromPoint(e.clientX, e.clientY)?.closest('.kal-pick-days button'); return c ? new Date(`${c.dataset.date}T00:00`) : null; };
+    cells.addEventListener('pointerdown', e => {
+      const d = e.button === 0 && under(e);
+      if (!d) return;
+      e.preventDefault(); a = b = d; mark();
+      const move = ev => { const to = under(ev); if (to && +to !== +b) { b = to; play('tick'); mark(); } };
+      const up = ev => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (ev.type === 'pointerup' && pop) choose(); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+    pop = {
+      el: box,
+      key: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePick(); anchor.focus(); } },
+      down: e => { const path = e.composedPath(); if (!path.includes(box) && !path.includes(anchor)) closePick(); },
+      gone: () => closePick(true),
+    };
+    draw_();
+    head.append(box);
+    box.style.left = `${anchor.offsetLeft}px`; box.style.top = `${anchor.offsetTop + anchor.offsetHeight + 4}px`;
+    addEventListener('keydown', pop.key, true); document.addEventListener('pointerdown', pop.down, true); addEventListener('hashchange', pop.gone);
+    play('expand');
+    bootIn(box);
+  }
 
   // ---------- where the hand is ----------
   const hit = (sel, x, y) => [...el.querySelectorAll(sel)].find(n => { const r = n.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom; });
@@ -331,6 +397,6 @@ export function createCalendar(o = {}) {
     clearPreview: () => showSlot(null),
     setDays(list) { custom = list; paint(); },
     get view() { return view; }, get range() { return range(); },
-    destroy() { dragging?.(); clearInterval(timer); },
+    destroy() { dragging?.(); closePick(true); clearInterval(timer); },
   };
 }

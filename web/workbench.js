@@ -29,7 +29,7 @@ import {
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
 let cssPromise = null;
-const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'workbench.css', 'tasks-custom.css', 'calendar-view.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return themeSheet(c); });
+const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'colorpicker.css', 'workbench.css', 'tasks-custom.css', 'calendar-view.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return themeSheet(c); });
 
 // `embed` puts the same table inside another file (a plan): { state, save(state), drag: { move(x, y, task), drop(x, y, task), leave() }, changed(),
 // filter(task) for what is on show, added(task) for a task made here }. It is always drawn Small there.

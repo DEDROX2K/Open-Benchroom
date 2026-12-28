@@ -508,6 +508,8 @@ body.nv-open { overflow: hidden; }
 .chrome .tab:hover { background: #E3E3E7; color: var(--ink); }
 .chrome .tab.on { background: #EDEDEF; color: var(--ink); box-shadow: none; }
 .chrome .tab .tx { margin-right: 0; width: 20px; height: 20px; }
+.chrome .tab .tt { flex: 1; }
+.chrome .bar-screen .tab { min-width: 0; }
 .chrome .tab-new { width: 28px; background: none; color: var(--ink-2); display: grid; place-items: center; }
 .chrome .tab-new:hover { background: #EDEDEF; color: var(--ink); }
 .chrome .stamp, .chrome .bell, .chrome .gear { align-self: center; }

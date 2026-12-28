@@ -9,7 +9,8 @@ const BUILD = [.2, .4, .6, .8, 1];
 
 export function buildShelf(root) {
   if (!root) return;
-  const folder = (o = {}) => folderSvg({ cell: 3, ...o });
+  let count = 3;
+  const folder = (o = {}) => folderSvg({ cell: 3, count, ...o });
   const art = h('span.shelf-art');
   art.innerHTML = folder();
   const box = h('button.shelf-item.folder', { type: 'button', 'aria-label': 'Folders' }, art, h('span', 'Folders'));
@@ -17,7 +18,10 @@ export function buildShelf(root) {
   box.addEventListener('pointerleave', () => frames(art, [folder({ open: 1 }), folder()]));
   box.addEventListener('click', () => {
     play('drop');
-    frames(art, [folder({ open: 3, drop: 0 }), folder({ open: 3, drop: 3 }), folder({ open: 3, drop: 8 }), folder({ open: 3, drop: 14 }), folder({ open: 2 }), folder({ squash: 2 }), folder()], 80);
+    // each press puts another paper in: thin, then thicker, three at the most
+    const was = count % 3;
+    count = was + 1;
+    frames(art, [folder({ count: was, open: 2, drop: 0 }), folder({ count: was, open: 3, drop: 4 }), folder({ count: was, open: 3, drop: 10 }), folder({ count: was, open: 3, drop: 16 }), folder({ count: was, open: 2, drop: 24 }), folder({ open: 2 }), folder({ open: 1, squash: 1 }), folder()], 80);
   });
   const files = FILES.map(([kind, label]) => {
     const pic = h('span.shelf-art');

@@ -6,25 +6,32 @@ import { clip } from './icon-life.js';
 import { h, icon, toast } from './ui.js';
 import * as drive from './drive.js';
 import { isPhone } from './device.js';
-import { normalizeWorkbench, doneId } from './workbench-model.js';
+import { normalizeWorkbench, doneId, defaultLabels } from './workbench-model.js';
+import { colorPicker } from './colorpicker.js';
 import { loadCalendar, saveCalendar, flushCalendar, onCalendarState } from './calendar-store.js';
 import { createCalendar } from './calendar-view.js';
 import { COLORS, REPEATS, moveBlock, newEvent, occurrences, setState, stateOf, spentSeconds, startTimer, stopTimers, summary, parseTime, duration, dayOf, stampOf } from './calendar-model.js';
 import { BLEEPS } from './bleeps.js';
 
-const VIEWS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['list', 'List']];
+const VIEWS = [['day', 'Day'], ['3day', '3 days'], ['week', 'Week'], ['month', 'Month'], ['list', 'List', 'list']];
 const HOUR = 3600000;
 
-/** Unfinished tasks and their deadlines, from every task list. */
+const isDone = label => !!label && (label.id === 'st_done' || /^done$/i.test(label.name));
+const ink = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return (r * 299 + g * 587 + b * 114) / 1000 > 130 ? '#0F0F0A' : '#FFFFFF'; };
+
+/** Unfinished tasks and their deadlines from every task list, and the labels those lists use. */
 async function openTasks() {
+  const byList = new Map(), all = new Map();
   const files = (await drive.listFiles()).filter(f => drive.kindOf(f.name) === 'workbench').slice(0, 25);
   const lists = await Promise.all(files.map(async f => {
     try {
       const S = normalizeWorkbench(await drive.readFile(f.id)), done = doneId(S);
+      byList.set(f.id, S.labels.status);
+      for (const l of S.labels.status) if (l.name && !all.has(l.name.toLowerCase())) all.set(l.name.toLowerCase(), l);
       return S.groups.flatMap(g => g.items).filter(i => i.name.trim() && i.status !== done).map(i => ({ wb: f.id, list: drive.titleOf(f.name), id: i.id, name: i.name, date: i.date }));
     } catch { return []; }
   }));
-  return lists.flat().sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  return { tasks: lists.flat().sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')), byList, all: [...all.values()] };
 }
 
 export async function renderCalendar(root, host) {
@@ -34,7 +41,7 @@ export async function renderCalendar(root, host) {
   try { events = await loadCalendar(); }
   catch (e) { screen.replaceChildren(h('div.cal-note', h('p', e.message), h('a', { href: '#/' }, 'Back to home'))); return; }
 
-  let tasks = [], sel = null, gone = false, drag = null;
+  let tasks = [], labels = { byList: new Map(), all: [] }, sel = null, gone = false, drag = null, colouring = false;
   const byId = id => events.find(e => e.id === id);
   const status = h('span.cal-status', { role: 'status' }), side = h('aside.cal-side');
   onCalendarState(text => {
@@ -46,7 +53,7 @@ export async function renderCalendar(root, host) {
   const stored = { timeGridDay: 'day', timeGridWeek: 'week', dayGridMonth: 'month', listWeek: 'list' };
   const kept = localStorage.getItem('benchroom.calView');
   const cal = createCalendar({
-    head: true, views: VIEWS, view: stored[kept] || kept || (isPhone() ? 'day' : 'week'), canResize: true,
+    head: true, title: false, pickDays: true, views: VIEWS, view: stored[kept] || kept || (isPhone() ? 'day' : 'week'), canResize: true,
     onView: v => localStorage.setItem('benchroom.calView', v),
     onRange: () => paintSide(),
     items,
@@ -92,21 +99,36 @@ export async function renderCalendar(root, host) {
   }
 
   // ---------- the side: one block's details, or tasks and the week ----------
-  async function finish(ev, day, done) {
-    setState(ev, day, { doneAt: done ? Date.now() : null });
-    if (done) play('complete');
+  async function tag(ev, day, label) {
+    const done = isDone(label), was = stateOf(ev, day).doneAt;
+    setState(ev, day, { label: label ? { id: label.id, name: label.name, color: label.color } : null, doneAt: done ? was || Date.now() : null });
+    play(done && !was ? 'complete' : 'select');
     if (done && stateOf(ev, day).runningSince) stopTimers(events);
     changed();
-    if (!done || !ev.ref || ev.repeat !== 'none') return;
-    try { // a block made from a task finishes the task as well
-      const raw = await drive.readFile(ev.ref.wb), S = normalizeWorkbench(raw), item = S.groups.flatMap(g => g.items).find(i => i.id === ev.ref.id), id = doneId(S);
-      if (!item || !id || item.status === id) return;
-      item.status = id; item.doneAt = item.updatedAt = new Date().toISOString();
+    if (!ev.ref || ev.repeat !== 'none') return;
+    try { // a block made from a task labels the task as well
+      const raw = await drive.readFile(ev.ref.wb), S = normalizeWorkbench(raw), item = S.groups.flatMap(g => g.items).find(i => i.id === ev.ref.id), id = label ? S.labels.status.find(l => l.id === label.id || l.name.toLowerCase() === label.name.toLowerCase())?.id : null;
+      if (!item || id === undefined || item.status === id) return;
+      item.status = id; item.updatedAt = new Date().toISOString(); item.doneAt = done ? item.updatedAt : null;
       await drive.writeFile(ev.ref.wb, S);
       host.dropView?.('workbench', ev.ref.wb);
-      tasks = tasks.filter(t => t.id !== ev.ref.id); refresh();
-      toast('The task is marked done in its list too.');
-    } catch { toast('The block is done, but its task list couldn’t be updated.'); }
+      if (done) tasks = tasks.filter(t => t.id !== ev.ref.id);
+      refresh();
+      toast('The task is labelled in its list too.');
+    } catch { toast('The block is labelled, but its task list couldn’t be updated.'); }
+  }
+
+  function labelField(ev, s) {
+    const list = labels.byList.get(ev.ref?.wb) || (labels.all.length ? labels.all : defaultLabels().status);
+    const now = s.label?.id || (s.doneAt ? list.find(isDone)?.id : null);
+    return h('div.cal-field', h('span', 'Label'), h('div.cal-labels', list.filter(l => l.name).map(l => h('button.cal-label', { type: 'button', 'aria-pressed': String(now === l.id), style: { background: l.color, color: ink(l.color) }, on: { click: () => tag(ev, sel.day, now === l.id ? null : l) } }, l.name))));
+  }
+  // the swatch opens the app's colour picker under it
+  function colourField(ev, set) {
+    const same = hex => hex.toUpperCase() === String(ev.color).toUpperCase();
+    return h('div.cal-field', h('span', 'Colour'),
+      h('button.cal-swatch', { type: 'button', 'aria-label': 'Pick a colour', title: 'Pick a colour', 'aria-expanded': String(colouring), style: { background: ev.color }, on: { click: () => { colouring = !colouring; paintSide(); } } }),
+      colouring ? colorPicker({ value: ev.color, presets: COLORS.filter(c => c !== '#06705A'), onCommit: hex => { if (!same(hex)) set({ color: hex }); } }).el : null);
   }
 
   const field = (label, value, onSet, props = {}) => h('label.cal-field', h('span', label), h('input.field', { type: 'text', value, ...props, on: { change: e => onSet(e.target.value, e.target), keydown: e => { if (e.key === 'Enter') e.target.blur(); } } }));
@@ -136,13 +158,13 @@ export async function renderCalendar(root, host) {
       field(repeats ? 'First day' : 'Date', dayOf(start), redate),
       ev.allDay ? null : h('div.cal-two', field('Starts', clock(start), (v, i) => retime('start', v, i)), field('Ends', clock(end), (v, i) => retime('end', v, i))),
       h('div.cal-field', h('span', 'Repeats'), h('div.cal-seg', REPEATS.map(([id, label]) => h('button.btn.sm' + (ev.repeat === id ? '.on' : ''), { type: 'button', 'aria-pressed': String(ev.repeat === id), on: { click: () => { sel.key = id === 'none' ? ev.id : `${ev.id}@${sel.day}`; set({ repeat: id }); } } }, label)))),
-      h('div.cal-field', h('span', 'Colour'), h('div.cal-colors', COLORS.map(c => h('button', { type: 'button', 'aria-label': `Colour ${c}`, 'aria-pressed': String(ev.color === c), style: { background: c }, on: { click: () => set({ color: c }) } })))),
+      colourField(ev, set),
       field('Note', ev.note, v => set({ note: v }), { placeholder: 'Anything to remember' }),
       ev.allDay ? null : h('div.cal-timer',
         h('div', h('span', 'Planned'), h('b', duration((end - start) / 1000))),
         h('div', h('span', 'Spent'), h('b.cal-spent', duration(spentSeconds(s)))),
         h('button.btn.sm', { type: 'button', on: { click: () => { play(s.runningSince ? 'stop' : 'record'); s.runningSince ? stopTimers(events) : startTimer(events, ev, sel.day); changed(); } } }, s.runningSince ? 'Stop timer' : 'Start timer')),
-      h('button.btn.primary', { type: 'button', on: { click: () => finish(ev, sel.day, !s.doneAt) } }, s.doneAt ? 'Not done after all' : 'Mark done'),
+      labelField(ev, s),
       s.doneAt ? h('p.cal-mute', `Done ${new Date(s.doneAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`) : null,
       ev.ref ? h('a.cal-link', { href: `#/workbench/${encodeURIComponent(ev.ref.wb)}` }, 'Open its task list') : null,
       h('div.cal-del',
@@ -223,7 +245,7 @@ export async function renderCalendar(root, host) {
   cal.paint();
   const asked = sessionStorage.getItem('benchroom.calPick');
   if (asked) { sessionStorage.removeItem('benchroom.calPick'); pick(asked); }
-  openTasks().then(list => { if (!gone) { tasks = list; refresh(); } }).catch(() => {});
+  openTasks().then(r => { if (!gone) { tasks = r.tasks; labels = r; refresh(); } }).catch(() => {});
   const tick = setInterval(() => { // the running timer and the "now" line
     const out = side.querySelector('.cal-spent'), ev = sel && byId(sel.id);
     if (out && ev && stateOf(ev, sel.day).runningSince) out.textContent = duration(spentSeconds(stateOf(ev, sel.day)));

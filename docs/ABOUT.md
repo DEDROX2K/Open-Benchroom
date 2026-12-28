@@ -157,7 +157,9 @@ This is a rule of the project, not a setting.
 - **What you and your AI say to each other is never tracked, recorded or reused.** No logs, analytics or copies.
 - What you choose to save (a chat, a page, a fear) is your own file.
 - Your files live in a hidden app folder in **your own Google Drive**. The app cannot see the rest of your Drive.
-- No telemetry and no update checks. The app talks to LM Studio, the local AI relay and Google, and nothing else.
+- No telemetry and no update checks. The app talks to LM Studio, the local AI relay and Google. The one exception:
+  when your writing contains a web link, the desktop app fetches that page to draw a preview card (see
+  [Network](#network)).
 
 ## Why it feels like a game
 
@@ -180,6 +182,128 @@ It should feel like a game, not an app.
 
 Both sign in with Google. There is also an Android app that wraps the web app. A packaged desktop download is not ready
 yet. The website says the app is free.
+
+## Under the hood
+
+*Read from the code on 2026-12-28.*
+
+### The stack
+
+- **Plain ES modules**, HTML and CSS. No TypeScript, no framework in the app's own code, no build step: the file you edit
+  is the file that runs. About 23,000 lines, not counting vendored libraries.
+- **Node 24** for the local server. **Electron** for the desktop app, and the only npm dependency.
+- A few libraries are **vendored** as ready-built files in `web/vendor/`, so nothing is fetched from a package registry
+  to run the app: BlockNote (the editor, MPL-2.0, which brings React with it), Milkdown, EventCalendar and tonette
+  (sound). Fonts (Chivo, Chivo Mono, IM Fell English) are served by the app itself.
+
+### The shape of it
+
+```
+ Browser / Android app                 Desktop app (Electron)
+ open-benchroom.pages.dev              shell  +  Node server on 127.0.0.1:4317
+        │        │                                 │            │
+        │        └── AI relay (same computer) ─────┤            │
+        │                                          │            │
+        ▼                                          ▼            ▼
+ Google Drive (your files)                 LM Studio :1234   ~/Benchroom (vault)
+```
+
+It is **web-first**: the screens in `web/` are the whole app, and they keep your files in Google Drive. The local server
+exists to reach your AI model and to run the desktop-only parts.
+
+| Folder | What is in it |
+|---|---|
+| `web/` | The app's screens, styles and logic. No server needed for files. |
+| `server/` | The local server: AI gateway, request pipeline, vault, module loader |
+| `electron/` | The desktop shell: windows, the global hotkey |
+| `modules/` | Optional features, each with a `manifest.json` |
+| `android/` | A thin wrapper around the web app |
+| `site/` | The website, with the real app embedded as a demo |
+| `scripts/`, `test/` | Demo, packaging and vendoring scripts; the tests |
+
+### Sign-in and storage
+
+- **Google Identity Services** signs you in. The access token is kept in `sessionStorage` only, so closing the tab signs
+  that tab out.
+- The only file permission asked for is `drive.appdata`: a hidden folder that belongs to this app.
+- Drive is called with plain `fetch`, with no Google SDK. Saves to one file go out one at a time, in order, so a slow save
+  can't land on top of a newer one. If another device changed a page in the meantime, their version is kept as a second
+  file. An unsent draft stays on the device until it has been saved.
+- On the desktop, sign-in happens in your normal browser and the token is handed back to the app.
+
+| Thing | How it is kept |
+|---|---|
+| Pages | Markdown (`.md`) |
+| Tasks | `.workbench`, a JSON document |
+| Plans, boards | `.plan`, `.canvas`, JSON documents |
+| Folders | A small `.folder` file. A file is "in" it by a property on the file, so nothing is moved or copied |
+| Compass | Writing as ordinary Markdown pages; dates and choices in `Compass.compass` |
+| Desktop settings, daily notes, quick chats | Plain files in the vault, `~/Benchroom` |
+
+Files the server writes are **atomic**: written to a temporary file, flushed to disk, then renamed over the old one. The
+vault is zipped into one backup a day, and the newest 14 are kept.
+
+### The AI path
+
+- The only model server is **LM Studio** on `127.0.0.1:1234`. The app asks which model is loaded and how much context it
+  has, queues requests, retries and lets you cancel. It can also start LM Studio and load a model with its `lms` tool.
+- A request from a board goes through **12 stages**: input, resolve, scope, compact, build prompt, budget, queue, send,
+  receive, post-process, write, hooks. The Inspector shows each one, can stop before sending (dry run), and lets you edit
+  the exact messages. These records live in memory and are gone when the app closes.
+- The development log records what the app is doing, never a prompt or a reply. For a model error only its kind is
+  written, because the message could quote you.
+
+### The relay: web app to your own model
+
+A website can't reach LM Studio by itself. The desktop app can act as a go-between on the same computer. It accepts calls
+from `open-benchroom.pages.dev` for a short list of AI routes only; settings, backups and the file system stay closed to
+it. Other websites are refused, and the server listens on `127.0.0.1` only, so nothing else on your network can reach it.
+
+### Network
+
+| Where | When |
+|---|---|
+| Google (sign-in and Drive) | Signing in, loading and saving your files |
+| LM Studio, `127.0.0.1:1234` | Asking the AI |
+| The local relay | The web app using the AI on your computer |
+| A linked website | The desktop app drawing a preview card for a link in your writing |
+
+Link previews send no cookies or sign-in details, refuse local and private addresses, limit the size and time of the
+reply, and check every redirect. The page you link to still sees a request from your computer.
+
+### The screens
+
+- **Split screen** shows two files at once. Each half is the app itself in a frame, so their editors and shortcuts can't
+  get crossed, and a file is only open in one place.
+- **One of each**: one writing box, one calendar, one way of dragging things, one design system (`web/ds.css`).
+- **Dark mode is derived.** The stylesheets are written for light; while the app runs, `web/theme.js` turns their greys
+  dark and keeps the colours.
+- **Offline:** a service worker lets the app install on a phone and open without a connection, from the last copy it got.
+  It never stores anything from Google or the AI. Saving needs the connection back.
+- **Desktop window:** sandboxed, with context isolation and no Node in the page. The page can only minimise, maximise and
+  close the window.
+
+### Modules
+
+Features such as Compass, the Inspector, daily notes, quick chat and themes are folders in `modules/`. A broken module is
+skipped with a visible error and the app still starts, and the core works with every module off.
+
+### Running and checking it
+
+```
+npm start              the desktop app
+node server/index.js   the server alone, in any browser
+npm run demo           sample files, no Google sign-in (port 4320)
+npm test               Node's built-in test runner, about 190 tests
+node scripts/apk.js    the Android app
+node scripts/pack-win.js   the Windows package
+```
+
+The tests also hold the project's own rules: the background colour, the design tokens, an animated icon for every
+button, safe CSS, and the same privacy words on the app and the website. The website is published by a GitHub Actions
+workflow on every push to `main`.
+
+---
 
 ## Who it is for
 

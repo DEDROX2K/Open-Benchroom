@@ -290,6 +290,9 @@ export async function renderHome(root, host) {
 
   // ---------- put it together ----------
   const summary = sec('home-day', h('div.home-bar', line, sumBtn), brief.el);
+  // they come in ten seconds after the app was opened (user); their room is kept, so nothing moves when they do
+  const wait = 10000 - performance.now();
+  if (wait > 0) { summary.classList.add('home-wait'); setTimeout(() => { summary.classList.remove('home-wait'); if (summary.isConnected) build([line, sumBtn]); }, wait); }
   const main = h('div.home-main', h('div.home-col', summary), band,
     h('div.home-col', sec('home-files', filesBar, folders.el, list)));
   const page = h('div.screen.tk-page.home-page', head, h('div.home-body', day.el, main), door.el);

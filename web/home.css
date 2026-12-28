@@ -86,6 +86,7 @@ span.home-name { display: flex; align-items: center; }
 
 /* the day, said plainly, with the summary behind it */
 .home-day > .home-bar { gap: 4px; }
+.home-day.home-wait { visibility: hidden; }
 .home-line { flex: 1; min-width: 240px; padding: 8px 16px; border-radius: 4px; background: #D9D9D9; font: 400 var(--ds-fs-md)/20px var(--mono); color: #0F0F0A; }
 .home-page .home-sum { align-self: stretch; padding: 0 16px; border: 0; font: 400 var(--ds-fs-md)/20px var(--mono); border-radius: 4px; background: #14D3A8; color: #06503F; }
 

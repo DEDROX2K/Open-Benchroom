@@ -53,31 +53,42 @@ const svg = (w, h, cell, body, cls) => `<svg class="${cls}" width="${w * cell}" 
 
 /* ---------- the folder ---------- */
 const W = 38, H = 33;
-/** open 0..3: the front tips down and the papers rise. build 0..1: how much of it exists. fall 0..4: coming apart.
- *  drop: a sheet on its way in (its height above the folder). squash: the front's one bounce as it shuts. */
-export function folderSvg({ colour = 'yellow', icon = null, open = 0, build = 1, fall = 0, drop = null, squash = 0, cell = 2 } = {}) {
+/** Flat, seen straight on, traced cell for cell from the user's picture (2026-12-28): the front with its stepped tab,
+ *  the edge of each paper down its right, the back cover's edge last, one strip of floor along the bottom.
+ *  count 0..3: papers in it, one a file. open 0..3: the front tilts towards you and the papers come out a little. build 0..1: how much of it
+ *  exists. fall 0..4: coming apart. drop: one paper on its way in (its height from the top). squash: the front's one bounce. */
+export function folderSvg({ colour = 'yellow', icon = null, count = 0, open = 0, build = 1, fall = 0, drop = null, squash = 0, cell = 2 } = {}) {
   const c = FOLDER_COLOURS[colour] || FOLDER_COLOURS.yellow;
   const g = canvas(W, H);
-  // the back, its tab stepping down into it on the left: one shape, so nothing stands up behind
-  const back = rect(3, 9, 33, 29, c.b);
-  for (let y = 4; y <= 8; y++) back.push(...rect(3, y, 13 + (y - 4), y, y === 4 ? c.o : c.b));
+  const n = Math.max(0, Math.min(3, count));
+  const x0 = 3 + (3 - n), y0 = 8;      // thin ones stay in the middle of their box
+  const edge = x0 + 23 + n * 2;        // the back cover's edge, one paper further right for each file
+  const at = (cells, colour_) => cells.map(([x, y]) => [x0 + x, y0 + y, colour_]);
+
+  // the back cover: its edge on the right, and the bit of its tab that shows behind the front's
+  const back = rect(edge, y0 + 7 + n, edge, y0 + 22, c.b)
+    .concat(at([[11, 1], [12, 1], [13, 1], [14, 1], [12, 2], [13, 2], [14, 2], [15, 2]], c.b));
   g.layer(back);
-  const top = 10 - open * 2; // the papers, peeking over the front and rising as it opens
-  g.layer(rect(6, top, 30, 27, (x, y) => ((y - top) % 3 === 2 && x > 8 && x < 28 - ((y * 5) % 7) ? SHADE : PAPER)));
-  if (drop != null) g.layer(rect(13, drop, 23, drop + 11, (x, y) => (y > drop + 1 && y < drop + 10 && (y - drop) % 3 === 0 && x > 15 && x < 21 ? SHADE : PAPER)));
+  for (const [x, y] of [[10, 0], [16, 1], [17, 2]]) g.put(x0 + x, y0 + y, INK); // the picture's heavier corners
+  // the papers, furthest first; tilted, they slide up out of it
+  const rise = [0, 3, 5, 6][open] || 0;
+  for (let i = n - 1; i >= 0; i--) g.layer(rect(x0 + 9, y0 + 6 + i - Math.max(0, rise - i), x0 + 23 + i * 2, y0 + 21, PAPER));
+  // one paper on its way in, behind the front
+  if (drop != null) g.layer(rect(x0 + 7, drop, x0 + 17, drop + 12, PAPER));
+  // the front: tilted, each row leans a little further out than the one under it. Only the front, so the papers stay crisp
+  const tilt = y => Math.round((Math.max(0, y0 + 22 - y) * Math.min(open, 3)) / 22);
+  const top = x => (x <= 9 ? 1 : x === 10 ? 2 : x === 11 ? 3 : x <= 18 ? 4 : x - 14); // its top edge, down from the tab
   const front = [];
-  const lip = 12 + open + squash;
-  for (let y = lip; y <= 29; y++) {
-    const flare = open >= 2 && y < lip + 5 ? 1 : 0; // opened, its lip leans out towards you
-    const from = 3 - flare, to = 33 + flare;
-    for (let x = from; x <= to; x++) front.push([x, y, y === lip || (x === to && y < 29) ? c.h : x === from || y === 29 || (y === 28 && x < 6) ? c.o : c.y]);
+  for (let x = 1; x <= 21; x++) {
+    for (let y = top(x) + squash; y <= 22; y++) front.push([x0 + x - tilt(y0 + y), y0 + y, y === top(x) + squash || x === 21 ? c.h : x === 1 ? c.o : c.y]);
   }
   g.layer(front);
+  for (let x = x0 + 1; x <= edge; x++) { g.put(x, y0 + 22, c.o); g.put(x, y0 + 23, INK); } // the floor, unbroken
   const noise = (x, y) => (x * 7 + y * 13 + ((x * y) % 5)) % 7;
   const keep = build < 1 ? (x, y) => (H - y) + noise(x, y) <= build * (H + 6) : fall ? (x, y) => noise(x >> 2, y >> 2) >= fall * 2 - 2 : null;
   const move = fall ? (x, y) => [((x >> 2) - 4) * Math.floor(fall / 2), Math.floor((fall * fall * (1 + noise(x >> 2, y >> 2))) / 5)] : null;
   let body = paths(g, keep, move);
-  if (icon && build >= 1 && !fall) body += `<path transform="translate(11 ${Math.min(15, lip + 1)})" fill="${c.b}" d="${icon}"/>`;
+  if (icon && build >= 1 && !fall) body += `<path transform="translate(${x0 + 4 - tilt(y0 + 14)} ${y0 + 7 + squash})" fill="${c.b}" d="${icon}"/>`;
   return svg(W, H, cell, body, 'px-folder');
 }
 

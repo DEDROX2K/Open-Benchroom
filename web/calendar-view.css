@@ -4,7 +4,7 @@
 .kal [hidden] { display: none; }
 .kal button { font: inherit; letter-spacing: 0; text-transform: none; cursor: var(--cur-pointer, pointer); }
 
-.kal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.kal-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .kal .kal-title { margin: 0 12px 0 0; font: 500 var(--ds-fs-xl)/36px var(--head); white-space: nowrap; }
 .kal .kal-nav { height: var(--ds-h-md); display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 0; border-radius: 4px; background: #fff; color: #16171F; }
 .kal .kal-nav.ic { width: var(--ds-h-md); padding: 0; }
@@ -13,6 +13,19 @@
 .kal-tabs { display: flex; gap: 4px; margin-right: 8px; }
 .kal .kal-tab { height: var(--ds-h-md); padding: 0 12px; border: 0; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; }
 .kal .kal-tab.on { border-radius: 4px; background: #2D2D2D; color: #fff; }
+.kal .kal-tab.ic { width: var(--ds-h-md); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+
+/* the little month under Today: press a day, or drag over several */
+.kal-pick { position: absolute; z-index: 20; box-sizing: border-box; width: 240px; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 2px solid #16171F; border-radius: 4px; background: #fff; user-select: none; touch-action: none; }
+.kal-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kal-pick-head b { font: 500 var(--ds-fs-md)/20px var(--head); }
+.kal-pick-week, .kal-pick-days { display: grid; grid-template-columns: repeat(7, 1fr); }
+.kal-pick-week span { color: #6E6E73; font-size: 11px; text-align: center; }
+.kal .kal-pick-days button { height: var(--ds-h-sm); padding: 0; border: 0; border-radius: 0; background: none; color: inherit; }
+.kal .kal-pick-days button.off { color: #A8A8B0; }
+.kal .kal-pick-days button.today { box-shadow: inset 0 0 0 1px #06705A; border-radius: 4px; }
+.kal .kal-pick-days button:hover { background: #EDEDEF; }
+.kal .kal-pick-days button.in { background: #2D2D2D; color: #fff; }
 
 .kal-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; border-radius: 4px; background: #fff; }
 .kal-inner { display: grid; grid-template-columns: 56px repeat(var(--days), minmax(var(--min, 96px), 1fr)); grid-template-rows: auto auto calc(var(--kal-hour, 48px) * 24); min-width: 100%; width: max-content; box-sizing: border-box; }
