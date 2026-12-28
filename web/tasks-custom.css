@@ -131,12 +131,12 @@
   .wb-bell__n { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 4px; background: var(--blue, #06705A); color: #fff; font: 400 11px/14px var(--mono); font-style: normal; }
   .wb-head .flt-pop { position: fixed; left: 8px; right: 8px; width: auto; min-width: 0; max-width: none; }
 
-  .wb-root { --tk-h: 24px; --tk-fs: 11px; --tk-name: 200px; --tk-status: 104px; --tk-priority: 40px; --tk-date: 72px; --tk-num: 60px; --tk-pbs: .45; }
-  .wb-root[data-size="m"] { --tk-h: 28px; --tk-fs: 12px; --tk-name: 216px; --tk-status: 120px; --tk-priority: 44px; --tk-date: 80px; --tk-num: 68px; --tk-pbs: .55; }
-  .wb-root[data-size="l"] { --tk-h: 36px; --tk-fs: 14px; --tk-name: 232px; --tk-status: 148px; --tk-priority: 48px; --tk-date: 96px; --tk-num: 80px; --tk-pbs: .65; }
+  .wb-root { --tk-h: 24px; --tk-fs: 11px; --tk-status: 104px; --tk-priority: 40px; --tk-date: 72px; --tk-num: 70px; --tk-pbs: .45; }
+  .wb-root[data-size="m"] { --tk-h: 28px; --tk-fs: 12px; --tk-status: 120px; --tk-priority: 44px; --tk-date: 80px; --tk-num: 76px; --tk-pbs: .55; }
+  .wb-root[data-size="l"] { --tk-h: 36px; --tk-fs: 14px; --tk-status: 148px; --tk-priority: 48px; --tk-date: 96px; --tk-num: 88px; --tk-pbs: .65; }
   .group { --w-status: var(--tk-status); --w-priority: var(--tk-priority); --w-date: var(--tk-date); --w-cost: var(--tk-num); --w-number: var(--tk-num); --w-progress: var(--tk-date); margin-bottom: 16px; }
   .group .scroll { margin: 0; padding: 2px 0; scroll-snap-type: none; container-type: inline-size; }
-  .group .tbl { --cols: 0px 24px var(--tk-name) var(--tk-h) var(--wcols, var(--w-status) var(--w-priority) var(--w-date)); row-gap: 4px; width: max-content; }
+  .group .tbl { row-gap: 4px; width: max-content; }
   .group .row { column-gap: 4px; }
 
   .group .row--ghead { display: flex; gap: 4px; height: 28px; min-height: 0; width: 100cqw; margin: 0; }
@@ -189,6 +189,14 @@
   /* the cost tile stays inside its own column */
   .group .col-cost .numwrap, .group .col-cost .numwrap:not(.is-empty), .group .col-cost .numwrap:focus-within { box-sizing: border-box; width: calc(100% - 4px); min-width: 0; margin: 0 auto; padding: 0 8px; justify-content: center; }
   .group .col-cost .numin { min-width: 0; }
+  /* the pointed shape is squeezed at both ends and the figure takes the room (user, 2026-12-28) */
+  .group .col-cost .numwrap:not(.is-empty), .group .col-cost .numwrap:focus-within { padding: 0 6px; }
+  .group .col-cost .numwrap:not(.is-empty)::before, .group .col-cost .numwrap:focus-within::before { -webkit-mask-size: 9px 100%, 9px 100%, calc(100% - 16px) 100%; mask-size: 9px 100%, 9px 100%, calc(100% - 16px) 100%; }
+  .group .numwrap .cur, .group .sumpill .cur { font-size: 11px; }
+  .group .col-cost .numwrap:not(.is-empty), .group .col-cost .numwrap:focus-within { padding: 0 4px; }
+  .group .row--sum .sumpill--tot { justify-content: center; padding: 0 2px; gap: 0; }
+  /* the name leaves room for one whole column; only the edge of the next shows, to be swiped in (user, 2026-12-28) */
+  .group .tbl { --cols: 0px 24px max(128px, calc(100cqw - var(--peek) - 44px - var(--tk-h) - var(--w-first, 68px))) var(--tk-h) var(--wcols, var(--w-status) var(--w-priority) var(--w-date)); --peek: 14px; }
   .group .lbl--priority .pb { --pbs: var(--tk-pbs); }
   .group .lbl--status > svg, .group .lbl--status > i, .group .lbl--status > .ic { display: none; }
   .group .lbl { overflow: hidden; white-space: nowrap; }

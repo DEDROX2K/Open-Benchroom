@@ -243,6 +243,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const colVarMap = order => {
     const data = order.filter(c => c !== 'name'), v = {};
     v['--wcols'] = data.map(c => `var(--w-${c})`).join(' ');
+    v['--w-first'] = data.length ? `var(--w-${data[0]})` : '0px';   // phones size the name so this column fits beside it
     v['--wcols-all'] = order.map(c => (c === 'name' ? 'var(--dw-name, 240px) 28px' : `var(--w-${c})`)).join(' ');
     data.forEach((c, n) => { v[`--c-${c}`] = String(5 + n); });
     let at = 3; order.forEach(c => { v[`--d-${c}`] = String(at); at += c === 'name' ? 2 : 1; });
