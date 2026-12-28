@@ -120,19 +120,22 @@ export async function renderPage(root, host, fileId) {
   const me = auth.getProfile()?.name || 'You';
   const crumb = h('b', title || 'Untitled');
   const nameTitle = () => { const t = suggestTitle(md); if (!t) return toast('Write something first.'); titleTouched = true; title = t; titleEl.value = t; crumb.textContent = t; fitTitle(); document.title = `${t} — Benchroom`; saver.change({ title }); };
-  const nextWidth = () => { width = WIDTHS[(WIDTHS.findIndex(w => w[0] === width) + 1) % WIDTHS.length][0]; localStorage.setItem('benchroom.pageWidth', width); paintWidth(); margin?.layout(); suggest?.reset(); toast(`Page width: ${width}`); };
-  const pageActs = h('div.pg-acts',
+  const nextWidth = () => { width = WIDTHS[(WIDTHS.findIndex(w => w[0] === width) + 1) % WIDTHS.length][0]; localStorage.setItem('benchroom.pageWidth', width); paintWidth(); margin?.layout(); suggest?.reset(); toast(`Page width: ${width}`, null, 'expand'); };
+  const suggestTitleBtn = (
     h('button.tb-btn.pg-suggest', { type: 'button', title: 'Suggest title', 'data-ai': '', on: { pointerdown: e => e.preventDefault(), click: () => nameTitle() } }, h('span', { html: icon('sparkles', 14) }), h('span.vh', 'Suggest title')));
-  const widthBtn = h('button.tb-btn.pg-width', { type: 'button', title: 'Narrow, medium or wide', on: { click: () => nextWidth() } }, h('span', { html: icon('expand', 14) }), h('span.vh', 'Width'));
+  const widthBtn = h('button.tb-btn.pg-width', { type: 'button', title: 'Narrow, medium or wide', on: { click: () => nextWidth() } }, h('span', { html: icon('full-width', 14) }), h('span.vh', 'Width'));
   const byline = createByline({ name: me, minutes: () => wordStats(md).minutes, text: () => `${title}. ${mount.querySelector('.ProseMirror')?.innerText || ''}` });
-  const sheet = h('article.doc-sheet', pageActs, byline.el, titleEl, mount);
+  byline.el.append(suggestTitleBtn); // on the line with the reading time, not a row of its own
+  const sheet = h('article.doc-sheet', byline.el, titleEl, mount);
   const moreBtn = dotsButton(() => openMenu());
   // one button, one place: it says View while you write and Edit while you read
   const readBtn = h('button.sg-toggle.pg-view', { type: 'button', on: { click: () => toggleRead(!reading) } });
-  const paintRead = on => { readBtn.title = on ? 'Back to writing' : 'Read it, full screen'; readBtn.innerHTML = `<span>${icon(on ? 'edit' : 'eye', 14)}</span><span>${on ? 'Edit' : 'View'}</span>`; };
+  const paintRead = on => { readBtn.title = on ? 'Edit: back to writing' : 'View: read it, full screen'; readBtn.innerHTML = `<span>${icon(on ? 'edit' : 'eye', 14)}</span><span>${on ? 'Edit' : 'View'}</span>`; };
   paintRead(false);
   const edited = meta.modifiedTime ? `Edited ${new Date(meta.modifiedTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
-  const bar = h('div.pg-bar', h('nav.pg-crumbs', { 'aria-label': 'Where this page is' }, h('span', { html: icon('file', 16) }), crumb),
+  // the way back sits before the name on phones only (user): the desktop has its way home in the bar above
+  const goBack = e => { if (history.length > 1) { e.preventDefault(); history.back(); } };
+  const bar = h('div.pg-bar', h('nav.pg-crumbs', { 'aria-label': 'Where this page is' }, h('a.pg-home', { href: '#/', title: 'Back', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: goBack } }), h('span', { html: icon('file', 16) }), crumb),
     status, h('span.pg-edited', edited), readBtn, moreBtn);
   const top = h('div.pg-top', bar);
   const dock = h('div.pg-dock', { hidden: true });
@@ -288,7 +291,7 @@ export async function renderPage(root, host, fileId) {
   }
   if (!isPhone()) {
     chats = appChat();
-    screen.chatCtx = { getDoc: () => md, thinking: think.on, onInsert: t => insertBelow(t), onReplace: (t, excerpt) => replaceQuote(t, excerpt), onQuote: () => { quotedAt = view().state.selection.from; } };
+    screen.chatCtx = { kind: 'page', getDoc: () => md, thinking: think.on, onInsert: t => insertBelow(t), onReplace: (t, excerpt) => replaceQuote(t, excerpt), onQuote: () => { quotedAt = view().state.selection.from; } };
   }
   inspector?.restore(); // left open last time (it shares the side with the chats, so only after they exist)
 
@@ -435,8 +438,8 @@ export async function renderPage(root, host, fileId) {
       { label: 'Outline', icon: 'list', run: () => showOutline(moreBtn, view()) },
       isPhone() ? null : { label: 'Link the selected words', icon: 'link', run: addLink },
       { label: document.body.classList.contains('doc-focus') ? 'Leave focus mode' : 'Focus mode', icon: 'expand', run: () => toggleFocus() },
-      '-', { head: 'Page width' },
-      ...WIDTHS.map(([name]) => ({ label: name + (name === width ? '  ✓' : ''), run: () => { width = name; localStorage.setItem('benchroom.pageWidth', name); paintWidth(); margin?.layout(); suggest?.reset(); } })),
+      ...(isPhone() ? [] : ['-', { head: 'Page width' },
+      ...WIDTHS.map(([name]) => ({ label: name + (name === width ? '  ✓' : ''), run: () => { width = name; localStorage.setItem('benchroom.pageWidth', name); paintWidth(); margin?.layout(); suggest?.reset(); } }))]),
       ...fileItems({
         host, kind: 'page', fileId, meta, title: () => cleanTitle(title), print: true, deleted: () => saver.discard(),
         duplicate: () => { sync(); return drive.createText(fileName(`${cleanTitle(title)} copy`, 'page'), fileText()); },

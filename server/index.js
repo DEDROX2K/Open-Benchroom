@@ -18,6 +18,7 @@ import { ModuleHost } from './core/modules.js';
 import { Telemetry } from './core/telemetry.js';
 import { linkPreview } from './core/linkPreview.js';
 import { suggest } from './core/suggest.js';
+import { pick } from './core/pick.js';
 import { ModelStarter } from './core/modelStarter.js';
 import { Desktop, openPath } from './core/desktop.js';
 
@@ -125,7 +126,7 @@ const errStatus = e => e.status || ({ 'not-found': 404, 'bad-id': 400, 'read-onl
 
 const LOCAL_ORIGIN = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
 const WEB_ORIGINS = ['https://open-benchroom.pages.dev'];
-const RELAY_ROUTES = /^\/api\/(hello|status|events|scratch|run|suggest|m\/banter\/talk|m\/compass\/(ask|cards|rehearse)|preview|runs\/run_[\w-]+(\/cancel)?|canvases\/c_[\w-]+(\/ops)?)$/;
+const RELAY_ROUTES = /^\/api\/(hello|status|events|scratch|run|suggest|pick|m\/banter\/talk|m\/compass\/(ask|cards|rehearse)|preview|runs\/run_[\w-]+(\/cancel)?|canvases\/c_[\w-]+(\/ops)?)$/;
 
 async function handle(app, req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');
@@ -296,6 +297,11 @@ async function api(app, req, res, url, p, m) {
   }
 
   // next words for the Pages screen: straight to the model, nothing recorded
+  // the words for something the chat would add (server/core/pick.js): nothing recorded
+  if (p === '/api/pick' && m === 'POST') {
+    try { return send(res, 200, await pick(gateway, body || {})); }
+    catch (e) { return send(res, 502, { error: e.message, code: e.code }); }
+  }
   if (p === '/api/suggest' && m === 'POST') {
     try { return send(res, 200, await suggest(gateway, body || {})); }
     catch (e) { return send(res, 502, { error: e.message, code: e.code }); }

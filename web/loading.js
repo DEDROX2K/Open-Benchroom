@@ -6,6 +6,7 @@ import { h, icon } from './ui.js';
 import { play as sound } from './sound.js';
 import { game, late, show, away, still, BEAT } from './game.js';
 import { LOOPS } from './bleeps.js';
+import { loaderHead } from './logo-anim.js';
 
 const PIXELS = '1101111010101101010100101010110111011110'; // the little pattern beside the bar, 8 across
 const DOTS = 8, NOISE = '!^*{}%"#&/<>?';
@@ -17,6 +18,25 @@ const noise = n => Array.from({ length: n }, () => NOISE[Math.floor(Math.random(
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 let up = false; // one at a time
+
+/**
+ * The small one, for moving between files (user, 2026-12-28, their picture): the head, the cone, three dots, "Loading"
+ * and a bar, in the middle of the page. The bar across the top stays where it is. Covers `root` while `work` runs.
+ */
+export async function passing(root, work, { least = 480 } = {}) {
+  const el = h('div.ld-lite', { role: 'status', 'aria-label': 'Loading' },
+    h('div.ld-lite-art', { 'aria-hidden': 'true' }, h('span', { html: loaderHead(92) }), h('span', { html: cone.replaceAll('ld-cone', 'ld-lite-cone') }), h('b', h('i'), h('i'), h('i'))),
+    h('p', 'Loading'), h('i.ld-lite-bar'));
+  root.append(el);
+  sound('progress');
+  const since = performance.now();
+  try { return await work(); }
+  finally {
+    await sleep(Math.max(0, least - (performance.now() - since)));
+    el.classList.add('out');
+    sleep(240).then(() => el.remove());
+  }
+}
 
 /**
  * Wait for `work` (a promise, or a function to run once the screen is covered) behind the loading screen, under `name`.

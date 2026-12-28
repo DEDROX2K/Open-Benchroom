@@ -5,6 +5,7 @@
    The rules are in docs/DESIGN-SYSTEM.md, and test/design-system.test.js enforces the scale.
    ========================================================================== */
 :root {
+  -webkit-tap-highlight-color: transparent; /* no blue box on a touched button (user, 2026-12-28); inherited, so shadow roots too */
   /* corners: sharp. 0 is allowed, 50% only for true circles (dots, avatars) */
   --ds-r1: 4px;                 /* small things: chips, checkboxes, keys, badges */
   --ds-r2: 4px;                 /* controls, cards, menus, windows */
@@ -130,7 +131,7 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
 .caret-mirror { position: fixed; left: 0; top: 0; visibility: hidden; overflow: hidden; border-style: solid; pointer-events: none; }
 
 /* ---------- Surfaces: menu, popup, card, dialog ---------- */
-.ds-menu, .ds-card { border: 1px solid var(--ds-line); border-radius: var(--ds-r2); background: var(--ds-surface-lo); color: var(--ds-ink); box-shadow: 0 8px 24px rgba(22, 23, 31, .14); }
+.ds-menu, .ds-card { border: 1px solid var(--ds-line); border-radius: var(--ds-r2); background: var(--ds-surface-lo); color: var(--ds-ink); box-shadow: 0 0 0 1px #E2E2E7; }
 .ds-menu { padding: var(--ds-s1); }
 .ds-menu button { display: flex; align-items: center; gap: var(--ds-s2); width: 100%; height: var(--ds-h-sm); padding: 0 var(--ds-s3); border: 0; border-radius: var(--ds-r1); background: none; color: inherit; font: 400 var(--ds-fs-sm)/1 var(--mono); text-align: left; }
 .ds-menu button:hover { background: var(--ds-surface); }
@@ -258,3 +259,7 @@ body .chrome .theme-btn svg { width: 14px; height: 14px; }
 #toast button { flex: none; white-space: nowrap; }
 /* no model here (phones, and the web version without a relay): no AI buttons */
 html.no-ai [data-ai] { display: none !important; }
+
+/* ---------- touch (user, 2026-12-28): the app never zooms, and pulling down never reloads it ---------- */
+html { touch-action: pan-x pan-y; }
+html, body { overscroll-behavior: none; }

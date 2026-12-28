@@ -40,7 +40,10 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const screen = document.createElement('div');
   screen.className = embed ? 'screen wb-embed' : 'screen';
   root.append(screen);
-  screen.chatCtx = { getDoc: () => `The task list "${S.title}", as CSV:\n${toCsv(S)}` };
+  screen.chatCtx = { kind: 'tasks', fileId, getDoc: () => `The task list "${S.title}", as CSV:\n${toCsv(S)}`,
+    // ticked tasks are what the chat talks about
+    selection: () => (S?.groups || []).flatMap(g => g.items.filter(i => sel.has(i.id)).map(i => `Task "${i.name || 'Untitled'}" in section "${g.name}"${i.notes ? `: ${i.notes}` : ''}`)).join('\n'),
+    tasks: { insert: tasks => addTasks(tasks), over: (x, y) => dropAt(x, y, true), drop: (tasks, x, y) => { const to = dropAt(x, y); if (to) addTasks(tasks, to.gid, to.before); return !!to; } } };
 
   let S, meta;
   try {
@@ -720,28 +723,23 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   }
 
   // ---------- AI planner: ask for a list, press Insert, the lines become tasks ----------
-  // The model answers in up to two parts, both optional: a short reply to the question, then a "TASKS:" block with
-  // one line per task, "- Title :: description". The title becomes the task name, the description its notes.
-  const AI_STYLE = 'You help plan work on a task board. Reply in up to two parts, and use only the parts that are needed. Part 1: if I asked a question, answer it in one or two plain sentences. Part 2: if a list of tasks would help, or I asked for one, write a line that says only TASKS: and then one bullet per task in the form "- Title :: description". The title is a short one-liner of 2 to 7 words (even shorter if I ask for a few words, longer only if I ask for it). The description is one plain sentence of context for that task: what it covers and why. No numbering, no headings, no bold, nothing after the list. If I only ask for a list, send only part 2.';
-  const parseTasks = text => {
-    const t = String(text || ''), m = t.match(/^\s*\**tasks:?\**\s*$/im);
-    const lines = (m ? t.slice(m.index + m[0].length) : t).split('\n').map(l => l.trim());
-    return lines.filter(l => /^([-*•]|\d+[.)])\s+/.test(l)).map(l => l.replace(/^([-*•]|\d+[.)])\s+/, '').replace(/^\[[ xX]\]\s*/, '').replace(/\*\*|__|`/g, '').trim())
-      .map(l => { const k = l.indexOf('::'); return k > 0 ? { name: l.slice(0, k).trim(), notes: l.slice(k + 2).trim() } : { name: l, notes: '' }; })
-      .filter(x => x.name).slice(0, 40).map(x => ({ name: x.name.length > 90 ? x.name.slice(0, 87) + '…' : x.name, notes: x.notes }));
-  };
-  const answerOf = text => { const t = String(text || ''), m = t.match(/^\s*\**tasks:?\**\s*$/im); return (m ? t.slice(0, m.index) : (parseTasks(t).length ? '' : t)).trim(); };
-  const formatReply = text => {
-    const ans = answerOf(text), tasks = parseTasks(text);
-    return (ans ? markdown(ans) : '') + (tasks.length ? `<div class="cp-tasks"><div class="cp-tasks__h">Tasks to insert</div><ul>${tasks.map(x => `<li><b>${esc(x.name)}</b>${x.notes ? `<span>${esc(x.notes)}</span>` : ''}</li>`).join('')}</ul></div>` : '');
-  };
   const boardText = () => `The task board "${S.title || 'Untitled'}". ${S.groups.length ? S.groups.map(g => `Section "${g.name}"${g.items.length ? ': ' + g.items.map(i => i.name || 'Untitled').join('; ') : ' (empty)'}`).join('. ') : 'It has no sections yet.'}`;
-  function insertTasks(text) {
-    const tasks = parseTasks(text); if (!tasks.length) return;
-    let g = S.groups.find(x => x.id === aiGid) || S.groups[0];
+  // where a dragged task would land: a section, before the row it is over
+  function dropAt(x, y, show) {
+    const el = x < 0 ? null : shadow.elementFromPoint(x, y), sec = el?.closest('.group'), row = el?.closest('.row--item');
+    sheet.querySelectorAll('.group.is-drop').forEach(n => { if (!show || n !== sec) n.classList.remove('is-drop'); });
+    if (!sec) return !S.groups.length && el?.closest('.sheet') ? { gid: null } : null;
+    if (show) sec.classList.add('is-drop');
+    return { gid: sec.dataset.g, before: row?.dataset.id };
+  }
+  function addTasks(tasks, gid = aiGid, before = null) {
+    if (!tasks.length) return;
+    let g = S.groups.find(x => x.id === gid) || S.groups[0];
     if (!g) { g = newGroup(0); S.groups.push(g); }
     g.collapsed = false; aiGid = g.id;
-    tasks.forEach(x => { const it = newItem(x.name); it.notes = x.notes; g.items.push(it); });
+    const made = tasks.map(x => { const it = newItem(x.name); it.notes = x.notes; if (x.date) it.date = x.date; if (x.time) it.time = x.time; return it; });
+    const at = g.items.findIndex(i => i.id === before);
+    g.items.splice(at < 0 ? g.items.length : at, 0, ...made);
     save(); render(); if (ai) ai.titleEl.textContent = `Adding to “${g.name}”`;
     toast(`Added ${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} to “${g.name}”`);
   }
@@ -751,12 +749,10 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     if (!ai) {
       aiDock = document.createElement('div'); aiDock.className = 'wb-ai'; root.append(aiDock);
       ai = new ChatPanel({
-        host, side: 'right', tab: 'Plan', title: 'Plan with AI', voiceList: [{ id: 'planner', name: 'Planner', style: AI_STYLE }],
-        hint: 'Ask a question or for a list, like ten tasks to launch a podcast. Press Insert to add the tasks, with their descriptions as notes.', placeholder: 'Ask for a list of tasks…  (Enter sends)',
-        getDoc: boardText, insertLabel: t => { const n = parseTasks(t).length; return n ? `Insert ${n} ${n === 1 ? 'task' : 'tasks'}` : null; },
-        onInsert: insertTasks, onClose: closeAi,
+        host, side: 'right', tab: 'Plan', title: 'Plan with AI', voiceList: [{ id: 'planner', name: 'Planner', style: '' }], kind: () => 'tasks', tasksTarget: () => screen.chatCtx.tasks,
+        hint: 'Ask a question or for a list, like ten tasks to launch a podcast. Press Insert or drag the tasks into a section. Their descriptions become notes.', placeholder: 'Ask for a list of tasks…  (Enter sends)',
+        getDoc: boardText, onClose: closeAi,
       });
-      ai.formatReply = formatReply;
       ai.el.querySelector('[aria-label="Move to the other side"]')?.remove();
       aiDock.append(ai.el);
       edgeResize(aiDock, { edge: 'left', key: 'benchroom.aiW', min: 300, max: 720 });
@@ -803,7 +799,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     // the colour its block wears on a calendar, picked as a calendar block's is
     const swatch = wrap.querySelector('.tcolor');
     swatch.addEventListener('click', () => {
-      const open = wrap.querySelector('.drawer__props > .cp');
+      const open = wrap.querySelector('.drawer__props > .clrp');
       if (open) open.remove();
       else wrap.querySelector('.drawer__props').append(colorPicker({ value: i.color || '#00C875', presets: COLORS.filter(c => c !== '#06705A'), onCommit: hex => { i.color = hex; swatch.style.background = hex; touch(i); save(); } }).el);
       swatch.setAttribute('aria-expanded', String(!open));

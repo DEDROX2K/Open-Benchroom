@@ -415,8 +415,8 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 
 /* popups, drawer */
 .pop, .drawer { border: 1px solid rgba(22, 23, 31, .14); background: #fff; color: #16171F; }
-.pop { border-radius: 4px; box-shadow: 0 6px 24px rgba(22, 23, 31, .12) !important; }
-.drawer { box-shadow: -6px 0 24px rgba(22, 23, 31, .1) !important; }
+.pop { border-radius: 4px; box-shadow: 0 0 0 1px #E2E2E7 !important; }
+.drawer { box-shadow: 0 0 0 1px #E2E2E7 !important; }
 .scrim { background: rgba(22, 23, 31, .22); }
 .pop .chip { border-radius: 4px; font: 400 12px var(--mono); text-transform: uppercase; }
 .bulk { background: #16171F; color: #fff; border: 0; border-radius: 4px; }
@@ -603,7 +603,7 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 /* ---------- the add row is the summary row: a circle with the bars and totals beside it; the box opens when you press the circle ---------- */
 .addcell { grid-column: 3 / 5; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .addbtn { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #FAFAFA; color: #16171F; display: grid; place-items: center; padding: 0; transition: background-color .2s, box-shadow .2s, transform .2s; }
-.addbtn:hover { background: #fff; box-shadow: 0 1px 3px rgba(22, 23, 31, .18); }
+.addbtn:hover { background: #fff; box-shadow: none; }
 .addbtn:active { transform: scale(.94); }
 .addbtn:focus-visible { outline: 2px solid var(--blue, #06705A); outline-offset: 2px; }
 .addbtn svg { width: 18px; height: 18px; }
@@ -635,7 +635,7 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 .flt-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: 336px; max-width: calc(100vw - 32px); box-sizing: border-box;
   display: grid; gap: 16px; padding: 16px; background: #fff; border-radius: 4px;
-  box-shadow: 0 1px 2px rgba(22, 23, 31, .12), 0 8px 24px rgba(22, 23, 31, .12);
+  box-shadow: 0 0 0 1px #E2E2E7;
   animation: fltIn .18s cubic-bezier(.2, 0, 0, 1);
 }
 @keyframes fltIn { from { opacity: 0; transform: translateY(-4px); } }
@@ -696,7 +696,7 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 .pop--labels .more { position: absolute; right: -26px; top: 50%; margin-top: -12px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #6C6D78; opacity: 0; transition: opacity .15s, background-color .15s; cursor: var(--cur-pointer, pointer); }
 .pop--labels .edit-row:hover .more, .pop--labels .edit-row.is-menu .more, .pop--labels .more:focus-visible { opacity: 1; }
 .pop--labels .more:hover { background: rgba(22, 23, 31, .08); }
-.pop--labels .lmenu { display: none; position: absolute; top: calc(100% + 4px); left: 28px; z-index: 5; min-width: 176px; padding: 6px; background: #fff; border-radius: 4px; box-shadow: 0 1px 2px rgba(22, 23, 31, .12), 0 8px 24px rgba(22, 23, 31, .14); }
+.pop--labels .lmenu { display: none; position: absolute; top: calc(100% + 4px); left: 28px; z-index: 5; min-width: 176px; padding: 6px; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px #E2E2E7; }
 .pop--labels .edit-row.is-menu .lmenu { display: block; animation: fltIn .15s cubic-bezier(.2, 0, 0, 1); }
 .pop--labels .lmenu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: #16171F; font: 400 14px var(--sans); text-align: left; cursor: var(--cur-pointer, pointer); }
 .pop--labels .lmenu button:hover { background: #F0F0F3; }
@@ -906,7 +906,7 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 .drawer { background: #EDEDEF; }
 .drawer .prop .tcolor { width: 96px; height: 30px; padding: 0; border: 0; border-radius: 4px; cursor: var(--cur-pointer, pointer); }
 .drawer .prop .timein { width: 96px; height: 30px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 4px; background: #fff; color: #16171F; font: 14px var(--mono); text-align: center; }
-.drawer__props > .cp { width: 100%; box-sizing: border-box; box-shadow: none; }
+.drawer__props > .clrp { width: 100%; box-sizing: border-box; box-shadow: none; }
 /* an unticked task is an empty ring: no tint inside */
 .drawer .prop .date.is-late { text-decoration: none; }
 
@@ -955,7 +955,7 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 /* A label's row: its icon on the left (yours to choose), its name, then colour and options. */
 .pop--labels .edit-row .licon { flex: none; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: none; color: #16171F; cursor: var(--cur-pointer, pointer); }
 .pop--labels .edit-row .licon:hover { background: #EDEDEF; }
-.pop--labels .licons { display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 6; grid-template-columns: repeat(7, 28px); gap: 4px; padding: 8px; background: #fff; border-radius: 4px; box-shadow: 0 8px 24px rgba(22, 23, 31, .18); }
+.pop--labels .licons { display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 6; grid-template-columns: repeat(7, 28px); gap: 4px; padding: 8px; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px #E2E2E7; }
 .pop--labels .edit-row.is-icons .licons { display: grid; }
 .pop--labels .licons button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: #16171F; cursor: var(--cur-pointer, pointer); }
 .pop--labels .licons button:hover { background: #EDEDEF; }
@@ -1000,3 +1000,6 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 
 /* ---------- the date picker (user's drawing, 2026-12-27) ---------- */
 .pop--date { width: max-content; padding: 8px; }
+
+/* a dragged task from the chat is over this section (chatCtx.tasks in workbench.js) */
+.group.is-drop { outline: 2px dashed #06705A; outline-offset: 4px; border-radius: 4px; }

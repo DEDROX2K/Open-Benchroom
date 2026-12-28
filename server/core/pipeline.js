@@ -174,7 +174,7 @@ export class Pipeline {
 
   requestBody(ctx) {
     const t = ctx.target;
-    return this.gateway.buildBody({ messages: ctx.messages, model: t.model, temperature: t.temperature, maxTokens: ctx.request.inspect || t.thinking ? Math.max(t.maxTokens, 2400) : t.maxTokens, thinking: t.thinking, inspect: ctx.request.inspect }); // thinking needs room of its own
+    return this.gateway.buildBody({ messages: ctx.messages, model: t.model, temperature: t.temperature, maxTokens: ctx.request.inspect || t.thinking ? Math.max(t.maxTokens, 2400) : t.maxTokens, thinking: t.thinking, stream: ctx.request.stream, inspect: ctx.request.inspect }); // thinking needs room of its own
   }
 
 }
@@ -197,7 +197,7 @@ async function stInput(ctx, st) {
     sink: r.sink || 'canvas', canvasId: r.canvasId || null, parentId: r.parentId || null, chatId: r.chatId || null,
     voice: r.voice || null, lens: r.lens || null, mode: r.mode || null, tweaks: r.tweaks || null,
     model: r.model || null, temperature: r.temperature, maxTokens: r.maxTokens, thinking: r.thinking,
-    private: !!r.private, position: r.position || null, inspect: !!r.inspect,
+    private: !!r.private, position: r.position || null, inspect: !!r.inspect, stream: !!r.stream, instructions: r.instructions ? String(r.instructions).slice(0, 8000) : null,
     memory: typeof r.memory === 'string' ? r.memory.trim().slice(0, 6000) : '', // the user's memory file, sent by the page
   };
   ctx.rec.label = clip(text, 80);
@@ -280,6 +280,7 @@ async function stBuildPrompt(ctx, st) {
   if (t.voice?.systemPrompt) parts.push({ source: `voice:${t.voice.id}`, text: t.voice.systemPrompt });
   if (t.lens?.systemPrompt) parts.push({ source: `lens:${t.lens.id}`, text: t.lens.systemPrompt });
   if (!parts.length) parts.push({ source: 'default', text: 'You are a thoughtful assistant on Benchroom, a local thinking bench. Be concrete and specific to what the user wrote.' });
+  if (q.instructions) parts.push({ source: 'instructions', text: q.instructions }); // the user's own, from Settings → Instructions
   if (q.memory) parts.push({ source: 'memory', text: `What to remember about the user (from their memory file; use it quietly, don't recite it):\n${q.memory}` });
   if (this.providers.modeRules) for (const r of (await this.providers.modeRules(ctx)) || []) parts.push(r);
   for (const ins of t.tweaks?.instructions || []) parts.push({ source: `tweak:${ins.control}`, text: ins.text });

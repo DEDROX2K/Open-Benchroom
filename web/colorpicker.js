@@ -30,7 +30,7 @@ export function colorPicker({ value = '#06705A', presets = [], onInput, onCommit
   const hsl0 = hexToHsl(cur);
   let ci = hueNearest(hsl0.h), ri = nearest(hsl0.s, SATS, satAt), li = nearest(hsl0.l, LIGHTS, lightAt);
   const el = document.createElement('div');
-  el.className = 'cp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Pick a colour');
+  el.className = 'clrp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Pick a colour');
   el.innerHTML = `
     <div class="cp__top">
       <div class="cp__strip" role="slider" aria-label="Lightness" aria-valuemin="0" aria-valuemax="${LIGHTS - 1}" tabindex="0"><i class="cp__thumb"></i></div>

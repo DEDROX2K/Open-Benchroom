@@ -163,7 +163,7 @@ export async function renderHome(root, host) {
   };
 
   const synced = h('span.home-meta', 'Syncing…');
-  const folders = createFolders({ files: () => files, changed: () => paintFiles(), forget: id => { files = files.filter(x => x.id !== id); } });
+  const folders = createFolders({ files: () => files, changed: () => paintFiles(), forget: id => { files = files.filter(x => x.id !== id); }, rows: () => [...list.children] });
   let oldest = false;
   const pickFilter = e => {
     const tick = (label, on) => (on ? `${label}  ✓` : label);
@@ -194,7 +194,7 @@ export async function renderHome(root, host) {
     if (still()) put(); else setTimeout(put, wait + i * BEAT);
   });
   const starred = h('button.home-starred', { type: 'button', title: 'Starred only', 'aria-label': 'Starred only', html: icon('star', 16), on: { click: () => { favOnly = !favOnly; paintFiles(); } } });
-  const all = h('button.home-all', { type: 'button', on: { click: () => { off.clear(); favOnly = false; find.value = q = ''; paintToday(); paintFiles(); } } }, 'All files');
+  const all = h('button.home-all', { type: 'button', on: { click: () => { off.clear(); favOnly = false; find.value = q = ''; paintToday(); paintFiles(); folders.leave(); } } }, 'All files');
   // with one kind picked, a way to make one more of it (user, 2026-12-27)
   const addKind = h('button.home-add', { type: 'button', hidden: true, on: { click: () => make(addKind.dataset.kind)() } });
   const paintAdd = () => {
@@ -212,6 +212,7 @@ export async function renderHome(root, host) {
     paintAdd();
     folders.paint();
     const inside = folders.inside;
+    list.classList.toggle('in-folder', !!inside); list.style.setProperty('--hf', folders.colour); // the folder's colour stays on its files
     // a kind, the star or a search looks everywhere; otherwise what is in a folder is only there
     const here = f => (inside ? f.appProperties?.folder === inside : !!(off.size || favOnly || q) || !f.appProperties?.folder || !(files || []).some(x => x.id === f.appProperties.folder));
     starred.classList.toggle('on', favOnly); starred.setAttribute('aria-pressed', String(favOnly));

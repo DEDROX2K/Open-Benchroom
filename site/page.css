@@ -1,7 +1,7 @@
 /* The website around the game kit. The app's rules: #EDEDEF ground, white only on top, 4px corners, three fonts,
    stepped motion, slim custom scrollbars, our own hint bubble. */
 *, *::before, *::after { box-sizing: border-box; transition-timing-function: steps(3, end) !important; }
-html { background: #EDEDEF; scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
+html { -webkit-tap-highlight-color: transparent; background: #EDEDEF; scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: #EDEDEF; color: var(--ink); font: 400 14px/20px var(--mono); overflow-x: hidden; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-button { display: none; }

@@ -29,3 +29,12 @@
 .home-row.is-carried { opacity: .35; }
 .home-row[data-id] { touch-action: pan-y; user-select: none; }
 @media (max-width: 700px) { .home-row .home-act { width: 24px; } .home-file { gap: 0; } .home-folder, .hf-back { width: 104px; } }
+
+/* inside a folder: it stands over its files, open, in its colour, and their marks carry the colour too */
+.home-folders .home-folder.hf-here { flex: 1; border-top: 6px solid var(--hf); background: #fff; }
+.hf-here .hf-open { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr 1fr; column-gap: 16px; padding: 8px 40px 8px 8px; text-align: left; }
+.hf-here .hf-art { grid-row: 1 / 3; align-self: center; }
+.hf-here .hf-name { align-self: end; font: 400 var(--ds-fs-lg)/24px var(--head); }
+.hf-here .hf-count { align-self: start; }
+.hf-here .hf-more { top: 50%; right: 8px; margin-top: -14px; opacity: 1; }
+.home-rows.in-folder .home-lead { background: var(--hf); }

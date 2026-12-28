@@ -20,6 +20,16 @@ export function startMockLm({ port = 0, model = 'qwen3.5-9b-uncensored', context
         if (step?.status && step.status !== 200) { res.writeHead(step.status, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: step.error || 'Model is loading' })); }
         const last = [...(body.messages || [])].reverse().find(m => m.role === 'user')?.content || '';
         const content = step?.content ?? `A first thought on **${last.slice(0, 60)}**:\n\n- What changes if it works\n- What it costs you\n- The smallest next step`;
+        if (body.stream) { // a few words at a time, the way LM Studio streams
+          res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+          for (const word of content.match(/\S+\s*/g) || []) {
+            if (res.destroyed) return;
+            res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: word } }] })}\n\n`);
+            if (state.wordMs) await new Promise(r => setTimeout(r, state.wordMs));
+          }
+          res.write(`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: Math.ceil(JSON.stringify(body.messages).length / 4), completion_tokens: Math.ceil(content.length / 4) } })}\n\n`);
+          return res.end('data: [DONE]\n\n');
+        }
         return json(200, {
           choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
           usage: { prompt_tokens: Math.ceil(JSON.stringify(body.messages).length / 4), completion_tokens: Math.ceil(content.length / 4), total_tokens: 0 },

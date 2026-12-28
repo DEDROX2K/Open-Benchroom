@@ -61,8 +61,6 @@
 .screen.doc .tb-btn > span { display: inline-flex; }
 
 /* ---- above and below the title ---- */
-.pg-acts { display: flex; gap: 8px; height: 28px; margin: 0 0 8px -6px; }
-.screen.doc .pg-acts .tb-btn { color: var(--doc-mute); }
 /* Suggest title is there while you are in the title; the space is kept, so nothing shifts */
 .screen.doc .pg-suggest { visibility: hidden; }
 .screen.doc .doc-sheet:has(.doc-title:focus) .pg-suggest, .screen.doc .pg-suggest:focus-visible { visibility: visible; }
@@ -105,7 +103,7 @@
 .cd-tab .cd-x { padding: 0 8px 0 4px; }
 .cd-tab .cd-x.sure { color: var(--ds-danger, #C4262E); }
 .cd-head > .icon-btn { flex: none; width: 28px; height: 28px; font: 400 16px var(--mono); }
-.cd-menu { position: absolute; z-index: 5; top: 36px; right: 4px; width: 240px; padding: 4px; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--doc-rule); border-radius: 4px; box-shadow: 0 8px 24px rgba(22, 23, 31, .14); }
+.cd-menu { position: absolute; z-index: 5; top: 36px; right: 4px; width: 240px; padding: 4px; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--doc-rule); border-radius: 4px; box-shadow: 0 0 0 1px #E2E2E7; }
 .cd-menu[hidden] { display: none; }
 .cd-label { padding: 4px 8px; color: var(--doc-mute); font: 400 11px var(--mono); }
 .cd-menu button { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 8px; border: 0; border-radius: 4px; background: none; color: var(--doc-ink); font: 400 12px var(--mono); text-align: left; cursor: var(--cur-pointer, pointer); }
@@ -179,7 +177,7 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 .ai-menu { position: absolute; z-index: 30; width: 150px; height: 132px; pointer-events: none; }
 .ai-menu[hidden] { display: none; }
 .ai-shape-wrap, .ai-shape { display: block; width: 150px; height: 132px; }
-.ai-shape { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .06)); }
+.ai-shape { filter: none; }
 .ai-menu.below .ai-shape { transform: scaleY(-1); }
 .ai-rows { position: absolute; left: 26px; top: 22px; width: 98px; display: grid; gap: 2px; }
 .ai-menu.below .ai-rows { top: 36px; }
@@ -227,13 +225,13 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 .ai-menu.below .ai-improve { top: 38px; }
 .ai-improve button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; background: #fff; color: var(--doc-ink); font: 400 14px var(--doc-sans); letter-spacing: 0; white-space: nowrap; cursor: var(--cur-pointer, pointer); }
 .ai-improve button:hover { background: #E4E4E8; }
-.pa-sheet { position: absolute; z-index: 36; box-sizing: border-box; padding: 0 0 8px; background: #fff; box-shadow: 0 12px 24px rgba(22, 23, 31, .1); font: 400 16px/1.5 var(--doc-sans); color: var(--doc-ink); }
+.pa-sheet { position: absolute; z-index: 36; box-sizing: border-box; padding: 0 0 8px; background: #fff; box-shadow: 0 0 0 1px #E2E2E7; font: 400 16px/1.5 var(--doc-sans); color: var(--doc-ink); }
 .pa-sheet p, .pa-sheet h1, .pa-sheet h2, .pa-sheet h3, .pa-sheet ul, .pa-sheet ol { margin: 0 0 8px; }
 .pa-new > * { background: #F1F1F3; }
 .pa-old, .pa-old * { color: #C3C4CB; }
 .pa-tag { display: inline-block; margin-left: 2px; padding: 0 4px; border-radius: 4px; background: #16171F; color: #fff; font: 400 11px var(--mono); vertical-align: text-top; }
 .pa-acts { display: flex; gap: 8px; margin-top: 8px; }
-.pa-paste { position: absolute; z-index: 36; width: 248px; padding: 4px; border: 1px solid #E4E4E9; border-radius: 4px; background: #fff; box-shadow: 0 8px 24px rgba(22, 23, 31, .14); font: 400 14px var(--doc-sans); letter-spacing: 0; color: var(--doc-ink); }
+.pa-paste { position: absolute; z-index: 36; width: 248px; padding: 4px; border: 1px solid #E4E4E9; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #E2E2E7; font: 400 14px var(--doc-sans); letter-spacing: 0; color: var(--doc-ink); }
 .pa-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 8px; font-size: 12px; }
 .pa-x { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 4px; background: none; color: var(--doc-mute); cursor: var(--cur-pointer, pointer); }
 .pa-row { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-align: left; cursor: var(--cur-pointer, pointer); }
@@ -263,7 +261,7 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 ::highlight(page-review) { background: #DCE7FF; text-decoration: underline; }
 
 /* ---- the table size grid (table-grid.js) ---- */
-.tblg { position: fixed; z-index: 70; padding: 12px; border: 1px solid #E4E4E9; border-radius: 4px; background: #fff; box-shadow: 0 8px 24px rgba(22, 23, 31, .14); }
+.tblg { position: fixed; z-index: 70; padding: 12px; border: 1px solid #E4E4E9; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #E2E2E7; }
 .tblg-grid { display: grid; grid-template-columns: repeat(10, 20px); gap: 4px; }
 .tblg-cell { width: 20px; height: 20px; padding: 0; border: 1px solid #D5D5DC; border-radius: 4px; background: #fff; cursor: var(--cur-pointer, pointer); }
 .tblg-cell.on { border-color: #06705A; background: #E3F7F2; }
@@ -295,15 +293,15 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 @media (max-width: 700px) {
   .doc-sheet { padding-top: 16px; }
   .pg-find, .pg-dock { top: calc(var(--chrome-h, 44px) + 96px); }
-  .pg-edited, .pg-crumbs a, .pg-crumbs a + span { display: none; }
-  .pg-acts, .screen.doc .pg-width { display: none; }
-  .screen.doc .doc-title { font-size: 48px; }
+  .pg-edited { display: none; }
+  .screen.doc .pg-suggest, .screen.doc .pg-width { display: none; }
+  .screen.doc .doc-title { font-size: 32px; }
   .screen.doc.chat-open { padding-right: 0; }
   .pg-find { left: 8px; right: 8px; }
 }
 
 /* ---- focus mode: only the page ---- */
-body.doc-focus .chrome, body.doc-focus .pg-top, body.doc-focus .pg-acts, body.doc-focus .pg-dock, body.doc-focus .cd-fab, body.doc-focus .app-chat, body.doc-focus .pg-width, body.doc-focus .mg-layer .mg-note, body.doc-focus .mg-lines, body.doc-focus .mg-dot { display: none !important; }
+body.doc-focus .chrome, body.doc-focus .pg-top, body.doc-focus .pg-suggest, body.doc-focus .pg-dock, body.doc-focus .cd-fab, body.doc-focus .app-chat, body.doc-focus .pg-width, body.doc-focus .mg-layer .mg-note, body.doc-focus .mg-lines, body.doc-focus .mg-dot { display: none !important; }
 body.doc-focus .screen.doc.chat-open { padding-right: 0; }
 /* reading: the page's own bar stays, with Edit where View was, and the pages bottom right; nothing to write with */
 body.doc-read.doc-focus .pg-top { display: block !important; }
@@ -348,7 +346,7 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 
 /* The chat is one small window for the whole app, floating bottom left over the screen: nothing moves for it. */
 .app-chat, .cd-fab { --doc-ink: #161616; --doc-mute: #6B6B70; --doc-rule: #C9C9CD; }
-.app-chat { position: fixed; z-index: 60; right: var(--chat-right, 16px); bottom: 60px; width: 328px; max-width: calc(100vw - 32px); height: min(372px, calc(100vh - 140px)); }
+.app-chat { position: fixed; z-index: 60; right: var(--chat-right, 16px); bottom: 60px; width: 328px; max-width: calc(100vw - 32px); height: min(372px, calc(100vh - 140px)); max-height: calc(100vh - 76px); }
 .app-chat[hidden] { display: none; }
 .app-chat > .cd { border-color: #E2E2E7; }
 .app-chat .cd-head { display: block; padding: 0 12px; border: 0; }
@@ -459,3 +457,29 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 
 /* a press on a link brings our own menu (links.js), not the editor's hover bar */
 .bn-link-toolbar { display: none !important; }
+
+/* tasks in a reply: rows you can pick up and drop into a section */
+.cp-tasks li, .cp-tasks__h { cursor: var(--cur-grab, grab); user-select: none; touch-action: none; }
+.cp-tasks li { padding: 4px 8px; border-radius: 4px; }
+.cp-tasks li:hover { background: #EDEDEF; }
+.app-chat .cp-quote { margin: 0 8px 8px; max-height: 64px; overflow: hidden; }
+
+/* Settings → Instructions: each writing box on its own white ground */
+.set-writer { min-height: 64px; padding: 8px 8px 8px 40px; border: 1px solid #E2E2E7; border-radius: 4px; background: #fff; }
+.set-writer .doc-editor, .set-writer .doc-editor .bn-container, .set-writer .doc-editor .bn-editor { min-height: 0 !important; padding-bottom: 0 !important; }
+
+.cp-body hr { border: 0; border-top: 1px solid #D9D9D9; margin: 8px 0; }
+.cp-body :is(h2, h3, h4, h5, h6) { margin: 8px 0 4px; font: 600 var(--ds-fs-md)/20px var(--head); }
+
+/* the page bar's four buttons are icons only (user); their names are in the hints */
+.screen.doc .pg-bar .sg-toggle { width: 28px; min-width: 28px; padding: 0; justify-content: center; }
+.screen.doc .pg-bar .sg-toggle > span:nth-of-type(2) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Suggest title sits with the reading time */
+.screen.doc .pg-byline .pg-suggest { margin-left: auto; }
+/* home before the page's name: phones only */
+.pg-crumbs .pg-home { display: none; }
+@media (max-width: 700px), (hover: none) and (pointer: coarse) { .pg-crumbs .pg-home { display: inline-flex; } }
+
+/* the back arrow is a full-height thing to press */
+.pg-crumbs a.pg-home { align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -8px; }
+@media (min-width: 701px) and (hover: hover) { .pg-crumbs a.pg-home { display: none; } }

@@ -13,11 +13,13 @@ import { CURRENCIES, automatic, chosen, choose, sign } from './currency.js';
 import { soundOn, setSound, soundVolume, setVolume, play } from './sound.js';
 import { canBuzz, hapticsOn, setHaptics } from './haptics.js';
 import { prices, setPrices, prompts, savePrompt, forgetPrompt, memoryOn, setMemoryOn, memoryFile, forgetMemoryCache } from './prefs.js';
+import { mountWriter } from './writer.js';
+import { KINDS, instruction, isChanged, setInstruction } from './instructions.js';
 import { modelSection } from './model.js';
 import { screenHead, arrive } from './game.js';
 
-const TAB_ICONS = { general: 'settings', ai: 'sparkles', look: 'palette', memory: 'edit', computer: 'folder' };
-const TABS = [['general', 'General'], ['ai', 'AI and model'], ['look', 'Look and sound'], ['memory', 'Memory and prompts'], ['computer', 'This computer']];
+const TAB_ICONS = { general: 'settings', ai: 'sparkles', instructions: 'edit', look: 'palette', memory: 'edit', computer: 'folder' };
+const TABS = [['general', 'General'], ['ai', 'AI and model'], ['instructions', 'Instructions'], ['look', 'Look and sound'], ['memory', 'Memory and prompts'], ['computer', 'This computer']];
 
 export async function renderSettings(root, host, wanted) {
   const local = !host.state.serverless, phone = isPhone();
@@ -92,6 +94,25 @@ export async function renderSettings(root, host, wanted) {
     offStatus = host.on('relay', paintAi);
   }
 
+  // ---------- Instructions: the standing words sent ahead of every chat message, yours to rewrite ----------
+  const writers = [], boxes = [];
+  let written = false;
+  if (!phone) {
+    for (const k of KINDS) {
+      const box = h('div.set-writer'), reset = act('Put the built-in words back', () => { setInstruction(k.id, null); fill(k, box, reset); toast('Saved'); });
+      boxes.push([k, box, reset]);
+      section('instructions', k.name, h('p.set-fine', { 'data-find': `instructions system prompt tone ${k.name}`.toLowerCase() }, k.help), box, h('div', { 'data-find': 'reset built-in' }, reset));
+    }
+  }
+  // the writing boxes are built the first time the tab is looked at
+  async function fill(k, box, reset) {
+    reset.hidden = !isChanged(k.id);
+    writers[KINDS.indexOf(k)]?.destroy();
+    const w = await mountWriter(box, { value: instruction(k.id), toolbar: false, placeholder: 'Nothing extra. Write how you want it to answer…', onChange: md => { setInstruction(k.id, md); reset.hidden = !isChanged(k.id); } });
+    if (gone) return w.destroy();
+    writers[KINDS.indexOf(k)] = w;
+  }
+
   // ---------- Memory, prompts and cost (this browser and your Drive; with or without the local app) ----------
   if (!phone) {
     section('memory', 'Memory',
@@ -155,6 +176,7 @@ export async function renderSettings(root, host, wanted) {
       if (q) found += inPane;
     }
     none.hidden = !q || !!found;
+    if (!written && boxes.length && !panes.instructions.hidden) { written = true; boxes.forEach(b => fill(...b)); }
   }
   find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); paint(); });
   paint();
@@ -162,7 +184,7 @@ export async function renderSettings(root, host, wanted) {
   // ---------- local server settings ----------
   if (local) await localSections();
   if (!gone) paint();
-  return () => { gone = true; model?.destroy(); offStatus?.(); };
+  return () => { gone = true; writers.forEach(w => w?.destroy()); model?.destroy(); offStatus?.(); };
 
   async function localSections() {
     let s, status, modules;

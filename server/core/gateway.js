@@ -57,14 +57,18 @@ export class Gateway {
     }
     const want = this.cfg.model;
     // LM Studio's own REST API (still on 127.0.0.1:1234) says whether a model is loaded and with what context length.
-    const available = ids.filter(id => !/embed|whisper|tts/i.test(id));
+    const notChat = /embed|whisper|tts|phonon/i; // speech and search models also sit in LM Studio
+    let available = ids.filter(id => !notChat.test(id));
     let all = null;
     try {
       const r = await this.fetch(this.url('/api/v0/models'), { signal: AbortSignal.timeout(4000) });
       if (r.ok) all = (await r.json()).data || [];
     } catch { /* older LM Studio: fall back to /v1/models only */ }
-    // With no model chosen, the one LM Studio has loaded is used.
-    const detail = all?.find(m => want ? m.id === want : m.state === 'loaded' && available.includes(m.id)) || null;
+    if (all) available = available.filter(id => all.find(m => m.id === id)?.type !== 'embeddings');
+    // With no model chosen, a loaded one is used: one that can use tools first, then the one with the most room.
+    const rank = m => (m.capabilities?.includes('tool_use') ? 1e9 : 0) + (Number(m.loaded_context_length) || 0);
+    const loaded = all?.filter(m => m.state === 'loaded' && available.includes(m.id)).sort((a, b) => rank(b) - rank(a));
+    const detail = (want ? all?.find(m => m.id === want) : loaded?.[0]) || null;
     const model = want || detail?.id || (all ? null : available[0]) || null;
     const missing = !!want && !ids.includes(want) && !detail;
     let state = 'loaded';
@@ -116,6 +120,7 @@ export class Gateway {
     };
     if (!thinking) body.reasoning_effort = 'none';
     // the page Inspector: watch the reply being written, and keep the words it weighed
+    if (stream) body.stream_options = { include_usage: true }; // or a streamed reply comes without its token count
     if (inspect) Object.assign(body, { stream: true, stream_options: { include_usage: true }, logprobs: true, top_logprobs: 4 });
     return body;
   }

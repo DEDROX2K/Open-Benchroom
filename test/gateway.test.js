@@ -62,3 +62,18 @@ test('with no model chosen, the one LM Studio has loaded is used', async () => {
   data[2].state = 'not-loaded';
   assert.equal((await g.refresh()).state, 'unloaded');
 });
+
+test('with no model chosen, a speech model is never picked and a tool-using one comes first', async () => {
+  const data = [{ id: 'phonon-40m-multilingual', state: 'loaded', type: 'llm', loaded_context_length: 2048 },
+    { id: 'plain', state: 'loaded', loaded_context_length: 32000 }, { id: 'gemma', state: 'loaded', loaded_context_length: 16384, capabilities: ['tool_use'] }];
+  const g = new Gateway({ settings: () => ({ lmStudio: { baseUrl: 'http://x', model: '' } }), fetchImpl: async url => ({ ok: true, json: async () => ({ data: url.endsWith('/v1/models') ? data.map(m => ({ id: m.id })) : data }) }) });
+  const st = await g.refresh();
+  assert.equal(st.model, 'gemma');
+  assert.ok(!st.available.includes('phonon-40m-multilingual'));
+});
+
+test('a streamed request asks for its token count too', () => {
+  const g = new Gateway({ settings: () => ({ lmStudio: { model: 'm' } }) });
+  assert.deepEqual(g.buildBody({ messages: [], stream: true }).stream_options, { include_usage: true });
+  assert.equal(g.buildBody({ messages: [] }).stream_options, undefined);
+});

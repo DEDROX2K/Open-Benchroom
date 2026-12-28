@@ -41,6 +41,7 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 // a few drawn here, on the same 14 px grid, that the pack doesn't have
 const px = d => `<svg focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path fill-rule="evenodd" d="${d}"/></svg>`;
 const OWN = {
+  'full-width': px('M0 0H14V2H0ZM2.5 4L4 5.5L3.5 6H10.5L10 5.5L11.5 4L14 6.5V7.5L11.5 10L10 8.5L10.5 8H3.5L4 8.5L2.5 10L0 7.5V6.5ZM0 12H14V14H0Z'),
   info: px('M6 1H8V3H6ZM4 5H8V11H10V13H4V11H6V7H4Z'),
   vibrate: px('M4 1H10V13H4ZM6 3V11H8V3ZM1 4H3V10H1ZM11 4H13V10H11Z'),
   'vibrate-off': px('M4 1H10V13H4ZM6 3V11H8V3ZM0 0H2V2H0ZM2 2H4V4H2ZM10 10H12V12H10ZM12 12H14V14H12Z'),
@@ -130,14 +131,19 @@ export function dropdown({ options = [], value = '', onChange, title = '', place
 
 // ---------- Markdown (safe: everything is escaped first; no raw HTML ever reaches the page) ----------
 function inline(s) {
-  return esc(s)
+  return bare(esc(s)
+    .replace(/\n/g, '<br>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, '$1<em>$2</em>')
     .replace(/(^|[^_\w])_([^_\n]+)_(?=[^_\w]|$)/g, '$1<em>$2</em>')
     .replace(/\[\[([^\]]+)\]\]/g, '<u>$1</u>')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<u title="$2">$1</u>');
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<u title="$2">$1</u>'));
 }
+// a mark still waiting for its other half (a reply being written) is not shown as stars and ticks
+const bare = html => html.includes('<code>') ? html : html.replace(/\*\*|`/g, '');
+// a line that is only the start of something, or a ruled line
+const STUB = /^\s*(?:[-*+]|\d+[.)]|#{1,6})\s*$/, RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 
 export function markdown(src) {
   const lines = String(src ?? '').replace(/\r\n/g, '\n').split('\n');
@@ -150,9 +156,10 @@ export function markdown(src) {
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
       i++; out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`); continue;
     }
-    if (!line.trim()) { i++; continue; }
-    const hm = line.match(/^(#{1,4})\s+(.*)$/);
-    if (hm) { out.push(`<h${hm[1].length + 1}>${inline(hm[2])}</h${hm[1].length + 1}>`); i++; continue; }
+    if (!line.trim() || STUB.test(line)) { i++; continue; }
+    if (RULE.test(line)) { out.push('<hr>'); i++; continue; }
+    const hm = line.match(/^(#{1,6})\s+(.*)$/);
+    if (hm) { const n = Math.min(6, hm[1].length + 1); out.push(`<h${n}>${inline(hm[2])}</h${n}>`); i++; continue; }
     if (/^>\s?/.test(line)) {
       const buf = [];
       while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ''));
@@ -168,7 +175,7 @@ export function markdown(src) {
         if (!lines[i].trim()) { i++; continue; }
         let item = lines[i++].replace(re, '');
         while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !re.test(lines[i])) item += ' ' + lines[i++].trim();
-        items.push(`<li>${inline(item)}</li>`);
+        if (item.trim()) items.push(`<li>${inline(item)}</li>`);
       }
       out.push(ordered ? `<ol${first !== 1 ? ` start="${first}"` : ''}>${items.join('')}</ol>` : `<ul>${items.join('')}</ul>`); continue;
     }
@@ -181,8 +188,8 @@ export function markdown(src) {
       continue;
     }
     const buf = [line]; i++;
-    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|>|```|\s*[-*+]\s|\s*\d+[.)]\s|\|)/.test(lines[i])) buf.push(lines[i++]);
-    out.push(`<p>${buf.map(inline).join('<br>')}</p>`);
+    while (i < lines.length && lines[i].trim() && !RULE.test(lines[i]) && !STUB.test(lines[i]) && !/^(#{1,6}\s|>|```|\s*[-*+]\s|\s*\d+[.)]\s|\|)/.test(lines[i])) buf.push(lines[i++]);
+    out.push(`<p>${inline(buf.join('\n'))}</p>`); // together, so bold that runs over a line break still closes
   }
   return out.join('');
 }

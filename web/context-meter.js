@@ -33,11 +33,11 @@ export class ContextMeter {
 
   parts() {
     const thread = this.getThread?.() || [];
-    const doc = (this.getDoc?.() || '').slice(0, 6000);
+    const doc = (this.getDoc?.() || '').slice(0, 24000);
     return [
       { key: 'sys', label: 'System prompt', tokens: tokens(DEFAULT_SYSTEM) + tokens(this.getVoice?.() || ''), color: 'var(--hot)' },
       { key: 'mem', label: 'Memory', tokens: this.memory ? tokens(this.memory) + 20 : 0, color: '#E07B00' },
-      { key: 'page', label: 'This page', tokens: tokens(doc), color: '#7B3FE4' },
+      { key: 'page', label: 'This page, not sent yet', tokens: tokens(doc), color: '#7B3FE4' },
       { key: 'msg', label: 'Messages', tokens: thread.reduce((a, m) => a + tokens(m.text) + 4, 0), color: 'var(--paper-ink)' },
     ];
   }

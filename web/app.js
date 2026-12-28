@@ -1,5 +1,6 @@
 // Shell: router, live events from the server, and the host that module web files plug into.
 import './focus-ring.js';
+import './press.js';
 import { installIconLife, navigating } from './icon-life.js';
 import { installLabelIcons } from './label-icons.js';
 import * as ui from './ui.js';
@@ -34,7 +35,7 @@ import { installTooltips } from './tooltip.js';
 import { installFields } from './fields.js';
 import { setupInstall } from './install.js';
 import { isPhone, inPane } from './device.js';
-import { waiting } from './loading.js';
+import { waiting, passing } from './loading.js';
 import { installSplit } from './split.js';
 import { installPane, leavesPane } from './pane.js';
 import { build } from './game.js';
@@ -170,7 +171,6 @@ host.dropView = (kind, id) => {
   return saved;
 };
 const KEEP_SPLIT = ['page', 'workbench', 'canvas', 'plan'];
-const KIND_NAME = { page: 'Page', workbench: 'Tasks', canvas: 'Board' };
 const split = inPane ? null : installSplit(host);
 function buildIn(box, kind, wait) {
   if (!PARTS[kind]) return;
@@ -209,7 +209,7 @@ async function route() {
   document.body.classList.toggle('on-home', !parts.length);
   const arrived = navigating();
   const box = h('div.view'); root.append(box);
-  // a file takes a moment to fetch and build: the loading screen stands in front while it does
+  // a file takes a moment to fetch and build: a small loader stands in the page while it does
   const isFile = ['page', 'workbench', 'canvas'].includes(parts[0]) && !!parts[1];
   const mine = { box, key, cleanup: null, at: Date.now(), title: '' };
   active = mine;
@@ -229,14 +229,14 @@ async function route() {
     else if (parts[0] === 'model') location.replace('#/settings/ai'); // the old Model screen lives in Settings now
     else if (host.screens.has(parts[0])) cleanup = await host.screens.get(parts[0])(box, parts.slice(1), host);
     else cleanup = renderLost(box, host);
-    // behind the loading screen the pieces wait their turn, and arrive as it rolls away
-    if (isFile) buildIn(box, parts[0], Math.max(0, 460 - (performance.now() - began)) + 400);
+    // behind the loader the pieces wait their turn, and arrive as it leaves
+    if (isFile) buildIn(box, parts[0], Math.max(0, 480 - (performance.now() - began)) + 160);
   };
   try {
     if (!isFile) await open();
     else {
-      // the error is carried out, so the screen still rolls away before it is shown
-      const error = await waiting(KIND_NAME[parts[0]], () => open().then(() => null, e => e), { after: 0, least: 700 });
+      // the error is carried out, so the loader still leaves before it is shown
+      const error = await passing(root, () => open().then(() => null, e => e));
       if (error) throw error;
     }
   } catch (e) {

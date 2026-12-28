@@ -12,7 +12,7 @@ const pct = p => (p >= .995 ? '100%' : p < .01 ? '<1%' : `${Math.round(p * 100)}
 export function createInspector({ host, dock, screen, closeChat, onResize }) {
   let open = false, tab = 'tree', runId = null, rec = null, asked = '', picked = -1, timer = 0, gone = false, problem = '';
   const shut = new Set(); // folded branches
-  const button = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': 'false', title: 'See how the model made its notes. Turn Think on to see its thinking.', on: { click: () => (open ? close() : start()) } },
+  const button = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': 'false', title: 'Inspector: see how the model made its notes. Turn Think on to see its thinking.', on: { click: () => (open ? close() : start()) } },
     h('span', { html: icon('lens', 14) }), h('span', 'Inspector'), h('i.sg-led'));
   const tabs = h('div.in-tabs', { role: 'tablist' });
   const head = h('div.in-asked');

@@ -2,6 +2,7 @@
 // right-side panel (Inspector). Every change goes to a store (stores.js) as ops: a Drive file for canvases made in
 // the web app, or the local server for vault canvases. Changes made elsewhere (the pipeline) are merged in.
 import { api, h, icon, markdown, menu, toast, autosize, closeMenu } from '../ui.js';
+import { newNode } from './canvas-ops.js';
 import { arrive } from '../game.js';
 import { promptDialog, confirmDialog } from '../dialog.js';
 import { oneShot } from '../aichat.js';
@@ -88,7 +89,11 @@ class CanvasScreen {
     }
     root.append(this.el);
     arrive(this.el);
-    this.el.chatCtx = { getDoc: () => this.c.nodes.filter(n => n.text).map(n => `[${n.type}] ${n.text}`).join('\n\n') };
+    this.el.chatCtx = { kind: 'board', fileId: this.store.fileId,
+      // a card the chat proposed and the user accepted: under everything else (web/ai-apply.js)
+      addCard: text => { const all = this.c.nodes; return this.ops([{ op: 'addNode', node: newNode({ text, x: all.length ? Math.min(...all.map(n => n.x)) : 0, y: all.length ? Math.max(...all.map(n => n.y + (n.h || 120))) + 24 : 0 }) }]); },
+      getDoc: () => this.c.nodes.filter(n => n.text).map(n => `[${n.type}] ${n.text}`).join('\n\n'),
+      selection: () => (this.multi.size ? [...this.multi] : [this.sel]).map(id => this.node(id)?.text).filter(Boolean).join('\n\n') };
 
     this.graph = new GraphView(this, graphEl);
     this.minimap = new Minimap(this, mm);

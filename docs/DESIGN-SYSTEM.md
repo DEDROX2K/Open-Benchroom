@@ -114,3 +114,14 @@ One module, `web/sound.js` (tonette). A new feature is not finished until its mo
 ## Pages of a file
 
 Page files and boards hold up to four pages, with `web/sheets.js` and `web/sheets.css` (from the Figma frames, 2026-12-27): a pile of sheets bottom right, one for each page; pressed, the pages lie side by side with the open one raised, a dashed sheet to add one, and arrows, the page's name and a bin underneath. A deleted page can be undone from the toast. In a page file the pages sit in the Markdown with a `<!-- page -->` line between them.
+
+## Touch
+
+For phones and tablets (user, 2026-12-28). All of it is already app-wide; new screens must not undo it.
+
+- **No blue tap box.** `-webkit-tap-highlight-color` is off (`web/ds.css`).
+- **A press shows.** `web/press.js`: the button grows a little, its neighbours move out of the way, and they come back when the finger lifts. It works on real buttons, links and the button roles, so use those, never a bare `div` with a click handler.
+- **44px to touch.** A button may look smaller; `press.js` gives a touch that just misses it to it. Leave bare ground around small buttons.
+- **No zoom** in the app, by pinch, double tap or tapping a field (the viewport tag and `touch-action`). The website can still be zoomed.
+- **No pull-to-reload** (`overscroll-behavior`).
+- **Hover is for the mouse.** Never show something only on hover: under `@media (hover: none)` it is visible.

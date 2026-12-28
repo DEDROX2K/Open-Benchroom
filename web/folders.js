@@ -5,6 +5,7 @@ import { confirmDialog } from './dialog.js';
 import { play } from './sound.js';
 import { carry } from './carry.js';
 import { leftEmpty } from './rows.js';
+import { build, away } from './game.js';
 import { cleanTitle } from './files.js';
 import { folderSvg, appIconPath, frames, FOLDER_COLOURS } from './folder-art.js';
 import * as drive from './drive.js';
@@ -13,14 +14,15 @@ import * as auth from './auth.js';
 export const isFolder = f => /\.folder$/.test(f?.name || '');
 const nameOf = f => f.name.replace(/\.folder$/, '');
 const colourOf = f => f.appProperties?.colour || 'yellow';
+const colourHex = f => (FOLDER_COLOURS[colourOf(f)] || FOLDER_COLOURS.yellow).y;
 const SEEN = 'benchroom.folder'; // the folder you were in, for when you come back from a file
 const oops = (what, e) => { if (!(e instanceof auth.AuthError)) toast(`Couldn’t ${what}: ${e.message}`); };
 let pack = null; // the whole icon pack, fetched the first time it is needed
 const loadPack = async () => (pack ||= (await import('./icons-all.js')).ALL_ICONS);
 const iconPath = f => { const n = f.appProperties?.icon; return n ? pack?.[n] || appIconPath(n) : null; };
 
-/** files(): every file listed. changed(): something moved, draw the lists again. */
-export function createFolders({ files, changed, forget }) {
+/** files(): every file listed. changed(): something moved, draw the lists again. rows(): the file rows drawn now. */
+export function createFolders({ files, changed, forget, rows }) {
   const el = h('div.home-folders', { hidden: true });
   let inside = sessionStorage.getItem(SEEN) || '', draft = null, gone = false, picker = null;
   const born = new Set(); // folders that are to build themselves when drawn
@@ -28,9 +30,23 @@ export function createFolders({ files, changed, forget }) {
   const current = () => all().find(f => f.id === inside) || null;
   const membersOf = id => (files() || []).filter(f => !isFolder(f) && f.appProperties?.folder === id);
 
-  function enter(id) {
+  // Going in or out is shown, never a blink (user, 2026-12-28): the folder opens, what was there leaves, and the folder
+  // you are in stands over its files, open, for as long as you are in it. Coming out, the one you left shuts.
+  let moving = false;
+  async function enter(id) {
+    if (moving || id === inside) return;
+    moving = true;
+    const from = inside, node = id && el.querySelector(`[data-id="${id}"]`);
+    play('expand'); closePicker();
+    if (node?.draw) await frames(node.querySelector('.hf-art'), [1, 2, 3].map(open => node.draw({ open })), 80);
+    const back = await away([['wipe', [...el.children, ...rows()]]]);
+    if (gone) return;
     inside = id; sessionStorage.setItem(SEEN, id);
-    play('expand'); closePicker(); changed();
+    changed(); back();
+    build([...el.children, ...rows()]);
+    const left = from && !id && el.querySelector(`[data-id="${from}"]`);
+    if (left?.draw) { left.busy = true; frames(left.querySelector('.hf-art'), [3, 2, 1, 0].map(open => left.draw({ open })), 160).then(() => { left.busy = false; }); }
+    moving = false;
   }
 
   /* ---------- one folder ---------- */
@@ -40,14 +56,14 @@ export function createFolders({ files, changed, forget }) {
     const draw = (o = {}) => folderSvg({ colour: colourOf(f), icon: iconPath(f), count, open: on ? 2 : 0, ...o });
     art.innerHTML = draw();
     const open = h('button.hf-open', { type: 'button', 'aria-label': `${nameOf(f)}, ${count} ${count === 1 ? 'file' : 'files'}`, on: { click: () => enter(on ? '' : f.id) } },
-      art, h('span.hf-name', nameOf(f)), h('span.hf-count', String(count)));
+      art, h('span.hf-name', nameOf(f)), h('span.hf-count', on ? `${count} ${count === 1 ? 'file' : 'files'}` : String(count)));
     const more = h('button.hf-more', { type: 'button', title: 'Rename, icon, delete', 'aria-label': `Options for ${nameOf(f)}`, 'aria-haspopup': 'menu', html: icon('more', 14) });
     more.addEventListener('click', () => menu(more, [
       { label: 'Rename', icon: 'edit', run: () => rename(f, el.querySelector(`[data-id="${f.id}"]`)) },
       { label: 'Icon and colour', icon: 'palette', run: () => pick(f) },
       { label: 'Delete folder', icon: 'trash', run: () => remove(f) },
     ]));
-    const node = h('div.home-folder' + (on ? '.on' : ''), { 'data-id': f.id, 'data-drop': f.id }, open, more);
+    const node = h('div.home-folder' + (on ? '.on.hf-here' : ''), { 'data-id': f.id, 'data-drop': f.id, style: `--hf:${colourHex(f)}` }, open, more);
     node.draw = draw;
     node.addEventListener('pointerenter', () => { if (!on && !node.busy) frames(art, [draw({ open: 1 }), draw({ open: 2 })]); });
     node.addEventListener('pointerleave', () => { if (!on && !node.busy) frames(art, [draw({ open: 1 }), draw()]); });
@@ -91,7 +107,7 @@ export function createFolders({ files, changed, forget }) {
   /** A new folder builds itself, waiting for its name. Left without one, it comes apart again. */
   function create() {
     if (draft) return draft.querySelector('input')?.focus();
-    if (inside) enter('');
+    if (inside) { inside = ''; sessionStorage.removeItem(SEEN); changed(); }
     const art = h('span.hf-art');
     const box = nameBox('', 'Folder name', async name => {
       const node = draft;
@@ -257,6 +273,9 @@ export function createFolders({ files, changed, forget }) {
   return {
     el, paint, create, moveMenu, grab,
     get inside() { return current() ? inside : ''; },
+    /** The colour of the folder you are in, or ''. */
+    get colour() { return current() ? colourHex(current()) : ''; },
+    leave: () => enter(''),
     built(id) { born.add(id); },
     destroy() { gone = true; closePicker(); },
   };

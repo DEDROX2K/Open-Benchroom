@@ -2,6 +2,7 @@
 // window that floats at the bottom right of every screen. Text you select anywhere is quoted into the chat in front.
 // What the screen offers as context comes from its `.screen` element (`screen.chatCtx`, set by a page).
 import { h, icon } from './ui.js';
+import { build, away } from './game.js';
 import { ChatPanel } from './doc-chat.js';
 import { DOC_VOICES } from './aichat.js';
 import { chatsKey, loadChats, saveChats } from './chat-model.js';
@@ -21,7 +22,7 @@ function createChatDock(host) {
   const here = () => [...document.querySelectorAll('#app > .view:not([hidden]) > *')].find(e => e.chatCtx) || [...document.querySelectorAll('#app > .view:not([hidden]) > .screen')].pop();
   const ctx = () => here()?.chatCtx || {};
   const panel = { tab: 'Chat', voiceList: [DOC_VOICES[0]], // one plain model, no characters 
-    getDoc: () => ctx().getDoc?.() || '', thinking: () => ctx().thinking?.(),
+    getDoc: () => ctx().getDoc?.() || '', thinking: () => ctx().thinking?.(), kind: () => ctx().kind, tasksTarget: () => ctx().tasks || null,
     onInsert: t => (ctx().onInsert ? ctx().onInsert(t) : toast('Open a page to insert this.')),
     onReplace: (t, excerpt) => (ctx().onReplace ? ctx().onReplace(t, excerpt) : toast('Open the page you quoted to replace it.')) };
   // chats used to be kept page by page: bring those into the one list, once
@@ -90,8 +91,9 @@ function createChatDock(host) {
 
   function hide() {
     if (!shown) return;
-    shown = false; asking = null; dock.classList.add('closing'); dock.inert = true;
-    closing = setTimeout(() => { el.remove(); dock.hidden = true; dock.classList.remove('closing'); dock.inert = false; }, 230);
+    shown = false; asking = null; dock.inert = true;
+    const turn = ++closing;
+    away([['wipe', [el]]]).then(back => { if (turn !== closing) return back(); el.remove(); dock.hidden = true; dock.inert = false; back(); });
     fab.setAttribute('aria-expanded', 'false'); face(false);
   }
   function minimise() { asking = null; hide(); paint(); if (chats.length) save(); }
@@ -99,9 +101,11 @@ function createChatDock(host) {
   function open() {
     if (!chats.length) make();
     if (!shown) {
-      shown = true; clearTimeout(closing); dock.classList.remove('closing'); dock.inert = false;
+      shown = true; closing++; dock.inert = false;
       dock.replaceChildren(el, ...grips); dock.hidden = false; face(true); place();
-      const words = selectionOf(); if (words) chats[0].setExcerpt(words);
+      // the window opens from its middle, then what is in it, one after another
+      build([el]); build([el.querySelector('.cd-top'), chats[0].log, chats[0].input.parentElement], 160);
+      take();
     }
     paint(); save();
     return chats[0];
@@ -121,10 +125,19 @@ function createChatDock(host) {
     if (!sel || sel.isCollapsed || !sel.anchorNode || dock.contains(sel.anchorNode)) return '';
     return String(sel).trim();
   }
+  // words you select win; else what is ticked or selected in the file (tasks, cards on a board)
+  let picked = ''; // the quote that came from the file's own selection, so it goes when the selection does
+  function take() {
+    const words = selectionOf(), chat = chats[0]; if (!chat) return;
+    if (words) { picked = ''; ctx().onQuote?.(); return chat.setExcerpt(words); }
+    const own = String(ctx().selection?.() || '').trim();
+    if (own) { picked = own; chat.setExcerpt(own); }
+    else if (picked && chat.excerpt === picked) { picked = ''; chat.setExcerpt(''); }
+  }
   function quote(e) {
     if (e.composedPath().includes(dock) || e.composedPath().includes(fab)) return;
     from = e.composedPath()[0]?.getRootNode?.() || document;
-    setTimeout(() => { const words = shown ? selectionOf() : ''; if (words) { ctx().onQuote?.(); chats[0]?.setExcerpt(words); } }, 0);
+    setTimeout(() => { if (shown) take(); }, 30);
   }
   addEventListener('pointerup', quote); addEventListener('keyup', e => { if (e.shiftKey || e.key === 'Shift' || (e.ctrlKey && e.key.toLowerCase() === 'a')) quote(e); });
 
