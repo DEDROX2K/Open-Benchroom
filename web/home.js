@@ -17,6 +17,7 @@ import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-i
 import { isPhone, noAi } from './device.js';
 import * as drive from './drive.js';
 import { seedStarter } from './starter.js';
+import { createFolders } from './folders.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
 import { dueNow, onNotify, forgetWorkbench, scanAll } from './notify.js';
@@ -32,7 +33,7 @@ export async function renderHome(root, host) {
 
   const open = (id, kind) => host.navigate(`#/${kind}/${encodeURIComponent(id)}`);
   const make = kind => async () => {
-    try { const f = await createNew(kind); toast(`New ${KINDS[kind].label.toLowerCase()} created`); finished(); open(f.id, kind); }
+    try { const f = await createNew(kind); if (folders.inside) await drive.setProps(f.id, { folder: folders.inside }); toast(`New ${KINDS[kind].label.toLowerCase()} created`); finished(); open(f.id, kind); }
     catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
   };
   const btn = (label, run, cls = '', pic) => h(`button.btn.sm${cls}`, { type: 'button', on: { click: run } }, pic ? h('span.home-pic', { html: icon(pic, 14) }) : null, label);
@@ -47,6 +48,7 @@ export async function renderHome(root, host) {
     { label: 'Days off', icon: 'calendar', colour: '#57DB87', run: () => make('plan')() },
     phone ? { label: 'Import', icon: 'folder-open', colour: '#D98BC9', run: () => picker.click() }
       : { label: 'New board', icon: 'board-new', colour: '#D98BC9', run: () => make('canvas')() },
+    ...(phone ? [] : [{ label: 'Import', icon: 'folder-open', colour: '#F8C537', run: () => picker.click() }]),
   ];
   const making = createMake(choices);
   const createBtn = making.button;
@@ -144,13 +146,16 @@ export async function renderHome(root, host) {
   const fileRow = f => {
     const kind = drive.kindOf(f.name), title = drive.titleOf(f.name), fav = drive.isFavourite(f);
     const name = nameBtn(title, () => open(f.id, kind));
+    const lead = h('span.home-lead', { title: KINDS[kind].label, html: icon(KINDS[kind].icon, 16) });
     const row = h('div.home-row', { 'data-id': f.id, 'data-kind': kind },
-      h('span.home-lead', { title: KINDS[kind].label, html: icon(KINDS[kind].icon, 16) }),
+      lead,
       h('div.home-file', name,
         h('span.home-meta', drive.tagsOf(f).map(t => `#${t}`).join(' ')),
+        h('button.home-act.home-move', { type: 'button', title: 'Move to a folder', 'aria-label': `Move ${title} to a folder`, 'aria-haspopup': 'menu', html: icon('folder', 14), on: { click: e => folders.moveMenu(e.currentTarget, f) } }),
         h('button.home-act', { type: 'button', title: 'Delete', 'aria-label': `Delete ${title}`, html: icon('trash', 14), on: { click: () => remove(f) } }),
         h('button.home-act.home-star' + (fav ? '.on' : ''), { type: 'button', title: fav ? 'Remove star' : 'Star', 'aria-label': `Star ${title}`, 'aria-pressed': String(fav), html: icon('star', 16), on: { click: () => star(f) } })),
       h('span.home-when', ago(f.modifiedTime)));
+    row.addEventListener('pointerdown', e => folders.grab(e, f, row));
     name.addEventListener('keydown', e => {
       if (e.key === 'F2') { e.preventDefault(); rename(f, name); }
       else if (e.key === 'Delete') { e.preventDefault(); remove(f); }
@@ -182,10 +187,12 @@ export async function renderHome(root, host) {
   });
 
   const synced = h('span.home-meta', 'Syncing…');
+  const folders = createFolders({ files: () => files, changed: () => paintFiles(), forget: id => { files = files.filter(x => x.id !== id); } });
   let oldest = false;
   const pickFilter = e => {
     const tick = (label, on) => (on ? `${label}  ✓` : label);
     menu(e.currentTarget, [
+      { label: 'Create folder', icon: 'folder-open', run: () => folders.create() },
       { head: 'Sort' },
       { label: tick('Latest first', !oldest), run: () => { oldest = false; paintFiles(); } },
       { label: tick('Oldest first', oldest), run: () => { oldest = true; paintFiles(); } },
@@ -216,15 +223,19 @@ export async function renderHome(root, host) {
   };
   const band = h('div.home-band', h('i'), starred, all, h('i'));
   const filesBar = h('div.home-tools', h('div.home-chips', chips), h('div.home-line2', h('label.home-search', find), synced, addKind,
-    phone ? h('button.home-import.home-filter', { type: 'button', 'aria-label': 'Filter and sort', title: 'Filter and sort', 'aria-haspopup': 'menu', html: icon('filter', 14), on: { click: pickFilter } }) : h('button.home-import', { type: 'button', title: 'Add .workbench, .canvas, .md or Monday.com .xlsx files from your computer', on: { click: () => picker.click() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Import'), picker));
+    phone ? h('button.home-import.home-filter', { type: 'button', 'aria-label': 'Filter and sort', title: 'Filter and sort', 'aria-haspopup': 'menu', html: icon('filter', 14), on: { click: pickFilter } }) : h('button.home-import', { type: 'button', title: 'A new folder for your files', on: { click: () => folders.create() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Create folder'), picker));
 
   function paintFiles() {
     paintAdd();
+    folders.paint();
+    const inside = folders.inside;
+    // a kind, the star or a search looks everywhere; otherwise what is in a folder is only there
+    const here = f => (inside ? f.appProperties?.folder === inside : !!(only || q) || !f.appProperties?.folder || !(files || []).some(x => x.id === f.appProperties.folder));
     starred.classList.toggle('on', only === 'fav'); starred.setAttribute('aria-pressed', String(only === 'fav'));
     for (const c of chips) { const on = c.dataset.kind === only; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }
-    const rows = shown().filter(f => (!only || (only === 'fav' ? drive.isFavourite(f) : drive.kindOf(f.name) === only)) && (!q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q))));
+    const rows = shown().filter(f => here(f) && (!only || (only === 'fav' ? drive.isFavourite(f) : drive.kindOf(f.name) === only)) && (!q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q))));
     const empty = text => h('p.home-empty', { html: `${clip('empty-shrug', { size: 35 })}<span>${text}</span>` });
-    list.replaceChildren(...(rows.length ? rows.map(fileRow) : [!files ? h('p.home-empty', { html: `${clip('loading-walk', { size: 35, loop: true })}<span>Loading your files…</span>` }) : q || only ? empty('Nothing matches') : empty('Nothing here yet. Make a page, tasks or a board above.')]));
+    list.replaceChildren(...(rows.length ? rows.map(fileRow) : [!files ? h('p.home-empty', { html: `${clip('loading-walk', { size: 35, loop: true })}<span>Loading your files…</span>` }) : q || only ? empty('Nothing matches') : empty(inside ? 'This folder is empty. Drag a file onto it.' : 'Nothing here yet. Make a page, tasks or a board above.')]));
   }
 
   async function star(f) {
@@ -257,7 +268,8 @@ export async function renderHome(root, host) {
   async function remove(f) {
     if (!(await confirmDialog({ title: `Delete “${drive.titleOf(f.name)}”?`, message: 'It is removed from your Drive for good. This can’t be undone.', confirm: 'Delete', danger: true }))) return;
     try {
-      await drive.deleteFile(f.id); play('delete'); files = files.filter(x => x.id !== f.id);
+      await drive.deleteFile(f.id); play('delete');
+      files = files.filter(x => x.id !== f.id);
       if (drive.kindOf(f.name) === 'workbench') forgetWorkbench(f.id);
       host.emit('file.deleted', { kind: drive.kindOf(f.name), id: f.id }); paintFiles();
     } catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t delete it: ${e.message}`); }
@@ -279,7 +291,7 @@ export async function renderHome(root, host) {
   // ---------- put it together ----------
   const summary = sec('home-day', h('div.home-bar', line, sumBtn), brief.el);
   const main = h('div.home-main', h('div.home-col', summary), band,
-    h('div.home-col', sec('home-files', filesBar, list)));
+    h('div.home-col', sec('home-files', filesBar, folders.el, list)));
   const page = h('div.screen.tk-page.home-page', head, h('div.home-body', day.el, main), door.el);
   head.after(making.drawer);
   day.ready();
@@ -317,7 +329,7 @@ export async function renderHome(root, host) {
   }
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && !noAi()) runBrief();
-  return () => { gone = true; door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
+  return () => { gone = true; folders.destroy(); door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
 }
 
 // a high five the first time Home opens in a sitting

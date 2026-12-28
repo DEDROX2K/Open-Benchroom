@@ -1473,7 +1473,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     endRowDrag(false);
     wide.removeEventListener('change', onWide); removeEventListener('keydown', onFindKey, true);
     closeAi();
-    flush(); // best effort: the write continues after this screen is gone
+    return flush(); // the write continues after this screen is gone
   };
   cleanup.onHide = () => { closePop(); flush(); };
   return cleanup;

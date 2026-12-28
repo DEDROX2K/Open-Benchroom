@@ -15,6 +15,7 @@ import { installIconLife } from './kit/icon-life.js';
 import { installTooltips } from './kit/tooltip.js';
 import { figure } from './figure.js';
 import { installAppearSounds } from './appear.js';
+import { buildShelf } from './shelf.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -24,6 +25,7 @@ const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(
 
 installSound({ on() {} });
 installAppearSounds();
+buildShelf(document.getElementById('shelf'));
 installIconLife();
 installTooltips();
 installTheme();

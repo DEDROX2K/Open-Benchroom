@@ -496,7 +496,8 @@ export async function renderPage(root, host, fileId) {
   addEventListener('online', onOnline);
 
   const cleanup = () => {
-    sync(); flush();
+    sync();
+    const saved = Promise.resolve(flush()).catch(() => {});
     gone = true;
     previews?.destroy(); pager?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); pageAi?.destroy(); review?.destroy(); titleRo.disconnect(); closePreview();
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus', 'doc-read');
@@ -504,6 +505,7 @@ export async function renderPage(root, host, fileId) {
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);
     box.destroy();
     for (const u of urls.values()) u.then(x => URL.revokeObjectURL(x)).catch(() => {});
+    return saved;
   };
   cleanup.onHide = () => { sync(); flush(); toggleRead(false); toggleFocus(false); byline.stop(); find?.close(); suggest?.pause(); margin?.pause(); }; // moving to another tab: save, and leave focus mode
   cleanup.onShow = () => { suggest?.reset(); margin?.layout(); fitTitle(); refresh(); };

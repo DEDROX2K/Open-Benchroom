@@ -148,6 +148,11 @@ export async function setFavourite(id, on) {
   return (await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`,
     { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appProperties: { fav: on ? '1' : null } }) })).json();
 }
+/** Set or clear (null) entries in a file's appProperties: its folder, a folder's colour and icon. */
+export async function setProps(id, appProperties) {
+  return (await call(`${API}/files/${encodeURIComponent(id)}?fields=${FIELDS}`,
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appProperties }) })).json();
+}
 export const isFavourite = f => f?.appProperties?.fav === '1';
 export const tagsOf = f => String(f?.appProperties?.tags || '').split(',').filter(Boolean);
 

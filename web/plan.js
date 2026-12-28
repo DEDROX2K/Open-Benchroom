@@ -237,7 +237,7 @@ export async function renderPlan(root, host, fileId) {
 
   if (plan.days.length) await draw(true); else { name.value = ''; askDays(); };
 
-  const cleanup = () => { cal.destroy(); listCleanup?.(); watcher?.disconnect(); flush(); g.destroy(); removeEventListener('pagehide', flush); };
+  const cleanup = () => { cal.destroy(); listCleanup?.(); watcher?.disconnect(); const saved = flush(); g.destroy(); removeEventListener('pagehide', flush); return saved; };
   cleanup.onHide = () => flush();
   return cleanup;
 }

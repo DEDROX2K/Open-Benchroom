@@ -1,0 +1,249 @@
+// Folders on Home (user, 2026-12-28): pixel folders above the files. A folder is a small ".folder" file on Drive that
+// carries its name, colour and icon; a file is in it when its appProperties say so, so nothing is ever copied or moved.
+import { h, icon, menu, toast } from './ui.js';
+import { confirmDialog } from './dialog.js';
+import { play } from './sound.js';
+import { carry } from './carry.js';
+import { leftEmpty } from './rows.js';
+import { cleanTitle } from './files.js';
+import { folderSvg, appIconPath, frames, FOLDER_COLOURS } from './folder-art.js';
+import * as drive from './drive.js';
+import * as auth from './auth.js';
+
+export const isFolder = f => /\.folder$/.test(f?.name || '');
+const nameOf = f => f.name.replace(/\.folder$/, '');
+const colourOf = f => f.appProperties?.colour || 'yellow';
+const SEEN = 'benchroom.folder'; // the folder you were in, for when you come back from a file
+const oops = (what, e) => { if (!(e instanceof auth.AuthError)) toast(`Couldn’t ${what}: ${e.message}`); };
+let pack = null; // the whole icon pack, fetched the first time it is needed
+const loadPack = async () => (pack ||= (await import('./icons-all.js')).ALL_ICONS);
+const iconPath = f => { const n = f.appProperties?.icon; return n ? pack?.[n] || appIconPath(n) : null; };
+
+/** files(): every file listed. changed(): something moved, draw the lists again. */
+export function createFolders({ files, changed, forget }) {
+  const el = h('div.home-folders', { hidden: true });
+  let inside = sessionStorage.getItem(SEEN) || '', draft = null, gone = false, picker = null;
+  const born = new Set(); // folders that are to build themselves when drawn
+  const all = () => (files() || []).filter(isFolder).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const current = () => all().find(f => f.id === inside) || null;
+  const membersOf = id => (files() || []).filter(f => !isFolder(f) && f.appProperties?.folder === id);
+
+  function enter(id) {
+    inside = id; sessionStorage.setItem(SEEN, id);
+    play('expand'); closePicker(); changed();
+  }
+
+  /* ---------- one folder ---------- */
+  function tile(f) {
+    const count = membersOf(f.id).length, on = f.id === inside;
+    const art = h('span.hf-art');
+    const draw = (o = {}) => folderSvg({ colour: colourOf(f), icon: iconPath(f), open: on ? 2 : 0, ...o });
+    art.innerHTML = draw();
+    const open = h('button.hf-open', { type: 'button', 'aria-label': `${nameOf(f)}, ${count} ${count === 1 ? 'file' : 'files'}`, on: { click: () => enter(on ? '' : f.id) } },
+      art, h('span.hf-name', nameOf(f)), h('span.hf-count', String(count)));
+    const more = h('button.hf-more', { type: 'button', title: 'Rename, icon, delete', 'aria-label': `Options for ${nameOf(f)}`, 'aria-haspopup': 'menu', html: icon('more', 14) });
+    more.addEventListener('click', () => menu(more, [
+      { label: 'Rename', icon: 'edit', run: () => rename(f, el.querySelector(`[data-id="${f.id}"]`)) },
+      { label: 'Icon and colour', icon: 'palette', run: () => pick(f) },
+      { label: 'Delete folder', icon: 'trash', run: () => remove(f) },
+    ]));
+    const node = h('div.home-folder' + (on ? '.on' : ''), { 'data-id': f.id, 'data-drop': f.id }, open, more);
+    node.draw = draw;
+    node.addEventListener('pointerenter', () => { if (!on && !node.busy) frames(art, [draw({ open: 1 }), draw({ open: 2 })]); });
+    node.addEventListener('pointerleave', () => { if (!on && !node.busy) frames(art, [draw({ open: 1 }), draw()]); });
+    if (born.delete(f.id)) {
+      node.busy = true;
+      frames(art, [.2, .4, .6, .8, 1].map(build => draw({ build, open: 0 })).concat(draw({ open: 2 }), draw({ open: 1 }), draw()), 80).then(() => { node.busy = false; });
+    }
+    return node;
+  }
+  /** The sheet goes in: the folder opens wide, takes it, and shuts with one bounce. */
+  async function swallow(id) {
+    const node = el.querySelector(`[data-id="${id}"]`);
+    if (!node?.draw) return;
+    const art = node.querySelector('.hf-art'), d = node.draw;
+    node.busy = true; play('drop');
+    await frames(art, [d({ open: 3, drop: 0 }), d({ open: 3, drop: 3 }), d({ open: 3, drop: 8 }), d({ open: 3, drop: 14 }), d({ open: 2 }), d({ open: 0, squash: 2 }), d({ open: 0 })], 80);
+    node.busy = false;
+  }
+
+  function paint() {
+    if (inside && !current() && files()) { inside = ''; sessionStorage.removeItem(SEEN); }
+    const here = current();
+    const list = here ? [here] : all();
+    el.hidden = !list.length && !draft;
+    const back = here ? h('button.hf-back', { type: 'button', 'data-drop': '', on: { click: () => enter('') } }, h('span', { html: icon('back', 14) }), 'All files') : null;
+    el.replaceChildren(...[back, ...list.map(tile), here ? null : draft].filter(Boolean));
+    // icons outside the app's own set need the pack
+    if (!pack && list.some(f => f.appProperties?.icon && !appIconPath(f.appProperties.icon))) loadPack().then(() => { if (!gone) paint(); });
+  }
+
+  /* ---------- making, naming, deleting ---------- */
+  function nameBox(value, label, done) {
+    const input = h('input.hf-input', { value, placeholder: 'Name it', 'aria-label': label, maxlength: 60, spellcheck: false });
+    let over = false;
+    const end = keep => { if (over) return; over = true; done(keep ? input.value.trim() : ''); };
+    input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); end(true); } else if (e.key === 'Escape') end(false); });
+    input.addEventListener('blur', () => { if (input.value.trim()) end(true); });
+    return { input, end };
+  }
+  /** A new folder builds itself, waiting for its name. Left without one, it comes apart again. */
+  function create() {
+    if (draft) return draft.querySelector('input')?.focus();
+    if (inside) enter('');
+    const art = h('span.hf-art');
+    const box = nameBox('', 'Folder name', async name => {
+      const node = draft;
+      if (!name) {
+        play('delete');
+        await frames(art, [1, 2, 3, 4].map(fall => folderSvg({ fall })).concat(''), 80);
+        if (draft === node) { draft = null; paint(); }
+        return;
+      }
+      try {
+        const made = await drive.createFile(`${cleanTitle(name)}.folder`, {});
+        files()?.push({ ...made, appProperties: made.appProperties || {} });
+        draft = null; play('success'); changed();
+      } catch (e) { oops('make the folder', e); draft = null; paint(); }
+    });
+    draft = h('div.home-folder.is-new', h('div.hf-open', art, box.input));
+    leftEmpty(draft, () => !box.input.value.trim(), () => box.end(false));
+    play('add'); paint();
+    frames(art, [.2, .4, .6, .8, 1].map(build => folderSvg({ build })).concat(folderSvg({ open: 2 }), folderSvg({ open: 1 }), folderSvg()), 80);
+    box.input.focus();
+  }
+  function rename(f, node) {
+    if (!node) return;
+    const label = node.querySelector('.hf-name'), old = nameOf(f);
+    const box = nameBox(old, 'Folder name', async name => {
+      if (!name || name === old) return paint();
+      try { const res = await drive.renameFile(f.id, `${cleanTitle(name)}.folder`); f.name = res.name; } catch (e) { oops('rename it', e); }
+      changed();
+    });
+    box.input.addEventListener('blur', () => box.end(true));
+    const holder = h('div.hf-open', node.querySelector('.hf-art'), box.input);
+    label.closest('.hf-open').replaceWith(holder);
+    box.input.focus(); box.input.select();
+  }
+  async function remove(f) {
+    const n = membersOf(f.id).length;
+    if (!(await confirmDialog({ title: `Delete the folder “${nameOf(f)}”?`, message: n ? `${n} ${n === 1 ? 'file stays' : 'files stay'}, back in All files.` : 'It is empty.', confirm: 'Delete', danger: true }))) return;
+    const node = el.querySelector(`[data-id="${f.id}"]`);
+    try {
+      for (const m of membersOf(f.id)) { await drive.setProps(m.id, { folder: null }); delete m.appProperties.folder; }
+      await drive.deleteFile(f.id);
+      play('delete');
+      if (node?.draw) await frames(node.querySelector('.hf-art'), [1, 2, 3, 4].map(fall => node.draw({ fall, open: 0 })).concat(''), 80);
+      forget(f.id);
+      if (inside === f.id) { inside = ''; sessionStorage.removeItem(SEEN); }
+      changed();
+    } catch (e) { oops('delete the folder', e); changed(); }
+  }
+
+  /* ---------- colour and icon ---------- */
+  function closePicker() {
+    if (!picker) return;
+    picker.cleanup(); picker.remove(); picker = null;
+  }
+  async function pick(f) {
+    closePicker();
+    const icons = await loadPack();
+    if (gone) return;
+    const set = async props => {
+      Object.assign(f.appProperties ||= {}, props);
+      for (const [k, v] of Object.entries(props)) if (v == null) delete f.appProperties[k];
+      play('select'); paint(); mark();
+      try { await drive.setProps(f.id, props); } catch (e) { oops('save that', e); }
+    };
+    const colours = Object.entries(FOLDER_COLOURS).map(([name, c]) => h('button.hf-dot', { type: 'button', 'data-colour': name, title: name, 'aria-label': `${name} folder`, style: `background:${c.y}`, on: { click: () => set({ colour: name }) } }));
+    const grid = h('div.hf-icons');
+    const find = h('input.hf-find', { placeholder: `Search ${Object.keys(icons).length} icons`, 'aria-label': 'Search icons', autocomplete: 'off', spellcheck: false });
+    const FIRST = ['star', 'home', 'journal', 'calendar', 'flag', 'lock', 'bell', 'check', 'clock', 'image', 'video', 'audio', 'compass', 'quote', 'cost', 'tag', 'link', 'user', 'pin', 'eye', 'chat', 'sparkles', 'think', 'canvas', 'list', 'file', 'search', 'grid'];
+    const cell = (name, d) => h('button.hf-icon', { type: 'button', 'data-icon': name || '', title: name ? name.replace(/-/g, ' ') : 'No icon', 'aria-label': name || 'No icon', html: `<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">${d ? `<path d="${d}"/>` : ''}</svg>`, on: { click: () => set({ icon: name || null }) } });
+    const fill = () => {
+      const q = find.value.trim().toLowerCase().replace(/\s+/g, '-');
+      const names = q ? Object.keys(icons).filter(n => n.includes(q)).slice(0, 84) : FIRST.filter(n => appIconPath(n));
+      grid.replaceChildren(cell('', ''), ...names.map(n => cell(n, q ? icons[n] : appIconPath(n))));
+      mark();
+    };
+    function mark() {
+      colours.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.colour === colourOf(f))));
+      grid.querySelectorAll('.hf-icon').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.icon === (f.appProperties?.icon || ''))));
+    }
+    find.addEventListener('input', fill);
+    find.addEventListener('keydown', e => e.stopPropagation());
+    picker = h('div.hf-picker', { role: 'dialog', 'aria-label': 'Folder icon and colour' }, h('div.hf-dots', colours), find, grid);
+    const outside = e => { if (!picker.contains(e.target)) closePicker(); };
+    const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); closePicker(); } };
+    addEventListener('pointerdown', outside, true); addEventListener('keydown', esc, true);
+    picker.cleanup = () => { removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc, true); };
+    fill();
+    document.body.append(picker);
+    const at = (el.querySelector(`[data-id="${f.id}"]`) || el).getBoundingClientRect(), r = picker.getBoundingClientRect();
+    picker.style.left = `${Math.max(8, Math.min(at.left, innerWidth - r.width - 8))}px`;
+    picker.style.top = `${Math.max(8, Math.min(at.bottom + 4, innerHeight - r.height - 8))}px`;
+  }
+
+  /* ---------- putting files in and taking them out ---------- */
+  async function move(f, id) {
+    if ((f.appProperties?.folder || '') === id) return;
+    const old = f.appProperties?.folder || '';
+    f.appProperties = { ...(f.appProperties || {}) };
+    if (id) f.appProperties.folder = id; else delete f.appProperties.folder;
+    changed();
+    if (id) swallow(id); else play('drop');
+    try { await drive.setProps(f.id, { folder: id || null }); }
+    catch (e) { if (old) f.appProperties.folder = old; else delete f.appProperties.folder; changed(); oops('move it', e); }
+  }
+  /** Without dragging (a phone, the keyboard): a menu of where it can go. */
+  function moveMenu(anchor, f) {
+    const at = f.appProperties?.folder || '';
+    const to = all().filter(x => x.id !== at).map(x => ({ label: nameOf(x), icon: 'folder', run: () => move(f, x.id) }));
+    if (at) to.unshift({ label: 'Out of the folder', icon: 'back', run: () => move(f, '') });
+    if (!to.length) return create();
+    menu(anchor, [{ head: 'Move to' }, ...to]);
+  }
+  /** A file's row is lifted and carried to a folder. */
+  function grab(e, f, row) {
+    if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest('.home-act, input')) return;
+    const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
+    let held = null, over = null;
+    const target = (x, y) => [...el.querySelectorAll('[data-drop]')].find(t => { const r = t.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }) || null;
+    const hover = t => {
+      if (t === over) return;
+      if (over?.draw) frames(over.querySelector('.hf-art'), [over.draw({ open: 1 }), over.draw()], 80);
+      over?.classList.remove('over'); over = t; over?.classList.add('over');
+      if (over?.draw) { play('tick'); frames(over.querySelector('.hf-art'), [over.draw({ open: 2 }), over.draw({ open: 3 })], 80); }
+    };
+    const moved = ev => {
+      if (ev.pointerId !== id) return;
+      if (!held) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+        if (!el.querySelector('[data-drop]')) return;
+        held = carry({ pieces: [[row]], x: x0, y: y0 }); row.classList.add('is-carried'); play('lift');
+      }
+      held.move(ev.clientX, ev.clientY);
+      hover(target(ev.clientX, ev.clientY));
+    };
+    const end = ev => {
+      if (ev.pointerId !== id) return;
+      removeEventListener('pointermove', moved); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+      if (!held) return;
+      const eat = c => { c.preventDefault(); c.stopPropagation(); };
+      addEventListener('click', eat, true); setTimeout(() => removeEventListener('click', eat, true), 60);
+      const to = ev.type === 'pointerup' && over ? over.dataset.drop : null;
+      over?.classList.remove('over');
+      const same = to === null || to === (f.appProperties?.folder || '');
+      if (same) { const t = over; held.drop(0, 0).then(() => row.classList.remove('is-carried')); if (t?.draw) frames(t.querySelector('.hf-art'), [t.draw()]); }
+      else { held.remove(); move(f, to); }
+    };
+    addEventListener('pointermove', moved); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  }
+
+  return {
+    el, paint, create, moveMenu, grab,
+    get inside() { return current() ? inside : ''; },
+    built(id) { born.add(id); },
+    destroy() { gone = true; closePicker(); },
+  };
+}

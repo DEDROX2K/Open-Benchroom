@@ -586,8 +586,8 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 .group .sumpill--tot.is-empty { background: #E7E7E7; color: #A0A0A8; }
 
 /* overdue dates: a red outline and a small warning sign, not just red text */
-.group .date.is-late { position: relative; padding-left: 14px; background: #fff; color: #16171F; box-shadow: inset 0 0 0 1.5px #E5372F; }
-.group .date.is-late::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; background: #E5372F; -webkit-mask: var(--i-warn) center / 14px no-repeat; mask: var(--i-warn) center / 14px no-repeat; }
+.group .date.is-late { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; line-height: 16px; white-space: nowrap; background: #fff; color: #16171F; box-shadow: inset 0 0 0 1.5px #E5372F; }
+.group .date.is-late::before { content: ''; flex: none; width: 14px; height: 14px; background: #E5372F; -webkit-mask: var(--i-warn) center / 14px no-repeat; mask: var(--i-warn) center / 14px no-repeat; }
 .group .date.is-late { text-decoration: none; }
 
 /* cost and total boxes follow the supplied design: soft rounded rectangles, the $ tight against the figure, totals as wide as the column */

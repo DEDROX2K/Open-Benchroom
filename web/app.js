@@ -33,8 +33,10 @@ import { installSelectionEvents } from './textfx.js';
 import { installTooltips } from './tooltip.js';
 import { installFields } from './fields.js';
 import { setupInstall } from './install.js';
-import { isPhone } from './device.js';
+import { isPhone, inPane } from './device.js';
 import { waiting } from './loading.js';
+import { installSplit } from './split.js';
+import { installPane, leavesPane } from './pane.js';
 import { build } from './game.js';
 import { offerFullscreen } from './immerse.js';
 import { renderLost } from './lost.js';
@@ -161,11 +163,15 @@ host.dropView = (kind, id) => {
   const k = `${kind}/${id}`, v = views.get(k);
   if (!v) return;
   views.delete(k);
-  try { v.cleanup?.(); } catch (e) { console.error(e); }
+  let saved; // the screen's last save, for whoever opens the file next
+  try { saved = v.cleanup?.(); } catch (e) { console.error(e); }
   v.box.remove();
   if (active === v) active = null;
+  return saved;
 };
+const KEEP_SPLIT = ['page', 'workbench', 'canvas', 'plan'];
 const KIND_NAME = { page: 'Page', workbench: 'Tasks', canvas: 'Board' };
+const split = inPane ? null : installSplit(host);
 function buildIn(box, kind, wait) {
   if (!PARTS[kind]) return;
   const inside = [...box.querySelectorAll('*')].find(el => el.shadowRoot)?.shadowRoot || box; // Tasks keeps its page in a shadow root
@@ -178,8 +184,19 @@ async function route() {
     else { try { active.cleanup?.(); } catch (e) { console.error(e); } active.box.remove(); }
     active = null;
   }
+  if (inPane && leavesPane()) return;
   const root = $('#app');
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  if (split) {
+    const file = KEEP_SPLIT.includes(parts[0]) && parts[1] ? { k: parts[0], id: parts[1] } : null;
+    const shown = await split.show(file, root);
+    if (token !== routeSeq) return;
+    if (shown) {
+      document.body.classList.remove('on-home');
+      host.emit('routed', parts);
+      return;
+    }
+  }
   const key = KEEP.has(parts[0]) && parts[1] && !(parts[0] === 'canvas' && isPhone()) ? `${parts[0]}/${parts[1]}` : null;
   const live = key && views.get(key);
   if (live) { // already open: just show it again
@@ -258,6 +275,7 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installMoments(); installHaptics(); installIconLife(); renderHandoff($('#app'), handoff); return; }
+  if (inPane) { installPane(host); if (!auth.isSignedIn()) return; await start(); return; }
   // The very first time on this device, the loading screen shows for two seconds, whatever there is to wait for.
   const first = !localStorage.getItem('benchroom.seen');
   localStorage.setItem('benchroom.seen', '1');
@@ -283,13 +301,15 @@ async function start() {
   }
   const markAi = () => document.documentElement.classList.toggle('no-ai', isPhone() || (host.state.serverless && !host.state.relay));
   markAi(); host.on('relay', markAi);
-  mountChrome(host);
+  if (!inPane) mountChrome(host);
   installSound(host); installMoments(); installHaptics();
   installSelectionEvents(); installTooltips(); setupInstall(); installIconLife(); installLabelIcons();
-  installNotifications(host);
-  installCalendarReminders();
-  if (!isPhone()) installAppChat(host);
+  if (!inPane) {
+    installNotifications(host);
+    installCalendarReminders();
+    if (!isPhone()) installAppChat(host);
+  }
   await route();
   // Compass is part of the web app too. On a computer its module switch in Settings can turn it off.
-  if (host.state.serverless || host.has('compass')) installCompass(host);
+  if (!inPane && (host.state.serverless || host.has('compass'))) installCompass(host);
 }
