@@ -5,6 +5,7 @@ import { h, icon, toast } from './ui.js';
 import { carry } from './carry.js';
 import { play } from './sound.js';
 import { isPhone } from './device.js';
+import { still } from './game.js';
 
 const KEY = 'benchroom.split';
 const MIN = { side: 320, stack: 160 }, BAR = 8;
@@ -102,10 +103,38 @@ export function installSplit(host) {
   async function close(keep = hereOf()) {
     if (!state) return;
     const next = has(keep) ? keep : state.a;
+    const show = farewell(next); // measured while the two halves are still there
     state = null; save();
     play('drop');
+    show?.();
     await teardown();
     go(next);
+  }
+  /** Unsplitting is shown (user, 2026-12-28): the half that stays spreads over the screen, and the other one flies up into
+   *  its tab, saying which file it is, so you see where it went. */
+  function farewell(keep) {
+    if (!root || root.el.hidden || still()) return null;
+    const whole = root.el.getBoundingClientRect();
+    const halves = ['a', 'b'].map(side => ({ file: state[side], from: root.panes[paneOf(side)].getBoundingClientRect() }));
+    const nameOf = f => host.openTabs?.().find(t => keyOf(t) === keyOf(f))?.t || 'Untitled';
+    const tabOf = f => document.querySelector(`.bar-tabs .tab[data-key="${CSS.escape(keyOf(f))}"]`);
+    const at = r => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    return () => requestAnimationFrame(() => { // the tabs have parted by now
+      for (const { file, from } of halves) {
+        const stays = keyOf(file) === keyOf(keep), tab = stays ? null : tabOf(file);
+        const to = stays ? whole : tab?.getBoundingClientRect();
+        if (!to) continue;
+        const ghost = h(`div.split-ghost${stays ? '.stays' : '.leaves'}`, { 'aria-hidden': 'true' }, stays ? null : h('span.split-ghost-arrow', { html: icon('back', 16) }), h('span', nameOf(file)));
+        Object.assign(ghost.style, at(from));
+        document.body.append(ghost);
+        const ms = stays ? 320 : 560;
+        ghost.animate([at(from), at(to)], { duration: ms, easing: stays ? 'steps(3, end)' : 'steps(5, end)', fill: 'forwards' });
+        setTimeout(() => {
+          ghost.remove();
+          if (!stays) tabOf(file)?.animate([{ background: '#14D3A8' }, { background: '#14D3A8' }], { duration: 480 });
+        }, ms);
+      }
+    });
   }
   function partnerFor(f) {
     const here = hereOf();

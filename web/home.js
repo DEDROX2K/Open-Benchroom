@@ -322,7 +322,7 @@ export async function renderHome(root, host) {
   await load();
   if (!gone) {
     const past = performance.now() - began, rowsAt = Math.max(0, bandAt + under.length * BEAT - past);
-    build(list.children, rowsAt);
+    build(list.children, rowsAt, BEAT / 2); // the files come twice as quickly as the rest
     words(rowsAt + (Math.min(list.children.length, 24) + 3) * BEAT);
     peekTimes(rowsAt + (Math.min(list.children.length, 24) + 4) * BEAT);
   }

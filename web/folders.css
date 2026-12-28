@@ -38,3 +38,6 @@
 .hf-here .hf-count { align-self: start; }
 .hf-here .hf-more { top: 50%; right: 8px; margin-top: -14px; opacity: 1; }
 .home-rows.in-folder .home-lead { background: var(--hf); }
+
+/* a file on its way into a folder */
+.hf-flying { position: fixed; z-index: 500; pointer-events: none; }

@@ -43,6 +43,7 @@ export class DriveStore {
     if (!this.doc) {
       const [meta, raw] = await Promise.all([drive.getFile(this.fileId), drive.readFile(this.fileId)]);
       this.fileTitle = drive.titleOf(meta.name);
+      this.hash = meta.md5Checksum || '';
       this.doc = repairCanvas(raw, this.fileTitle);
     }
     return { canvas: structuredClone(this.doc), readOnly: this.doc.version > CANVAS_VERSION };
@@ -70,13 +71,28 @@ export class DriveStore {
     this.dirty = false;
     const snapshot = structuredClone(this.doc);
     const title = cleanTitle(snapshot.title);
+    this.sending = (this.sending || 0) + 1;
     this.writing = this.writing.then(async () => {
       try {
-        await drive.writeFile(this.fileId, snapshot);
+        this.hash = (await drive.writeFile(this.fileId, snapshot))?.md5Checksum || '';
         if (title !== this.fileTitle) { await drive.renameFile(this.fileId, `${title}.canvas`); this.fileTitle = title; }
       } catch (e) { this.dirty = true; if (!(e instanceof auth.AuthError)) toast(`Couldn’t save the board: ${e.message}`); }
+      finally { this.sending--; }
     });
     return this.writing;
+  }
+
+  /** Was the file changed somewhere else? If so it is read in; true means the screen should draw it again. */
+  async changed() {
+    const busy = () => this.dirty || this.sending || this.gone || !this.doc;
+    if (busy()) return false;
+    const meta = await drive.getFile(this.fileId), name = drive.titleOf(meta.name);
+    if ((!this.hash || meta.md5Checksum === this.hash) && name === this.fileTitle) return false;
+    const next = repairCanvas(await drive.readFile(this.fileId), name);
+    if (busy()) return false;
+    this.hash = meta.md5Checksum || ''; this.fileTitle = name;
+    this.doc = { ...next, title: name };
+    return true;
   }
 
   // ----- AI through the local server -----

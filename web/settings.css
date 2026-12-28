@@ -84,3 +84,8 @@ button.set-act.danger:hover { background: var(--ds-danger); color: #fff; }
   .screen.tk-page.set-page .set-pane .tk-input, .set-page .gh-bar .tk-input { font-size: var(--ds-fs-lg); }
   .screen.tk-page.set-page .set-pane .tk-input.num { width: 88px; }
 }
+
+.set-zoom { display: inline-flex; align-items: center; gap: 4px; }
+.set-zoom-n { min-width: 48px; text-align: center; font: 400 var(--ds-fs-sm)/20px var(--mono); }
+.set-zoom button { flex: none; min-width: 36px; padding: 0 8px; }
+@media (max-width: 700px) { .set-zoom-n { min-width: 40px; } .set-item[data-find^="zoom"] .set-q { display: none; } }

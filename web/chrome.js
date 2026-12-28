@@ -13,10 +13,15 @@ import { icon } from './ui.js';
 import { installMode, onInstallChange, promptInstall } from './install.js';
 import { look, setLook } from './look.js';
 import { isPhone } from './device.js';
+import { roomForSplit } from './split.js';
 import { logoSvg, tileIcon } from './logo-anim.js';
 import { soundOn, setSound, onSoundChange } from './sound.js';
 import { canBuzz, hapticsOn, setHaptics } from './haptics.js';
 import { pickImport } from './import.js';
+import { installAiButton } from './ai-button.js';
+import { isFolder } from './folders.js';
+import { FOLDER_COLOURS } from './folder-art.js';
+import { still } from './game.js';
 
 const SUFFIX = /\s*—\s*Benchroom$/;
 
@@ -36,7 +41,7 @@ export function modelInfo(status) {
 export function mountChrome(host) {
   const titleEl = h('span.bar-title', 'Home');
   const dot = h('span.dot'), stampText = h('span.stamp-name', '…');
-  const stamp = h('button.stamp.dim', { title: 'AI status', on: { click: () => host.navigate('#/settings/ai') } }, dot, stampText);
+  const stamp = h('button.stamp.dim', { type: 'button', 'aria-label': 'AI', on: { click: () => host.navigate('#/settings/ai') } }, dot, stampText);
   // Top left, like Confluence and Jira: a button for the left panel, then the logo, which goes straight home.
   const navBtn = h('button.nav-toggle', { type: 'button', 'aria-label': 'Expand sidebar', 'aria-expanded': 'false', 'aria-controls': 'nv', on: { click: () => toggleNav() } },
     h('span.nav-ic', { html: icon('panel-open', 20) }));
@@ -106,8 +111,7 @@ export function mountChrome(host) {
   const closeScreen = () => host.navigate(lastPlace);
   const screenBar = h('div.bar-screen', { hidden: true }, h('div.tab.on', { 'aria-current': 'page' }, screenIcon, screenName,
     h('button.tx', { type: 'button', title: 'Close and go back (Ctrl+W)', 'aria-label': 'Close', html: icon('x', 12), on: { click: closeScreen } })));
-  const splitBtn = h('button.icon-btn.bar-split', { type: 'button', title: 'Split screen (Ctrl+\\)', 'aria-label': 'Split screen', html: icon('columns', 14), on: { click: () => window.benchroomSplit?.toggle() } });
-  const bar = h('header.chrome', h('div.bar-brand', navBtn, wordmark), screenBar, tabsEl, newTabBtn, h('div.ch-drag'), splitBtn, themeButton(), bell, stamp, winBox);
+  const bar = h('header.chrome', h('div.bar-brand', navBtn, wordmark), screenBar, tabsEl, newTabBtn, h('div.ch-drag'), themeButton(), bell, stamp, winBox);
   document.body.classList.add('has-chrome');
   if (win) document.body.classList.add('frameless');
   document.body.prepend(bar);
@@ -146,18 +150,23 @@ export function mountChrome(host) {
     const find = f => f && tabs.find(x => x.k === f.k && x.id === f.id);
     const left = find(s?.a), right = find(s?.b), paired = !!left && !!right && !phone;
     if (paired && tabs.indexOf(right) !== tabs.indexOf(left) + 1) { tabs.splice(tabs.indexOf(right), 1); tabs.splice(tabs.indexOf(left) + 1, 0, right); saveTabs(); }
+    // between two tabs: nothing until the pointer is there, then the way to put them side by side
+    const canSplit = !!split && roomForSplit();
+    const splitGap = (a, b) => h('span.tab-gap', h('button.tab-split', { type: 'button', title: 'Split screen with these two (Ctrl+\\)', 'aria-label': `Split ${a.t || 'Untitled'} and ${b.t || 'Untitled'}`, html: icon('columns', 14),
+      on: { click: () => split.open(a, b, here && [a, b].some(f => f.k === here.k && f.id === here.id) ? tabs.find(x => x.k === here.k && x.id === here.id) : a) } }));
     tabsEl.replaceChildren(
-      ...tabs.filter(t => !(phone && t.k === 'canvas')).flatMap(t => {
+      ...tabs.flatMap((t, i) => {
         const on = !!here && here.k === t.k && here.id === t.id;
         const pair = paired && (t === left || t === right);
-        const tab = h('div.tab' + (on ? '.on' : '') + (pair ? '.pair' : ''), { title: t.t || 'Untitled', 'aria-current': on ? 'page' : null,
+        const tab = h('div.tab' + (on ? '.on' : '') + (pair ? '.pair' : ''), { 'data-key': `${t.k}/${t.id}`, title: t.t || 'Untitled', 'aria-current': on ? 'page' : null,
           on: { click: e => { if (!e.target.closest('.tx')) goTab(t); }, auxclick: e => { if (e.button === 1) { e.preventDefault(); closeTab(t); } } } },
           h('span.tk', { title: TAG[t.k], html: icon(KIND_ICON[t.k], 14) }), h('span.tt', t.t || 'Untitled'),
           h('button.tx', { type: 'button', title: 'Close tab', 'aria-label': `Close ${t.t || 'tab'}`, html: icon('x', 12), on: { click: () => closeTab(t) } }));
         tab.addEventListener('pointerdown', e => split?.grab(e, t, tab));
-        return pair && t === left ? [tab, h('i.tab-link', { 'aria-hidden': 'true' })] : [tab];
+        if (pair && t === left) return [tab, h('button.tab-link', { type: 'button', title: 'Close split screen (Ctrl+\\)', 'aria-label': 'Close split screen', on: { click: () => split.close(here) } }, h('span', { html: icon('x', 12) }))];
+        const after = tabs[i + 1];
+        return canSplit && after ? [tab, splitGap(t, after)] : [tab];
       }));
-    splitBtn.hidden = isPhone() || !here;
     tabsEl.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function syncTabs() {
@@ -206,23 +215,14 @@ export function mountChrome(host) {
   addEventListener('benchroom-close-tab', closeCurrent); // sent by the desktop app, which would otherwise close the window on Ctrl+W
   host.on('routed', syncTabs);
   addEventListener('benchroom-split', () => paintTabs());
+  addEventListener('resize', () => { if (tabsEl.querySelector('.tab-gap') ? !roomForSplit() : roomForSplit() && tabs.length > 1) paintTabs(); });
   host.openTabs = () => tabs;
   addEventListener('benchroom-tab-title', e => { const t = tabs.find(x => x.k === e.detail.k && x.id === e.detail.id); if (t && e.detail.t && t.t !== e.detail.t) { t.t = e.detail.t; saveTabs(); paintTabs(); } });
   host.on('file.deleted', p => { const t = tabs.find(x => x.id === p?.id); if (t) closeTab(t); });
   paintTabs();
 
-  // ---------- status stamp ----------
-  const paintStamp = st => {
-    let text, cls;
-    if (host.state.serverless) { const on = !!host.state.relay; text = on ? 'AI on' : 'AI off'; cls = on ? 'solid' : 'dim'; dot.className = 'dot'; dot.innerHTML = ''; stamp.title = on ? 'The AI relay is connected' : 'The AI relay is not connected'; }
-    else {
-      const mi = modelInfo(st);
-      text = mi.text; cls = { loaded: 'solid', offline: 'hot' }[mi.state] || 'dim';
-      dot.className = 'mg'; dot.innerHTML = modelGlyph(mi.state); stamp.title = mi.title;
-    }
-    stamp.className = `stamp ${cls}`; stampText.textContent = text;
-  };
-  paintStamp(host.state.status); host.on('status', paintStamp); host.on('relay', () => paintStamp(host.state.status));
+  // ---------- the AI button ----------
+  installAiButton(host, { stamp, dot, text: stampText, glyph: modelGlyph });
 
   // ---------- title follows the screen ----------
   const titleNow = () => document.title.replace(SUFFIX, '').trim();
@@ -331,14 +331,25 @@ export function mountChrome(host) {
       const favs = ok.filter(drive.isFavourite);
       starSec.hidden = !favs.length;
       starSec.replaceChildren(h('div.nv-sec', 'Starred'), ...favs.map(f => fileRow(f)));
-      tree.replaceChildren(h('div.nv-sec', 'Files'), ...TYPES.flatMap(([kind, label]) => {
-        const mine = ok.filter(f => drive.kindOf(f.name) === kind), open = navOpenKinds.has(kind);
+      // two ways to look through the same files: by kind, or by the folders made on Home
+      const view = localStorage.getItem('benchroom.navView') === 'folders' ? 'folders' : 'files';
+      const tabFor = (v, label) => h('button.nv-view', { type: 'button', 'aria-pressed': String(view === v), on: { click: () => { if (view === v) return; localStorage.setItem('benchroom.navView', v); play('select'); paintFiles(); slideIn(); } } }, label);
+      const slideIn = () => { if (!still()) [...tree.children].slice(1).forEach(el => el.animate([{ transform: `translateX(${view === 'files' ? '' : '-'}100%)` }, { transform: 'none' }], { duration: 240, easing: 'steps(3, end)' })); };
+      /** A heading that opens to the files under it. */
+      const group = (key, label, mine, none, colour) => {
+        const open = navOpenKinds.has(key);
         const head = h('button.nv-item.nv-folder', { type: 'button', 'aria-expanded': String(open), on: { click: () => {
-          open ? navOpenKinds.delete(kind) : navOpenKinds.add(kind);
+          open ? navOpenKinds.delete(key) : navOpenKinds.add(key);
           localStorage.setItem('benchroom.navOpen', JSON.stringify([...navOpenKinds])); paintFiles();
-        } } }, h('span.nv-ic', { html: icon(open ? 'chevron-down' : 'chevron-right', 14) }), h('span.grow', label), h('span.nv-meta', String(mine.length)));
-        return open ? [head, h('div.nv-kids', ...(mine.length ? mine.map(f => fileRow(f, true)) : [h('div.nv-empty', `No ${label.toLowerCase()} yet.`)]))] : [head];
-      }));
+        } } }, h('span.nv-ic', { html: icon(open ? 'chevron-down' : 'chevron-right', 14) }), colour ? h('i.nv-mark', { style: `background:${colour}` }) : null, h('span.grow', label), h('span.nv-meta', String(mine.length)));
+        return open ? [head, h('div.nv-kids', ...(mine.length ? mine.map(f => fileRow(f, true)) : [h('div.nv-empty', none)]))] : [head];
+      };
+      const folders = navFiles.filter(isFolder).sort((a, b) => a.name.localeCompare(b.name));
+      const list = view === 'files'
+        ? TYPES.flatMap(([kind, label]) => group(kind, label, ok.filter(f => drive.kindOf(f.name) === kind), `No ${label.toLowerCase()} yet.`))
+        : folders.length ? folders.flatMap(f => group(f.id, f.name.replace(/\.folder$/, ''), ok.filter(x => x.appProperties?.folder === f.id), 'This folder is empty.', (FOLDER_COLOURS[f.appProperties?.colour] || FOLDER_COLOURS.yellow).y))
+          : [h('div.nv-empty', 'No folders yet. Make one on Home.')];
+      tree.replaceChildren(h('div.nv-views', { role: 'group', 'aria-label': 'Show' }, tabFor('files', 'Files'), tabFor('folders', 'Folders')), ...list);
     }
     const dot = h('span.mg'), stateText = h('span.grow.nv-model');
     if (host.state.serverless) { const on = !!host.state.relay; dot.className = 'dot' + (on ? ' ok' : ''); stateText.textContent = on ? 'AI on' : 'AI off'; }

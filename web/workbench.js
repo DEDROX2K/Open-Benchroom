@@ -81,6 +81,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   let pop = null;          // { col, itemId, edit, anchor }
   let drawerId = null, notesEd = null;
   let saveT = 0, dirty = false, gone = false, writing = Promise.resolve();
+  let seenHash = meta.md5Checksum || '', sending = 0; // what Drive held when we last read or wrote it
   let findOpen = false, query = '';
   let fileTitle = meta.name.replace(/\.workbench$/, '');
   const $ = s => shadow.querySelector(s);
@@ -133,9 +134,10 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     if (embed) { dirty = false; embed.save(S); setSaved('Saved'); return writing; }
     const snapshot = JSON.stringify(S);
     const title = cleanTitle(S.title);
+    sending++;
     writing = writing.then(async () => {
       try {
-        await drive.writeFile(fileId, JSON.parse(snapshot));
+        seenHash = (await drive.writeFile(fileId, JSON.parse(snapshot)))?.md5Checksum || '';
         noteWorkbench(fileId, S);
         if (title !== fileTitle) { await drive.renameFile(fileId, `${title}.workbench`); fileTitle = title; }
         setSaved(dirty ? 'Saving…' : 'Saved');
@@ -143,7 +145,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         dirty = true;
         setSaved('Not saved');
         if (!(e instanceof auth.AuthError)) toast(`Couldn’t save the tasks: ${e.message}`);
-      }
+      } finally { sending--; }
     });
     return writing;
   }
@@ -1471,5 +1473,21 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     return flush(); // the write continues after this screen is gone
   };
   cleanup.onHide = () => { closePop(); flush(); };
+  // the same list changed somewhere else: take it in, unless something of ours is still on its way or open
+  const busy = () => dirty || sending || gone || pop || drawerId;
+  cleanup.onPoll = embed ? null : async () => {
+    if (busy()) return;
+    const now = await drive.getFile(fileId);
+    const name = now.name.replace(/\.workbench$/, '');
+    if ((!seenHash || now.md5Checksum === seenHash) && name === fileTitle) return;
+    const next = normalizeWorkbench(await drive.readFile(fileId));
+    if (busy()) return;
+    seenHash = now.md5Checksum || '';
+    Object.assign(S, next);
+    S.title = fileTitle = name;
+    document.title = `${name} — Benchroom`;
+    last = snap(); past.length = future.length = 0; // undoing past this would undo their work
+    render();
+  };
   return cleanup;
 }

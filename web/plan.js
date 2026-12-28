@@ -21,18 +21,20 @@ export async function renderPlan(root, host, fileId) {
   const plan = normalizePlan(raw), g = game();
   let fileTitle = drive.titleOf(meta.name);
   plan.title = fileTitle;
-  let timer = null, dirty = false, dead = false;
+  let timer = null, dirty = false, dead = false, sending = 0, seenHash = meta.md5Checksum || '';
 
   // ---------- saving ----------
   async function flush() {
     clearTimeout(timer);
     if (!dirty || dead) return;
     dirty = false;
+    sending++;
     try {
-      await drive.writeFile(fileId, plan);
+      seenHash = (await drive.writeFile(fileId, plan))?.md5Checksum || '';
       const title = cleanTitle(plan.title);
       if (title !== fileTitle) { await drive.renameFile(fileId, fileName(title, 'plan')); fileTitle = title; }
     } catch (e) { dirty = true; if (!(e instanceof auth.AuthError)) toast(`Couldn’t save the plan: ${e.message}`); }
+    finally { sending--; }
   }
   const save = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 700); };
   addEventListener('pagehide', flush);
@@ -253,5 +255,11 @@ export async function renderPlan(root, host, fileId) {
 
   const cleanup = () => { cal.destroy(); listCleanup?.(); const saved = flush(); g.destroy(); removeEventListener('pagehide', flush); return saved; };
   cleanup.onHide = () => flush();
+  cleanup.onPoll = async () => {
+    if (dirty || sending || dead) return;
+    const now = await drive.getFile(fileId);
+    if (!seenHash || now.md5Checksum === seenHash || dirty || sending) return;
+    await host.reloadView?.();
+  };
   return cleanup;
 }

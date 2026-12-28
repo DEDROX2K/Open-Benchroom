@@ -62,3 +62,19 @@ html body .bn-mantine .bn-tooltip * { color: inherit; font: inherit; }
 .zoom-pop b { min-width: 56px; text-align: center; font: 400 14px/20px var(--mono); }
 .zoom-pop button { display: inline-flex; align-items: center; justify-content: center; min-width: var(--ds-h-md); height: var(--ds-h-md); padding: 0 8px; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 12px/1 var(--mono); cursor: var(--cur-pointer, pointer); }
 .zoom-pop button:hover { background: #D9D9D9; }
+
+/* the AI button's panel (web/ai-button.js) */
+body .chrome .stamp.naming { max-width: none; }
+.stamp .stamp-name { display: inline-block; }
+.chrome .stamp { overflow: hidden; }
+.ai-pop { position: fixed; z-index: 700; width: 288px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); animation: menu-in .24s steps(3, end) backwards; }
+.ai-head { display: flex; flex-direction: column; gap: 4px; }
+.ai-head b { font: 400 var(--ds-fs-lg)/24px var(--head); }
+.ai-head span { color: #6E6E73; overflow-wrap: anywhere; }
+.ai-line { display: flex; align-items: center; gap: 8px; }
+.ai-line span { flex: 1; }
+.ai-pop button { height: var(--ds-h-md); min-width: 48px; padding: 0 12px; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 var(--ds-fs-xs)/1 var(--mono); cursor: var(--cur-pointer, pointer); }
+.ai-pop button:hover { background: #D9D9D9; }
+.ai-pop button[aria-checked="true"], .ai-pop button.go { background: #14D3A8; color: #06352B; }
+.ai-pop button:disabled { background: #EDEDEF; color: #6E6E73; }
+.ai-line button { flex: none; width: 56px; }

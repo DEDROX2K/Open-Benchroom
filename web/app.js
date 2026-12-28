@@ -263,6 +263,45 @@ async function route() {
 }
 addEventListener('hashchange', route);
 
+/* ---------- live: the same file open somewhere else (user, 2026-12-28) ---------- */
+// Drive can't tell us, so the file on screen is asked about every few seconds. Never while you are writing here, and
+// each screen keeps what it holds if something of its own is still waiting to be saved.
+const LIVE_MS = 3000;
+let asking = false, pressing = false; // never mid-drag
+addEventListener('pointerdown', () => { pressing = true; }, true);
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { pressing = false; }, true);
+const writingHere = () => {
+  if (!document.hasFocus()) return false;
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return !!el?.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable]:not([contenteditable="false"])');
+};
+setInterval(async () => {
+  const poll = active?.cleanup?.onPoll;
+  if (!poll || asking || pressing || document.hidden || !navigator.onLine || writingHere() || document.querySelector('.dlg-scrim, .menu, .is-carried')) return;
+  asking = true;
+  try { await poll(); } catch { /* offline, or signed out: the next save or visit says so */ }
+  asking = false;
+}, LIVE_MS);
+
+/** Draws the file on screen again from what Drive now holds, behind the one you see, and swaps them: no loading screen. */
+host.reloadView = async () => {
+  const old = active, parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const render = { page: renderPage, canvas: renderCanvas, plan: renderPlan, workbench: renderWorkbench }[parts[0]];
+  if (!old || !render || !parts[1]) return;
+  const box = h('div.view.is-next'); $('#app').append(box);
+  let cleanup = null;
+  try { cleanup = await render(box, host, parts[1]); } catch (e) { console.error(e); box.remove(); return; }
+  if (active !== old) { try { cleanup?.(); } catch (e) { console.error(e); } box.remove(); return; }
+  const places = [...old.box.querySelectorAll('*')].filter(el => el.scrollTop > 0 && el.className).map(el => [el.className, el.scrollTop]);
+  try { old.cleanup?.(); } catch (e) { console.error(e); }
+  old.box.remove(); box.classList.remove('is-next');
+  for (const [cls, top] of places) { const el = [...box.querySelectorAll('*')].find(x => x.className === cls); if (el) el.scrollTop = top; }
+  const mine = { box, key: old.key, cleanup, at: Date.now(), title: document.title };
+  active = mine;
+  if (old.key) views.set(old.key, mine);
+};
+
 addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'q' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); host.quit(); }
 });

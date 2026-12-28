@@ -204,3 +204,7 @@ The APK is a Trusted Web Activity: the same web app, full screen, run by the pho
 - **Review has no standing helpline line** (user, 2026-12-28): it put the thought in people’s heads. The helpline still shows wherever written words suggest someone may be in danger.
 
 - 2026-12-28 (user): boards open on phones and touch tablets too (they were computer only). There is no model there: the writing box adds cards, and Send to tasks starts from the card’s own words.
+- 2026-12-28 (user): files and folders on Home move twice as quickly as the rest (40ms arriving, 80ms otherwise), and a folder slides open and shut instead of disappearing and reappearing.
+- 2026-12-28 (user): the file on screen is checked against Drive every 3 seconds, so a change made in another copy shows up. Never while you are writing in it or a save of yours is waiting.
+- 2026-12-28 (user): the top bar's AI button says AI on / AI off (the full model name for 3 seconds as it comes on); its panel turns the model on, now or whenever the app opens. So the hosted web app may now also call /api/model/start and /api/model/unload on the relay.
+- 2026-12-28 (user): split screen has no button in the bar: it shows between two tabs under the pointer, and the joint between two split tabs takes them apart.

@@ -5,6 +5,7 @@ import { BOOT_HIDDEN } from './boot.js';
 import { api, h, toast, dropdown, icon } from './ui.js';
 import * as auth from './auth.js';
 import { isPhone } from './device.js';
+import { canZoom, zoomLevel, changeZoom } from './zoom.js';
 import { relayAddress, setRelayAddress, probeRelay } from './relay.js';
 import { look, setLook } from './look.js';
 import { remindersOn, setReminders } from './notify.js';
@@ -65,7 +66,17 @@ export async function renderSettings(root, host, wanted) {
 
   // ---------- Look and sound ----------
   const vol = h('input.set-range', { type: 'range', min: 0, max: 100, value: Math.round(soundVolume() * 100), 'aria-label': 'Volume', on: { input: e => setVolume(e.target.value / 100), change: () => play('select') } });
+  // how large everything is drawn; a computer's browser keeps that to itself
+  const zoomRow = () => {
+    const help = 'How large everything is drawn, on this device only.';
+    if (!canZoom()) return row('Zoom', h('span.tk-note', 'Ctrl + and Ctrl −'), `${help} In a web browser the browser zooms: Ctrl + and Ctrl −, and Ctrl 0 to go back.`);
+    const value = h('span.set-zoom-n'), paintZoom = () => { value.textContent = `${Math.round(zoomLevel() * 100)}%`; if (!value.isConnected && gone) removeEventListener('benchroom-zoom', paintZoom); };
+    const btn = (label, content, dir) => h('button.tk-block.set-act', { type: 'button', 'aria-label': label, title: label, html: content, on: { click: () => changeZoom(dir) } });
+    paintZoom(); addEventListener('benchroom-zoom', paintZoom);
+    return row('Zoom', h('span.set-zoom', btn('Zoom out', icon('minus', 14), -1), value, btn('Zoom in', icon('plus', 14), 1), btn('Back to 100%', 'Reset', 0)), help);
+  };
   section('look', 'Look',
+    zoomRow(),
     row('Dark mode', toggle(theme() === 'dark', v => setTheme(v ? 'dark' : 'light'), 'Dark mode'), 'Until you choose, it follows your computer.'),
     !BOOT_HIDDEN && row('Startup screen', toggle(look().boot, v => setLook({ boot: v }), 'Startup screen'), 'A short typed boot sequence, once each time you open the app. Any key skips it.'),
     phone ? null : row('Summary on Home', toggle(briefingAuto(), v => setBriefingAuto(v), 'Summary on Home'), 'Writes the AI summary by itself when Home opens (it needs the model). Off: press Summarize my day when you want it.'));

@@ -1,6 +1,6 @@
 // The pixel folder and the pixel file (user's picture, 2026-12-28): drawn cell by cell so every state is a whole new
-// frame, never a tween. Cells are 2px for a folder, 1px for a file. Motion: 80ms frames for arriving and leaving,
-// 160ms for the rest.
+// frame, never a tween. Cells are 2px for a folder, 1px for a file. Motion: 40ms frames for arriving and leaving,
+// 80ms for the rest (user, 2026-12-28: twice as quick as the rest of the app).
 import { ICONS } from './icons.js';
 import { still } from './game.js';
 
@@ -56,7 +56,8 @@ const W = 38, H = 33;
 /** Flat, seen straight on, traced cell for cell from the user's picture (2026-12-28): the front with its stepped tab,
  *  the edge of each paper down its right, the back cover's edge last, one strip of floor along the bottom.
  *  count 0..3: papers in it, one a file. open 0..3: the front tilts towards you and the papers come out a little. build 0..1: how much of it
- *  exists. fall 0..4: coming apart. drop: one paper on its way in (its height from the top). squash: the front's one bounce. */
+ *  exists. fall 0..4: coming apart. drop: the front paper is on its way in, this many cells above its place. squash: the
+ *  front's one bounce. */
 export function folderSvg({ colour = 'yellow', icon = null, count = 0, open = 0, build = 1, fall = 0, drop = null, squash = 0, cell = 2 } = {}) {
   const c = FOLDER_COLOURS[colour] || FOLDER_COLOURS.yellow;
   const g = canvas(W, H);
@@ -72,9 +73,11 @@ export function folderSvg({ colour = 'yellow', icon = null, count = 0, open = 0,
   for (const [x, y] of [[10, 0], [16, 1], [17, 2]]) g.put(x0 + x, y0 + y, INK); // the picture's heavier corners
   // the papers, furthest first; tilted, they slide up out of it
   const rise = [0, 3, 5, 6][open] || 0;
-  for (let i = n - 1; i >= 0; i--) g.layer(rect(x0 + 9, y0 + 6 + i - Math.max(0, rise - i), x0 + 23 + i * 2, y0 + 21, PAPER));
-  // one paper on its way in, behind the front
-  if (drop != null) g.layer(rect(x0 + 7, drop, x0 + 17, drop + 12, PAPER));
+  for (let i = n - 1; i >= 0; i--) {
+    // one on its way in is the front sheet itself, coming straight down into its own place: it never crosses another
+    const above = i === 0 && drop ? drop : 0;
+    g.layer(rect(x0 + 9, y0 + 6 + i - Math.max(0, rise - i) - above, x0 + 23 + i * 2, y0 + 21 - above, PAPER));
+  }
   // the front: tilted, each row leans a little further out than the one under it. Only the front, so the papers stay crisp
   const tilt = y => Math.round((Math.max(0, y0 + 22 - y) * Math.min(open, 3)) / 22);
   const top = x => (x <= 9 ? 1 : x === 10 ? 2 : x === 11 ? 3 : x <= 18 ? 4 : x - 14); // its top edge, down from the tab
@@ -124,7 +127,7 @@ export function fileSvg({ kind = 'page', fold = 0, build = 1, shred = 0, cell = 
 /* ---------- playing frames: whole pictures, one after another ---------- */
 const playing = new WeakMap();
 /** frames: strings of SVG. The last one stays. Resolves when it is done; a newer play on the same box wins. */
-export function frames(box, list, ms = 160) {
+export function frames(box, list, ms = 80) {
   clearTimeout(playing.get(box));
   if (still()) { box.innerHTML = list[list.length - 1]; return Promise.resolve(); }
   return new Promise(done => {

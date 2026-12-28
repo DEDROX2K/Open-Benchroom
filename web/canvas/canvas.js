@@ -53,6 +53,7 @@ export async function renderCanvas(root, host, id) {
   const cleanup = () => screen.destroy();
   cleanup.onShow = () => screen.onShow();
   cleanup.onHide = () => screen.onHide();
+  cleanup.onPoll = () => screen.onPoll();
   return cleanup;
 }
 
@@ -127,6 +128,11 @@ class CanvasScreen {
   }
 
   // Switching tabs keeps the canvas alive in the background: it is measured again when it comes back, and saved when it leaves.
+  // the same board changed somewhere else (not while a card is being dragged or written by the model)
+  async onPoll() {
+    if (this.c.nodes.some(n => n.status === 'queued' || n.status === 'streaming')) return;
+    if (await this.store.changed?.()) await this.reload();
+  }
   onShow() { this.applyView(); this.graph?.resize(); this.measureSoon(); }
   onHide() { this.flushView(); this.store.flush(); closeMenu(); }
 

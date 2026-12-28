@@ -486,7 +486,7 @@ export async function renderPage(root, host, fileId) {
       if (gone || !onScreen() || (!await saver.changedElsewhere() && drive.titleOf(now.name) === cleanTitle(title))) return;
       sync();
       if (saver.pending()) return;
-      host.dropView('page', fileId); dispatchEvent(new HashChangeEvent('hashchange'));
+      await host.reloadView?.(); // drawn behind, then swapped: nothing flashes
     } catch { /* offline: keep what is on screen */ }
   };
   const onVisibility = () => { if (document.visibilityState === 'hidden') { sync(); flush(); } else if (onScreen()) refresh(); };
@@ -514,5 +514,6 @@ export async function renderPage(root, host, fileId) {
   };
   cleanup.onHide = () => { sync(); flush(); toggleRead(false); toggleFocus(false); byline.stop(); find?.close(); suggest?.pause(); margin?.pause(); }; // moving to another tab: save, and leave focus mode
   cleanup.onShow = () => { suggest?.reset(); margin?.layout(); fitTitle(); refresh(); };
+  cleanup.onPoll = () => refresh();
   return cleanup;
 }
