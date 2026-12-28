@@ -16,6 +16,7 @@ import { installTooltips } from './kit/tooltip.js';
 import { figure } from './figure.js';
 import { installAppearSounds } from './appear.js';
 import { buildShelf } from './shelf.js';
+import { tickFavicon } from './favicon.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -26,6 +27,7 @@ const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(
 installSound({ on() {} });
 installAppearSounds();
 buildShelf(document.getElementById('shelf'));
+tickFavicon();
 installIconLife();
 installTooltips();
 installTheme();

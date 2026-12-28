@@ -110,6 +110,7 @@ export function mountChrome(host) {
     closed.push({ k: t.k, id: t.id, t: t.t }); if (closed.length > 12) closed.shift();
     tabs.splice(i, 1); saveTabs(); paintTabs();
     window.benchroomSplit?.drop(t); // half of a split: the other half stays
+    paintTabs();
     host.dropView?.(t.k, t.id); // the file's screen, kept alive in the background, goes with its tab
     if (wasHere) { const next = tabs[i] || tabs[i - 1]; next ? goTab(next) : host.navigate('#/'); }
   }
@@ -123,16 +124,21 @@ export function mountChrome(host) {
       screenBar.classList.toggle('own-head', OWN_HEAD.includes(route)); // these say their name themselves on a phone
     }
     else lastPlace = location.hash || '#/';
+    // the halves of a split sit side by side, left one first, with the link between them
+    const split = window.benchroomSplit, s = split?.state;
+    const find = f => f && tabs.find(x => x.k === f.k && x.id === f.id);
+    const left = find(s?.a), right = find(s?.b), paired = !!left && !!right && !phone;
+    if (paired && tabs.indexOf(right) !== tabs.indexOf(left) + 1) { tabs.splice(tabs.indexOf(right), 1); tabs.splice(tabs.indexOf(left) + 1, 0, right); saveTabs(); }
     tabsEl.replaceChildren(
-      ...tabs.filter(t => !(phone && t.k === 'canvas')).map(t => {
+      ...tabs.filter(t => !(phone && t.k === 'canvas')).flatMap(t => {
         const on = !!here && here.k === t.k && here.id === t.id;
-        const split = window.benchroomSplit, mate = !on && !!here && !!split?.has(here) && split.has(t);
-        const tab = h('div.tab' + (on ? '.on' : mate ? '.mate' : ''), { title: t.t || 'Untitled', 'aria-current': on ? 'page' : null,
+        const pair = paired && (t === left || t === right);
+        const tab = h('div.tab' + (on ? '.on' : '') + (pair ? '.pair' : ''), { title: t.t || 'Untitled', 'aria-current': on ? 'page' : null,
           on: { click: e => { if (!e.target.closest('.tx')) goTab(t); }, auxclick: e => { if (e.button === 1) { e.preventDefault(); closeTab(t); } } } },
           h('span.tk', { title: TAG[t.k], html: icon(KIND_ICON[t.k], 14) }), h('span.tt', t.t || 'Untitled'),
           h('button.tx', { type: 'button', title: 'Close tab', 'aria-label': `Close ${t.t || 'tab'}`, html: icon('x', 12), on: { click: () => closeTab(t) } }));
         tab.addEventListener('pointerdown', e => split?.grab(e, t, tab));
-        return tab;
+        return pair && t === left ? [tab, h('i.tab-link', { 'aria-hidden': 'true' })] : [tab];
       }));
     splitBtn.hidden = isPhone() || !here;
     tabsEl.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -182,6 +188,7 @@ export function mountChrome(host) {
   });
   addEventListener('benchroom-close-tab', closeCurrent); // sent by the desktop app, which would otherwise close the window on Ctrl+W
   host.on('routed', syncTabs);
+  addEventListener('benchroom-split', () => paintTabs());
   host.openTabs = () => tabs;
   addEventListener('benchroom-tab-title', e => { const t = tabs.find(x => x.k === e.detail.k && x.id === e.detail.id); if (t && e.detail.t && t.t !== e.detail.t) { t.t = e.detail.t; saveTabs(); paintTabs(); } });
   host.on('file.deleted', p => { const t = tabs.find(x => x.id === p?.id); if (t) closeTab(t); });

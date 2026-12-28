@@ -18,7 +18,10 @@ export function installSplit(host) {
   let state = null;
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (ok(s?.a) && ok(s?.b) && keyOf(s.a) !== keyOf(s.b)) state = s; } catch { /* nothing kept */ }
   let root = null, settled = Promise.resolve(), recent = []; // recent: files opened this time, newest first
-  const save = () => (state ? localStorage.setItem(KEY, JSON.stringify(state)) : localStorage.removeItem(KEY));
+  const save = () => {
+    if (state) localStorage.setItem(KEY, JSON.stringify(state)); else localStorage.removeItem(KEY);
+    queueMicrotask(() => dispatchEvent(new Event('benchroom-split'))); // the tab bar joins or parts the two tabs
+  };
   const hereOf = () => { const m = location.hash.match(/^#\/(page|workbench|canvas|plan)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
   const has = f => !!state && !!f && [keyOf(state.a), keyOf(state.b)].includes(keyOf(f));
   const redraw = () => dispatchEvent(new HashChangeEvent('hashchange'));

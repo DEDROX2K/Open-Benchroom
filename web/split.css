@@ -26,5 +26,11 @@
 /* a half has no bars of its own */
 html.in-pane .cd-fab, html.in-pane .immerse { display: none !important; }
 .bar-split[hidden] { display: none; }
-.chrome .bar-tabs .tab.mate { box-shadow: inset 0 -2px 0 #14D3A8; }
+/* the two tabs of a split sit together, filled, with a line from one to the other; the one in hand is white */
+.chrome .bar-tabs .tab.pair { background: #DEDEE2; color: #16171F; }
+.chrome .bar-tabs .tab.pair.on { background: #fff; }
+.tab-link { position: relative; flex: none; align-self: center; width: 24px; height: 2px; margin: 0 -4px; background: #14D3A8; }
+.tab-link::before, .tab-link::after { content: ''; position: absolute; top: -2px; width: 6px; height: 6px; background: #14D3A8; }
+.tab-link::before { left: 0; }
+.tab-link::after { right: 0; }
 html.in-pane .sheets { bottom: 76px; } /* clear of the chat button the window keeps in that corner */
