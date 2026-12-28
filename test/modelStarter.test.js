@@ -98,3 +98,12 @@ test('a missing lms is a clear error, not a crash', async () => {
   assert.equal(s.job.state, 'error');
   assert.match(s.job.error, /wasn’t found/);
 });
+
+test('download asks lms for the starter model and finishes', async () => {
+  const { spawnImpl, calls } = fakeSpawn({ get: { out: ['10%\r', '100%\n'] } });
+  const s = new ModelStarter({ gateway: { cfg: {}, refresh: async () => ({}) }, events: null, lms: process.execPath, spawnImpl });
+  s.download();
+  for (let i = 0; i < 100 && s.running; i++) await new Promise(r => setTimeout(r, 10));
+  assert.equal(s.snapshot().state, 'done');
+  assert.ok(JSON.stringify(calls).includes('gemma-4-E4B'));
+});

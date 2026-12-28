@@ -11,6 +11,7 @@ import { look } from './look.js';
 import { esc, toast, menu, icon, markdown, edgeResize, vanish } from './ui.js';
 import { priorityBadge } from './priority-badges.js';
 import { colorPicker } from './colorpicker.js';
+import { COLORS } from './calendar-model.js';
 import { cleanTitle, fileName } from './files.js';
 import { openFileMenu, fileItems } from './file-menu.js';
 import { download } from './page-tools.js';
@@ -20,7 +21,7 @@ import { isPhone, noAi } from './device.js';
 import { ChatPanel } from './doc-chat.js';
 import { mountWriter } from './writer.js';
 import { carry } from './carry.js';
-import { createCalendar } from './calendar-view.js';
+import { createCalendar, createMonth } from './calendar-view.js';
 import { themeSheet } from './theme.js';
 import { BLEEPS } from './bleeps.js';
 import {
@@ -186,7 +187,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     <span class="gripcell"><span class="grip" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
     <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
     <span class="namecell"><input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
-    <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="Open task">${icon('file', 14)}</button></span>
+    <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="${isPhone() ? 'Task details' : 'Open task'}">${icon(isPhone() ? 'info' : 'file', 14)}</button></span>
     ${S.colOrder.includes('priority') ? `<span class="lblcell col-priority">${lblBtn('priority', i)}</span>` : ''}
     ${S.colOrder.includes('status') ? `<span class="lblcell col-status">${lblBtn('status', i)}</span>` : ''}
     ${S.colOrder.includes('date') ? `<span class="datecell col-date">
@@ -696,42 +697,24 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     el.querySelector('button')?.focus({ preventScroll: true });
   }
 
-  // ---------- date picker: today is a red star, the chosen day a dark tag, and a green trail runs between them ----------
-  function paintDate() {
-    const el = $('.pop--date'); if (!el) return;
-    const { i } = findItem(pop.itemId), sel = i?.date || null, today = localDay(), end = pop.hover || sel;
-    el.querySelectorAll('.dp-day').forEach(btn => {
-      const d = btn.dataset.d;
-      btn.classList.toggle('in-trail', !!end && d !== today && d !== sel && (today < end ? d > today && d <= end : d < today && d >= end));
-      btn.classList.toggle('is-sel', d === sel);
-      btn.classList.toggle('is-before', d === sel && sel < today);   // the tag points back at today
-      btn.setAttribute('aria-pressed', String(d === sel));
-    });
-  }
-  function openDatePop(itemId, anchor, ym, keep = false) {
+  // ---------- date picker: the app's month (calendar-view.js) ----------
+  function openDatePop(itemId, anchor) {
     $('.pop:not([data-closing])')?.remove();
     const { i } = findItem(itemId); if (!i) return;
-    const base = ym || (i.date ? { y: +i.date.slice(0, 4), m: +i.date.slice(5, 7) - 1 } : { y: new Date().getFullYear(), m: new Date().getMonth() });
-    pop = { kind: 'date', itemId, anchor, hover: null, ...base };
-    const { y, m } = base, off = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = localDay();
-    const title = new Date(y, m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-    // five working days, a sliver of space, then the weekend on its own ground
-    const col = n => (n % 7 < 5 ? n % 7 + 1 : n % 7 + 2), rows = Math.ceil((off + days) / 7);
-    const names = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<span>${d}</span>`);
-    let cells = `<i class="dp-weekend" style="grid-row:1 / span ${rows}"></i>`;
-    for (let d = 1; d <= days; d++) {
-      const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, n = off + d - 1;
-      cells += `<button class="dp-day${date === today ? ' is-today' : ''}" style="grid-column:${col(n)};grid-row:${Math.floor(n / 7) + 1}" data-act="dpick" data-d="${date}">${d}</button>`;
-    }
+    pop = { kind: 'date', itemId, anchor };
+    const today = localDay(), sel = i.date || null;
+    const month = createMonth({
+      month: sel ? new Date(`${sel}T00:00`) : new Date(), preview: true,
+      marks: hover => ({ tag: sel, from: today, to: hover || sel }),
+      onPick: d => { change(i.id, { date: d === i.date ? null : d, start: null }); closePop(); render(); }, // the chosen day again takes it off
+    });
     const el = document.createElement('div');
-    el.className = 'pop pop--date' + (keep ? ' instant' : '');
+    el.className = 'pop pop--date';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Pick a date');
-    el.innerHTML = `<div class="dp-head"><button class="dp-nav" data-act="dprev" aria-label="Previous month">${icon('chevron-left', 16)}</button><b>${title}</b><button class="dp-nav dp-next" data-act="dnext" aria-label="Next month">${icon('chevron-right', 16)}</button></div>
-      <div class="dp-wd"><div>${names.slice(0, 5).join('')}</div><div>${names.slice(5).join('')}</div></div><div class="dp-days">${cells}</div>`;
+    el.append(month.el);
     wb.appendChild(el);
-    paintDate();
     place(el, anchor);
-    (el.querySelector('.is-sel') || el.querySelector('.is-today') || el.querySelector('.dp-day'))?.focus({ preventScroll: true });
+    month.focus();
   }
 
   // ---------- AI planner: ask for a list, press Insert, the lines become tasks ----------
@@ -808,11 +791,21 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         <div class="prop"><span class="prop__k">${icon('droplet', 16)}Status</span>${lblBtn('status', i)}</div>
         <div class="prop"><span class="prop__k">${icon('flag', 16)}Priority</span>${lblBtn('priority', i)}</div>
         <div class="prop"><span class="prop__k">${icon('calendar', 16)}Deadline</span><button class="date${i.date ? '' : ' is-empty'}${isLate(S, i) ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Deadline">${i.date ? fmtDate(i.date) : 'Choose'}</button></div>
+        <div class="prop"><span class="prop__k">${icon('clock', 16)}Time</span><input class="timein" data-field="time" data-id="${i.id}" value="${esc(i.time || '')}" placeholder="--:--" autocomplete="off" aria-label="Deadline time" size="5"></div>
+        <div class="prop"><span class="prop__k">${icon('palette', 16)}Colour</span><button type="button" class="tcolor" aria-label="Pick a colour" title="Pick a colour" aria-expanded="false" style="background:${i.color || '#00C875'}"></button></div>
       </div>
       ${i.source && !isPhone() ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the canvas: ${esc(i.source.title || 'source')}</a></div>` : ''}
       <div class="drawer__body"><slot name="notes"></slot></div>
     </aside>`;
     wb.appendChild(wrap);
+    // the colour its block wears on a calendar, picked as a calendar block's is
+    const swatch = wrap.querySelector('.tcolor');
+    swatch.addEventListener('click', () => {
+      const open = wrap.querySelector('.drawer__props > .cp');
+      if (open) open.remove();
+      else wrap.querySelector('.drawer__props').append(colorPicker({ value: i.color || '#00C875', presets: COLORS.filter(c => c !== '#06705A'), onCommit: hex => { i.color = hex; swatch.style.background = hex; touch(i); save(); } }).el);
+      swatch.setAttribute('aria-expanded', String(!open));
+    });
     const dr = wrap.querySelector('.drawer'), saved = Number(localStorage.getItem(DRAWER_KEY));
     if (saved) dr.style.width = `min(${saved}px, 100%)`;
     wrap.querySelector('.drawer__grip').addEventListener('pointerdown', e => {
@@ -922,7 +915,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   let monthCal = null;
   const chipOf = i => {
     const st = label('status', i.status), day = i.date ? new Date(`${i.date}T00:00`) : new Date(new Date().setHours(0, 0, 0, 0));
-    return { id: i.id, title: i.name || 'Untitled', start: day, end: new Date(+day + 86340000), allDay: true, color: st?.color || '#D9D9D9', late: isLate(S, i) };
+    return { id: i.id, title: i.name || 'Untitled', start: day, end: new Date(+day + 86340000), allDay: true, color: i.color || st?.color || '#D9D9D9', late: isLate(S, i) };
   };
   function paintMonth() {
     const host_ = sheet.querySelector('.wb-cal');
@@ -1319,15 +1312,6 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'date': {
         if (pop?.kind === 'date' && pop.itemId === id) closePop(); else openDatePop(id, t); break;   // the same button again closes it
       }
-      case 'dprev': case 'dnext': {
-        const d = new Date(pop.y, pop.m + (a === 'dnext' ? 1 : -1), 1);
-        openDatePop(pop.itemId, pop.anchor, { y: d.getFullYear(), m: d.getMonth() }, true); break;
-      }
-      case 'dpick': {
-        const { i } = findItem(pop.itemId); if (!i) break;
-        const d = t.dataset.d;
-        change(i.id, { date: d === i.date ? null : d, start: null }); closePop(); render(); break;   // the chosen day again takes it off
-      }
       case 'addopen': { const row = t.closest('.row--sum'), inp = row?.querySelector('.add-input'); if (!inp) break; row.classList.add('is-adding'); inp.tabIndex = 0; inp.focus(); break; }
       case 'colmenu': { if (pop?.kind === 'cols') closePop(); else openColMenu(t, gid); break; }
       case 'coltoggle': {
@@ -1439,8 +1423,6 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   shadow.addEventListener('mouseover', e => {
     if (pop?.kind !== 'date') return;
-    const day = e.target.closest?.('.dp-day'), d = day ? day.dataset.d : null;
-    if (d !== pop.hover) { pop.hover = d; paintDate(); }
   });
   shadow.addEventListener('mousedown', onRowDown);
   shadow.addEventListener('click', onRowPick, true);

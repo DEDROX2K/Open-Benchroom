@@ -15,6 +15,8 @@ import { look, setLook } from './look.js';
 import { isPhone } from './device.js';
 import { logoSvg } from './logo-anim.js';
 import { soundOn, setSound, onSoundChange } from './sound.js';
+import { canBuzz, hapticsOn, setHaptics } from './haptics.js';
+import { pickImport } from './import.js';
 
 const SUFFIX = /\s*—\s*Benchroom$/;
 
@@ -39,7 +41,11 @@ export function mountChrome(host) {
   const navBtn = h('button.nav-toggle', { type: 'button', 'aria-label': 'Expand sidebar', 'aria-expanded': 'false', 'aria-controls': 'nv', on: { click: () => toggleNav() } },
     h('span.nav-ic', { html: icon('panel-open', 20) }));
   const wordmark = h('button.bar-mark', { type: 'button', title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } },
+    h('span.bar-house', { 'aria-hidden': 'true', html: icon('home', 24) }),
     h('span.bar-logo', { html: logoSvg({ height: 24, fill: 'var(--ink)' }) }));
+  // the house and the logo take turns, five seconds each (user), whole frames
+  wordmark.classList.add('is-house');
+  setInterval(() => { if (!document.hidden) wordmark.classList.toggle('is-house'); }, 5000);
 
   const win = window.benchroomWindow;
   const G = name => icon(name, 14);                       // the window buttons use the same icon pack as everything else
@@ -330,7 +336,7 @@ export function mountChrome(host) {
       navDocked || navPeek ? null : h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22, fill: 'var(--ink)' }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: () => closeNav() } })),
       h('div.nv-body', newBtn, h('div.nv-group', ...links), starSec, tree),
       installBtn(),
-      h('div.nv-foot', settings, h('div.nv-status', isPhone() ? null : dot, isPhone() ? null : stateText, soundBtn()))].filter(Boolean));
+      h('div.nv-foot', importBtn(), settings, h('div.nv-status', isPhone() ? null : dot, isPhone() ? null : stateText, buzzBtn(), soundBtn()))].filter(Boolean));
     starSec.hidden = true;
     nav.querySelector('.nv-body').scrollTop = keep;
     paintFiles();                                      // what we already know, at once; the list is refreshed below
@@ -366,6 +372,18 @@ export function mountChrome(host) {
       host.openQuick ? { tag: 'Go', label: 'Quick chat', run: () => host.toggleQuick() } : null,
       { tag: 'Go', label: 'Settings', run: go('#/settings') },
     ].filter(Boolean);
+  }
+  // Files from elsewhere come in here, at the foot of the left panel.
+  function importBtn() {
+    return h('button.nv-item.nv-import', { type: 'button', on: { click: () => pickImport() } }, h('span.nv-ic', { html: icon('download', 14) }), h('span.grow', 'Import'));
+  }
+  // Vibrations, beside the sound: on a phone, where there is something to vibrate.
+  function buzzBtn() {
+    if (!isPhone() && !canBuzz()) return null;
+    const b = h('button.nv-snd.nv-buzz', { type: 'button', on: { click: () => { setHaptics(!hapticsOn()); paint(); } } });
+    const paint = () => { const on = hapticsOn(); b.innerHTML = icon(on ? 'vibrate' : 'vibrate-off', 14); b.setAttribute('aria-label', on ? 'Vibration on' : 'Vibration off'); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Turn vibration off' : 'Turn vibration on'; };
+    paint();
+    return b;
   }
   // The switch for sound effects, at the bottom of the left panel.
   function soundBtn() {

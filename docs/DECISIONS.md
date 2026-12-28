@@ -73,6 +73,7 @@ Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are impo
   - Links are thin grey octilinear traces (straight, 45°, straight). The canvas is light grey with no dot grid. Cards are white with hairlines and 2–4 px radii. Brand blue (#000DC0) is the main action colour.
   - Scrollbars are thin rounded thumbs with no track.
 - **Window lifetime**: in Electron the app quits when the last window closes, once running requests finish. (The Edge fallback still uses the heartbeat: the server exits 20 s after the last window closes, or after 10 minutes with no heartbeat.) **Quit** (power button in the title bar, Ctrl+Q) stops everything at once, after asking if replies are still being written. Quitting leaves the model loaded in LM Studio; the Model screen has Unload. (2026-12-11)
+- **Model download** (user, 2026-12-28): Settings → AI offers to fetch the one model (Gemma 4 E4B OBLITERATED, Q4_K_M) with LM Studio's own `lms get`, so LM Studio is still needed and the app itself talks to no new host; LM Studio downloads from Hugging Face.
 - **Model screen** (`#/model`, core): starting LM Studio and loading the model runs as a background job (`server/core/modelStarter.js`, using `lms`), shown step by step with LM Studio's output, because loading takes minutes on this PC. (2026-12-11)
 - **Retries**: 500 and 503 are retried with backoff 1, 2, 4, 8, 16 s. A refused connection is not retried; the model state becomes `offline` with the start-up hint.
 - The spec's v0.8 rename of Ezuthu → Open Benchroom was done first, at the user's request.

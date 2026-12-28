@@ -69,6 +69,11 @@ One component, `createCalendar()` in `web/calendar-view.js`, used wherever time 
 - Drag over empty time to mark it out (a click marks an hour). Drag a block to move it: it lifts with `carry()`, and a labelled gap shows the new time. Drag its bottom edge to stretch it. Esc puts it back. Steps are 15 minutes (30 for new ones).
 - Month cells take chips; a chip dragged to another day keeps its time. A shelf under the month holds what has no date.
 - On touch, a tap marks time and the sheet scrolls under a finger.
+- Pinching (two fingers, or ctrl+wheel from a trackpad) stretches the hours, the same on every calendar.
+
+### The month (`createMonth()`, same file)
+
+The user's design, and the only month anything is picked from (a task's date, a plan's days, Today on the Calendar page): round arrows either side of the month's name; Mo to Fr on one grey bar, a sliver of space, Sa Su on their own with a pale green ground under them; today a small red dot; the chosen day (the first one, when several) a dark tag pointing along a green trail of dots. Never draw another. The big Month view wears the same weekdays, weekend and star.
 
 ## Scrolling
 

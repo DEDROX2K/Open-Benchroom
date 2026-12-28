@@ -13,7 +13,6 @@ import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './b
 import { createBriefView, bornButton } from './home-brief.js';
 import { typer } from './typer.js';
 import { AiThread } from './aichat.js';
-import { readSheet, boardToWorkbench, parseUpdates, sheetKind } from './monday-import.js';
 import { isPhone, noAi } from './device.js';
 import * as drive from './drive.js';
 import { seedStarter } from './starter.js';
@@ -29,7 +28,8 @@ const FILTERS = [['plan', 'Plans'], ['workbench', 'Tasks'], ['page', 'Pages'], [
 
 export async function renderHome(root, host) {
   const phone = isPhone();   // no boards and no model on a phone
-  let files = null, events = [], q = '', only = '', gone = false;
+  let files = null, events = [], q = '', favOnly = false, gone = false;
+  const off = new Set(); // the kinds switched off: every filter is on to begin with (user)
 
   const open = (id, kind) => host.navigate(`#/${kind}/${encodeURIComponent(id)}`);
   const make = kind => async () => {
@@ -46,9 +46,8 @@ export async function renderHome(root, host) {
     { label: 'New page', icon: 'page-new', colour: '#55CDDA', run: () => make('page')() },
     { label: 'New tasks', icon: 'tasks-new', colour: '#FFAC2F', run: () => make('workbench')() },
     { label: 'Days off', icon: 'calendar', colour: '#57DB87', run: () => make('plan')() },
-    phone ? { label: 'Import', icon: 'folder-open', colour: '#D98BC9', run: () => picker.click() }
-      : { label: 'New board', icon: 'board-new', colour: '#D98BC9', run: () => make('canvas')() },
-    ...(phone ? [] : [{ label: 'Import', icon: 'folder-open', colour: '#F8C537', run: () => picker.click() }]),
+    ...(phone ? [] : [{ label: 'New board', icon: 'board-new', colour: '#D98BC9', run: () => make('canvas')() }]),
+    { label: 'New folder', icon: 'folder', colour: '#F8C537', run: () => folders.create() }, // Import is at the foot of the left panel
   ];
   const making = createMake(choices);
   const createBtn = making.button;
@@ -163,29 +162,6 @@ export async function renderHome(root, host) {
     return row;
   };
 
-  // Bring in files made elsewhere: .workbench and .canvas files (JSON), Markdown documents and Monday.com sheets.
-  const picker = h('input', { type: 'file', multiple: true, accept: '.workbench,.canvas,.md,.json,.xlsx', hidden: true });
-  picker.addEventListener('change', async () => {
-    let ok = 0, bad = 0, lastErr = ''; const sheets = [];
-    for (const f of [...picker.files]) {
-      try {
-        if (/\.xlsx$/i.test(f.name)) { const rows = await readSheet(f); sheets.push({ id: f.name.split('_')[0], rows, kind: sheetKind(rows) }); continue; }
-        const kind = drive.kindOf(f.name); if (!kind) throw new Error('unknown type');
-        const text = await f.text();
-        if (kind === 'page') await drive.createText(f.name, text); else await drive.createFile(f.name, JSON.parse(text));
-        ok++;
-      } catch (e) { bad++; lastErr = e.message || String(e); }
-    }
-    for (const s of sheets.filter(x => x.kind === 'board')) {   // Monday.com boards, with the updates that belong to them
-      try {
-        const ups = sheets.find(x => x.kind === 'updates' && x.id === s.id);
-        const wb = boardToWorkbench(s.rows, ups ? parseUpdates(ups.rows) : {});
-        await drive.createFile(fileName(wb.title, 'workbench'), wb); ok++;
-      } catch (e) { bad++; lastErr = e.message || String(e); }
-    }
-    picker.value = ''; toast(`Imported ${ok} ${ok === 1 ? 'file' : 'files'}${bad ? `, ${bad} skipped (${lastErr})` : ''}`); load();
-  });
-
   const synced = h('span.home-meta', 'Syncing…');
   const folders = createFolders({ files: () => files, changed: () => paintFiles(), forget: id => { files = files.filter(x => x.id !== id); } });
   let oldest = false;
@@ -197,25 +173,30 @@ export async function renderHome(root, host) {
       { label: tick('Latest first', !oldest), run: () => { oldest = false; paintFiles(); } },
       { label: tick('Oldest first', oldest), run: () => { oldest = true; paintFiles(); } },
       { head: 'Show' },
-      { label: tick('All files', !only), run: () => { only = ''; paintFiles(); } },
-      ...FILTERS.filter(([k]) => k !== 'canvas').map(([kind, label]) => ({ label: tick(label, only === kind), icon: KINDS[kind].icon, run: () => { only = kind; paintFiles(); } })),
+      { label: tick('All files', !off.size && !favOnly), run: () => { off.clear(); favOnly = false; paintFiles(); } },
+      ...FILTERS.filter(([k]) => k !== 'canvas').map(([kind, label]) => ({ label: tick(label, !off.has(kind)), icon: KINDS[kind].icon, run: () => flip(kind) })),
     ]);
   };
-  const only_ = kind => () => { only = only === kind ? '' : kind; paintFiles(); }; // pressed again, it shows everything
+  /** A kind off or on again. Switching the last one off turns them all back on: an empty list says nothing. */
+  function flip(kind) {
+    if (!off.delete(kind)) off.add(kind);
+    if (chips.every(c => off.has(c.dataset.kind))) off.clear();
+    paintFiles();
+  }
   // each filter arrives as its picture alone, and takes its word once the screen is up; it is the word's width all along
-  const chips = FILTERS.filter(([k]) => !(phone && k === 'canvas')).map(([kind, label]) => h('button.home-tab', { type: 'button', 'data-kind': kind, 'aria-label': label, on: { click: only_(kind) } },
+  const chips = FILTERS.filter(([k]) => !(phone && k === 'canvas')).map(([kind, label]) => h('button.home-tab', { type: 'button', 'data-kind': kind, 'aria-label': label, on: { click: () => flip(kind) } },
     h('span.home-word', { 'aria-hidden': 'true' }, [...label].map(c => h('i', c))), h('span.home-mark', { 'aria-hidden': 'true', html: icon(KINDS[kind].icon, 14) })));
   // the words come letter by letter, one filter after another
   const words = wait => chips.flatMap(chip => [...chip.querySelectorAll('i')]).forEach((letter, i) => {
     const put = () => { letter.parentNode.parentNode.classList.add('said'); letter.classList.add('on'); };
     if (still()) put(); else setTimeout(put, wait + i * BEAT);
   });
-  const starred = h('button.home-starred', { type: 'button', title: 'Starred only', 'aria-label': 'Starred only', html: icon('star', 16), on: { click: only_('fav') } });
-  const all = h('button.home-all', { type: 'button', on: { click: () => { only = ''; find.value = q = ''; paintToday(); paintFiles(); } } }, 'All files');
+  const starred = h('button.home-starred', { type: 'button', title: 'Starred only', 'aria-label': 'Starred only', html: icon('star', 16), on: { click: () => { favOnly = !favOnly; paintFiles(); } } });
+  const all = h('button.home-all', { type: 'button', on: { click: () => { off.clear(); favOnly = false; find.value = q = ''; paintToday(); paintFiles(); } } }, 'All files');
   // with one kind picked, a way to make one more of it (user, 2026-12-27)
   const addKind = h('button.home-add', { type: 'button', hidden: true, on: { click: () => make(addKind.dataset.kind)() } });
   const paintAdd = () => {
-    const kind = only && only !== 'fav' ? only : '';
+    const on = chips.map(c => c.dataset.kind).filter(k => !off.has(k)), kind = !favOnly && on.length === 1 ? on[0] : '';
     addKind.hidden = !kind;
     if (!kind || addKind.dataset.kind === kind) return;
     addKind.dataset.kind = kind;
@@ -223,19 +204,19 @@ export async function renderHome(root, host) {
   };
   const band = h('div.home-band', h('i'), starred, all, h('i'));
   const filesBar = h('div.home-tools', h('div.home-chips', chips), h('div.home-line2', h('label.home-search', find), synced, addKind,
-    phone ? h('button.home-import.home-filter', { type: 'button', 'aria-label': 'Filter and sort', title: 'Filter and sort', 'aria-haspopup': 'menu', html: icon('filter', 14), on: { click: pickFilter } }) : h('button.home-import', { type: 'button', title: 'A new folder for your files', on: { click: () => folders.create() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Create folder'), picker));
+    phone ? h('button.home-import.home-filter', { type: 'button', 'aria-label': 'Filter and sort', title: 'Filter and sort', 'aria-haspopup': 'menu', html: icon('filter', 14), on: { click: pickFilter } }) : h('button.home-import', { type: 'button', title: 'A new folder for your files', on: { click: () => folders.create() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Create folder')));
 
   function paintFiles() {
     paintAdd();
     folders.paint();
     const inside = folders.inside;
     // a kind, the star or a search looks everywhere; otherwise what is in a folder is only there
-    const here = f => (inside ? f.appProperties?.folder === inside : !!(only || q) || !f.appProperties?.folder || !(files || []).some(x => x.id === f.appProperties.folder));
-    starred.classList.toggle('on', only === 'fav'); starred.setAttribute('aria-pressed', String(only === 'fav'));
-    for (const c of chips) { const on = c.dataset.kind === only; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }
-    const rows = shown().filter(f => here(f) && (!only || (only === 'fav' ? drive.isFavourite(f) : drive.kindOf(f.name) === only)) && (!q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q))));
+    const here = f => (inside ? f.appProperties?.folder === inside : !!(off.size || favOnly || q) || !f.appProperties?.folder || !(files || []).some(x => x.id === f.appProperties.folder));
+    starred.classList.toggle('on', favOnly); starred.setAttribute('aria-pressed', String(favOnly));
+    for (const c of chips) { const on = !off.has(c.dataset.kind); c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }
+    const rows = shown().filter(f => here(f) && !off.has(drive.kindOf(f.name)) && (!favOnly || drive.isFavourite(f)) && (!q || drive.titleOf(f.name).toLowerCase().includes(q) || drive.tagsOf(f).some(t => t.includes(q))));
     const empty = text => h('p.home-empty', { html: `${clip('empty-shrug', { size: 35 })}<span>${text}</span>` });
-    list.replaceChildren(...(rows.length ? rows.map(fileRow) : [!files ? h('p.home-empty', { html: `${clip('loading-walk', { size: 35, loop: true })}<span>Loading your files…</span>` }) : q || only ? empty('Nothing matches') : empty(inside ? 'This folder is empty. Drag a file onto it.' : 'Nothing here yet. Make a page, tasks or a board above.')]));
+    list.replaceChildren(...(rows.length ? rows.map(fileRow) : [!files ? h('p.home-empty', { html: `${clip('loading-walk', { size: 35, loop: true })}<span>Loading your files…</span>` }) : q || off.size || favOnly ? empty('Nothing matches') : empty(inside ? 'This folder is empty. Drag a file onto it.' : 'Nothing here yet. Make a page, tasks or a board above.')]));
   }
 
   async function star(f) {
@@ -324,6 +305,7 @@ export async function renderHome(root, host) {
   const cached = phone ? null : cachedBriefing();
   if (cached) { keep(cached); brief.set(lastBrief); if (briefingAuto()) brief.show(); else sumText.textContent = 'Show summary'; }   // folded away unless asked for every day
   loadCalendar().then(ev => { if (!gone) { events = ev; paintToday(); } }).catch(() => {});   // offline: Today shows tasks only
+  addEventListener('benchroom-files', load); // something was imported
   await load();
   if (!gone) {
     const past = performance.now() - began, rowsAt = Math.max(0, bandAt + under.length * BEAT - past);
@@ -332,7 +314,7 @@ export async function renderHome(root, host) {
   }
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && !noAi()) runBrief();
-  return () => { gone = true; folders.destroy(); door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); };
+  return () => { gone = true; folders.destroy(); door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
 }
 
 // a high five the first time Home opens in a sitting

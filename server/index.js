@@ -218,6 +218,7 @@ async function api(app, req, res, url, p, m) {
     if (body?.model && !app.starter.running && body.model !== vault.settings.lmStudio?.model) { await app.saveSettings({ lmStudio: { model: String(body.model) } }); await gateway.refresh().catch(() => {}); }
     return send(res, 200, { job: app.starter.start() });
   }
+  if (p === '/api/model/download' && m === 'POST') return send(res, 200, { job: app.starter.download() });
   if (p === '/api/model/cancel' && m === 'POST') return send(res, 200, { job: app.starter.cancel() });
   if (p === '/api/model/unload' && m === 'POST') return send(res, 200, await app.starter.unload());
 

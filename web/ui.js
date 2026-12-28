@@ -38,8 +38,15 @@ export const $ = (s, root = document) => root.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- icons: our Pixel Icons pack (web/icons.js, made by scripts/vendor-pixel-icons.js); what moves is in icon-life.js ----------
+// a few drawn here, on the same 14 px grid, that the pack doesn't have
+const px = d => `<svg focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path fill-rule="evenodd" d="${d}"/></svg>`;
+const OWN = {
+  info: px('M6 1H8V3H6ZM4 5H8V11H10V13H4V11H6V7H4Z'),
+  vibrate: px('M4 1H10V13H4ZM6 3V11H8V3ZM1 4H3V10H1ZM11 4H13V10H11Z'),
+  'vibrate-off': px('M4 1H10V13H4ZM6 3V11H8V3ZM0 0H2V2H0ZM2 2H4V4H2ZM10 10H12V12H10ZM12 12H14V14H12Z'),
+};
 export function icon(name, size = 18) {
-  const svg = ICONS[name];
+  const svg = ICONS[name] || OWN[name];
   size = size <= 22 ? 14 : size <= 24 ? 21 : size <= 31 ? 28 : 35; // pixel drawings: only multiples of 7 are sharp
   if (!svg) return `<svg width="${size}" height="${size}" aria-hidden="true"></svg>`;
   // swap the size asked for into the file

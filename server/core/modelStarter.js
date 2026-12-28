@@ -9,6 +9,13 @@ import { spawn } from 'node:child_process';
 
 const MAX_LINES = 400;
 
+// The one model the app offers to fetch (the website suggests the same one). LM Studio's own downloader gets it from
+// Hugging Face and keeps it in LM Studio's models folder; the app itself downloads nothing.
+export const STARTER_MODEL = {
+  name: 'Gemma 4 E4B', size: '5 GB', match: /gemma-4-e4b-it-obliterated/i,
+  url: 'https://huggingface.co/OBLITERATUS/gemma-4-E4B-it-OBLITERATED@q4_k_m',
+};
+
 export function lmsPath() {
   return path.join(os.homedir(), '.lmstudio', 'bin', process.platform === 'win32' ? 'lms.exe' : 'lms');
 }
@@ -171,9 +178,28 @@ export class ModelStarter {
     this.child?.kill();
     for (const s of j.steps) if (s.state === 'running' || s.state === 'pending') { s.state = 'cancelled'; s.endedAt = Date.now(); }
     j.state = 'cancelled'; j.endedAt = Date.now();
-    this.line('Cancelled. LM Studio may still finish loading on its own; use Unload to free the memory.', { kind: 'note' });
+    this.line(j.kind === 'download' ? 'Cancelled. Check LM Studio’s Downloads if it carries on there.' : 'Cancelled. LM Studio may still finish loading on its own; use Unload to free the memory.', { kind: 'note' });
     this.gateway.refresh().catch(() => {});
     this.emit(true);
+    return this.snapshot();
+  }
+
+  // Fetches STARTER_MODEL with `lms get`, as a job like the others so the screen shows its progress.
+  download() {
+    if (this.running) return this.snapshot();
+    this.job = { id: ++this.n, state: 'running', kind: 'download', startedAt: Date.now(), endedAt: null, model: STARTER_MODEL.name, progress: null, error: null,
+      steps: [{ id: 'download', label: `Download ${STARTER_MODEL.name} (about ${STARTER_MODEL.size})`, state: 'running', startedAt: Date.now(), endedAt: null }], lines: [] };
+    this.emit(true);
+    const j = this.job;
+    (async () => {
+      if (!fs.existsSync(this.lms)) return this.fail('LM Studio isn’t installed. Get it from lmstudio.ai, open it once, then press Download again.', 'download');
+      const code = await this.run(['get', STARTER_MODEL.url, '--gguf', '-y'], 6 * 3600000);
+      if (this.job !== j || j.state !== 'running') return;
+      if (code !== 0) return this.fail('The download didn’t finish. The lines above say why; pressing Download again carries on.', 'download');
+      this.step('download', { state: 'done' });
+      j.state = 'done'; j.endedAt = Date.now(); j.progress = 100;
+      this.emit(true);
+    })().catch(e => this.fail(e.message, 'download'));
     return this.snapshot();
   }
 

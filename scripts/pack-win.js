@@ -24,7 +24,8 @@ await fs.writeFile(path.join(OUT, 'README.txt'), [
   `Benchroom ${version} (early alpha)`, '',
   'Unzip the whole folder somewhere you can write to (not Program Files), then open Benchroom.exe.',
   'Windows may say it "protected your PC", because the program is not signed: More info, then Run anyway.',
-  'For the AI: install LM Studio (lmstudio.ai), load a model and start its server.',
+  'For the AI: install LM Studio (lmstudio.ai) and open it once. Then in Benchroom, Settings > AI:',
+  'press Download Gemma 4 E4B (5 GB), then Load selected model.',
   'Website: https://dedrox2k.github.io/Open-Benchroom/', '',
 ].join('\r\n'));
 

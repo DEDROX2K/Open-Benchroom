@@ -83,7 +83,7 @@ export function normalizeWorkbench(raw) {
     items: (Array.isArray(g.items) ? g.items : []).filter(i => i && typeof i === 'object').map(i => ({
       id: str(i.id) || uid(), name: str(i.name), sub: !!i.sub,
       status: has('status', i.status) ? i.status : null, priority: has('priority', i.priority) ? i.priority : null,
-      date: day(i.date), ...(parseTime(i.time) ? { time: parseTime(i.time) } : {}), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
+      date: day(i.date), ...(parseTime(i.time) ? { time: parseTime(i.time) } : {}), ...(/^#[0-9a-f]{6}$/i.test(i.color) ? { color: i.color } : {}), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
       ...(typeof i.doneAt === 'string' && i.doneAt ? { doneAt: i.doneAt } : {}), // when it was finished (absent for tasks done before this was recorded)
       ...(i.source && typeof i.source === 'object' && str(i.source.canvasId) ? { source: { canvasId: str(i.source.canvasId), nodeId: str(i.source.nodeId), title: str(i.source.title) } } : {}),
     })),

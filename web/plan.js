@@ -1,7 +1,8 @@
 // #/plan/<id>: a plan for a few days off. A new one asks which days (a strip of dates, plan-strip.js) and what to call it;
 // then a day calendar on the left and, on the right, the plan's own task list (the Tasks screen, kept in this file) above a
 // checklist. Tasks are dragged onto the calendar, which gives them their deadline and time. Data and rules: plan-model.js.
-import { createCalendar } from './calendar-view.js';
+import { createCalendar, createMonth } from './calendar-view.js';
+import { isPhone } from './device.js';
 import { h, icon, toast } from './ui.js';
 import { play } from './sound.js';
 import { game, late, show } from './game.js';
@@ -89,12 +90,31 @@ export async function renderPlan(root, host, fileId) {
     const count = h('output.pl-howmany');
     const paint = () => { count.textContent = `${span.count} ${span.count === 1 ? 'Day' : 'Days'}`; };
     paint();
-    strip = createStrip({ today: localDay(), picked: span, changed: paint });
+    // a phone gets a month to tap: sliding a strip with a finger is fiddly (user)
+    strip = isPhone() ? monthOfDays(paint) : createStrip({ today: localDay(), picked: span, changed: paint });
     await ask('How many days are you planning for?', strip.el, [
       arrowed('pl-goback', 'Back to Home', () => host.navigate('#/'), '', 'right'), count,
       arrowed('pl-on-to', 'Enter more details', askName, 'Enter more details', 'right'),
     ]);
     await strip.arrive(g.beat);
+  }
+  /** A phone's dates: the app's month. A tap takes the first day, a tap on a later one the last. */
+  function monthOfDays(changed) {
+    const today = localDay(), first = new Date(`${today}T00:00`), index = d => Math.round((new Date(`${d}T00:00`) - first) / 86400000);
+    let waiting = false; // for the last day
+    const hint = h('p.pl-hint', { role: 'status' }, 'Tap the first day');
+    const month = createMonth({
+      month: new Date(`${shiftDay(today, span.start)}T00:00`), min: today,
+      marks: () => { const from = shiftDay(today, span.start), to = shiftDay(from, span.count - 1); return { from, to, tag: from }; },
+      onPick: d => {
+        const i = index(d);
+        if (waiting && i >= span.start && i - span.start < MAX_DAYS) { span.count = i - span.start + 1; waiting = false; }
+        else { span.start = i; span.count = 1; waiting = true; }
+        hint.textContent = waiting ? 'Now tap the last day' : 'Tap the first day';
+        play('select'); month.paint(); changed();
+      },
+    });
+    return { el: h('div.pl-month', month.el, hint), arrive: async () => {}, stop: () => {} };
   }
   function askName() {
     const count = span.count, start = shiftDay(localDay(), span.start);
@@ -106,7 +126,7 @@ export async function renderPlan(root, host, fileId) {
       play('complete'); save(); flush(); strip?.stop(); draw(true);
     };
     const form = h('form', { on: { submit: e => { e.preventDefault(); make(); } } }, input);
-    ask('What is it called?', form, [
+    ask('What are you planning to do?', form, [
       arrowed('pl-goback', 'Back to the dates', askDays, '', 'right'),
       arrowed('pl-on-to', 'Make the plan', make, 'Make the plan', 'right'),
     ]).then(() => { input.focus({ preventScroll: true }); input.select(); });
@@ -120,11 +140,11 @@ export async function renderPlan(root, host, fileId) {
       return plan.days.flatMap((_, i) => tasksOn(plan, i).map(t => {
         const start = new Date(`${dateOf(plan, i)}T00:00`);
         if (t.time) start.setMinutes(minutesOf(t.time));
-        return { id: t.id, title: t.name || 'Untitled', start, end: new Date(+start + BLOCK * 60000), allDay: !t.time, color: '#00C875', done: t.status === done };
+        return { id: t.id, title: t.name || 'Untitled', start, end: new Date(+start + BLOCK * 60000), allDay: !t.time, color: t.color || '#00C875', done: t.status === done };
       }));
     },
     dayHead: (d, i) => [
-      h('span.pl-num', `Day ${i + 1} · ${prettyDay(dateOf(plan, i), { weekday: 'short', day: 'numeric' })}`),
+      h('span.pl-num', `D${i + 1} · ${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}`),
       editable('input.pl-name', plan.days[i].name, `Name of day ${i + 1}`, v => { plan.days[i].name = v; save(); paintTabs(); }, { maxlength: 80, placeholder: 'Unnamed' }),
     ],
     action: item => h('button', { type: 'button', 'aria-label': `Take ${item.title} off the calendar`, title: 'Take off the calendar', html: icon('x', 12), on: { click: e => { e.stopPropagation(); place(find(item.id), null); play('delete'); } } }),
@@ -136,11 +156,8 @@ export async function renderPlan(root, host, fileId) {
     },
   });
   const scroller = cal.grid;
-  const slide = dir => { scroller.scrollLeft += dir * column(); };
   const column = () => scroller.querySelector('.kal-col')?.offsetWidth || 160;
-  const arrow = (dir, label) => h('button.pl-slide', { type: 'button', 'aria-label': label, title: label, html: icon(dir < 0 ? 'chevron-left' : 'chevron-right', 16), on: { click: () => slide(dir) } });
-  const earlier = arrow(-1, 'Earlier days'), later = arrow(1, 'Later days');
-  const calSide = h('div.pl-calside', cal.el, h('div.pl-float', earlier, later));
+  const calSide = h('div.pl-calside', cal.el);
   // the handle on the calendar's right edge: drag it to give the calendar more or less room, all the way for a whole week
   const CAL = 'benchroom.plan.cal';
   const handle = h('div.pl-handle', { role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize the calendar', title: 'Drag to resize. Double-click for full width.', tabindex: 0 }, h('i'));
@@ -153,7 +170,6 @@ export async function renderPlan(root, host, fileId) {
     if (full !== el.classList.contains('wide')) { el.classList.toggle('wide', full); play('toggle'); }
     if (size && !full) el.style.setProperty('--cal', `${size}px`); else el.style.removeProperty('--cal');
     if (keep) localStorage.setItem(CAL, size);
-    fit();
   }
   handle.addEventListener('dblclick', () => resize(el.classList.contains('wide') ? '' : 'full'));
   handle.addEventListener('keydown', e => {
@@ -172,13 +188,11 @@ export async function renderPlan(root, host, fileId) {
     handle.addEventListener('pointerup', up, { once: true });
     handle.addEventListener('pointercancel', up, { once: true });
   });
-  const fit = () => { earlier.hidden = later.hidden = scroller.scrollWidth <= scroller.clientWidth + 1; };
   const items = () => (plan.book?.groups || []).flatMap(x => x.items);
   const find = id => items().find(t => t.id === id);
   const slotOf = (start, allDay) => ({ day: dayIndex(plan, localDay(start)), min: allDay ? null : start.getHours() * 60 + start.getMinutes() });
   function paintCal() {
     cal.setDays(plan.days.map((_, i) => new Date(`${dateOf(plan, i)}T00:00`)));
-    fit();
   }
 
   /** Give a task a day and time (or take them away with null), and draw both sides again. */
@@ -196,7 +210,7 @@ export async function renderPlan(root, host, fileId) {
   function paintTabs() {
     if (tab != null && tab >= plan.days.length) tab = null;
     const one = (value, text) => h('button.pl-tab' + (tab === value ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': String(tab === value), on: { click: () => show_(value) } }, text);
-    tabs.replaceChildren(one(null, 'Master'), ...plan.days.map((d, i) => one(i, d.name ? `Day ${i + 1} · ${d.name}` : `Day ${i + 1}`)));
+    tabs.replaceChildren(one(null, 'Master'), ...plan.days.map((d, i) => one(i, d.name ? `D${i + 1} · ${d.name}` : `D${i + 1}`)));
   }
   function show_(value) {
     tab = value;
@@ -205,13 +219,13 @@ export async function renderPlan(root, host, fileId) {
 
   // ---------- together ----------
   const tasks = h('div.pl-tasks');
-  let list = null, listCleanup = null, watcher = null;
+  let list = null, listCleanup = null;
   async function draw(arriving) {
     main.replaceChildren(h('div.pl-plan' + (arriving ? '.arrive' : ''), calSide, handle, h('div.pl-side', tabs, tasks)));
     paintCal(); paintTabs(); resize(size, false);
     // on today's column
     scroller.scrollLeft = Math.max(0, dayIndex(plan, localDay())) * column();
-    watcher?.disconnect(); watcher = new ResizeObserver(fit); watcher.observe(scroller);
+    if (arriving) cal.swipeIn();
     listCleanup = await renderWorkbench(tasks, host, fileId, {
       state: plan.book,
       save: book => { plan.book = book; save(); paintCal(); },
@@ -227,17 +241,17 @@ export async function renderPlan(root, host, fileId) {
     });
     if (dead) listCleanup?.();
   }
-  function addDay() { plan.days.push(emptyDay()); play('add'); save(); paintCal(); paintTabs(); fit(); scroller.scrollLeft = scroller.scrollWidth; }
+  function addDay() { plan.days.push(emptyDay()); play('add'); save(); paintCal(); paintTabs(); scroller.scrollLeft = scroller.scrollWidth; }
   function dropDay() {
     const gone = plan.days.pop();
-    const redraw = () => { save(); paintCal(); paintTabs(); list?.render(); fit(); };
+    const redraw = () => { save(); paintCal(); paintTabs(); list?.render(); };
     play('delete'); redraw();
     toast('Last day removed', { label: 'Undo', run: () => { plan.days.push(gone); redraw(); } });
   }
 
   if (plan.days.length) await draw(true); else { name.value = ''; askDays(); };
 
-  const cleanup = () => { cal.destroy(); listCleanup?.(); watcher?.disconnect(); const saved = flush(); g.destroy(); removeEventListener('pagehide', flush); return saved; };
+  const cleanup = () => { cal.destroy(); listCleanup?.(); const saved = flush(); g.destroy(); removeEventListener('pagehide', flush); return saved; };
   cleanup.onHide = () => flush();
   return cleanup;
 }

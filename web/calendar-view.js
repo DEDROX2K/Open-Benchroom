@@ -6,8 +6,10 @@ import { carry } from './carry.js';
 import { play } from './sound.js';
 import { bootIn, bootOut } from './opening.js';
 import { BLEEPS } from './bleeps.js';
+import { BEAT, still } from './game.js';
 
-const HOUR = 48, SNAP = 15, HALF = 30, DAY_MIN = 24 * 60;
+const ZOOM = 'benchroom.kal.hour', MIN_HOUR = 16, MAX_HOUR = 160; // how far the hours can be pinched
+const SNAP = 15, HALF = 30, DAY_MIN = 24 * 60;
 const two = n => String(n).padStart(2, '0');
 const dayKey = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -46,11 +48,13 @@ function lanes(list) {
  * canResize, head (title and arrows), views [[id, label, icon?]] (with an icon the button is only that), title: false (no dates in the head), pickDays (Today
  * opens a little month: press a day, or drag over several, to see just those), extra (nodes for the head), dayHead(date, i), action(item) (a
  * button on a block), shelf {label, empty, items()} (a place for things with no day),
- * hour (the hour on top when it opens), min (the narrowest a day may get).
+ * hour (the hour on top when it opens), min (the narrowest a day may get), Pinching (two fingers, or ctrl+wheel on a trackpad) stretches the hours.
  */
 export function createCalendar(o = {}) {
   // how tall an hour is: the day panel on Home asks for shorter ones
-  const HOUR = o.hourHeight || 48;
+  // one stretch for every calendar, kept; a screen that asks for its own height keeps its own
+  let HOUR = o.hourHeight || clamp(Number(localStorage.getItem(ZOOM)) || 48, MIN_HOUR, MAX_HOUR);
+  const tall = (hours, less = 0) => `calc(var(--kal-hour) * ${hours}${less ? ` - ${less}px` : ''})`; // follows the pinch by itself
   const grid = h('div.kal-scroll');
   grid.style.setProperty('--kal-hour', `${HOUR}px`);
   const title = h('h2.kal-title');
@@ -114,7 +118,7 @@ export function createCalendar(o = {}) {
     const heads = days.map((d, i) => h('div.kal-dayhead' + (dayKey(d) === today ? '.today' : ''), { 'data-day': i },
       o.dayHead ? o.dayHead(d, i) : h('button.kal-daybtn', { type: 'button', on: { click: () => (o.onDay ? o.onDay(d) : o.views && (date = d, setView('day'))) } }, fmt(d, { weekday: 'short', day: 'numeric' }))));
     const allday = days.map((d, i) => h('div.kal-allday', { 'data-day': i, on: { click: e => { if (e.target === e.currentTarget) o.onCreate?.(atMin(d, 9 * 60), atMin(d, 10 * 60), true); } } }, on(list, d).filter(x => x.allDay).map(chip)));
-    const hours = h('div.kal-hours', Array.from({ length: 23 }, (_, i) => h('span', { style: `top:${(i + 1) * HOUR}px` }, `${two(i + 1)}:00`)));
+    const hours = h('div.kal-hours', Array.from({ length: 23 }, (_, i) => h('span', { style: `top:${tall(i + 1)}` }, `${two(i + 1)}:00`)));
     const cols = days.map((d, i) => {
       const col = h('div.kal-col', { 'data-day': i, 'aria-label': fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }) });
       const timed = on(list, d).filter(x => !x.allDay).map(item => ({ item, from: Math.max(0, (item.start - d) / 60000), to: Math.min(DAY_MIN, (item.end - d) / 60000) }));
@@ -122,7 +126,8 @@ export function createCalendar(o = {}) {
         const height = Math.max(24, ((b.to - b.from) / 60) * HOUR - 2);
         const node = block(b.item, height < 56 ? '.short' : '');
         node.prepend(h('span', b.item.title));
-        node.style.top = `${(b.from / 60) * HOUR}px`; node.style.height = `${height}px`;
+        node.style.top = tall(b.from / 60); node.style.height = `max(24px, ${tall((b.to - b.from) / 60, 2)})`;
+        node.dataset.minutes = b.to - b.from;
         node.style.left = `${(b.lane / b.of) * 100}%`; node.style.width = `calc(${100 / b.of}% - 4px)`;
         if (o.canResize && !b.item.fixed) node.append(h('i.kal-size', { 'aria-hidden': 'true', on: { pointerdown: e => size(e, node, b.item) } }));
         col.append(node);
@@ -138,10 +143,10 @@ export function createCalendar(o = {}) {
   function paintMonth(list) {
     const today = dayKey(new Date()), month = date.getMonth(), max = o.max ?? 3;
     grid.replaceChildren(h('div.kal-month',
-      days.slice(0, 7).map(d => h('span.kal-wd', fmt(d, { weekday: 'short' }))),
+      days.slice(0, 7).map((d, i) => h('span.kal-wd' + (i > 4 ? '.weekend' : ''), DAY_NAMES[i])),
       days.map(d => {
         const all = on(list, d), shown = all.slice(0, max);
-        return h('div.kal-day' + (d.getMonth() !== month ? '.off' : '') + (dayKey(d) === today ? '.today' : ''), { 'data-date': dayKey(d), on: { click: e => { if (e.target === e.currentTarget) o.onCreate?.(atMin(d, 9 * 60), atMin(d, 10 * 60), false); } } },
+        return h('div.kal-day' + (d.getMonth() !== month ? '.off' : '') + (dayKey(d) === today ? '.today' : '') + (d.getDay() % 6 ? '' : '.weekend'), { 'data-date': dayKey(d), on: { click: e => { if (e.target === e.currentTarget) o.onCreate?.(atMin(d, 9 * 60), atMin(d, 10 * 60), false); } } },
           h('span.kal-n', String(d.getDate())), shown.map(chip),
           all.length > shown.length ? h('button.kal-more', { type: 'button', on: { click: () => (o.onDay ? o.onDay(d) : (date = d, setView('day'))) } }, `+${all.length - shown.length} more`) : null);
       })));
@@ -190,11 +195,11 @@ export function createCalendar(o = {}) {
   }
   function now() {
     const d = new Date(), line = grid.querySelector('.kal-now');
-    if (line) line.style.top = `${((d.getHours() * 60 + d.getMinutes()) / 60) * HOUR}px`;
+    if (line) line.style.top = tall((d.getHours() * 60 + d.getMinutes()) / 60);
   }
   const timer = setInterval(now, 30000);
 
-  // ---------- a little month to choose days from: press one, or drag over several ----------
+  // ---------- a month to choose days from, under Today: press one, or drag over several ----------
   let pop = null;
   function closePick(now_) {
     if (!pop) return;
@@ -204,52 +209,74 @@ export function createCalendar(o = {}) {
   }
   function pick(anchor) {
     if (pop) return closePick();
-    let month = new Date(days[0].getFullYear(), days[0].getMonth(), 1), a = null, b = null;
-    const name = h('b'), cells = h('div.kal-pick-days');
-    const span = () => (a && b ? [a, b].sort((x, y) => x - y) : custom ? [custom[0], custom.at(-1)] : null);
-    const mark = () => { const s = span(); for (const c of cells.querySelectorAll('button')) { const d = +new Date(`${c.dataset.date}T00:00`); c.classList.toggle('in', !!s && d >= s[0] && d <= s[1]); } };
-    const choose = () => {
-      const [from, to] = span(), n = Math.min(31, Math.round((to - from) / 86400000) + 1);
+    const choose = (a, b) => {
+      const from = new Date(`${a}T00:00`), n = Math.min(31, Math.round((new Date(`${b}T00:00`) - from) / 86400000) + 1);
       closePick(); play('select'); date = from; custom = Array.from({ length: n }, (_, i) => addDays(from, i)); opened = false; paint();
     };
-    const draw_ = () => {
-      name.textContent = fmt(month, { month: 'long', year: 'numeric' });
-      const from = monday(month), end = addDays(monday(new Date(month.getFullYear(), month.getMonth() + 1, 0)), 7);
-      cells.replaceChildren(...Array.from({ length: Math.round((end - from) / 86400000) }, (_, i) => {
-        const d = addDays(from, i);
-        if (i < 7) cells.dataset.first = dayKey(from);
-        return h('button' + (d.getMonth() !== month.getMonth() ? '.off' : '') + (dayKey(d) === dayKey(new Date()) ? '.today' : ''), { type: 'button', 'data-date': dayKey(d), 'aria-label': fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }),
-          on: { click: e => { if (!e.detail) { a = b = d; choose(); } } } }, String(d.getDate()));
-      }));
-      mark();
-    };
-    const turn = n => h('button.kal-nav.ic', { type: 'button', 'aria-label': n < 0 ? 'Earlier month' : 'Later month', on: { click: () => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); draw_(); } } }, h('span', { html: icon(n < 0 ? 'chevron-left' : 'chevron-right', 14) }));
-    const box = h('div.kal-pick', { role: 'dialog', 'aria-label': 'Choose days' },
-      h('div.kal-pick-head', turn(-1), name, turn(1)),
-      h('div.kal-pick-week', { 'aria-hidden': 'true' }, Array.from({ length: 7 }, (_, i) => h('span', fmt(addDays(monday(new Date()), i), { weekday: 'narrow' })))),
-      cells,
-      h('button.kal-nav', { type: 'button', on: { click: () => { closePick(); setDate(new Date()); } } }, 'Today'));
-    const under = e => { const c = box.getRootNode().elementFromPoint(e.clientX, e.clientY)?.closest('.kal-pick-days button'); return c ? new Date(`${c.dataset.date}T00:00`) : null; };
-    cells.addEventListener('pointerdown', e => {
-      const d = e.button === 0 && under(e);
-      if (!d) return;
-      e.preventDefault(); a = b = d; mark();
-      const move = ev => { const to = under(ev); if (to && +to !== +b) { b = to; play('tick'); mark(); } };
-      const up = ev => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (ev.type === 'pointerup' && pop) choose(); };
-      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    const month = createMonth({
+      month: view === 'month' && !custom ? date : days[0], // the month view starts on last month's Monday
+      marks: () => (custom ? { from: dayKey(custom[0]), to: dayKey(custom.at(-1)), tag: dayKey(custom[0]) } : {}),
+      onPick: d => choose(d, d), onSpan: choose,
     });
+    const box = h('div.kal-pick', { role: 'dialog', 'aria-label': 'Choose days' }, month.el,
+      h('button.kal-nav', { type: 'button', on: { click: () => { closePick(); setDate(new Date()); } } }, 'Today'));
     pop = {
       el: box,
       key: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePick(); anchor.focus(); } },
       down: e => { const path = e.composedPath(); if (!path.includes(box) && !path.includes(anchor)) closePick(); },
       gone: () => closePick(true),
     };
-    draw_();
     head.append(box);
     box.style.left = `${anchor.offsetLeft}px`; box.style.top = `${anchor.offsetTop + anchor.offsetHeight + 4}px`;
     addEventListener('keydown', pop.key, true); document.addEventListener('pointerdown', pop.down, true); addEventListener('hashchange', pop.gone);
     play('expand');
     bootIn(box);
+  }
+
+  // ---------- pinching the hours closer or further apart ----------
+  /** The hours get `next` pixels each, and the time under `y` (a point on the screen) stays where it is. */
+  function zoom(next, y) {
+    const col = grid.querySelector('.kal-col');
+    if (!col) return;
+    const to = clamp(next, MIN_HOUR, MAX_HOUR), at = (y - col.getBoundingClientRect().top) / HOUR;
+    if (to === HOUR) return;
+    const moved = at * (to - HOUR);
+    HOUR = to;
+    grid.style.setProperty('--kal-hour', `${HOUR}px`);
+    grid.scrollTop += moved;
+    for (const node of grid.querySelectorAll('.kal-col .kal-ev')) node.classList.toggle('short', (Number(node.dataset.minutes) / 60) * HOUR - 2 < 56);
+    if (!o.hourHeight) localStorage.setItem(ZOOM, String(Math.round(HOUR)));
+  }
+  grid.addEventListener('wheel', e => { // a trackpad pinch arrives as ctrl+wheel; left alone it would zoom the whole app
+    if (!e.ctrlKey || !grid.querySelector('.kal-col')) return;
+    e.preventDefault();
+    zoom(HOUR * Math.exp(-clamp(e.deltaY, -40, 40) / 100), e.clientY);
+  }, { passive: false });
+  let pinch = null;
+  const apart = t => Math.max(24, Math.abs(t[0].clientY - t[1].clientY), Math.abs(t[0].clientX - t[1].clientX));
+  grid.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2 || !grid.querySelector('.kal-col')) return;
+    dragging?.();
+    pinch = { from: apart(e.touches), hour: HOUR };
+  }, { passive: true });
+  grid.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    zoom(pinch.hour * apart(e.touches) / pinch.from, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+  }, { passive: false });
+  for (const type of ['touchend', 'touchcancel']) grid.addEventListener(type, e => { if (e.touches.length < 2) pinch = null; }, { passive: true });
+
+  /** Days picked with setDays() arrive by rolling past the ones before them, so it is plain they can be swiped. */
+  async function swipeIn() {
+    const real = custom;
+    if (!real || still()) return;
+    let showing = real;
+    for (const back of [12, 8, 5, 3, 2, 1, 0]) {
+      if (custom !== showing) return; // something else was asked for meanwhile
+      custom = showing = back ? real.map(d => addDays(d, -back)) : real;
+      paint();
+      if (back) { play('tick'); await new Promise(done => setTimeout(done, BEAT * 2)); }
+    }
   }
 
   // ---------- where the hand is ----------
@@ -393,10 +420,77 @@ export function createCalendar(o = {}) {
   }
 
   return {
-    el, grid, paint, setView, setDate, slotAt, preview,
+    el, grid, paint, setView, setDate, slotAt, preview, swipeIn,
     clearPreview: () => showSlot(null),
     setDays(list) { custom = list; paint(); },
     get view() { return view; }, get range() { return range(); },
     destroy() { dragging?.(); closePick(true); clearInterval(timer); },
   };
+}
+
+const DAY_NAMES = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+
+/**
+ * The month (user's design): round arrows either side of the month's name, the five working days, a sliver of space, then
+ * the weekend on its own ground; today has a red dot, the chosen (or first) day is a dark tag, and a green trail runs on from it. Every
+ * place a day is picked from a month is this.
+ *
+ * month (a date in the month it opens on), marks(hovered) -> { tag, from, to } as "YYYY-MM-DD" (the tag, and the days the
+ * trail covers), onPick(date), onSpan(first, last) (press and drag over several), min (days before it can't be picked),
+ * preview (the trail follows the pointer). Returns { el, paint, focus }.
+ */
+export function createMonth(o) {
+  const today = dayKey(new Date()), first = o.month ? new Date(o.month) : new Date();
+  let month = new Date(first.getFullYear(), first.getMonth(), 1), hover = null, dragged = null;
+  const name = h('b'), grid = h('div.mo-days');
+  const turn = n => h('button.mo-nav', { type: 'button', 'aria-label': n < 0 ? 'Previous month' : 'Next month', html: icon(n < 0 ? 'chevron-left' : 'chevron-right', 16), on: { click: () => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); build(); } } });
+  const back = turn(-1);
+  function paint() {
+    const span = dragged && [...dragged].sort();
+    const m = span ? { from: span[0], to: span[1], tag: span[0] } : o.marks?.(hover) || {};
+    const [lo, hi] = [m.from, m.to].sort();
+    for (const c of grid.querySelectorAll('.mo-day')) {
+      const d = c.dataset.date, tag = d === m.tag;
+      c.classList.toggle('in-trail', !!m.from && !!m.to && !tag && d >= lo && d <= hi);
+      c.classList.toggle('is-sel', tag);
+      c.classList.toggle('is-before', tag && !!hi && d < hi); // the tag points along the trail
+      c.setAttribute('aria-pressed', String(tag || c.classList.contains('in-trail') || d === m.tag));
+    }
+  }
+  function build() {
+    name.textContent = fmt(month, { month: 'long', year: 'numeric' });
+    back.disabled = !!o.min && dayKey(month) <= o.min;
+    const off = (month.getDay() + 6) % 7, count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    const col = n => (n % 7 < 5 ? n % 7 + 1 : n % 7 + 2);
+    grid.replaceChildren(h('i.mo-weekend', { style: `grid-row:1 / span ${Math.ceil((off + count) / 7)}` }), ...Array.from({ length: count }, (_, i) => {
+      const d = addDays(month, i), key = dayKey(d), n = off + i;
+      return h('button.mo-day' + (key === today ? '.is-today' : ''), {
+        type: 'button', 'data-date': key, disabled: !!o.min && key < o.min, 'aria-label': fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }),
+        style: `grid-column:${col(n)};grid-row:${Math.floor(n / 7) + 1}`,
+        on: { click: e => { if (!o.onSpan || !e.detail) o.onPick?.(key); } }, // with dragging, a pointer is handled below
+      }, String(i + 1));
+    }));
+    paint();
+  }
+  const under = e => { const c = grid.getRootNode().elementFromPoint(e.clientX, e.clientY)?.closest('.mo-day:not(:disabled)'); return c && grid.contains(c) ? c.dataset.date : null; };
+  if (o.preview) grid.addEventListener('pointerover', e => { const d = e.target.closest?.('.mo-day:not(:disabled)')?.dataset.date || null; if (d !== hover) { hover = d; paint(); } });
+  if (o.preview) grid.addEventListener('pointerleave', () => { hover = null; paint(); });
+  if (o.onSpan) grid.addEventListener('pointerdown', e => {
+    const a = e.button === 0 && under(e);
+    if (!a) return;
+    e.preventDefault(); dragged = [a, a]; paint();
+    const move = ev => { const to = under(ev); if (to && to !== dragged[1]) { dragged = [a, to]; play('tick'); paint(); } };
+    const up = ev => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      const span = [...dragged].sort(); dragged = null;
+      if (ev.type === 'pointerup') o.onSpan(...span); else paint();
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+  const el = h('div.mo',
+    h('div.mo-head', back, name, turn(1)),
+    h('div.mo-wd', { 'aria-hidden': 'true' }, h('div', DAY_NAMES.slice(0, 5).map(d => h('span', d))), h('div', DAY_NAMES.slice(5).map(d => h('span', d)))),
+    grid);
+  build();
+  return { el, paint, focus: () => (grid.querySelector('.is-sel') || grid.querySelector('.is-today') || grid.querySelector('.mo-day:not(:disabled)'))?.focus({ preventScroll: true }) };
 }
