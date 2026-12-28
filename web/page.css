@@ -103,7 +103,7 @@
 .cd-tab .cd-x { padding: 0 8px 0 4px; }
 .cd-tab .cd-x.sure { color: var(--ds-danger, #C4262E); }
 .cd-head > .icon-btn { flex: none; width: 28px; height: 28px; font: 400 16px var(--mono); }
-.cd-menu { position: absolute; z-index: 5; top: 36px; right: 4px; width: 240px; padding: 4px; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--doc-rule); border-radius: 4px; box-shadow: 0 0 0 1px #E2E2E7; }
+.cd-menu { position: absolute; z-index: 5; top: 36px; right: 4px; width: 240px; padding: 4px; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--doc-rule); border-radius: 4px; box-shadow: none; }
 .cd-menu[hidden] { display: none; }
 .cd-label { padding: 4px 8px; color: var(--doc-mute); font: 400 11px var(--mono); }
 .cd-menu button { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 8px; border: 0; border-radius: 4px; background: none; color: var(--doc-ink); font: 400 12px var(--mono); text-align: left; cursor: var(--cur-pointer, pointer); }
@@ -225,13 +225,13 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 .ai-menu.below .ai-improve { top: 38px; }
 .ai-improve button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; background: #fff; color: var(--doc-ink); font: 400 14px var(--doc-sans); letter-spacing: 0; white-space: nowrap; cursor: var(--cur-pointer, pointer); }
 .ai-improve button:hover { background: #E4E4E8; }
-.pa-sheet { position: absolute; z-index: 36; box-sizing: border-box; padding: 0 0 8px; background: #fff; box-shadow: 0 0 0 1px #E2E2E7; font: 400 16px/1.5 var(--doc-sans); color: var(--doc-ink); }
+.pa-sheet { position: absolute; z-index: 36; box-sizing: border-box; padding: 0 0 8px; background: #fff; box-shadow: none; font: 400 16px/1.5 var(--doc-sans); color: var(--doc-ink); }
 .pa-sheet p, .pa-sheet h1, .pa-sheet h2, .pa-sheet h3, .pa-sheet ul, .pa-sheet ol { margin: 0 0 8px; }
 .pa-new > * { background: #F1F1F3; }
 .pa-old, .pa-old * { color: #C3C4CB; }
 .pa-tag { display: inline-block; margin-left: 2px; padding: 0 4px; border-radius: 4px; background: #16171F; color: #fff; font: 400 11px var(--mono); vertical-align: text-top; }
 .pa-acts { display: flex; gap: 8px; margin-top: 8px; }
-.pa-paste { position: absolute; z-index: 36; width: 248px; padding: 4px; border: 1px solid #E4E4E9; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #E2E2E7; font: 400 14px var(--doc-sans); letter-spacing: 0; color: var(--doc-ink); }
+.pa-paste { position: absolute; z-index: 36; width: 248px; padding: 4px; border: 1px solid #E4E4E9; border-radius: 4px; background: #fff; box-shadow: none; font: 400 14px var(--doc-sans); letter-spacing: 0; color: var(--doc-ink); }
 .pa-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 8px; font-size: 12px; }
 .pa-x { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 4px; background: none; color: var(--doc-mute); cursor: var(--cur-pointer, pointer); }
 .pa-row { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-align: left; cursor: var(--cur-pointer, pointer); }
@@ -261,7 +261,7 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 ::highlight(page-review) { background: #DCE7FF; text-decoration: underline; }
 
 /* ---- the table size grid (table-grid.js) ---- */
-.tblg { position: fixed; z-index: 70; padding: 12px; border: 1px solid #E4E4E9; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #E2E2E7; }
+.tblg { position: fixed; z-index: 70; padding: 12px; border: 1px solid #E4E4E9; border-radius: 4px; background: #fff; box-shadow: none; }
 .tblg-grid { display: grid; grid-template-columns: repeat(10, 20px); gap: 4px; }
 .tblg-cell { width: 20px; height: 20px; padding: 0; border: 1px solid #D5D5DC; border-radius: 4px; background: #fff; cursor: var(--cur-pointer, pointer); }
 .tblg-cell.on { border-color: #06705A; background: #E3F7F2; }

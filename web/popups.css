@@ -48,4 +48,3 @@ html:not(#pop) body .bn-suggestion-menu > :nth-child(n+6) { animation-delay: .2s
 
 /* no soft shadows anywhere (user): the editor's own menus and bars had them, and in dark mode they glowed */
 .mantine-Menu-dropdown, .mantine-Popover-dropdown, .mantine-Paper-root, .bn-toolbar, .bn-suggestion-menu, .bn-suggestion-menu > * { box-shadow: none !important; }
-.mantine-Menu-dropdown, .mantine-Popover-dropdown, .bn-suggestion-menu { border: 1px solid #E2E2E7 !important; }

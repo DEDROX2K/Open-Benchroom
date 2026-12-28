@@ -131,7 +131,7 @@ select { appearance: none; -webkit-appearance: none; }  /* the app never shows t
 .caret-mirror { position: fixed; left: 0; top: 0; visibility: hidden; overflow: hidden; border-style: solid; pointer-events: none; }
 
 /* ---------- Surfaces: menu, popup, card, dialog ---------- */
-.ds-menu, .ds-card { border: 1px solid var(--ds-line); border-radius: var(--ds-r2); background: var(--ds-surface-lo); color: var(--ds-ink); box-shadow: 0 0 0 1px #E2E2E7; }
+.ds-menu, .ds-card { border: 1px solid var(--ds-line); border-radius: var(--ds-r2); background: var(--ds-surface-lo); color: var(--ds-ink); box-shadow: none; }
 .ds-menu { padding: var(--ds-s1); }
 .ds-menu button { display: flex; align-items: center; gap: var(--ds-s2); width: 100%; height: var(--ds-h-sm); padding: 0 var(--ds-s3); border: 0; border-radius: var(--ds-r1); background: none; color: inherit; font: 400 var(--ds-fs-sm)/1 var(--mono); text-align: left; }
 .ds-menu button:hover { background: var(--ds-surface); }

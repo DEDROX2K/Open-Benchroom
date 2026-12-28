@@ -197,7 +197,7 @@ body.nv-instant #app, body.nv-instant .nv { transition: none !important; }
 /* ---------- type: the whole app is mono except headings; hints are our own bubble ---------- */
 :root:root:root:root { --sf:"Chivo", system-ui, sans-serif; --head: "Chivo", system-ui, sans-serif; --sans:"Chivo", system-ui, sans-serif; --display: var(--head); }
 h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .section h2 { font-family: var(--head); }
-.ob-tip { position: fixed; z-index: 100000; left: 0; top: 0; max-width: 280px; padding: 6px 9px; border-radius: 4px; background: #16171F; color: #fff; font: 12px/1.35 var(--mono); letter-spacing: 0; text-transform: none; pointer-events: none; opacity: 0; transform: scale(.96); transition: opacity .12s, transform .12s; box-shadow: 0 0 0 1px #E2E2E7; }
+.ob-tip { position: fixed; z-index: 100000; left: 0; top: 0; max-width: 280px; padding: 6px 9px; border-radius: 4px; background: #16171F; color: #fff; font: 12px/1.35 var(--mono); letter-spacing: 0; text-transform: none; pointer-events: none; opacity: 0; transform: scale(.96); transition: opacity .12s, transform .12s; box-shadow: none; }
 .ob-tip.on { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .ob-tip { transition: none; } }
 

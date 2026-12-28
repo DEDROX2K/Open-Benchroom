@@ -194,14 +194,14 @@
   .group .lbl { overflow: hidden; white-space: nowrap; }
   /* the floating bar: quick find, filter, collapse */
   .wb-dock { display: flex; gap: 8px; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; }
-  .wb-dock__find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 3px; box-sizing: border-box; border: 1px solid #D8D8DD; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #E2E2E7; }
+  .wb-dock__find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 3px; box-sizing: border-box; border: 1px solid #D8D8DD; border-radius: 4px; background: #fff; box-shadow: none; }
   .wb-dock__ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 4px; background: #06705A; color: #fff; }
   .wb-dock__find input { flex: 1; min-width: 0; height: 28px; padding: 0; border: 0; background: none; color: #0F0F0A; font: 400 16px var(--mono); outline: 0; }
   .wb-dock__find input::placeholder { color: #6E6E73; opacity: 1; }
   .wb-dock__find input::-webkit-search-cancel-button { -webkit-appearance: none; }
   .wb-dock__find:focus-within { border-color: #06705A; }
   .wb-dock svg { width: 14px; height: 14px; }
-  .wb-dock__btn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid #D8D8DD; border-radius: 4px; background: #fff; color: #0F0F0A; box-shadow: 0 0 0 1px #E2E2E7; }
+  .wb-dock__btn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid #D8D8DD; border-radius: 4px; background: #fff; color: #0F0F0A; box-shadow: none; }
   .wb-dock__btn[hidden] { display: none; }
   .wb-dock__btn.has-on { background: #06705A; border-color: #06705A; color: #fff; }
   .wb-head .flt-pop { top: auto; bottom: calc(56px + env(safe-area-inset-bottom)); max-height: 60vh; overflow: auto; }
