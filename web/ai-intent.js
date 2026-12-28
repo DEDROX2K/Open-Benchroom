@@ -56,7 +56,9 @@ export function intent(message, now = new Date()) {
     const when = /overdue/i.test(q) ? 'overdue' : /\b(?:finished|did i finish|completed|done)\b/i.test(q) ? 'done' : /\btoday\b/i.test(q) ? 'today' : /\bweek\b/i.test(q) ? 'week' : 'open';
     return look('list_tasks', { when });
   }
-  if (/\b(?:wrote|written|write about|notes?|pages?|files?|boards?|documents?|find|search|plan|review)\b/i.test(q))
-    return look('search_files', { query: /\b(?:last|latest|recent(?:ly)?|newest)\b.*\b(?:change|edit|work)|\bchange[d]? last\b/i.test(q) ? '' : searchWords(q) });
-  return null;
+  if (/\b(?:last|latest|recent(?:ly)?|newest)\b.*\b(?:change|edit|work)|\bchange[d]? last\b/i.test(q)) return look('search_files', { query: '' });
+  if (/\b(?:wrote|written|write about|notes?|pages?|files?|boards?|documents?|find|search|plan|review|did i|have i|anything (?:about|on))\b/i.test(q))
+    return look('search_files', { query: searchWords(q), meaning: q });
+  // any other question about themselves: used only if something in their files is clearly about it
+  return /\?\s*$/.test(q) ? look('search_files', { query: '', meaning: q, sure: true }) : null;
 }

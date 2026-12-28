@@ -71,14 +71,20 @@ export class AiThread {
   }
 }
 
-/** Runs what a message asks to look up (web/ai-intent.js). A search also reads its best match. */
+/** Runs what a message asks to look up (web/ai-intent.js). A file named in the message is read in full. */
 export async function lookUp(toolbox, { look, args }, onStep) {
   const found = [];
   const run = async (name, input) => { const result = await toolbox.run(name, input); found.push(`${name}: ${result.slice(0, 6500)}`); onStep?.(toolbox.label(name, input)); return result; };
+  if (args.sure) { // only said, and only used, when something close turns up
+    const result = await toolbox.run(look, args);
+    if (!JSON.parse(result).files?.length) return '';
+    onStep?.('Found in your files');
+    return `${look}: ${result.slice(0, 6500)}`;
+  }
   const first = await run(look, args);
-  if (look === 'search_files' && args.query) {
-    const top = JSON.parse(first).files?.[0];
-    if (top) await run('read_file', { id: top.id });
+  if (look === 'search_files' && args.meaning) {
+    const named = JSON.parse(first).files?.find(f => args.meaning.toLowerCase().includes(f.title.toLowerCase()));
+    if (named) await run('read_file', { id: named.id });
   }
   return found.join('\n');
 }

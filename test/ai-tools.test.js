@@ -57,6 +57,19 @@ test('wording the model made up is replaced by the user’s own', () => {
   assert.equal(proposal('add_task', '{"name":"call Dana"}', 'add that as a task', now()).names[0], 'Call Dana');
 });
 
+test('search by meaning finds a note that shares no words, and a casual question only takes a close one', async () => {
+  const notes = { a: 'Charge nine dollars a month.', b: 'Book flights to Lisbon.' };
+  const b = createToolbox({
+    listFiles: async () => [{ id: 'a', name: 'Pricing.md', modifiedTime: '1' }, { id: 'b', name: 'Trip.md', modifiedTime: '1' }],
+    readText: async id => notes[id], readJson: async () => ({}), events: async () => [],
+    embed: async texts => texts.map(t => (/money|charge/i.test(t) ? [1, 0] : /holiday|flights/i.test(t) ? [0, 1] : [1, 1])),
+  }, now);
+  const found = await run(b, 'search_files', { query: 'money', meaning: 'What about money?' });
+  assert.equal(found.files[0].title, 'Pricing');
+  assert.equal((await run(b, 'search_files', { meaning: 'money?', sure: true })).files.length, 1);
+  assert.equal(intent('Why am I so tired?', now()).args.sure, true);
+});
+
 test('the model is made to fill the one tool it is given', async () => {
   let body;
   const gateway = new Gateway({ settings: () => ({ lmStudio: { baseUrl: 'http://x', model: 'm' } }), fetchImpl: async (_, init) => { body = JSON.parse(init.body); return { ok: true, status: 200, headers: new Map(), json: async () => ({ choices: [{ message: { tool_calls: [{ function: { name: 'add_task', arguments: '{"name":"a"}' } }] } }] }) }; } });

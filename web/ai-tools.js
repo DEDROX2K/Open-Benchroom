@@ -7,7 +7,8 @@ import { occurrences, dayOf, stampOf } from './calendar-model.js';
 import { addDays } from './due.js';
 
 const KIND = { page: 'page', workbench: 'tasks', canvas: 'board' };
-const LOOK = 60, FOUND = 8, READ = 6000, ROWS = 60; // files searched, results, characters of one file, rows in a list
+const LOOK = 60, FOUND = 8, READ = 6000, ROWS = 60; // files searched, newest files listed, characters of one file, rows in a list
+const BEST = 3, PASSAGE = 1200, LIKE = 0.5, SURE = 0.6; // search results, characters of a passage, how alike is alike (Nomic)
 const kindOf = name => { const m = /\.(md|page|workbench|canvas)$/i.exec(name || ''); return m ? (m[1] === 'md' ? 'page' : m[1]) : null; };
 const titleOf = name => String(name || '').replace(/\.[a-z]+$/i, '');
 
@@ -54,19 +55,47 @@ export function createToolbox(sources, now = () => new Date()) {
     return text;
   }
 
+  // Search by meaning: each file is cut into passages, turned into numbers once and held in memory only.
+  const vectors = new Map();
+  const cut = text => {
+    const out = [''];
+    for (const part of String(text).split(/\n{2,}|(?<=\n)(?=[-#])/)) {
+      if (out.at(-1) && out.at(-1).length + part.length > PASSAGE) out.push('');
+      out[out.length - 1] += `${part.slice(0, PASSAGE)}\n`;
+    }
+    return out.slice(0, 12);
+  };
+  async function passages(f, text) {
+    const held = vectors.get(f.id);
+    if (held && held.at === f.modifiedTime) return held;
+    const parts = cut(text), v = await sources.embed(parts.map(p => `${titleOf(f.name)}\n${p}`), 'document');
+    if (!v) return null;
+    const made = { at: f.modifiedTime, parts, v };
+    vectors.set(f.id, made);
+    return made;
+  }
+  const near = (x, y) => { let dot = 0, a = 0, b = 0; for (let i = 0; i < x.length; i++) { dot += x[i] * y[i]; a += x[i] * x[i]; b += y[i] * y[i]; } return dot / Math.sqrt(a * b || 1); };
+
   const run = {
-    async search_files({ query = '' }) {
+    // `meaning` is the whole question; `sure` asks for close matches only (a question that didn't ask for a search)
+    async search_files({ query = '', meaning = '', sure = false }) {
       const words = String(query).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
-      const all = await files(), scored = [];
-      for (const f of all.slice(0, words.length ? LOOK : FOUND)) {
+      const all = await files(), scored = [], browsing = !words.length && !meaning;
+      const asked = !browsing && sources.embed ? (await sources.embed([String(meaning || query)], 'query'))?.[0] : null;
+      for (const f of all.slice(0, browsing ? FOUND : LOOK)) {
         const text = await textOf(f).catch(() => ''), title = titleOf(f.name), low = text.toLowerCase();
-        const score = words.reduce((n, w) => n + (title.toLowerCase().includes(w) ? 3 : 0) + (low.includes(w) ? 1 : 0), 0);
-        if (words.length && !score) continue;
-        const at = Math.max(0, ...words.map(w => low.indexOf(w))) - 60;
-        scored.push({ score, id: alias(f.id), title, type: KIND[kindOf(f.name)], changed: String(f.modifiedTime || '').slice(0, 10), text: text.slice(Math.max(0, at), Math.max(0, at) + 200).replace(/\s+/g, ' ').trim() });
+        const hits = words.reduce((n, w) => n + (title.toLowerCase().includes(w) ? 3 : 0) + (low.includes(w) ? 1 : 0), 0);
+        let like = 0, passage = '';
+        const p = asked && text.trim() ? await passages(f, text) : null;
+        if (p) p.v.forEach((v, i) => { const n = near(asked, v); if (n > like) { like = n; passage = p.parts[i]; } });
+        const close = like >= (sure ? SURE : LIKE);
+        if (!browsing && (sure ? !close : !close && !hits)) continue;
+        if (!passage) { const at = Math.max(0, ...words.map(w => low.indexOf(w))) - 60; passage = text.slice(Math.max(0, at), Math.max(0, at) + 200); }
+        scored.push({ score: like + Math.min(hits, 6) * 0.04, id: alias(f.id), title, type: KIND[kindOf(f.name)], changed: String(f.modifiedTime || '').slice(0, 10), text: passage.replace(/[ \t]+/g, ' ').trim().slice(0, browsing ? 200 : PASSAGE) });
       }
-      const found = scored.sort((a, b) => b.score - a.score).slice(0, FOUND).map(({ score, ...x }) => x);
-      return found.length ? { files: found } : { files: [], note: 'No file has those words. Try other words, or an empty query to see the newest files.' };
+      if (!browsing) scored.sort((a, b) => b.score - a.score);
+      const found = scored.slice(0, browsing ? FOUND : BEST).map(({ score, ...x }) => x);
+      return found.length ? { files: found } : { files: [], note: 'No file has this. Say you found nothing about it.' };
     },
     async read_file({ id }) {
       const all = await files(), want = String(id || '').trim();
