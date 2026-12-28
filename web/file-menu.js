@@ -3,12 +3,14 @@
 import { play } from './sound.js';
 import { h, icon, menu, toast } from './ui.js';
 import { confirmDialog } from './dialog.js';
+import { calculatorOpen, toggleCalculator } from './calculator.js';
 import * as drive from './drive.js';
 
 export const dotsButton = open => h('button.icon-btn', { type: 'button', title: 'Page menu', 'aria-label': 'Page menu', 'aria-haspopup': 'menu', html: icon('more', 20), on: { click: e => open(e.currentTarget) } });
 
 export function openFileMenu(anchor, items) {
-  const list = menu(anchor, items.filter(Boolean));
+  const calc = { label: `Calculator${calculatorOpen() ? '  ✓' : ''}`, icon: 'hash', run: toggleCalculator };
+  const list = menu(anchor, [calc, '-', ...items.filter(Boolean)]);
   list?.classList.add('pg-menu');
   return list;
 }

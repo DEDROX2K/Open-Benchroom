@@ -2,7 +2,7 @@
 // so going back and forth loses nothing on either side.
 import { h, icon, dropdown, toast } from '../ui.js';
 import { confirmDialog } from '../dialog.js';
-import { logoSvg, tileSvg } from '../logo-anim.js';
+import { logoSvg } from '../logo-anim.js';
 import { typer } from '../typer.js';
 import { addNoticeSource, pokeNotify, remindersOn } from '../notify.js';
 import * as auth from '../auth.js';
@@ -62,7 +62,7 @@ export function installCompass(host) {
   const toggle = h('button.cm-toggle', { type: 'button', on: { click: () => (open ? toBenchroom() : enterCompass()) } });
   document.querySelector('header.chrome .bell')?.before(toggle);
   // on Compass the face is a house (user, 2026-12-27): the face itself is on the button back to Benchroom
-  document.querySelector('header.chrome .bar-mark')?.append(h('span.bar-home', { 'aria-hidden': 'true', html: tileSvg(28) }));
+  document.querySelector('header.chrome .bar-mark')?.append(h('span.bar-home', { 'aria-hidden': 'true', html: icon('home', 14) }));
   // the face goes home on whichever side you are: on Compass's, it is Compass's home (asked before the bar's own handler)
   document.querySelector('header.chrome .bar-mark')?.addEventListener('click', e => {
     if (!open) return;

@@ -1,0 +1,23 @@
+/* The calculator (calculator.js), from the user's drawing: a grey panel, a white display, square number keys and a shape
+   for each sign. */
+.calc { position: fixed; z-index: 58; left: 16px; bottom: 16px; width: 218px; padding: 12px; border-radius: 4px; background: #D9D9D9; outline: 0; }
+body.nv-docked .calc { left: calc(var(--nv-w, 280px) + 16px); }
+.calc-screen { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; height: 88px; margin-bottom: 8px; padding: 8px 12px; border-radius: 4px; background: #fff; color: #161616; }
+.calc-sum { min-height: 16px; color: #6E6E73; font: 400 var(--ds-fs-xs)/16px var(--mono); white-space: nowrap; }
+.calc-now { max-width: 100%; overflow: hidden; font: 400 32px/40px var(--sans); white-space: nowrap; }
+.calc-now.is-long { font-size: 20px; }
+.calc .calc-x { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: #9A9BA5; cursor: var(--cur-pointer, pointer); }
+.calc .calc-x:hover { background: #EDEDEF; color: #161616; }
+.calc-keys { display: grid; grid-template-columns: repeat(4, 44px); grid-auto-rows: 44px; gap: 6px; }
+.calc .calc-key { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 4px; background: #F0F0F0; color: #161616; font: 400 28px/1 var(--sans); cursor: var(--cur-pointer, pointer); }
+.calc .calc-key:hover { background: #fff; }
+.calc .calc-key:active { translate: 0 2px; }
+.calc .calc-key.is-wide { grid-column: span 2; }
+.calc .calc-key.is-equals { background: #FDAB3D; }
+.calc .calc-key.is-equals:hover { background: #FFBC61; }
+.calc .calc-key.is-shape { background: none; }
+.calc .calc-key.is-shape:hover { filter: brightness(1.08); }
+.calc .calc-key.is-times { color: #fff; }
+.calc-key svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.calc-key span { position: relative; }
+@media print { .calc { display: none; } }

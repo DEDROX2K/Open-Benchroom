@@ -61,7 +61,3 @@ body.nv-open { overflow: hidden; }
 .bar-mark.is-house .bar-house { display: flex; }
 .bar-mark.is-house .bar-logo { display: none; }
 body.compass-open .chrome .bar-house { display: none !important; }
-
-/* the mark and the house each stand on a tile in the colour of where you are (chrome.js sets --mark) */
-.chrome .bar-logo, .chrome .bar-house, .chrome .bar-home { width: 28px; height: 28px; border-radius: 4px; overflow: hidden; background: var(--mark); color: #0F0F0A; align-items: center; justify-content: center; }
-.chrome .bar-logo svg { display: block; width: 28px; height: 28px; }

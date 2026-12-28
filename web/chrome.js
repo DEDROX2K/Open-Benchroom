@@ -13,7 +13,7 @@ import { icon } from './ui.js';
 import { installMode, onInstallChange, promptInstall } from './install.js';
 import { look, setLook } from './look.js';
 import { isPhone } from './device.js';
-import { logoSvg, tileSvg, tileIcon } from './logo-anim.js';
+import { logoSvg, tileIcon } from './logo-anim.js';
 import { soundOn, setSound, onSoundChange } from './sound.js';
 import { canBuzz, hapticsOn, setHaptics } from './haptics.js';
 import { pickImport } from './import.js';
@@ -42,14 +42,13 @@ export function mountChrome(host) {
     h('span.nav-ic', { html: icon('panel-open', 20) }));
   const wordmark = h('button.bar-mark', { type: 'button', title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } },
     h('span.bar-house', { 'aria-hidden': 'true', html: icon('home', 14) }),
-    h('span.bar-logo', { html: tileSvg(28) }));
-  // The ground under the mark says where you are (user): the kind of file you are in, red in Compass, else the app's blue.
-  // Set here, not in a stylesheet, so dark mode leaves these colours as they are. The browser's tab wears it too.
+    h('span.bar-logo', { html: logoSvg({ height: 24, fill: 'var(--ink)' }) }));
+  // The browser tab's icon says where you are (user): the kind of file you are in, red in Compass, else the app's blue.
+  // Only the tab: the logo in the bar stays as it is.
   const GROUND = { workbench: '#FFAC2F', page: '#55CDDA', canvas: '#D98BC9', plan: '#57DB87' };
   const paintMark = () => {
     const compass = document.body.classList.contains('compass-open');
     const ground = compass ? '#E5372F' : GROUND[location.hash.match(/^#\/(\w+)\//)?.[1]] || '#0267FF';
-    wordmark.style.setProperty('--mark', ground);
     const tab = document.querySelector('link[rel="icon"]');
     if (tab) tab.href = tileIcon(ground);
   };
