@@ -11,6 +11,7 @@ const MENUS = [
   { shape: 'list', title: 'Start', name: 'Start here', rows: [
     { text: 'Open app', icon: 'right', href: APP },
     { text: 'Android app', icon: 'download', href: 'Benchroom.apk', data: { download: 'Benchroom.apk' } },
+    { text: 'Windows app', icon: 'download', href: 'https://github.com/DEDROX2K/Open-Benchroom/releases/download/v0.3.0/Benchroom-0.3.0-win-x64.zip' },
     { text: 'Set up', icon: 'settings', href: '#setup' },
   ] },
   { shape: 'strip', title: 'Workbench', name: 'What is inside', rows: [
