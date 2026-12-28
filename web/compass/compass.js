@@ -23,6 +23,7 @@ import { createHome } from './home.js';
 import { createLoopMap } from './loopmap.js';
 import { createCalibration } from './calibrate.js';
 import { createFear } from './fear.js';
+import { createSides } from './sides.js';
 import { STATEMENTS, emptyCalibration, complete, scores, calibrated } from './traits.js';
 import { createSectors } from './sectors.js';
 import { SECTORS, emptySectors } from './sectors-data.js';
@@ -112,7 +113,7 @@ export function installCompass(host) {
     arriving = store.load().catch(e => { started = false; throw e; }).finally(() => { arriving = null; snapshotWords(); });
     return arriving;
   }
-  const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
+  const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', sides: 'Light and shadow', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
   const hold = screen => { if (arriving && !intro) waiting(TITLES[screen] || 'Compass', arriving, { back: () => close() }).catch(() => {}); };
   const toBenchroom = () => { // the loading screen covers the first switch back, and no other
     if (localStorage.getItem('benchroom.switched')) return close();
@@ -129,7 +130,7 @@ export function installCompass(host) {
   let pending = null;
   function go(screen, more = {}) {
     if (pending) { pending = [screen, more]; return; }
-    const from = open && screen !== view.screen && [home, loops, calibration, sectors, life, fear, review, compare, rehearsal].find(x => x?.el.isConnected);
+    const from = open && screen !== view.screen && [home, loops, calibration, sectors, life, fear, sides, review, compare, rehearsal].find(x => x?.el.isConnected);
     if (!from) return enter(screen, more);
     pending = [screen, more];
     hold(screen);
@@ -383,6 +384,26 @@ export function installCompass(host) {
     }
     if (fear.el.parentNode !== body) body.replaceChildren(fear.el);
     fear.update();
+  }
+
+  let sides = null;
+  function sidesScreen() {
+    const list = () => (S.data.sides ||= []);
+    const put = p => { const i = list().findIndex(x => x.id === p.id); if (i < 0) list().push(p); else list()[i] = p; store.save(); };
+    if (!sides) {
+      for (const p of list()) for (const f of ['light', 'shadow', 'helped', 'cost']) seen.set(`sides/${p.id}/${f}`, crisisCount(p[f] || '')); // old words don't stop you again
+      sides = createSides({
+        list, back: () => go('home'),
+        save: (p, field, text) => { put(p); watch(`sides/${p.id}/${field}`, text); },
+        remove: id => {
+          const was = list().find(x => x.id === id);
+          put({ id, gone: true, at: Date.now() });
+          return () => put({ ...was, at: Date.now() });
+        },
+      });
+    }
+    if (sides.el.parentNode !== body) body.replaceChildren(sides.el);
+    sides.update();
   }
 
   let calibration = null;
@@ -660,13 +681,14 @@ export function installCompass(host) {
     if (!open) return;
     const seq = ++renderSeq, c = shown(), top = scroller.scrollTop;
     if (view.screen === 'compare' && !calibrated(S.data.calibration)) view.screen = 'home';
-    const screen = c || ['timeline', 'loop', 'calibration', 'fear', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(view.screen) ? view.screen : 'home';
-    const whole = !S.data.paused && ['home', 'loop', 'calibration', 'fear', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(screen); // these take the whole side
+    const screen = c || ['timeline', 'loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(view.screen) ? view.screen : 'home';
+    const whole = !S.data.paused && ['home', 'loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(screen); // these take the whole side
     side.classList.toggle('cm-at-home', whole);
-    document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'fear', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(screen) && !S.data.paused));
+    document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(screen) && !S.data.paused));
     if (screen !== 'loop' && loops) { loops.destroy(); loops = null; }
     if (screen !== 'calibration' && calibration) { calibration.destroy(); calibration = null; }
     if (screen !== 'fear' && fear) { fear.destroy(); fear = null; }
+    if (screen !== 'sides' && sides) { sides.destroy(); sides = null; }
     if (screen !== 'sectors' && sectors) { sectors.destroy(); sectors = null; }
     if (screen !== 'life' && life) { life.destroy(); life = null; }
     if (screen !== 'review' && review) { review.destroy(); review = null; }
@@ -686,6 +708,7 @@ export function installCompass(host) {
     else if (screen === 'loop') loopScreen();
     else if (screen === 'calibration') calibrationScreen();
     else if (screen === 'fear') fearScreen();
+    else if (screen === 'sides') sidesScreen();
     else if (screen === 'sectors') sectorsScreen();
     else if (screen === 'life') lifeScreen();
     else if (screen === 'review') reviewScreen();

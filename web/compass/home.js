@@ -57,10 +57,13 @@ export function createHome(on) {
   const story = h('section.cmh-story');
   const foot = h('footer.cmh-foot');
   const el = h('div.cmh', map.el, h('div.cmh-spaces', groups), story, foot);
+  // Light and shadow sits under the figure too, above Review.
+  const sides = late(h('button.cmh-review.cmh-sides', { type: 'button', on: { click: () => on.open('sides') } },
+    h('i.ls-dot', { 'aria-hidden': 'true' }), h('b', 'Light and shadow'), h('small', 'What helps you can also cost you. One quality, two sides.')));
   // Review sits under the figure. It only opens when pressed: nothing asks you to.
   const review = late(h('button.cmh-review', { type: 'button', on: { click: () => on.open('review') } },
     h('span.cmh-ic', { html: picture('clock') }), h('b', 'Review'), h('small', 'Your own words and ratings, then and now.')));
-  map.el.after(review);
+  map.el.after(sides, review);
   const link = (label, iconName, click, cls = '') => h(`button.cmh-link${cls}`, { type: 'button', on: { click } }, h('span.cmh-ic', { html: icon(iconName, 16) }), h('span', label));
 
   /** The parts that follow the data: the story, the check-in and the links under everything. */
@@ -85,7 +88,7 @@ export function createHome(on) {
   }
 
   let run = 0, undo = null;
-  const around = () => [review, ...el.querySelectorAll('.cmh-group h3'), foot];
+  const around = () => [sides, review, ...el.querySelectorAll('.cmh-group h3'), foot];
   /** On a narrow screen the rest is below the fold: each part arrives as it is scrolled to, twice as quick. */
   let watch = null;
   const stopWatching = () => { watch?.disconnect(); watch = null; };
