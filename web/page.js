@@ -126,9 +126,13 @@ export async function renderPage(root, host, fileId) {
   const byline = createByline({ name: me, minutes: () => wordStats(md).minutes, text: () => `${title}. ${mount.querySelector('.ProseMirror')?.innerText || ''}` });
   const sheet = h('article.doc-sheet', pageActs, byline.el, titleEl, mount);
   const moreBtn = dotsButton(() => openMenu());
+  // one button, one place: it says View while you write and Edit while you read
+  const readBtn = h('button.sg-toggle.pg-view', { type: 'button', on: { click: () => toggleRead(!reading) } });
+  const paintRead = on => { readBtn.title = on ? 'Back to writing' : 'Read it, full screen'; readBtn.innerHTML = `<span>${icon(on ? 'edit' : 'eye', 14)}</span><span>${on ? 'Edit' : 'View'}</span>`; };
+  paintRead(false);
   const edited = meta.modifiedTime ? `Edited ${new Date(meta.modifiedTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
   const bar = h('div.pg-bar', h('nav.pg-crumbs', { 'aria-label': 'Where this page is' }, h('span', { html: icon('file', 16) }), crumb),
-    status, h('span.pg-edited', edited), moreBtn);
+    status, h('span.pg-edited', edited), readBtn, moreBtn);
   const top = h('div.pg-top', bar);
   const dock = h('div.pg-dock', { hidden: true });
   const cols = h('div.doc-cols', sheet);
@@ -443,14 +447,29 @@ export async function renderPage(root, host, fileId) {
   const toggleFocus = on => {
     const next = on ?? !document.body.classList.contains('doc-focus');
     document.body.classList.toggle('doc-focus', next);
-    if (next) editor.focus();
+    if (next && !reading) editor.focus();
     margin?.layout();
+  };
+  // ---------- reading: the page alone, full screen, nothing to type into (user, 2026-12-28) ----------
+  let reading = false;
+  const toggleRead = on => {
+    if (reading === on) return;
+    reading = on;
+    paintRead(on);
+    if (on) { find?.close(); review?.close(); pageAi?.close(); closePreview(); document.activeElement?.blur(); }
+    // full screen is only ever asked for, never left: going back to editing keeps it
+    if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    editor.isEditable = !on;
+    titleEl.readOnly = on;
+    document.body.classList.toggle('doc-read', on);
+    toggleFocus(on);
   };
   const onScreen = () => screen.getClientRects().length > 0; // false while this tab is in the background
   const onKey = e => {
     if (!onScreen()) return;
     if (e.key === 'Escape' && preview) return closePreview();
-    if (e.key === 'Escape' && document.body.classList.contains('doc-focus')) toggleFocus(false);
+    if (e.key === 'Escape' && reading) toggleRead(false);
+    else if (e.key === 'Escape' && document.body.classList.contains('doc-focus')) toggleFocus(false);
     if (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); find.open(); }
   };
   /** Changed in another tab or on another computer while we weren't looking, with nothing of ours waiting: open it afresh. */
@@ -480,13 +499,13 @@ export async function renderPage(root, host, fileId) {
     sync(); flush();
     gone = true;
     previews?.destroy(); pager?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); pageAi?.destroy(); review?.destroy(); titleRo.disconnect(); closePreview();
-    removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus');
+    removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus', 'doc-read');
     document.removeEventListener('visibilitychange', onVisibility); removeEventListener('pagehide', onPageHide);
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);
     box.destroy();
     for (const u of urls.values()) u.then(x => URL.revokeObjectURL(x)).catch(() => {});
   };
-  cleanup.onHide = () => { sync(); flush(); toggleFocus(false); byline.stop(); find?.close(); suggest?.pause(); margin?.pause(); }; // moving to another tab: save, and leave focus mode
+  cleanup.onHide = () => { sync(); flush(); toggleRead(false); toggleFocus(false); byline.stop(); find?.close(); suggest?.pause(); margin?.pause(); }; // moving to another tab: save, and leave focus mode
   cleanup.onShow = () => { suggest?.reset(); margin?.layout(); fitTitle(); refresh(); };
   return cleanup;
 }

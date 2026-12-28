@@ -305,6 +305,13 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 /* ---- focus mode: only the page ---- */
 body.doc-focus .chrome, body.doc-focus .pg-top, body.doc-focus .pg-acts, body.doc-focus .pg-dock, body.doc-focus .cd-fab, body.doc-focus .app-chat, body.doc-focus .pg-width, body.doc-focus .mg-layer .mg-note, body.doc-focus .mg-lines, body.doc-focus .mg-dot { display: none !important; }
 body.doc-focus .screen.doc.chat-open { padding-right: 0; }
+/* reading: the page's own bar stays, with Edit where View was, and the pages bottom right; nothing to write with */
+body.doc-read.doc-focus .pg-top { display: block !important; }
+body.doc-read.has-chrome #app { top: 0; }
+body.doc-read .pg-tools, body.doc-read .pg-bar .sg-toggle:not(.pg-view), body.doc-read .focus-hint, body.doc-read .bn-side-menu, body.doc-read .bk-code-tools, body.doc-read .bk-tabs-tools, body.doc-read .mg-layer { display: none !important; }
+body.doc-read.doc-focus .sheets { display: flex; }
+body.doc-read .sheets-page.new, body.doc-read .sheets-bin { display: none; }
+body.doc-read .sheets-bar { grid-template-columns: 44px 1fr 44px; }
 .focus-hint { display: none; }
 body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; bottom: 12px; font: 400 11px var(--mono); color: var(--doc-mute); }
 

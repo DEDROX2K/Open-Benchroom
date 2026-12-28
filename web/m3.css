@@ -211,20 +211,6 @@ h1, h2, h3, h4, h5, h6, .tw-h, .poster, .win-title, .sg h1, .section h2 { font-f
 .chrome .nav-toggle:hover { background: rgba(6, 112, 90, .08); color: var(--blue); }
 
 /* ---------- loading cover: a file is hidden until it is complete, then wiped away (stepped, like the rest of the motion) ---------- */
-.veil { position: absolute; inset: 0; z-index: 60; }
-.veil { background: var(--bg); display: grid; align-content: center; justify-items: center; gap: 14px; font-family: var(--mono); color: var(--ink); }
-.veil-kind { font-size: 12px; color: var(--ink-2); letter-spacing: 0; text-transform: uppercase; }
-.veil-word { font: 600 clamp(40px, 8vw, 96px)/1 var(--mono); letter-spacing: -.04em; }
-.veil-bar { position: relative; display: block; width: min(240px, 50vw); height: 6px; background: #E7E7E7; overflow: hidden; }
-.veil-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 28%; background: var(--blue, #06705A); animation: veil-run .9s steps(8, end) infinite; }
-@keyframes veil-run { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
-@keyframes veil-out {
-  0% { clip-path: inset(0 0 0 0); animation-timing-function: step-end; }
-  33% { clip-path: inset(46% 0 46% 0); animation-timing-function: step-end; }
-  66%, 100% { clip-path: inset(50% 50% 50% 50%); }
-}
-.veil.out { animation: veil-out .24s steps(3, end) forwards; }
-@media (prefers-reduced-motion: reduce) { .veil-bar::after { animation: none; } .veil.out { animation: none; display: none; } }
 
 /* ---------- the brand block: toggle and logo on one blue block that becomes the top of the docked panel ---------- */
 .chrome .bar-brand { flex: none; align-self: flex-start; height: var(--bar-h); box-sizing: border-box; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 14px; background: none; border-radius: 0; color: #fff; transition: width .22s steps(3, end); }

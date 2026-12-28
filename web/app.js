@@ -166,16 +166,10 @@ host.dropView = (kind, id) => {
   if (active === v) active = null;
 };
 const KIND_NAME = { page: 'Page', workbench: 'Tasks', canvas: 'Board' };
-function coverView(root, kind) {
-  const grey = h('div.veil', h('div.veil-kind', KIND_NAME[kind] || ''), h('div.veil-word', 'Loading'), h('i.veil-bar'));
-  root.append(grey);
-  const drop = () => grey.remove();
-  const born = performance.now();
-  return { drop, reveal() {
-    const go = () => { grey.classList.add('out'); setTimeout(drop, 340); };
-    const left = 260 - (performance.now() - born);        // never a flash: the cover stays long enough to read as a deliberate screen
-    left > 0 ? setTimeout(go, left) : go();
-  } };
+function buildIn(box, kind, wait) {
+  if (!PARTS[kind]) return;
+  const inside = [...box.querySelectorAll('*')].find(el => el.shadowRoot)?.shadowRoot || box; // Tasks keeps its page in a shadow root
+  build(inside.querySelectorAll(PARTS[kind]), wait);
 }
 async function route() {
   const token = ++routeSeq;
@@ -198,13 +192,14 @@ async function route() {
   document.body.classList.toggle('on-home', !parts.length);
   const arrived = navigating();
   const box = h('div.view'); root.append(box);
-  // A file takes a moment to fetch and build; a cover hides the pieces arriving one by one and wipes away once it is all in place.
-  const veil = (parts[0] === 'page' || parts[0] === 'workbench' || parts[0] === 'canvas') && parts[1] ? coverView(root, parts[0]) : null;
+  // a file takes a moment to fetch and build: the loading screen stands in front while it does
+  const isFile = ['page', 'workbench', 'canvas'].includes(parts[0]) && !!parts[1];
   const mine = { box, key, cleanup: null, at: Date.now(), title: '' };
   active = mine;
   document.title = 'Benchroom';
   let cleanup = null, failed = false;
-  try {
+  const open = async () => {
+    const began = performance.now();
     if (!parts.length) cleanup = await renderHome(box, host);
     else if (parts[0] === 'page' && parts[1]) cleanup = await renderPage(box, host, parts[1]);
     else if (parts[0] === 'workbench' && parts[1]) cleanup = await renderWorkbench(box, host, parts[1]);
@@ -217,13 +212,23 @@ async function route() {
     else if (parts[0] === 'model') location.replace('#/settings/ai'); // the old Model screen lives in Settings now
     else if (host.screens.has(parts[0])) cleanup = await host.screens.get(parts[0])(box, parts.slice(1), host);
     else cleanup = renderLost(box, host);
+    // behind the loading screen the pieces wait their turn, and arrive as it rolls away
+    if (isFile) buildIn(box, parts[0], Math.max(0, 460 - (performance.now() - began)) + 400);
+  };
+  try {
+    if (!isFile) await open();
+    else {
+      // the error is carried out, so the screen still rolls away before it is shown
+      const error = await waiting(KIND_NAME[parts[0]], () => open().then(() => null, e => e), { after: 0, least: 700 });
+      if (error) throw error;
+    }
   } catch (e) {
     console.error(e); failed = true;
     box.replaceChildren(h('div.screen', h('div.settings', h('h1', 'Something went wrong'), h('p', e.message), h('a', { href: '#/' }, 'Go home'))));
   }
   mine.cleanup = cleanup;
   arrived(!failed);
-  if (token !== routeSeq) { veil?.drop(); // you moved on while this was still loading: put it away
+  if (token !== routeSeq) { // you moved on while this was still loading: put it away
     try { cleanup?.(); } catch (e) { console.error(e); }
     box.remove(); if (active === mine) active = null;
     return;
@@ -236,11 +241,7 @@ async function route() {
       const [k, v] = old; views.delete(k); try { v.cleanup?.(); } catch (e) { console.error(e); } v.box.remove();
     }
   }
-  veil?.reveal();
-  if (!failed && PARTS[parts[0]]) { // Tasks keeps its page in a shadow root
-    const inside = [...box.querySelectorAll('*')].find(el => el.shadowRoot)?.shadowRoot || box;
-    build(inside.querySelectorAll(PARTS[parts[0]]), veil ? 320 : 0);
-  }
+  if (!isFile && !failed) buildIn(box, parts[0], 0);
   host.emit('routed', parts);
 }
 addEventListener('hashchange', route);

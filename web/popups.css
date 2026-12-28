@@ -1,0 +1,32 @@
+/* Every drop-down wears one look, the new-file menu's (user, 2026-12-28): a grey panel with its rows as separate grey
+   blocks inside it, a teal edge on the one you are on, rows born one after another. Covers the app's menus, the
+   editor's own, and the Format, colour and table pickers. The `:not(#pop)` puts it over each one's own rules. */
+html:not(#pop) body :is(.menu, .mantine-Menu-dropdown, .bk-menu, .clr, .tblg) { padding: 8px; border: 0; border-radius: 4px; background: #C9C9CC; box-shadow: none; color: #0F0F0A; font-family: var(--mono); }
+html:not(#pop) body :is(.menu, .mantine-Menu-dropdown, .bk-menu:not([hidden])) { display: flex; flex-direction: column; gap: 4px; }
+html:not(#pop) body .mantine-Menu-dropdown[style*="display: none"] { display: none; }
+
+html:not(#pop) body :is(.menu > button, .mantine-Menu-dropdown .mantine-Menu-item, .bk-menu button) { display: flex; align-items: center; gap: 8px; flex: none; width: 100%; min-height: 0; height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: 4px; background: #D9D9D9; color: #0F0F0A; font: 400 var(--ds-fs-md)/16px var(--mono); text-align: left; }
+html:not(#pop) body :is(.menu > button:not(:disabled), .mantine-Menu-dropdown .mantine-Menu-item:not([data-disabled]), .bk-menu button):is(:hover, :focus-visible, [data-hovered]) { background: #fff; color: #0F0F0A; box-shadow: inset 8px 0 0 #14D3A8; }
+html:not(#pop) body .bk-menu button[aria-checked="true"] { box-shadow: inset 8px 0 0 #14D3A8; }
+html:not(#pop) body .menu > button.danger:is(:hover, :focus-visible) { box-shadow: inset 8px 0 0 #E03C34; }
+html:not(#pop) body .menu > button:disabled { opacity: .5; }
+html:not(#pop) body :is(.menu > button, .mantine-Menu-dropdown .mantine-Menu-item, .bk-menu button) :is(svg, .bk-ico) { color: inherit; }
+html:not(#pop) body .mantine-Menu-dropdown .mantine-Menu-itemLabel { font: inherit; }
+html:not(#pop) body .menu > .menu-sep { flex: none; height: 4px; margin: 0; background: none; }
+html:not(#pop) body :is(.menu > .menu-head, .mantine-Menu-dropdown .mantine-Menu-label, .clr > b) { padding: 4px 4px 0; color: #4E4F58; font: 400 var(--ds-fs-xs)/16px var(--mono); }
+html:not(#pop) body .bk-menu kbd { background: #C9C9CC; color: #0F0F0A; font: 400 var(--ds-fs-xs)/1 var(--mono); }
+html:not(#pop) body .clr .clr-none { border: 0; border-radius: 4px; background: #D9D9D9; color: #0F0F0A; font: 400 var(--ds-fs-md)/16px var(--mono); }
+html:not(#pop) body .clr .clr-none:hover { background: #fff; box-shadow: inset 8px 0 0 #14D3A8; }
+html:not(#pop) body .tblg .tblg-size { color: #0F0F0A; font: 400 var(--ds-fs-sm)/16px var(--mono); }
+
+/* each row is born a frame after the one above it */
+html:not(#pop) body :is(.menu, .mantine-Menu-dropdown, .bk-menu) > * { animation: popup-row .24s steps(3, end) backwards; }
+html:not(#pop) body :is(.menu, .mantine-Menu-dropdown, .bk-menu) > :nth-child(2) { animation-delay: 40ms; }
+html:not(#pop) body :is(.menu, .mantine-Menu-dropdown, .bk-menu) > :nth-child(3) { animation-delay: 80ms; }
+html:not(#pop) body :is(.menu, .mantine-Menu-dropdown, .bk-menu) > :nth-child(4) { animation-delay: .12s; }
+html:not(#pop) body :is(.menu, .mantine-Menu-dropdown, .bk-menu) > :nth-child(5) { animation-delay: .16s; }
+html:not(#pop) body :is(.menu, .mantine-Menu-dropdown, .bk-menu) > :nth-child(n+6) { animation-delay: .2s; }
+@keyframes popup-row { from { opacity: 0; translate: 0 -8px; } to { opacity: 1; translate: 0 0; } }
+/* a long list stays on the screen and scrolls */
+html:not(#pop) body .mantine-Menu-dropdown { max-height: calc(100vh - 160px); overflow-y: auto; }
+html:not(#pop) body .mantine-Menu-dropdown > * { flex: none; }
