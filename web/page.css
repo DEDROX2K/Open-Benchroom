@@ -456,3 +456,6 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .sg-chip:nth-of-type(2) { animation-delay: 80ms; }
 .sg-chip:nth-of-type(3) { animation-delay: .16s; }
 @keyframes hint-born { 0% { clip-path: inset(50% round 4px); } 34% { clip-path: inset(44% 0 round 4px); } 67% { clip-path: inset(0 round 4px); } }
+
+/* a press on a link brings our own menu (links.js), not the editor's hover bar */
+.bn-link-toolbar { display: none !important; }

@@ -1,8 +1,7 @@
-// Live link previews under a text: every web link in the writing becomes a small card with the page's picture, title and
-// description. The page is read by the Benchroom app on this computer (GET /api/preview), never by the browser tab itself.
+// Cards under a text, for the links set to "Card" (links.js): the page's picture, title and description. The page is read by the Benchroom app on this computer (GET /api/preview), never by the browser tab itself.
 import { api } from './ui.js';
+import { cardsIn } from './link-model.js';
 
-const URL_RE = /https?:\/\/[^\s<>()\[\]"'`]+[^\s<>()\[\]"'`.,;:!?*_]/g;
 const CSS = `
 .lp-list { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 14px 0 0; }
 /* a Discord-style embed: a coloured edge, the site, the title as a link, a short description, then the picture at its own proportions */
@@ -23,10 +22,8 @@ const CSS = `
 .lp.plain:hover .lp-site { text-decoration: underline; }
 `;
 
-export const linksIn = text => [...new Set((String(text || '').match(URL_RE) || []).map(u => u.replace(/[)\].,]+$/, '')))].slice(0, 6);
-
 const memo = new Map(); // url -> Promise<preview|null>, so a link is read once per session
-const load = url => { if (!memo.has(url)) memo.set(url, api('/api/preview?url=' + encodeURIComponent(url)).catch(() => null)); return memo.get(url); };
+export const preview = url => { if (!memo.has(url)) memo.set(url, api('/api/preview?url=' + encodeURIComponent(url)).catch(() => null)); return memo.get(url); };
 
 function card(url) {
   const a = document.createElement('a');
@@ -34,7 +31,7 @@ function card(url) {
   const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } })();
   const el = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; };
   a.append(el('lp-site', host), el('lp-title', '\u00a0'), el('lp-desc', '\u00a0'));
-  load(url).then(p => {
+  preview(url).then(p => {
     a.classList.remove('loading'); a.replaceChildren();
     const img = p?.image ? Object.assign(document.createElement('img'), { className: 'lp-pic', src: p.image, alt: '', loading: 'lazy' }) : null;
     if (p && img && !p.title && !p.description) { a.classList.add('is-pic'); a.append(img); return; }          // a link straight to a picture: just the picture
@@ -56,7 +53,7 @@ export function mountPreviews(el, md = '') {
   el.after(list); list.append(style);
   const cards = new Map(); let timer = 0;
   const sync = text => {
-    const urls = linksIn(text);
+    const urls = cardsIn(text);
     for (const [u, c] of cards) if (!urls.includes(u)) { c.remove(); cards.delete(u); }
     for (const u of urls) if (!cards.has(u)) { const c = card(u); cards.set(u, c); list.append(c); }
     for (const u of urls) list.append(cards.get(u)); // keep the order of the text

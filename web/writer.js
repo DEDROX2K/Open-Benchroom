@@ -8,6 +8,7 @@ import { pickTable } from './table-grid.js';
 import { pickColor } from './color-panel.js';
 import { panelsIn, forMarkdown } from './page-doc.js';
 import { mountPreviews } from './linkpreview.js';
+import { mountLinks } from './links.js';
 
 const MAX_IMAGE = 15 * 1024 * 1024;
 let ready = null;
@@ -51,12 +52,13 @@ export async function mountWriter(el, { value = '', placeholder = 'Start writing
   const made = await box.ready;
   seen = JSON.stringify(made.document); editor = made;
   if (previews) links = mountPreviews(mount, md);
+  const inline = mountLinks(mount, made);
 
   return {
     get value() { return md; },
     focus() { editor.focus(); },
     destroy() {
-      links?.destroy();
+      links?.destroy(); inline.destroy();
       try { box.destroy(); } catch { /* already gone */ }
       for (const u of urls.values()) u.then(x => URL.revokeObjectURL(x)).catch(() => {});
     },

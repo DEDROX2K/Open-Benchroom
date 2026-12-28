@@ -836,7 +836,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     } catch (e) { el.textContent = 'The editor didn’t load: ' + e.message; }
   }
   const DRAWER_KEY = 'benchroom.drawerWidth2';
-  function closeDrawer() { notesEd?.destroy(); notesEd = null; $('.drawer-wrap')?.remove(); drawerId = null; }
+  // one notes box at a time: a box still loading is taken out too, and mountNotes then drops it
+  function closeDrawer() { notesEd?.destroy(); notesEd = null; screen.querySelectorAll(':scope > [slot="notes"]').forEach(el => el.remove()); $('.drawer-wrap')?.remove(); drawerId = null; }
   function refreshDrawer() { if (drawerId) openDrawer(drawerId, true); }
 
   // ---------- actions ----------

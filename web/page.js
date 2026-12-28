@@ -34,6 +34,7 @@ import { typer } from './typer.js';
 import { stamp, storedBlocks, panelsIn, forMarkdown, splitPages, joinPages } from './page-doc.js';
 import { pageSheets, MAX_SHEETS } from './sheets.js';
 import { mountPreviews } from './linkpreview.js';
+import { mountLinks } from './links.js';
 import { Margin } from './margin.js';
 import { PhoneNotes } from './notes-phone.js';
 import { splitSidecar, joinSidecar, emptyData, flatten, findQuote, quoteOf } from './margin-model.js';
@@ -217,7 +218,7 @@ export async function renderPage(root, host, fileId) {
   });
   titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); editor?.focus(); } });
 
-  let margin = null, previews = null, find = null, suggest = null, inspector = null, askLine = null, box = null, pager = null;
+  let margin = null, previews = null, find = null, suggest = null, inspector = null, askLine = null, box = null, pager = null, links = null;
   const think = isPhone() ? null : createThink();
   const parseMd = s => panelsIn(lib.parse(s));
   const toMd = blocks => lib.toMarkdown(forMarkdown(blocks));
@@ -246,7 +247,8 @@ export async function renderPage(root, host, fileId) {
   } catch (e) { fail('Editor didn’t start', e.message); return; }
   const sync = () => { try { edited_(); } catch { /* the editor is gone */ } };
   if (restored) changed();
-  previews = mountPreviews(mount, md);                      // every link in the page gets a live card under the text
+  previews = mountPreviews(mount, md);                      // links set to "Card" get one under the text
+  links = mountLinks(mount, editor);
   fitTitle();
   if (!text) editor.focus(); else if (!title || title === 'Untitled') titleEl.focus();
 
@@ -499,7 +501,7 @@ export async function renderPage(root, host, fileId) {
     sync();
     const saved = Promise.resolve(flush()).catch(() => {});
     gone = true;
-    previews?.destroy(); pager?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); pageAi?.destroy(); review?.destroy(); titleRo.disconnect(); closePreview();
+    previews?.destroy(); links?.destroy(); pager?.destroy(); byline.stop(); find?.destroy(); suggest?.destroy(); inspector?.destroy(); margin?.destroy(); askLine?.destroy(); pageAi?.destroy(); review?.destroy(); titleRo.disconnect(); closePreview();
     removeEventListener('keydown', onKey); document.body.classList.remove('doc-focus', 'doc-read');
     document.removeEventListener('visibilitychange', onVisibility); removeEventListener('pagehide', onPageHide);
     removeEventListener('beforeunload', onLeave); removeEventListener('online', onOnline);
