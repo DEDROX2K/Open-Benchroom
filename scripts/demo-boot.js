@@ -77,7 +77,7 @@
   window.fetch = async (input, init = {}) => {
     const url = new URL(input?.url || input, location.href);
     if (url.hostname !== 'www.googleapis.com') return real(input, init);
-    if (url.pathname.endsWith('/userinfo')) return new Response(JSON.stringify({ name: 'Sam Preview', email: 'sam@example.com' }), { headers: { 'Content-Type': 'application/json' } });
+    if (url.pathname.endsWith('/about')) return new Response(JSON.stringify({ user: { displayName: 'Sam Preview', emailAddress: 'sam@example.com' } }), { headers: { 'Content-Type': 'application/json' } });
     await ready;
     files = JSON.parse(localStorage.getItem(KEY)) || files; // the other half of a split screen writes there too
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

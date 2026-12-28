@@ -2,18 +2,18 @@
 // The access token lives in sessionStorage only (closing the tab signs you out of this tab); the profile
 // (name, picture) is cached there too so the sidebar can show it. Drive access is limited to the app's own
 // hidden appDataFolder (scope drive.appdata): the app cannot see the rest of the user's Drive.
+//
+// That is the only scope asked for. Asked together with the profile and email ones, Google shows Drive as a box to tick,
+// which people miss; asked alone, there is only Allow or Cancel. The name, picture and email come from Drive's own
+// about.get, which this scope covers.
 
 const DRIVE = 'https://www.googleapis.com/auth/drive.appdata';
-const SCOPES = [
-  DRIVE,
-  'https://www.googleapis.com/auth/userinfo.profile',
-  'https://www.googleapis.com/auth/userinfo.email',
-].join(' ');
 const KEY = 'benchroom.auth';          // sessionStorage: { token, expiresAt, profile }
 const HINT = 'benchroom.loginHint';    // localStorage: last email, so the next sign-in skips the account chooser
 
 const ASK = 'benchroom.askDrive';      // localStorage: Drive wasn't allowed last time, so show Google's permission screen again
-export const DRIVE_NOTICE = 'Benchroom needs your Drive to keep your files. Continue again, and tick the Drive box on Google’s screen.';
+const ABOUT = 'https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress,photoLink)';
+export const DRIVE_NOTICE = 'Benchroom needs your Drive to keep your files. Continue again, and allow it on Google’s screen.';
 
 export class AuthError extends Error { constructor(message, code = 'auth') { super(message); this.name = 'AuthError'; this.code = code; } }
 
@@ -34,7 +34,7 @@ export const getProfile = () => read().profile || null;
 export const rememberedEmail = () => localStorage.getItem(HINT) || '';
 export const askingForDrive = () => !!localStorage.getItem(ASK);
 
-/** Google lets people untick Drive and still sign in. Such a sign-in is no use: forget it and ask properly next time. */
+/** A sign-in without Drive is no use (an older one with the box left unticked): forget it and ask properly next time. */
 export function needDrive() {
   localStorage.setItem(ASK, '1');
   expire();
@@ -70,8 +70,8 @@ async function tokenClient() {
   await loadGsi();
   client = google.accounts.oauth2.initTokenClient({
     client_id: GOOGLE_CLIENT_ID,
-    scope: SCOPES,
-    callback: r => { const p = pending; pending = null; if (!p) return; r.error ? p.reject(new AuthError(r.error_description || r.error, r.error)) : p.resolve(r); },
+    scope: DRIVE,
+    callback: r => { const p = pending; pending = null; if (!p) return; r.error ? p.reject(new AuthError(r.error === 'access_denied' ? DRIVE_NOTICE : r.error_description || r.error, r.error)) : p.resolve(r); },
     error_callback: e => { const p = pending; pending = null; p?.reject(new AuthError(e?.type === 'popup_closed' ? 'Sign-in was cancelled.' : e?.message || e?.type || 'Sign-in failed.', e?.type || 'auth')); },
   });
   return client;
@@ -96,10 +96,10 @@ async function request(prompt) {
 
 async function loadProfile(token) {
   try {
-    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(ABOUT, { headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) return;
-    const p = await res.json();
-    const profile = { name: p.name || p.email || 'You', email: p.email || '', picture: p.picture || '' };
+    const p = (await res.json()).user || {};
+    const profile = { name: p.displayName || p.emailAddress || 'You', email: p.emailAddress || '', picture: p.photoLink || '' };
     write({ ...read(), profile });
     if (profile.email) localStorage.setItem(HINT, profile.email);
   } catch { /* the app works without an avatar */ }
