@@ -166,9 +166,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   let badgeIn = null;      // { id, col }: the task whose priority was just set, so its badge turns in
   const isBuiltin = (col, l) => col === 'priority' && !!l && builtinLevel(l.id) >= 0;   // the five levels have a drawn badge; other labels are coloured rectangles like Status
   const badgeOf = l => priorityBadge(builtinLevel(l.id));
-  const STATUS_ICON = { st_work: 'st-work', st_stuck: 'st-stuck', st_done: 'st-done' };
-  // the icon on a label: the one you chose, else the status's own ('' = you chose none)
-  const iconName = l => l?.icon ?? STATUS_ICON[l?.id] ?? '';
+  // the icon on a label is only ever one you chose: the built-in ones are just their words (user, 2026-12-28)
+  const iconName = l => l?.icon ?? '';
   const stIcon = l => (iconName(l) ? icon(iconName(l), 14) : '');
   const LABEL_ICONS = ['', 'check', 'st-work', 'st-stuck', 'star', 'flag', 'pin', 'clock', 'calendar', 'bell', 'eye', 'think', 'suggest', 'warn', 'circle-check', 'circle-x', 'stop', 'retry', 'step', 'send', 'search', 'lock', 'edit', 'link', 'tag', 'image', 'file', 'list', 'chat', 'home', 'dry', 'progress', 'cost', 'hash', 'droplet'];
   function lblBtn(col, i) {

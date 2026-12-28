@@ -8,6 +8,20 @@ const EYES = [
   'M33.704 9.65C33.766 8.912 34.729 8.654 35.152 9.262L38.888 14.643C39.109 14.96 39.531 15.071 39.883 14.904L45.863 12.075C46.54 11.755 47.242 12.451 46.919 13.121L44.062 19.042C43.893 19.391 44.005 19.808 44.326 20.027L49.761 23.726C50.375 24.144 50.115 25.098 49.369 25.159L42.776 25.699C42.387 25.731 42.077 26.038 42.044 26.423L41.499 32.951C41.438 33.689 40.475 33.948 40.052 33.339L36.316 27.958C36.094 27.641 35.673 27.53 35.32 27.697L29.34 30.526C28.664 30.846 27.961 30.15 28.285 29.481L31.142 23.559C31.31 23.21 31.198 22.793 30.877 22.574L25.442 18.875C24.828 18.457 25.088 17.503 25.835 17.442L32.428 16.902C32.817 16.87 33.126 16.563 33.159 16.178L33.704 9.65Z',
 ];
 
+// The app's mark (user, 2026-12-28): the same head, its neck running off the bottom of a tile. Drawn in a 180 box.
+const TILE_HEAD = 'M25 180V76C25 44 45 18.5 92 18.5C168 18.5 165 67 165 102H142V140H88V180Z';
+// the eyes above, moved and sized to where the tile's eye sits
+const TILE_EYES = EYES.map(d => { let n = 0; return d.replace(/-?\d+(\.\d+)?/g, v => +(Number(v) * 2.474 + (n++ % 2 ? 13.8 : 32.5)).toFixed(2)); });
+
+/** The mark's drawing without its ground: the tile it stands on gives the colour. */
+export function tileSvg(size = 28) {
+  const frames = TILE_EYES.map((eye, i) => `<path class="lg-f lg-f${i}" d="${TILE_HEAD}${eye}" fill-rule="evenodd" fill="#000"/>`).join('');
+  return `<svg class="lg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="${size}" height="${size}" aria-hidden="true">${frames}</svg>`;
+}
+
+/** The mark on a coloured ground, still, for the browser's tab. */
+export const tileIcon = ground => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" fill="${ground}"/><path d="${TILE_HEAD}${TILE_EYES[0]}" fill-rule="evenodd"/></svg>`)}`;
+
 /** The head as an SVG string: one path a frame, only one showing at a time. */
 export function logoSvg({ height = 24, fill = 'currentColor' } = {}) {
   const frames = EYES.map((eye, i) => `<path class="lg-f lg-f${i}" d="${HEAD}${eye}" fill-rule="evenodd" fill="${fill}"/>`).join('');
