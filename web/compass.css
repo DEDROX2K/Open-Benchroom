@@ -1280,7 +1280,11 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .ls-heads, .ls-pair { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); gap: 8px; }
 .ls-heads { align-items: stretch; }
 .ls-heads h3 { display: flex; align-items: center; min-height: var(--ds-h-lg); margin: 0; padding: 4px 16px; border-radius: 4px; font: 400 16px/20px var(--mono); letter-spacing: 0; background: var(--ls-bg); color: var(--ls-ink); }
-.ls-rows { display: flex; flex-direction: column; gap: 8px; }
+.ls-rows, .ls-group, .ls-set { display: flex; flex-direction: column; gap: 8px; }
+.ls-rows:empty, .ls-set:empty { display: none; }
+.tc .ls-fold { justify-content: flex-start; gap: 8px; align-self: stretch; min-height: var(--ds-h-lg); padding: 4px 16px; background: #DDDDDF; text-align: left; line-height: 20px; }
+.ls-chev { display: inline-flex; flex: none; }
+.ls-hint { align-self: stretch; margin: 0; padding: 12px 24px; border-radius: 4px; background: #DDDDDF; color: #3D3D42; font: 400 14px/20px var(--mono); }
 .tc .ls-side, .ls-side { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 0; min-height: 80px; padding: 12px 16px; text-align: left; }
 .tc button.ls-side, div.ls-side { border-radius: 4px; background: var(--ls-bg); color: var(--ls-ink); }
 .ls-side b { max-width: 100%; font: 400 16px/20px var(--mono); overflow-wrap: anywhere; }
@@ -1307,11 +1311,13 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 @media (max-width: 640px) {
   .ls-figure { width: 144px; }
   .ls-board { padding: 0 8px 24px; }
-  .ls-heads, .ls-pair { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); gap: 4px; }
+  .ls-heads, .ls-pair { grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); gap: 4px; }
   .ls-heads h3 { padding: 4px 8px; font-size: 12px; line-height: 16px; }
-  .tc .ls-side, .ls-side { padding: 8px 12px; }
+  .tc .ls-side, .ls-side { padding: 8px 4px 8px 8px; }
+  .ls-side b { font-size: 14px; hyphens: auto; }
+  .ls-hint { padding: 12px 16px; font-size: 12px; line-height: 16px; }
   .ls-dot { width: 24px; height: 24px; }
-  .tc .ls-bin { width: var(--ds-h-lg); height: var(--ds-h-lg); }
+  .tc .ls-bin { width: var(--ds-h-sm); height: var(--ds-h-lg); }
   .ls input.ls-name { font-size: 16px; }
   .ls-one { padding: 16px 8px 24px; }
   .ls .ls-ask { padding: 16px; font-size: 16px; line-height: 24px; }

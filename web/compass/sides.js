@@ -1,13 +1,13 @@
 // Light and shadow (user, 2026-12-28): there are no good or bad traits, only two sides of one quality, each backed by a
 // real moment. Light is where it helped, Shadow where it cost. The first time, one line says so; after that, the pairs.
 // Pressing a side asks one question, written in the Pages writing box. No scores, and nothing is sent to the AI.
-// Data: sides-data.js.
+// The pairs stand under headings that open and shut. Data: sides-data.js.
 import { h, icon, toast } from '../ui.js';
 import { game, late, show, away } from '../game.js';
 import { mountWriter } from '../writer.js';
 import { play as sound } from '../sound.js';
 import { leftEmpty } from '../rows.js';
-import { SIDES, isStarter, isEmpty, hasMoment, livePairs, blankPair, posAfter, preview } from './sides-data.js';
+import { SIDES, GROUPS, isStarter, isEmpty, hasMoment, livePairs, blankPair, posAfter, preview } from './sides-data.js';
 
 const SEEN = 'benchroom.compass.sides.seen';
 const LINE = 'What helps you can also cost you. The same persistence that built something can keep you in the wrong place.';
@@ -15,6 +15,8 @@ const NONE = 'No moment yet';
 const said = t => !!String(t ?? '').trim();
 // Light stays light and Shadow stays dark in both looks: set on the element, where the dark theme (theme.js) leaves it.
 const TONE = { light: '--ls-bg:#fff;--ls-ink:#0F0F0A;--ls-soft:#6E6E73', shadow: '--ls-bg:#0F0F0A;--ls-ink:#fff;--ls-soft:#B9B9BD' };
+
+const opened = new Set([GROUPS[0].id]); // the headings open this sitting
 
 /** `io`: { list(), save(pair, field, text), remove(id) -> undo, back() }. Returns { el, update(), leave(), destroy() }. */
 export function createSides(io) {
@@ -36,7 +38,7 @@ export function createSides(io) {
     const p = get(id);
     if (!p) return;
     const next = { ...p, [field]: value, at: Date.now() };
-    if (isStarter(id)) { delete next.light; delete next.shadow; } // their names are ours, not saved
+    if (isStarter(id)) for (const k of ['light', 'shadow', 'hint', 'group']) delete next[k]; // these are ours, not saved
     if (drafts.has(id)) { drafts.set(id, next); if (isEmpty(next) && !io.list().some(x => x.id === id)) return; }
     io.save(next, field, value);
   }
@@ -144,14 +146,39 @@ export function createSides(io) {
     node.querySelector('input').focus();
   }
 
+  /** A heading and its pairs. Shut until pressed; one with something written in it starts open. */
+  function group(gr, pairs) {
+    const mine = pairs.filter(p => p.group === gr.id);
+    if (mine.some(p => said(p.helped) || said(p.cost))) opened.add(gr.id);
+    const set = h('div.ls-set');
+    const fold = h('button.ls-fold.ls-in', { type: 'button', on: { click: async () => {
+      if (opened.delete(gr.id)) {
+        fold.setAttribute('aria-expanded', 'false');
+        fold.firstChild.innerHTML = icon('chevron-right', 14);
+        await away([['wipe', [...set.children]]]);
+        if (!opened.has(gr.id)) set.replaceChildren();
+      } else { opened.add(gr.id); paint(); }
+    } } }, h('span.ls-chev'), h('span', gr.name));
+    function paint() {
+      const on = opened.has(gr.id);
+      fold.setAttribute('aria-expanded', String(on));
+      fold.firstChild.innerHTML = icon(on ? 'chevron-down' : 'chevron-right', 14);
+      set.replaceChildren(...(on ? mine.map(row) : []));
+    }
+    paint();
+    return h('section.ls-group', fold, set);
+  }
+
   function board() {
     mode = 'board'; at = null;
     if (frame.parentNode !== el) el.replaceChildren(frame);
     prune();
+    const pairs = livePairs(all());
     main.replaceChildren(h('div.ls-board',
       figure(),
       h('div.ls-heads.ls-in', h('h3', { style: TONE.light }, SIDES[0].head), h('span'), h('h3', { style: TONE.shadow }, SIDES[1].head)),
-      h('div.ls-rows', livePairs(all()).map(row)),
+      GROUPS.map(gr => group(gr, pairs)),
+      h('div.ls-rows', pairs.filter(p => !isStarter(p.id)).map(row)),
       h('button.ls-add.ls-in', { type: 'button', 'data-sound': 'none', on: { click: () => add() } }, h('span', { html: icon('plus', 14) }), h('span', 'Another quality'))));
     showHead();
   }
@@ -172,11 +199,12 @@ export function createSides(io) {
       mode = 'write'; at = { id, moment: side.moment };
       const name = p[side.name].trim();
       const ask = g.say('h3.ls-ask', side.ask(name ? name.toLowerCase() : 'it'));
+      const hint = side.name === 'shadow' && p.hint ? h('p.ls-hint', p.hint) : null;
       const box = h('div.ls-write');
       const had = said(p[side.moment]);
       const done = h('button.ls-done', { type: 'button', on: { click: () => toBoard() } }, h('span', { html: icon('check', 14) }), h('span', 'Done'));
-      main.replaceChildren(h('div.ls-one',
-        h('p.ls-tag', { style: TONE[side.name] }, `${name || 'Your quality'} // ${side.head}`), ask, box, done));
+      main.replaceChildren(h('div.ls-one', [
+        h('p.ls-tag', { style: TONE[side.name] }, `${name || 'Your quality'} // ${side.head}`), ask, hint, box, done].filter(Boolean)));
       dropWriter();
       const mine = writing;
       mountWriter(box, { value: p[side.moment], toolbar: false, placeholder: 'What happened, and when?', onChange: md => {
