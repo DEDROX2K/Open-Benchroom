@@ -1,6 +1,6 @@
 // Light and shadow (user, 2026-12-28): there are no good or bad traits, only two sides of one quality, each backed by a
 // real moment. Light is where it helped, Shadow where it cost. The first time, one line says so; after that, the pairs.
-// Pressing a side asks one question, written in the Pages writing box. No scores, and nothing is sent to the AI.
+// Pressing a side opens the quality with both questions, each written in the Pages writing box. No scores, and nothing is sent to the AI.
 // The pairs stand under headings that open and shut. Data: sides-data.js.
 import { h, icon, toast } from '../ui.js';
 import { game, late, show, away } from '../game.js';
@@ -21,7 +21,7 @@ const opened = new Set([GROUPS[0].id]); // the headings open this sitting
 /** `io`: { list(), save(pair, field, text), remove(id) -> undo, back() }. Returns { el, update(), leave(), destroy() }. */
 export function createSides(io) {
   const g = game(), { beat, alive } = g;
-  let mode = '', at = null, writer = null, writing = 0, busy = false;
+  let mode = '', at = null, writers = [], writing = 0, busy = false;
   const drafts = new Map(); // added and not written in yet: kept here only, so an empty one leaves no trace
 
   const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: () => (mode === 'write' ? toBoard() : io.back()) } }));
@@ -58,7 +58,7 @@ export function createSides(io) {
     if (!alive()) return;
     undo(); build(); main.scrollTop = 0;
   }
-  function dropWriter() { writing++; writer?.destroy(); writer = null; }
+  function dropWriter() { writing++; writers.forEach(w => w.destroy()); writers = []; }
   function toBoard() {
     swap(() => { const was = at; dropWriter(); board(); main.querySelector(`[data-id="${was?.id}"] [data-side="${was?.moment}"]`)?.focus({ preventScroll: true }); });
   }
@@ -183,7 +183,7 @@ export function createSides(io) {
     showHead();
   }
 
-  // ---------- one side, one question ----------
+  // ---------- one quality, both its sides ----------
   /** Carry on where the moment left off: the cursor goes after what is already written. */
   function toEnd(box) {
     const text = box.querySelector('[contenteditable="true"]');
@@ -192,26 +192,37 @@ export function createSides(io) {
     getSelection().collapseToEnd();
   }
 
-  function write(id, side) {
+  /** Both questions on one page (user, 2026-12-28): the side that was pressed is the one the cursor starts in. */
+  function write(id, pressed) {
     swap(() => {
       const p = get(id);
       if (!p) return board();
-      mode = 'write'; at = { id, moment: side.moment };
-      const name = p[side.name].trim();
-      const ask = g.say('h3.ls-ask', side.ask(name ? name.toLowerCase() : 'it'));
-      const hint = side.name === 'shadow' && p.hint ? h('p.ls-hint', p.hint) : null;
-      const box = h('div.ls-write');
-      const had = said(p[side.moment]);
-      const done = h('button.ls-done', { type: 'button', on: { click: () => toBoard() } }, h('span', { html: icon('check', 14) }), h('span', 'Done'));
-      main.replaceChildren(h('div.ls-one', [
-        h('p.ls-tag', { style: TONE[side.name] }, `${name || 'Your quality'} // ${side.head}`), ask, hint, box, done].filter(Boolean)));
+      mode = 'write'; at = { id, moment: pressed.moment };
       dropWriter();
       const mine = writing;
-      mountWriter(box, { value: p[side.moment], toolbar: false, placeholder: 'What happened, and when?', onChange: md => {
-        change(id, side.moment, md.trim() ? md : '');
-        done.dataset.sound = !had && said(md) ? 'success' : ''; // a moment found is heard as one
-      } }).then(w => { if (mine !== writing || !alive()) return w.destroy(); writer = w; w.focus(); toEnd(box); }, () => { box.textContent = 'The writing box could not be loaded.'; });
-      ask.enter();
+      let found = false;
+      const done = h('button.ls-done', { type: 'button', on: { click: () => toBoard() } }, h('span', { html: icon('check', 14) }), h('span', 'Done'));
+      const halves = SIDES.map(side => {
+        const name = p[side.name].trim();
+        const ask = g.say('h3.ls-ask', side.ask(name ? name.toLowerCase() : 'it'));
+        const box = h('div.ls-write');
+        const had = said(p[side.moment]);
+        // the empty one keeps the two writing boxes level
+        const hint = side.name === 'shadow' && p.hint ? h('p.ls-hint', p.hint) : h('div.ls-nohint');
+        const el = h('section.ls-half', { 'aria-label': side.head }, h('p.ls-tag', { style: TONE[side.name] }, `${name || 'Your quality'} // ${side.head}`), ask, hint, box);
+        const mount = () => mountWriter(box, { value: p[side.moment], toolbar: false, placeholder: 'What happened, and when?', onChange: md => {
+          change(id, side.moment, md.trim() ? md : '');
+          found ||= !had && said(md);
+          done.dataset.sound = found ? 'success' : ''; // a moment found is heard as one
+        } }).then(w => {
+          if (mine !== writing || !alive()) return w.destroy();
+          writers.push(w);
+          if (side === pressed) { w.focus(); toEnd(box); el.scrollIntoView({ block: 'nearest' }); }
+        }, () => { box.textContent = 'The writing box could not be loaded.'; });
+        return { side, el, ask, mount };
+      });
+      main.replaceChildren(h('div.ls-one', h('div.ls-both', halves.map(x => x.el)), done));
+      for (const x of halves) { x.mount(); x.ask.enter(); }
     });
   }
 

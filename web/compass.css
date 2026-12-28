@@ -1300,7 +1300,10 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .ls-pair:hover .ls-bin, .ls-pair:focus-within .ls-bin { opacity: 1; }
 @media (hover: none) { .tc .ls-bin { opacity: 1; } }
 .tc .ls-add { align-self: stretch; height: var(--ds-h-md); margin-top: 0; background: #DDDDDF; }
-.ls-one { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; box-sizing: border-box; width: min(672px, 100%); margin: 0 auto; padding: 24px 16px 32px; }
+.ls-one { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; box-sizing: border-box; width: min(1100px, 100%); margin: 0 auto; padding: 24px 16px 32px; }
+.ls-both { align-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); column-gap: 16px; }
+.ls-half { display: grid; grid-row: span 4; grid-template-rows: subgrid; justify-items: start; row-gap: 8px; min-width: 0; }
+.ls-half > :not(.ls-tag) { justify-self: stretch; }
 .ls-tag { margin: 0; padding: 4px 16px; border-radius: 4px; font: 400 12px/20px var(--mono); background: var(--ls-bg); color: var(--ls-ink); }
 .ls .ls-ask { align-self: stretch; margin: 0; padding: 24px; border-radius: 4px; background: #fff; font: 400 20px/28px var(--mono); letter-spacing: 0; }
 .ls-write { align-self: stretch; min-height: 240px; padding: 8px 8px 16px; border-radius: 4px; background: #fff; }
@@ -1320,6 +1323,10 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
   .tc .ls-bin { width: var(--ds-h-sm); height: var(--ds-h-lg); }
   .ls input.ls-name { font-size: 16px; }
   .ls-one { padding: 16px 8px 24px; }
+  .ls-both { display: flex; flex-direction: column; gap: 24px; }
+  .ls-half { display: flex; flex-direction: column; align-items: flex-start; }
+  .ls-nohint { display: none; }
+  .ls-write { min-height: 160px; }
   .ls .ls-ask { padding: 16px; font-size: 16px; line-height: 24px; }
   .gm-stage.ls-first .gm-card h2 { line-height: 24px; }
   .cmh .cmh-review + .cmh-review { margin-top: -16px; }
