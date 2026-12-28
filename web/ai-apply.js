@@ -33,11 +33,24 @@ function openScreen(fileId) {
   return null;
 }
 
+/** The lists or boards a proposal could go to, newest first. */
+export async function placesFor(kind) {
+  const ext = EXT[kind];
+  if (!ext) return [];
+  return (await drive.listFiles()).filter(f => f.name.endsWith(`.${ext}`)).sort((a, b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime))).map(f => ({ fileId: f.id, where: drive.titleOf(f.name) }));
+}
+
 export async function apply(p) {
+  if (p.kind === 'plan') { // the blocks of a planned day that were left on
+    const events = await loadCalendar(), chosen = p.blocks.filter(b => b.on);
+    for (const b of chosen) events.push(newEvent({ title: b.title, start: new Date(`${p.date}T${b.start}`), end: new Date(`${p.date}T${b.end}`) }));
+    saveCalendar();
+    return `${chosen.length} added to your calendar`;
+  }
   if (p.kind === 'event') {
     const events = await loadCalendar();
     const start = new Date(`${p.date}T${p.start || '00:00'}`), end = p.allDay ? new Date(`${p.date}T23:59`) : new Date(`${p.date}T${p.end}`);
-    events.push(newEvent({ title: p.title, start, end, allDay: !!p.allDay }));
+    events.push({ ...newEvent({ title: p.title, start, end, allDay: !!p.allDay }), repeat: p.repeat || 'none' });
     saveCalendar();
     return 'Added to your calendar';
   }

@@ -1,0 +1,36 @@
+/* The way in (intro.js). Until it is on the page, nothing behind it shows. */
+html.intro-boot body > :not(.in) { visibility: hidden; }
+
+.in { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #EDEDEF; }
+.in.sheet { background: #D9D9D9; }
+/* the sheet gone: the page shows while the figure draws back into it */
+.in.clear { background: transparent; pointer-events: none; }
+
+.in-card { position: absolute; background: #0217FF; z-index: 2; }
+.in-card.moving { transition: left .4s steps(6, end), top .4s steps(6, end), width .4s steps(6, end), height .4s steps(6, end); }
+.in-art, .in-art svg { display: block; width: 100%; height: 100%; }
+.in-art .p { transform-box: fill-box; transform-origin: center; }
+
+/* the sheet that says welcome */
+.in-panel { position: absolute; inset: 8.6% 4.4%; overflow: hidden; background: #EDEDEF; }
+.in-green { position: absolute; z-index: 1; width: clamp(10px, 1.35vw, 17px); height: clamp(10px, 1.35vw, 17px); background: #AAFF62; }
+.in-green.c0 { left: 4.4%; top: 8.6%; }
+.in-green.c1 { right: 4.4%; top: 8.6%; }
+.in-green.c2 { left: 4.4%; bottom: 8.6%; }
+.in-green.c3 { right: 4.4%; bottom: 8.6%; }
+.in-label { position: absolute; z-index: 1; left: 50%; top: 20%; translate: -50% 0; margin: 0; padding: 4px 12px; border-radius: 4px; background: #AAFF62; color: #0F0F0A; font: 400 clamp(14px, 1.6vw, 24px)/1.35 var(--mono); white-space: nowrap; }
+.in-label i { position: absolute; width: 4px; height: 4px; background: #AAFF62; }
+.in-label .c0 { right: calc(100% + 2px); bottom: calc(100% + 2px); }
+.in-label .c1 { left: calc(100% + 2px); bottom: calc(100% + 2px); }
+.in-label .c2 { right: calc(100% + 2px); top: calc(100% + 2px); }
+.in-label .c3 { left: calc(100% + 2px); top: calc(100% + 2px); }
+.in-figure { position: absolute; left: 50%; top: 39%; width: max(61.4vw, min(100vw, 72svh)); height: auto; max-width: none; transform: translate(-50%, 0); }
+
+.in-skip { position: absolute; z-index: 3; right: 16px; bottom: 16px; height: var(--ds-h-md); padding: 0 16px; border: 0; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; }
+
+:root[data-theme="dark"] .in { background: #161619; }
+:root[data-theme="dark"] .in.sheet { background: #0F0F12; }
+:root[data-theme="dark"] .in.clear { background: transparent; }
+:root[data-theme="dark"] .in-panel { background: #161619; }
+:root[data-theme="dark"] .in-figure { filter: invert(.92); }
+:root[data-theme="dark"] .in-skip { background: #25252A; color: #EDEDEF; }

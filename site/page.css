@@ -123,20 +123,6 @@ a.pill:not(.go):hover { color: #fff; }
 .ob-tip { position: fixed; z-index: 100000; left: 0; top: 0; max-width: 280px; padding: 6px 9px; border-radius: 4px; background: #16171F; color: #fff; font: 12px/1.35 var(--mono); pointer-events: none; opacity: 0; transform: scale(.96); transition: opacity .12s, transform .12s; }
 .ob-tip.on { opacity: 1; transform: none; }
 
-/* ---------- the welcome: one question at a time, over the page ---------- */
-.gm-stage.welcome { position: fixed; z-index: 40; overflow: auto; }
-.welcome .gm-card :is(h1, h2) { line-height: 32px; }
-.welcome .gm-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.welcome .gm-side { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px 20px 20px; border: 0; border-top: 4px solid var(--side); border-radius: 4px; background: #fff; color: var(--ink); font: 14px/20px var(--mono); text-align: left; cursor: var(--cur-pointer, pointer); }
-.welcome .gm-side.bench { --side: #14D3A8; }
-.welcome .gm-side.compass { --side: #E03C34; }
-.welcome .gm-side b { display: flex; align-items: center; gap: 8px; font: 20px/24px var(--head); }
-.welcome .gm-side small { margin-top: auto; font-size: 12px; line-height: 16px; color: var(--ink-2); }
-.welcome .gm-side:hover { background: var(--ink); color: #fff; }
-.welcome .gm-side:hover small { color: inherit; }
-.welcome .gm-stage .gm-side:not(.gm-later), .welcome .gm-side:not(.gm-later) { animation: gm-open .24s steps(3, end) both; }
-.welcome .skipit { position: absolute; top: 12px; right: 12px; height: var(--ds-h-md); padding: 0 16px; border-radius: var(--ds-pill); background: #fff; }
-
 @media (max-width: 640px) {
   .top { flex-wrap: wrap; height: auto; padding: 8px; }
   .brand { margin-right: auto; }
@@ -150,9 +136,6 @@ a.pill:not(.go):hover { color: #fff; }
   .screen { padding-top: 40px; }
   h3.say { margin-top: 32px; font-size: 20px; line-height: 28px; }
   .promise { padding: 16px; font-size: 16px; line-height: 24px; }
-  .welcome .gm-strip { order: 1; }
-  .welcome .gm-answers { order: 2; }
-  .welcome .gm-sides { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

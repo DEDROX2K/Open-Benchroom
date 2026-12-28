@@ -43,7 +43,7 @@
 /* the band across: the starred, All files, and the kinds at the column's right edge */
 .home-band { display: flex; align-items: stretch; gap: 8px; height: var(--ds-h-lg); margin: 32px 0 8px; }
 .home-band > i:first-child { flex: none; width: max(0px, calc((100% - min(672px, 100%)) / 2 - 52px)); }
-.home-band > i { flex: 1; border-radius: 4px; background: #D9D9D9; }
+.home-band > i { flex: 1; align-self: center; height: var(--ds-h-sm); border-radius: 4px; background: #D9D9D9; } /* as tall as the toggles (user) */
 .home-band > i:first-child { border-radius: 0 4px 4px 0; }
 .home-band > i:last-child { border-radius: 4px 0 0 4px; }
 .home-band > i:last-child { flex: none; width: calc((100% - min(672px, 100%)) / 2); }
@@ -56,7 +56,7 @@
 /* no room beside All files: the kinds go under it */
 @container home-main (max-width: 655px) {
   .home-band { flex-wrap: wrap; height: auto; }
-  .home-band > :not(.home-chips) { height: var(--ds-h-lg); }
+  .home-band > :not(.home-chips):not(i) { height: var(--ds-h-lg); }
   .home-band > i:last-child { display: none; }
   .home-band > i:nth-of-type(2) { margin-right: 0; }
   .home-chips { order: 1; flex: 1 0 100%; flex-wrap: wrap; justify-content: center; }

@@ -361,6 +361,15 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .cp-card { display: grid; gap: 4px; background: var(--ground, #EDEDEF); border-radius: 4px; padding: 8px 12px; }
 .cp-card__h, .cp-card span { font: 11px/1.6 var(--mono); color: var(--ink-3); }
 .cp-card b { font-weight: 600; font-size: 14px; }
+.cp-quick { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 10px 0; }
+.cp-quick .chip { height: 28px; padding: 0 8px; font: 11px var(--mono); text-transform: none; }
+.cp-pill { height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 4px; background: none; color: var(--ink); font: 11px var(--mono); }
+.cp-pill:disabled { border-color: transparent; padding: 0; color: inherit; }
+.cp-when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cp-block { display: grid; grid-template-columns: 10px auto 1fr; align-items: center; gap: 8px; min-height: 28px; padding: 0; border: 0; background: none; text-align: left; color: var(--ink); }
+.cp-block i { width: 10px; height: 10px; border: 1px solid var(--ink-3); }
+.cp-block[aria-pressed="true"] i { background: var(--hot); border-color: var(--hot); }
+.cp-block[aria-pressed="false"] b { color: var(--ink-3); }
 .cp-added { font: 11px/28px var(--mono); color: var(--ink-3); }
 .cp-looked { font: 11px/1.6 var(--mono); color: var(--ink-3); margin-bottom: 4px; }
 .cp-msg.ai.busy::after { content: '▌'; animation: flow-blink .6s steps(1) infinite; }

@@ -12,10 +12,11 @@ const eye = () => { const id = `site-socket-${++eyes}`; return `<svg class="cmb-
 const STEM = `<svg class="fig-stem" viewBox="785 237 431 595" aria-hidden="true"><path d="M1011 275V414" fill="none" stroke="currentColor" stroke-width="3"/>${[282, 343, 354, 387].map(v => `<rect x="1005.5" y="${v}" width="11" height="6" fill="var(--fig-ground)" stroke="currentColor" stroke-width="2.5"/>`).join('')}</svg>`;
 const SIDE = 18; // squares across the cover
 
-export function figure() {
+/** `bare`: the drawing alone, without the title wired into its head. */
+export function figure({ bare = false } = {}) {
   const body = h('div.cmb-figure', { role: 'button', tabindex: 0, 'aria-label': 'Look at me' },
     h('img', { src: 'img/figure.png', alt: '', width: 1158, height: 1158 }), h('span', { html: eye() }));
-  const el = late(h('div.si-fig', h('span', { html: STEM }), h('h2.fig-title', 'Open Your Brain'), body));
+  const el = late(bare ? h('div.si-fig.bare', body) : h('div.si-fig', h('span', { html: STEM }), h('h2.fig-title', 'Open Your Brain'), body));
   const look = () => {
     if (!el.classList.contains('awake')) return;
     el.classList.remove('seen'); body.getBoundingClientRect(); el.classList.add('seen'); // from the start every time
@@ -23,9 +24,10 @@ export function figure() {
   };
   body.addEventListener('click', look);
   body.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); look(); } });
-  async function arrive() {
+  /** `covered` false: it is already there (the way in brought it), so it only wakes. */
+  async function arrive(covered = true) {
     show(el);
-    if (still()) return el.classList.add('awake');
+    if (still() || !covered) return el.classList.add('awake');
     const cover = h('div.cmb-pixels', { 'aria-hidden': 'true' });
     let last = 0;
     for (let row = 0; row < SIDE; row++) for (let col = 0; col < SIDE; col++) {

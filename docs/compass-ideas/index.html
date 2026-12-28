@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass home ideas</title>
+<meta name="claude:search" content="Three concepts for the Compass home screen in Benchroom's own design: your autobiography (past, present, future) kept apart from the good and the bad. Carries and weighs, keep and face, light and shadow, each with its first-time explanation and the wired figure.">
+<style>
+/* Benchroom's Compass as it is in the app (web/compass.css, game.css): #EDEDEF, white cards, colour count blocks, the wired figure, mono type, stepped motion. */
+:root { --bg: #EDEDEF; --ink: #0F0F0A; --ink2: #6E6E73; --grey: #DDDDDF; --go: #14D3A8; --no: #DF2F4A; --mono: "Chivo Mono", ui-monospace, monospace; --head: "Chivo", sans-serif; color-scheme: light; }
+@font-face { font-family: "Chivo Mono"; font-weight: 100 900; font-display: swap; src: url(fonts/ChivoMono-latin.woff2) format("woff2"), url(../../web/fonts/ChivoMono-latin.woff2) format("woff2"); }
+@font-face { font-family: "Chivo"; font-weight: 100 900; font-display: swap; src: url(fonts/Chivo-latin.woff2) format("woff2"), url(../../web/fonts/Chivo-latin.woff2) format("woff2"); }
+*, *::before, *::after { box-sizing: border-box; transition-timing-function: steps(3, end) !important; animation-timing-function: steps(3, end); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/20px var(--mono); -webkit-tap-highlight-color: transparent; }
+main { max-width: 1240px; margin: 0 auto; padding: 16px 16px 48px; }
+button { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 4px; background: #fff; color: var(--ink); font: 400 14px/20px var(--mono); cursor: pointer; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid #06705A; outline-offset: 2px; }
+[hidden] { display: none !important; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-bottom: 12px; }
+.pick > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick button { height: 36px; padding: 0 16px; background: var(--grey); }
+.pick button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.win { position: relative; border: 1px solid var(--grey); border-radius: 4px; overflow: hidden; }
+.top { display: flex; align-items: center; gap: 24px; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--grey); }
+.top .sp { flex: 1; }
+.top .pill { padding: 6px 24px; border-radius: 17px; background: #C9C9CD; }
+.top .model { padding: 6px 16px; border-radius: 17px; background: #fff; font-size: 12px; }
+.ic { width: 16px; height: 16px; fill: currentColor; flex: none; }
+.view { min-height: 640px; padding: 24px 0 40px; }
+
+/* the figure and its cards, placed in the drawing's own proportions (web/compass/body-map.js) */
+.cmb { position: relative; width: min(1180px, calc(100% - 32px)); aspect-ratio: 1490 / 704; margin: 0 auto; }
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+.title { position: absolute; margin: 0; border-bottom: 6px solid var(--ink); background: #fff; font: 400 16px/28px var(--mono); text-align: center; white-space: nowrap; }
+.side { position: absolute; top: 0; padding: 0 12px; background: #fff; font: 400 16px/32px var(--mono); border-bottom: 6px solid var(--c); }
+.figure { position: absolute; }
+.figure img { display: block; width: 100%; height: auto; }
+.figure svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #000; }
+.lid { animation: top 1.6s infinite; } .lid.low { animation-name: low; }
+@keyframes top { 0%, 40% { transform: translateY(-14px); } 40.01%, 50% { transform: translateY(1px); } 50.01%, 100% { transform: translateY(-14px); } }
+@keyframes low { 0%, 40% { transform: translateY(14px); } 40.01%, 50% { transform: translateY(-1px); } 50.01%, 100% { transform: translateY(14px); } }
+.card { position: absolute; height: 44px; padding: 0; gap: 0; text-align: left; }
+.card:hover, .card:focus-visible { z-index: 3; background: #fff; }
+.card .n { order: -1; align-self: stretch; min-width: 44px; border-radius: 4px 0 0 4px; background: var(--c); color: #fff; font: 400 16px/44px var(--mono); text-align: center; }
+.card.left .n { order: 2; border-radius: 0 4px 4px 0; }
+.card::after { content: ""; position: absolute; top: 16px; left: 100%; border: 6px solid transparent; border-right: 0; border-left-color: var(--c); }
+.card.right::after { left: auto; right: 100%; border: 6px solid transparent; border-left: 0; border-right-color: var(--c); }
+.card .name { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; font-size: 16px; white-space: nowrap; overflow: hidden; }
+.card small { position: absolute; top: calc(100% + 4px); left: 0; right: 0; padding: 8px 12px; border-radius: 4px; background: #fff; color: var(--ink2); font: 400 12px/16px var(--mono); }
+.more { display: flex; justify-content: space-between; gap: 16px; width: min(1024px, calc(100% - 32px)); margin: 0 auto 32px; }
+.more > div { display: flex; flex-wrap: wrap; gap: 7px; flex: 1; align-content: flex-start; }
+.more > div:last-child { justify-content: flex-end; }
+.more button { height: 36px; padding: 0 12px; font-size: 12px; }
+.more i { width: 8px; height: 8px; border-radius: 4px; background: var(--c); }
+
+/* rows, as on Benchroom's Home */
+.keep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px) minmax(0, 1fr); gap: 16px; align-items: start; width: min(1140px, calc(100% - 32px)); margin: 0 auto 32px; }
+.keep .figure { position: relative; margin-top: 40px; }
+.col h3 { margin: 0 0 7px; padding: 0 16px; border-radius: 4px; background: #fff; border-bottom: 6px solid var(--c); font: 400 20px/48px var(--mono); }
+.col p { margin: 0 0 12px; color: var(--ink2); font-size: 12px; line-height: 16px; min-height: 32px; }
+.line { display: flex; gap: 7px; margin-bottom: 5px; }
+.line .r { flex: 1; min-width: 0; height: 44px; padding: 0; gap: 0; border-radius: 4px 22px 22px 4px; text-align: left; overflow: hidden; }
+.line .r .ico { display: grid; place-items: center; width: 44px; height: 44px; flex: none; }
+.line .r .edge { width: 9px; height: 44px; background: var(--c); flex: none; }
+.line .r span.t { padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line .act { flex: none; height: 44px; padding: 0 12px; font-size: 12px; color: var(--ink2); }
+.line .act:hover { background: var(--go); color: #06503F; }
+.line.new { animation: open .24s both; }
+.add { width: 100%; height: 36px; justify-content: center; background: var(--grey); }
+
+/* light and shadow */
+.pairs { width: min(900px, calc(100% - 32px)); margin: 0 auto 32px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 7px; margin-bottom: 7px; }
+.pair button { min-height: 72px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 10px 16px; text-align: left; font-size: 16px; }
+.pair button small { color: var(--ink2); font-size: 12px; line-height: 16px; }
+.pair .shadow { background: var(--ink); color: #fff; } .pair .shadow small { color: #B9B9B4; }
+.pair .coin { display: grid; place-items: center; }
+.coin b { display: block; width: 44px; height: 44px; border-radius: 22px; background: linear-gradient(90deg, #fff 50%, var(--ink) 50%); }
+.halves { display: grid; grid-template-columns: 1fr 72px 1fr; gap: 7px; margin-bottom: 7px; align-items: end; }
+.halves h3 { margin: 0; padding: 0 16px; border-radius: 4px; background: #fff; font: 400 20px/48px var(--mono); }
+.halves h3:last-child { background: var(--ink); color: #fff; }
+.lead { display: flex; justify-content: center; margin-bottom: 16px; }
+.lead .figure { position: relative; width: 220px; }
+.lead .figure img.dim { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); filter: invert(.75); }
+
+/* your autobiography: its own category, under its own rule */
+.bio { width: min(1140px, calc(100% - 32px)); margin: 0 auto; padding-top: 24px; border-top: 2px solid var(--grey); }
+.bio h2 { margin: 0 auto 12px; width: max-content; max-width: 100%; padding: 0 16px; background: #fff; border-bottom: 6px solid var(--ink); font: 400 16px/28px var(--mono); }
+.chapters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.chapters button { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; gap: 4px 16px; padding: 16px; font-size: 16px; }
+.chapters svg { grid-row: span 3; width: 40px; height: 40px; color: #C8C8CC; }
+.chapters .done svg, .chapters button:hover svg { color: var(--ink); }
+.chapters small { color: var(--ink2); font-size: 12px; line-height: 16px; }
+.chapters em { font: 400 11px/16px var(--mono); color: #9A9A9E; }
+.under { display: flex; justify-content: center; margin-top: 8px; }
+.under button { height: 36px; padding: 0 16px; background: var(--grey); }
+
+/* first time: the game's own opening */
+.first { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 640px; padding: 24px 16px; }
+.strip { display: flex; gap: 7px; width: min(880px, 100%); min-height: 137px; }
+.sliver { width: 48px; border-radius: 4px; background: #fff; flex: none; }
+.say { flex: none; width: min(600px, 100%); display: flex; align-items: center; padding: 24px 40px; border-radius: 4px; background: #fff; font: 400 20px/28px var(--mono); }
+.say span { visibility: hidden; white-space: pre-wrap; } .say span.on { visibility: visible; }
+.squares { flex: 1; display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, 23px); grid-auto-columns: 23px; gap: 5px 7px; overflow: hidden; }
+.squares i { border-radius: 4px; background: #fff; }
+.answers { display: flex; justify-content: flex-end; gap: 8px; width: min(880px, 100%); margin-top: 7px; }
+.go { height: 44px; min-width: 180px; justify-content: center; padding: 0 24px; border-radius: 22px; background: var(--go); color: #06503F; }
+.no { height: 44px; min-width: 64px; justify-content: center; background: var(--no); color: #fff; }
+
+/* a question */
+.veil { position: absolute; z-index: 5; inset: 52px 0 0; display: flex; align-items: flex-start; justify-content: center; padding: 120px 16px 16px; background: var(--bg); }
+.ask { width: min(600px, 100%); animation: open .24s both; }
+.ask .q { padding: 24px; border-radius: 4px; background: #fff; font: 400 20px/28px var(--mono); margin-bottom: 7px; }
+.ask .q small { display: block; font-size: 12px; color: var(--ink2); margin-bottom: 8px; }
+.ask textarea { width: 100%; min-height: 120px; padding: 16px 20px; border: 0; border-radius: 4px; background: var(--ink); color: #fff; font: 400 16px/24px var(--mono); resize: vertical; margin-bottom: 7px; }
+.ask .answers { margin: 0; width: 100%; }
+@keyframes open { 0% { clip-path: inset(50% 50% 50% 50%); } 33% { clip-path: inset(46% 0); } 66%, 100% { clip-path: inset(0); } }
+
+.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 7px; }
+.notes div { padding: 12px 16px; border-radius: 4px; background: #fff; font-size: 12px; line-height: 18px; }
+.notes h3 { margin: 0 0 4px; font: 700 14px/20px var(--head); }
+.notes p { margin: 0; }
+
+@media (max-width: 900px) {
+  .cmb { aspect-ratio: auto; display: flex; flex-direction: column; align-items: center; gap: 64px; margin-bottom: 64px; }
+  .wires, .card::after { display: none; }
+  .cmb > * { position: static !important; }
+  .cmb > .figure { position: relative !important; width: min(280px, 100%) !important; }
+  .cmb > .title, .cmb > .side { width: auto !important; margin-bottom: -48px; padding: 0 16px; }
+  .cmb > .card { position: relative !important; width: 100% !important; margin-bottom: 0; }
+  .more, .keep, .chapters, .notes { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .keep .figure { display: none; }
+  .squares, .sliver { display: none; }
+  .say { width: 100%; padding: 24px 20px; }
+  .pair, .halves { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); }
+  .coin b { width: 24px; height: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="pick"><div id="tabs"></div><div id="modes"></div></div>
+  <div class="win">
+    <div class="top" aria-hidden="true">
+      <svg class="ic" viewBox="0 0 14 14"><path d="M6 0H8V2H10V4H12V6H14V8H12V14H8V10H6V14H2V8H0V6H2V4H4V2H6Z"/></svg><span>+</span><span class="sp"></span>
+      <span class="pill">Benchroom</span><span class="model">qwen3.5-9b</span>
+    </div>
+    <div class="view" id="view"></div>
+    <div class="veil" id="veil" hidden></div>
+  </div>
+  <div class="notes" id="notes"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const btn = (cls, text, run) => { const b = el('button', cls, text); b.type = 'button'; if (run) b.onclick = run; return b; };
+const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstChild; };
+
+const ICONS = {
+  loop: 'M7.5 0L10 2.5V3.5L7.5 6L6 4.5L6.5 4H2V10H12V2H14V12H0V2H6.5L6 1.5Z',
+  fire: 'M4 0H6V2H8V6H10V4H12V8H14V12H12V14H8V12H10V10H8V8H6V10H4V12H6V14H2V12H0V8H2V6H4Z',
+  star: 'M6 0H8V2H6ZM8 2H10V4H8ZM6 2V4H4V2ZM4 4V6H2V8H0V4ZM10 4H14V8H12V6H10ZM2 8H4V12H6V14H2ZM12 8V14H8V12H10V8ZM6 10H8V12H6Z',
+  heart: 'M2 0H6V2H2ZM2 2V8H0V2ZM6 2H8V4H6ZM8 0H12V2H8ZM12 2H14V8H12ZM2 8H4V10H2ZM12 8V10H10V8ZM4 10H6V12H4ZM10 10V12H8V10ZM6 12H8V14H6Z',
+  trophy: 'M2 0H12V2H10V6H12V8H8V12H12V14H2V12H6V8H2V6H4V2H2ZM2 2V6H0V2ZM12 2H14V6H12Z',
+  clock: 'M2 0H12V2H14V12H12V14H2V12H0V2H2ZM4 2V4H2V10H4V12H10V10H12V4H10V2ZM6 4H8V6H10V8H6Z',
+  flag: 'M0 0H14V8H2V14H0ZM2 2V6H12V2Z',
+  users: 'M2 0H4A2 2 0 0 1 6 2V4A2 2 0 0 1 4 6H2A2 2 0 0 1 0 4V2A2 2 0 0 1 2 0ZM4 2H2V4H4ZM10 0H12A2 2 0 0 1 14 2V4A2 2 0 0 1 12 6H10A2 2 0 0 1 8 4V2A2 2 0 0 1 10 0ZM12 2H10V4H12ZM2 8H4A2 2 0 0 1 6 10V14H4V10H2V14H0V10A2 2 0 0 1 2 8ZM10 8H12A2 2 0 0 1 14 10V14H12V10H10V14H8V10A2 2 0 0 1 10 8Z',
+};
+const icon = n => html(`<svg class="ic" viewBox="0 0 14 14" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`);
+const star = (p, o, i) => Array.from({ length: p * 2 }, (_, k) => { const r = k % 2 ? i : o, a = k * Math.PI / p - Math.PI / 2; return `${k ? 'L' : 'M'}${(12 + r * Math.cos(a)).toFixed(2)} ${(12 + r * Math.sin(a)).toFixed(2)}`; }).join('') + 'Z';
+const shape = d => html(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`);
+
+/* example entries */
+let count = { loop: 2, fear: 3, regret: 1, later: 0, win: 3, strength: 2, people: 4, gratitude: 5, happy: 1, memory: 2, courage: 1, growth: 0, like: 0, meaning: 1 };
+const THINGS = {
+  loop: ['Loop Map', 'loop', '#DF3A34', 'A habit, its lie, the way out.', 'What did you do again this week that you meant to stop?'],
+  fear: ['Fear list', 'fire', '#9B2FDB', 'Name it and follow it down.', 'What are you afraid of? Name one thing.'],
+  regret: ['Regrets', 'clock', '#FF9300', 'What still comes back to you.', 'Which choice still comes back to you?'],
+  later: ['Put off', 'flag', '#3B7BD9', 'What you keep avoiding.', 'What have you been putting off?'],
+  win: ['Achievements', 'trophy', '#00C97B', 'What you did and are proud of.', 'What have you done that you rarely give yourself credit for?'],
+  strength: ['Strengths', 'star', '#3B7BD9', 'What you are good at, with proof.', 'When did you last show something you are good at?'],
+  people: ['People I love', 'users', '#FF9300', 'Who makes life better, and how.', 'Who makes your life better?'],
+  gratitude: ['Gratitude', 'heart', '#C9B400', 'What you might take for granted.', 'What do you have that you sometimes forget to notice?'],
+  happy: ['Happiness', 'star', '#C9B400', '', 'When did you last feel really alive?'],
+  memory: ['Beautiful memories', 'heart', '#DF3A34', '', 'Which moment would you live again?'],
+  courage: ['Courage', 'flag', '#9B2FDB', '', 'When did you act although you were afraid?'],
+  growth: ['Growth', 'loop', '#00C97B', '', 'How are you better than you were?'],
+  like: ['Things I like about me', 'star', '#3B7BD9', '', 'What do you honestly like about yourself?'],
+  meaning: ['Meaningful days', 'trophy', '#FF9300', '', 'What made life feel worth it?'],
+};
+
+/* the question, as the app asks it */
+function ask(where, question, keep) {
+  const v = $('#veil'); v.textContent = ''; v.hidden = false;
+  const box = el('div', 'ask'), q = el('div', 'q'), a = el('textarea'), row = el('div', 'answers');
+  q.append(el('small', '', where), document.createTextNode(question));
+  a.id = 'answer'; a.placeholder = 'Write here'; a.setAttribute('aria-label', question);
+  row.append(btn('go', 'Keep it', () => { const t = a.value.trim(); if (!t) return a.focus(); v.hidden = true; keep(t); draw(); }), btn('no', '✕', () => { v.hidden = true; }));
+  row.lastChild.setAttribute('aria-label', 'Not now');
+  box.append(q, a, row); v.append(box); a.focus({ preventScroll: true });
+}
+const open = id => () => ask(THINGS[id][0], THINGS[id][4], () => count[id]++);
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#veil').hidden = true; });
+
+/* the figure and its eye */
+function figure(style) {
+  const f = el('div', 'figure'); if (style) f.style.cssText = style;
+  f.innerHTML = '<img src="figure.png" alt="A figure with one open eye" width="1158" height="1158"><svg viewBox="0 0 1158 1158" aria-hidden="true"><clipPath id="socket"><circle cx="626.5" cy="81" r="29"/></clipPath><g clip-path="url(#socket)"><g transform="rotate(-4 626.5 81)"><rect class="lid" x="580" y="1" width="94" height="80"/><rect class="lid low" x="580" y="81" width="94" height="80"/></g></g></svg>';
+  f.querySelector('img').onerror = e => { e.target.onerror = null; e.target.src = '../../web/compass/figure.png'; };
+  return f;
+}
+
+/* ---------- 1. carries and weighs: the app's wired figure ---------- */
+const L = 262, T = 180, W = 1490, H = 704;
+const x = v => `${(v - L) / W * 100}%`, y = v => `${(v - T) / H * 100}%`, wide = v => `${v / W * 100}%`;
+const SPOTS = {
+  left: [[371, 302, 'M693 302H798L909 413V477L927 494H969', [969, 494]], [262, 498, 'M584 498H688L762 545H812', [812, 545]], [331, 765, 'M653 765H757L866 699V664L884 652H927', [927, 652]]],
+  right: [[1251, 303, 'M1251 303H1180L1103 381V658L1090 671H1060', [1060, 671]], [1324, 511, 'M1324 511H1292L1254 545V630L1151 733V802', [1151, 802]], [1430, 740, 'M1430 740H1378L1320 716V657L1160 584V536', [1160, 536]]],
+};
+function carries(root) {
+  const map = el('div', 'cmb');
+  const chosen = { left: ['loop', 'fear', 'regret'], right: ['win', 'strength', 'people'] };
+  let wires = '';
+  for (const side of ['left', 'right']) chosen[side].forEach((id, i) => {
+    const [, , path, dot] = SPOTS[side][i], c = THINGS[id][2];
+    wires += `<g stroke="${c}" fill="${c}"><path d="${path}" fill="none" stroke-width="2.5"/><circle cx="${dot[0]}" cy="${dot[1]}" r="9" fill="none" stroke-width="2.5"/><circle cx="${dot[0]}" cy="${dot[1]}" r="4" stroke="none"/></g>`;
+  });
+  map.append(html(`<svg class="wires" viewBox="${L} ${T} ${W} ${H}" aria-hidden="true"><path d="M1011 275V414" fill="none" stroke="#0F0F0A" stroke-width="3"/>${wires}</svg>`));
+  const title = btn('title', 'Open Your Brain', () => ask('Calibration', 'Sixty statements, drawn as a five-trait map. Ready to start?', () => {}));
+  title.style.cssText = `left:${x(879)};top:${y(237)};width:${wide(265)};display:block;border-radius:4px 4px 0 0`;
+  const tag = (text, colour, css) => { const t = el('h3', 'side', text); t.style.cssText = css + `;margin:0;--c:${colour}`; return t; };
+  map.append(tag('Weighs on you', '#DF2F4A', `left:${x(331)}`), title);
+  const put = (side, i) => {
+    const id = chosen[side][i], [name, ic, colour, line] = THINGS[id], [left, height] = SPOTS[side][i];
+    const c = btn('card ' + side, null, open(id));
+    c.style.cssText = `left:${x(left)};top:calc(${y(height)} - 22px);width:${wide(322)};--c:${colour}`;
+    const n = el('span', 'name'); n.append(icon(ic), el('span', '', name));
+    c.append(el('b', 'n', count[id]), n, el('small', '', line));
+    map.append(c);
+  };
+  [0, 1, 2].forEach(i => put('left', i));
+  map.append(figure(`left:${x(785.5)};top:${y(402)};width:${wide(430.3)}`), tag('Carries you', '#00C97B', `left:${x(1430)}`));
+  [0, 1, 2].forEach(i => put('right', i));
+  const more = el('div', 'more');
+  [['later'], ['happy', 'memory', 'courage', 'gratitude', 'growth', 'like', 'meaning']].forEach(ids => {
+    const d = el('div');
+    ids.forEach(id => { const b = btn('', null, open(id)); b.style.setProperty('--c', THINGS[id][2]); b.append(el('i'), el('span', '', `${THINGS[id][0]} ${count[id]}`)); d.append(b); });
+    more.append(d);
+  });
+  root.append(map, more);
+}
+
+/* ---------- 2. keep and face: things cross over ---------- */
+let face = [['loop', 'Scrolling until 2am'], ['fear', 'Being found out at work'], ['later', 'The call to my father'], ['regret', 'Quitting the music lessons']];
+let kept = [['win', 'Learned something hard'], ['courage', 'Spoke up in the meeting'], ['people', 'The friend who stayed']];
+let fresh = '';
+function keepFace(root) {
+  const wrap = el('div', 'keep');
+  const column = (title, sub, colour, list, facing) => {
+    const c = el('div', 'col'); c.style.setProperty('--c', colour);
+    c.append(el('h3', '', title), el('p', '', sub));
+    list.forEach(([id, text], i) => {
+      const line = el('div', 'line' + (text === fresh ? ' new' : ''));
+      const r = btn('r', null, () => ask(THINGS[id][0], facing ? 'What would facing this look like, one step at a time?' : 'What do you want your future self to remember about this?', () => {}));
+      r.style.setProperty('--c', THINGS[id][2]);
+      const ico = el('span', 'ico'); ico.append(icon(THINGS[id][1]));
+      r.append(ico, el('span', 'edge'), el('span', 't', text));
+      line.append(r);
+      if (facing) line.append(btn('act', 'I got past it', () => ask('From Face to Keep', `How did you get past “${text}”?`, () => { face.splice(i, 1); fresh = 'Got past: ' + text; kept.unshift(['growth', fresh]); })));
+      c.append(line);
+    });
+    c.append(btn('add', '+ Add one', () => ask(title, facing ? 'What is one thing you would rather not look at?' : 'What is one thing worth keeping?', t => { fresh = t; list.push([facing ? 'fear' : 'win', t]); })));
+    return c;
+  };
+  wrap.append(column('Face', 'Not your faults. Things that are still asking for you.', '#DF2F4A', face, true), figure(), column('Keep', 'Yours already. Worth remembering and protecting.', '#00C97B', kept, false));
+  root.append(wrap);
+}
+
+/* ---------- 3. light and shadow: one quality, two sides ---------- */
+const PAIRS = [
+  ['Persistence', 'I kept practising after failing.', 'Stubbornness', 'I would not admit the plan was wrong.'],
+  ['Care', 'I turned up when a friend needed me.', 'People pleasing', 'I said yes and resented it.'],
+  ['Caution', 'I checked before I signed.', 'Fear', ''],
+  ['Ambition', '', 'Never enough', 'I finished, and felt nothing.'],
+];
+function lightShadow(root) {
+  const lead = el('div', 'lead'), f = figure();
+  const dim = html('<img class="dim" src="figure.png" alt="">'); dim.onerror = () => { dim.onerror = null; dim.src = '../../web/compass/figure.png'; };
+  f.querySelector('img').after(dim); lead.append(f);
+  const box = el('div', 'pairs'), heads = el('div', 'halves');
+  heads.append(el('h3', '', 'Light: where it helped'), el('span'), el('h3', '', 'Shadow: where it cost'));
+  box.append(heads);
+  PAIRS.forEach(p => {
+    const row = el('div', 'pair');
+    const side = (cls, name, proof, k, q) => {
+      const b = btn(cls, null, () => ask(name, q, t => { p[k] = t; }));
+      b.append(el('span', '', name), el('small', '', p[k] || 'No moment yet'));
+      return b;
+    };
+    const coin = el('span', 'coin'); coin.append(el('b'));
+    row.append(side('', p[0], p[1], 1, `When did ${p[0].toLowerCase()} help you?`), coin, side('shadow', p[2], p[3], 3, `When did ${p[2].toLowerCase()} cost you something?`));
+    box.append(row);
+  });
+  box.append(btn('add', '+ Another quality', () => ask('Light and shadow', 'Name a quality of yours. You will give it both sides.', t => PAIRS.push([t, '', 'Its other side', '']))));
+  root.append(lead, box);
+}
+
+/* ---------- your autobiography, the same in every idea ---------- */
+function biography() {
+  const bio = el('section', 'bio');
+  bio.append(el('h2', '', 'Your autobiography'));
+  const row = el('div', 'chapters');
+  [['Past', star(4, 11, 5), 'Chapter one. Where you come from, in seven periods.', '4 of 7 periods', true, 'Your earliest period: what happened, and who was there?'],
+   ['Present', 'M12 4L22 21H2Z', 'Chapter two. Who you are, on an ordinary day.', 'Not started', false, 'Describe an ordinary day, hour by hour, as it really goes.'],
+   ['Future', star(8, 12, 6), 'Chapter three. Where you are going, and who with.', 'Not started', false, 'Describe a plain Tuesday in the life you want.']].forEach(([name, d, line, where, done, q]) => {
+    const b = btn(done ? 'done' : '', null, () => ask('Your autobiography · ' + name, q, () => {}));
+    b.append(shape(d), el('span', '', name), el('small', '', line), el('em', '', where));
+    row.append(b);
+  });
+  const under = el('div', 'under'); under.append(btn('', 'Life Timeline: your years on one line', () => ask('Life Timeline', 'Name one era of your life. What would you call it?', () => {})));
+  bio.append(row, under);
+  return bio;
+}
+
+/* ---------- the pages ---------- */
+const IDEAS = [
+  { tab: '1. Carries and weighs', make: carries,
+    say: 'Some things carry you. Some things weigh on you. You have both, and neither one is the whole of you. Shall we look?',
+    notes: [['How it explains it', 'Two plain sides of one body. The words are about what a thing does to you, so nothing is labelled a good or bad part of you.'], ['Why pick it', 'It is your current figure and cards, so it is the least new to build. The Good gets the same space as the hard things.'], ['The catch', 'Six cards fit on the figure. The other Good collections have to sit underneath as small buttons.']] },
+  { tab: '2. Keep and face', make: keepFace,
+    say: 'Some of you is worth keeping. Some of you is waiting to be faced. What you face and get past, you keep. Where shall we start?',
+    notes: [['How it explains it', 'Good and bad become two things to do. “I got past it” moves a row from Face to Keep, so a hard thing can turn into proof.'], ['Why pick it', 'It shows growth without a score, and answers “what have I overcome?” by itself.'], ['The catch', 'It is a list, so it feels calmer and less like a game than the wired figure. Some things are never “got past”, and the wording must not push.']] },
+  { tab: '3. Light and shadow', make: lightShadow,
+    say: 'What helps you can also cost you. The same persistence that built something can keep you in the wrong place. Want to see both sides?',
+    notes: [['How it explains it', 'There are no good or bad traits, only two sides of one quality, each backed by a moment from your life.'], ['Why pick it', 'The deepest of the three. It builds your Evidence of Me and nobody is ever told they are bad.'], ['The catch', 'Harder to grasp the first time. Fears, loops and people do not all have two sides, so they would need their own cards.']] },
+];
+let idea = 0, mode = 'home', typing;
+function first(root) {
+  const d = el('div', 'first'), strip = el('div', 'strip'), say = el('div', 'say'), p = el('div'), sq = el('div', 'squares');
+  const words = IDEAS[idea].say.split(' ').map((w, i) => el('span', '', (i ? ' ' : '') + w));
+  p.append(...words); say.append(p);
+  for (let i = 0; i < 60; i++) sq.append(el('i'));
+  strip.append(el('div', 'sliver'), say, sq);
+  const row = el('div', 'answers'); row.append(btn('no', '✕', () => { mode = 'home'; draw(); }), btn('go', 'Show me', () => { mode = 'home'; draw(); }));
+  row.firstChild.setAttribute('aria-label', 'Skip');
+  d.append(strip, row); root.append(d);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return words.forEach(w => w.className = 'on');
+  let n = 0; typing = setInterval(() => { words[n++].className = 'on'; if (n === words.length) clearInterval(typing); }, 80);
+}
+function draw() {
+  clearInterval(typing);
+  const view = $('#view'); view.textContent = ''; $('#veil').hidden = true;
+  if (mode === 'first') { view.style.padding = '0'; first(view); }
+  else { view.style.padding = ''; IDEAS[idea].make(view); view.append(biography()); fresh = ''; }
+  [...$('#tabs').children].forEach((b, i) => b.setAttribute('aria-pressed', i === idea));
+  [...$('#modes').children].forEach((b, i) => b.setAttribute('aria-pressed', (mode === 'first') === (i === 0)));
+  $('#notes').textContent = '';
+  IDEAS[idea].notes.forEach(([h, t]) => { const d = el('div'); d.append(el('h3', '', h), el('p', '', t)); $('#notes').append(d); });
+}
+IDEAS.forEach((it, i) => $('#tabs').append(btn('', it.tab, () => { idea = i; draw(); })));
+$('#modes').append(btn('', 'First time', () => { mode = 'first'; draw(); }), btn('', 'Home', () => { mode = 'home'; draw(); }));
+function start(data) { if (data && data.count) { ({ count, face, kept, idea, mode } = data); data.pairs.forEach((p, i) => PAIRS[i] = p); } draw(); }
+window.claude?.hot?.snapshot(() => ({ count, face, kept, pairs: PAIRS, idea, mode }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

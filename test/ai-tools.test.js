@@ -4,6 +4,8 @@ import { createToolbox, toolDefs } from '../web/ai-tools.js';
 import { pick } from '../server/core/pick.js';
 import { intent, timesIn } from '../web/ai-intent.js';
 import { ADD_TOOLS, proposal } from '../web/ai-actions.js';
+import { dateIn } from '../web/ai-dates.js';
+import { planDay } from '../web/ai-day.js';
 import { Gateway } from '../server/core/gateway.js';
 
 const now = () => new Date('2026-12-28T10:00:00');
@@ -76,4 +78,28 @@ test('the model is made to fill the one tool it is given', async () => {
   assert.equal((await pick(gateway, { question: 'Add a task a', tool: ADD_TOOLS.add_task })).args, '{"name":"a"}');
   assert.equal(body.tool_choice, 'required');
   assert.equal(body.tools.length, 1);
+});
+
+test('written dates and repeats are read, and left out of the name', () => {
+  for (const [said, day] of [['on January 5', '2027-01-05'], ['on the 5th of Jan', '2027-01-05'], ['in two weeks', '2027-01-11'], ['on Friday', '2027-01-01'], ['on Feb 30', null]]) assert.equal(dateIn(said, now()), day, said);
+  assert.deepEqual(proposal('add_task', '', 'Add a task to pay rent on Jan 1', now()), { kind: 'task', names: ['Pay rent'], list: undefined, date: '2027-01-01', time: undefined });
+  const every = proposal('add_task', '{"name":"Every"}', 'Add a task every Monday to review numbers', now());
+  assert.deepEqual([every.kind, every.title, every.repeat, every.date], ['event', 'Review numbers', 'weekly', '2027-01-04']);
+  assert.equal(proposal('add_task', '', 'Add a task to prepare the weekly review slides', now()).names[0], 'Prepare the weekly review slides');
+});
+
+test('a day is planned around meetings, overdue first', () => {
+  const p = planDay([{ task: 'Today one', due: '2026-12-28' }, { task: 'Late one', due: '2026-12-20' }], [{ title: 'Demo', start: '2026-12-28 10:30', end: '2026-12-28 12:00' }], now());
+  assert.deepEqual(p.blocks.map(b => [b.title, b.start]), [['Late one', '12:00'], ['Today one', '13:00']]);
+  assert.match(p.text, /Overdue[\s\S]*Late one[\s\S]*Demo/);
+  assert.equal(planDay([], [], new Date('2026-12-28T20:00')).date, '2026-12-29');
+});
+
+test('plans, questions about itself and changes are not left to the model', () => {
+  assert.deepEqual(intent('Plan my day', now()), { day: 'plan' });
+  assert.deepEqual(intent('How is my week looking?', now()), { day: 'week' });
+  assert.deepEqual(intent('What can you do?', now()), { say: 'about' });
+  assert.deepEqual(intent('Mark call the bank as done', now()), { say: 'cannot' });
+  assert.equal(intent('Add five tasks for a podcast launch', now()), null);
+  assert.equal(intent('Change the tone to be warmer', now()), null);
 });

@@ -22,6 +22,8 @@
   <link rel="stylesheet" href="page.css">
   <link rel="stylesheet" href="kit/model-stage.css">
   <link rel="stylesheet" href="kit/body-map.css">
+  <link rel="stylesheet" href="first.css">
+  <link rel="stylesheet" href="intro.css">
   <link rel="stylesheet" href="dark.css">
   <link rel="stylesheet" href="kit/cursors.css">
   <link rel="stylesheet" href="kit/loading.css">
@@ -30,9 +32,9 @@
       var t = null;
       try { t = localStorage.getItem('ob.site.theme'); } catch (e) {}
       try {
-        if (!localStorage.getItem('ob.site.welcomed') && location.hash.length <= 1) {
-          document.documentElement.classList.add('ld-boot');
-          setTimeout(function () { document.documentElement.classList.remove('ld-boot'); }, 8000);
+        if (location.hash.length <= 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('intro-boot');
+          setTimeout(function () { document.documentElement.classList.remove('intro-boot'); }, 8000);
         }
       } catch (e) {}
       document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -222,7 +224,7 @@
           <a class="pill go" href="https://open-benchroom.pages.dev">Open the app</a>
           <a class="pill" href="Benchroom.apk" download>Download for Android</a>
           <a class="pill" href="https://github.com/DEDROX2K/Open-Benchroom/releases/download/v0.3.0/Benchroom-0.3.0-win-x64.zip">Download for Windows</a>
-          <button type="button" class="pill" data-welcome>Play the welcome again</button>
+          <button type="button" class="pill" data-welcome>Play the intro again</button>
         </div>
       </div>
     </section>
