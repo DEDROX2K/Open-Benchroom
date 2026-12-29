@@ -11,10 +11,10 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocal
 export function createBirth({ today, done }) {
   const now = Number(today.slice(0, 4));
   const title = h('h3.ni-title'), grid = h('div.nm-born-grid');
-  const back = h('button.ni-btn', { type: 'button', on: { click: () => askYear() } }, h('span', { html: icon('chevron-left', 14) }), h('span', 'Back'));
-  const skip = h('button.ni-btn', { type: 'button', on: { click: () => done(null) } }, 'Not now');
+  const back = h('button.nm-tool', { type: 'button', on: { click: () => askYear() } }, h('span', { html: icon('chevron-left', 14) }), h('span', 'Back'));
+  const skip = h('button.nm-tool', { type: 'button', on: { click: () => done(null) } }, 'Not now');
   const el = h('div.ni.nm-born', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'When were you born?' },
-    h('div.ni-copy', title, h('p.ni-text', 'Your childhood, teens and the years after fill themselves in from this. It stays in your own Compass file.'), grid, h('div.ni-nav', back, skip)));
+    h('div.ni-say.nm-born-box', title, h('p.ni-text', 'Your childhood, teens and the years after fill themselves in from this. It stays in your own Compass file.'), grid, h('div.nm-born-nav', back, skip)));
   const cell = (text, run) => h('button.nm-cell', { type: 'button', on: { click: run } }, text);
   function askYear() {
     title.textContent = 'Which year were you born?';

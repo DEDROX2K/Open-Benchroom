@@ -275,3 +275,11 @@ cluster", which contradicts "every card is visible from the start": all are show
 
 Every net link is drawn, not only the picked card's, in the same solid wires and walking blocks as a made link, all
 thicker. Cards are placed as connected webs across four columns a day, a little off the grid, instead of two lists.
+
+## 2026-12-29: Throughline asks when you were born, and each day has its own ground (user)
+
+The birth year and month are asked once (kept in the Compass file as `map.born`, "Not now" is allowed). Childhood
+questions then show their years, and "When was it?" is a strip of every year of your life, pressed or dragged across
+(`web/compass/map-life.js`). The days are dots, hatching, squares and solid; cost cards are tinted red, ahead is a
+brighter green, context has a stepped corner. A carried card snaps to a fine grid with a faint tick. Wires from one
+day to another stay faint, with no walking block, until a card of theirs is picked or pointed at.

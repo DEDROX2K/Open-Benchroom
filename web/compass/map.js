@@ -212,7 +212,7 @@ export function createMap(io) {
       node.style.left = `${p.x}px`; node.style.top = `${p.y}px`;
       const step = data().step;
       const code = n.seed ? n.id : SEED.has(n.ask) ? n.ask : '';
-      const kind = [code, type.name, step?.id === n.id ? `next step, ${dayText(step.date)}` : n.seed ? yearsFor(n.id) : n.when].filter(Boolean).join(' · ');
+      const kind = [code, type.name, step?.id === n.id ? `next step, ${dayText(step.date)}` : String((n.seed ? yearsFor(n.id) : n.when) || '').split(' · age')[0]].filter(Boolean).join(' · ');
       // a question keeps its words on the card until something is written under it
       const head = n.seed || blank(n) && SEED.has(n.ask) ? question(n) : titleOf(n);
       node.classList.toggle('asking', !n.seed && head === question(n));

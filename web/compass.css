@@ -1452,7 +1452,7 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .tc .nm-node { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; box-sizing: border-box; width: 272px; height: 152px; padding: 12px 12px 12px 20px; border-radius: 0 4px 4px 0; background: linear-gradient(var(--nm), var(--nm)) left / 6px 100% no-repeat #fff; text-align: left; touch-action: none; }
 .nm-node:hover { z-index: 4; }
 /* what it cost is tinted red; where you came from has a stepped corner */
-.tc .nm-node.nm-t-cost:not(.locked) { background: linear-gradient(var(--nm), var(--nm)) left / 6px 100% no-repeat #FBE0E4; }
+.tc button.nm-node.nm-t-cost { background: linear-gradient(var(--nm), var(--nm)) left / 6px 100% no-repeat, linear-gradient(rgba(223, 47, 74, .16), rgba(223, 47, 74, .16)) #fff; }
 .nm-node.nm-t-context::after { content: ''; position: absolute; top: 0; right: 0; width: 24px; height: 24px; border-radius: 0 4px 0 0; background: var(--nm); clip-path: polygon(0 0, 100% 0, 100% 100%, 67% 100%, 67% 67%, 34% 67%, 34% 34%, 0 34%); }
 .nm-kind { display: flex; align-items: center; gap: 8px; min-width: 0; font: 400 12px/16px var(--mono); text-transform: uppercase; color: #6E6E73; }
 .nm-kind > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1506,7 +1506,7 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-pair { display: flex; align-items: stretch; gap: 4px; }
 .tc .nm-next { border-radius: 0 4px 4px 0; box-shadow: inset 6px 0 0 var(--nm); padding-left: 16px; }
 /* when was it: every year of your life, to press or drag across */
-.tc .nm-when-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+.tc .nm-when-btn { flex: none; height: var(--ds-h-md); padding: 0 12px; background: #EDEDEF; color: #0F0F0A; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
 .nm-strip { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 4px; background: #EDEDEF; }
 .nm-years { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; touch-action: none; user-select: none; }
 .tc .nm-year { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--ds-h-lg); min-width: 0; padding: 0; border-radius: 4px; background: #fff; }
@@ -1515,16 +1515,22 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .tc .nm-year.child { background: #DDF3E6; }
 .tc .nm-year.teen { background: #FDF0CC; }
 .tc .nm-year.ahead { background: #E4E4E6; }
+.nm-year.child small { color: #22B455; }
+.nm-year.teen small { color: #E8A100; }
 .tc .nm-year.now { box-shadow: inset 0 0 0 2px #0F0F0A; }
 .tc .nm-year.on { background: #14D3A8; color: #06503F; }
 .nm-year.on small { color: #06503F; }
 /* the first question: when you were born */
-.nm-born .ni-copy { width: min(480px, 100%); }
+.nm-born-box { width: min(480px, 100%); box-sizing: border-box; margin: auto; }
+.nm-born .ni-text { min-height: 0; }
+.nm-born-nav { display: flex; justify-content: space-between; gap: 8px; }
+.tc .nm-born .nm-tool { background: #EDEDEF; }
+.nm-born-nav [hidden] + button { margin-left: auto; }
 .nm-born-grid { display: grid; gap: 4px; }
 .nm-born-grid.years { grid-template-columns: repeat(5, 1fr); max-height: 320px; overflow-y: auto; }
 .nm-born-grid.months { grid-template-columns: repeat(3, 1fr); }
-.nm-born .nm-cell { height: var(--ds-h-lg); flex: none; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 14px/20px var(--mono); }
-.nm-born .nm-cell:is(:hover, :focus-visible) { background: #14D3A8; color: #06503F; }
+.tc .nm-born .nm-cell { height: var(--ds-h-lg); flex: none; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 14px/20px var(--mono); }
+.tc .nm-born .nm-cell:is(:hover, :focus-visible) { background: #14D3A8; color: #06503F; }
 .nm-links { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .nm-link { display: grid; grid-template-columns: 112px minmax(0, 1fr) 28px; align-items: center; gap: 4px; }
 .nm .nm-link input.nm-word { height: var(--ds-h-sm); padding: 0 8px; font-size: 12px; }
