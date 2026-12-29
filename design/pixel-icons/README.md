@@ -1,6 +1,6 @@
 # Pixel Icons
 
-695 icons, 51 animations, 287 hover motions and 30 cursors on a 7x7 pixel grid, and 21 hands on a 16x16 one.
+693 icons, 51 animations, 288 hover motions and 30 cursors on a 7x7 pixel grid, and 21 hands on a 16x16 one.
 
 ![Every icon in the pack](images/overview.png)
 

@@ -902,15 +902,6 @@ laptop | devices | computer
 .......
 #######
 
-cursor | devices | pointer
-#......
-##.....
-###....
-####...
-#####..
-##.##..
-#...#..
-
 watch | devices | wearable time
 ..###..
 .q###e.
@@ -4998,13 +4989,13 @@ call-end | team and sharing | hang up
 .......
 
 mic-off | team and sharing | mute
-..q#e..
-..#.#..
-#.#.#..
-#.#....
-#...O.O
-.##..O.
-..#.O.O
+o.q#e..
+.o..#..
+#.o.#.#
+#..o..#
+#...o.#
+z###.o#
+...#..o
 
 camera-off | team and sharing | video off
 ####..#
@@ -5293,15 +5284,6 @@ volume-low | media and editing | volume low
 #.#.#..
 .##....
 ..#....
-
-mail-open | team and sharing | mail open
-...o...
-..o.o..
-.o...o.
-#.....#
-##...##
-#.###.#
-#######
 
 loop | media and editing | repeat playback
 ...O...
@@ -6257,3 +6239,4 @@ three-days | interface | calendar three day view
 #.#.#..
 #.#.#..
 #.#.#..
+
