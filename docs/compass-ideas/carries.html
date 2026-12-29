@@ -21,6 +21,8 @@ svg text { font-family: var(--mono); }
 header { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 header h1 { margin: 0; font: 400 14px/20px var(--mono); }
 .views { display: flex; gap: 4px; }
+.tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.tools > button { height: 44px; padding: 0 16px; background: #fff; }
 .views button { height: 44px; min-width: 88px; padding: 0 16px; background: #DDDDDF; }
 .views button[aria-pressed="true"] { background: var(--scr); color: var(--yel); }
 
@@ -49,6 +51,22 @@ button.scr:hover { --m: #fff; }
 
 /* a part that a view has put aside: it stays where it is, only quieter */
 .off { filter: grayscale(1) brightness(.35); }
+
+/* the first time: one black screen, one thing on it */
+.boot { position: fixed; inset: 0; z-index: 8; padding: 12px; background: var(--bg); }
+.boot .scr { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 20px 20px 28px; overflow-y: auto; }
+.boot .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 0 8px; }
+.boot .steps { display: flex; gap: 4px; } .boot .steps i { width: 16px; height: 8px; background: #2A2A30; } .boot .steps i.on { background: var(--yel); }
+.boot .art { flex: 1; min-height: 200px; width: min(640px, 100%); }
+.boot .art svg { width: 100%; height: 100%; }
+.boot .say { width: min(640px, 100%); min-height: 72px; margin: 0 0 16px; text-align: center; font-size: 18px; line-height: 28px; }
+.boot .say span { visibility: hidden; } .boot .say span.on { visibility: visible; }
+.boot input { width: min(520px, 100%); height: 52px; flex: none; margin-bottom: 8px; padding: 0 16px; border: 2px solid var(--c); border-radius: 4px; background: var(--scr); color: #fff; font: 400 16px/1 var(--mono); text-align: center; }
+.boot .acts { justify-content: center; margin: 0; flex: none; }
+.boot .skip { height: 44px; padding: 0 16px; background: #2A2A30; color: #fff; }
+.gone { animation: gone .24s steps(1, end) forwards; }
+@keyframes gone { 0% { clip-path: inset(0); } 33% { clip-path: inset(47% 0); } 66%, 100% { clip-path: inset(50% 50% 50% 50%); } }
+.views .again { margin-right: 12px; }
 
 /* everything is born in three frames, and nothing is tweened */
 .born { animation: born .24s steps(1, end) backwards; }
@@ -87,11 +105,12 @@ button.scr:hover { --m: #fff; }
 <body>
 <main>
   <header>
-    <h1>Compass · a trial. Entries shown are examples.</h1>
-    <div class="views" id="views"></div>
+    <h1>Compass · a trial. Filled entries are examples.</h1>
+    <div class="tools"><div class="views" id="views"></div></div>
   </header>
   <div class="wall" id="wall"></div>
 </main>
+<div class="boot" id="boot" hidden></div>
 <div class="veil" id="veil" hidden></div>
 <script>
 const $ = s => document.querySelector(s);
@@ -119,7 +138,7 @@ const dot = (x, y, r, fill, stroke = 'none', sw = 3, extra = '') => `<circle cx=
 const line = (d, stroke, sw = 3, extra = '') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
 const sq = (x, y, s, fill, stroke = 'none', extra = '') => `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${extra}/>`;
 const ramp = (x, y) => ['#55555B', '#8C8C92', '#C4C4C8', W, YEL].map((c, i) => `<rect x="${x + i * 16}" y="${y}" width="16" height="7" fill="${c}"/>`).join('');
-const fresh = (on) => on ? 'class="pop"' : '';
+const fresh = (on) => on ? 'class="it pop"' : 'class="it"';
 const P = (i, n, r, cx, cy, turn = -90) => { const a = (turn + i * 360 / n) * Math.PI / 180; return [+(cx + Math.cos(a) * r).toFixed(1), +(cy + Math.sin(a) * r).toFixed(1)]; };
 
 /* each drawing is made of its entries; n is how many, born is the newest one */
@@ -230,7 +249,7 @@ function core() {
   let pins = '';
   Object.entries(PINS).forEach(([id, [x, y, tx, ty]]) => {
     const sp = SPACES[id], c = sp.side === 'carries' ? YEL : RED, dim = view !== 'both' && view !== sp.side, mid = sp.side === 'carries' ? tx - 46 : tx + 46;
-    pins += `<g class="${dim ? 'off' : ''}">${line(`M${x} ${y}H${mid}V${ty}H${tx}`, c, 2.5)}${dot(x, y, 9, '#050506', c)}${dot(x, y, 3, c)}`
+    pins += `<g class="${dim ? 'off' : ''}">${line(`M${x} ${y}H${mid}V${ty}H${tx}`, c, 2.5, `class="wire" data-id="${id}"`)}${dot(x, y, 9, '#050506', c)}${dot(x, y, 3, c)}`
       + `<rect x="${tx - 24}" y="${ty - 17}" width="48" height="34" fill="${c}"/><text x="${tx}" y="${ty + 6}" text-anchor="middle" font-size="18" fill="#050506">${entries[id].length}</text>`
       + `<text x="${tx}" y="${ty + 36}" text-anchor="middle" font-size="13" fill="#fff">${sp.name}</text></g>`;
   });
@@ -259,7 +278,8 @@ function tile(id, i) {
   b.innerHTML = `<svg viewBox="0 0 320 200" aria-hidden="true">${word(sp.name, 30, 24, 2.6, c)}
     <text x="290" y="40" text-anchor="end" font-size="20" fill="#fff">${String(list.length).padStart(2, '0')}</text>${DRAW[id](list.length, born && born.id === id ? born.i : -1)}</svg>`;
   b.onclick = () => openSpace(id);
-  b.onpointerenter = b.onfocus = () => tell(`${sp.name} · newest`, list.length ? list[list.length - 1] : 'Nothing here yet. Press to add the first.');
+  b.dataset.id = id;
+  b.onpointerenter = b.onfocus = () => (act(b), packet(id), tell(`${sp.name} · newest`, list.length ? list[list.length - 1] : 'Nothing here yet. Press to add the first.'));
   b.onpointerleave = b.onblur = resting;
   return b;
 }
@@ -307,9 +327,176 @@ function ask({ name, colour, on, q, list, keep }) {
 }
 function openSpace(id) {
   const sp = SPACES[id];
-  ask({ name: sp.name, colour: sp.side === 'carries' ? YEL : RED, on: '#050506', q: sp.q, list: entries[id], keep: t => { entries[id].push(t); born = { id, i: entries[id].length - 1 }; } });
+  ask({ name: sp.name, colour: sp.side === 'carries' ? YEL : RED, on: '#050506', q: sp.q, list: entries[id], keep: t => { entries[id].push(t); born = { id, i: entries[id].length - 1 }; setTimeout(() => { const b = document.querySelector('.tile[data-id="' + id + '"]'); if (b) act(b); packet(id); }, 560); } });
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#veil').hidden) shut(); });
+
+/* ---------- motion: each drawing acts out what it is, in held poses of 160ms ---------- */
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS = 'http://www.w3.org/2000/svg';
+const node = (svg, tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.classList.add('fx'); svg.append(e); return e; };
+const num = (e, k) => +e.getAttribute(k);
+const move = (e, dx, dy) => e.setAttribute('transform', 'translate(' + dx + ' ' + dy + ')');
+function spark(svg, x, y, colour) {
+  const g = node(svg, 'path', { fill: 'none', stroke: colour, 'stroke-width': 3 });
+  const at = (a, b) => [0, 60, 120, 180, 240, 300].map(d => { const c = Math.cos(d * Math.PI / 180), n = Math.sin(d * Math.PI / 180); return 'M' + (x + c * a) + ' ' + (y + n * a) + 'L' + (x + c * b) + ' ' + (y + n * b); }).join('');
+  g.setAttribute('d', at(10, 18));
+  setTimeout(() => g.setAttribute('d', at(20, 27)), 160);
+  setTimeout(() => g.remove(), 320);
+}
+function play(svg, frames) {
+  svg.stop?.();
+  let i = 0, timer;
+  const end = () => { clearInterval(timer); svg.querySelectorAll('.fx').forEach(e => e.remove()); svg.querySelectorAll('.it').forEach(e => e.removeAttribute('transform')); svg.stop = null; };
+  svg.stop = end;
+  const step = () => (i < frames.length ? frames[i++]() : end());
+  timer = setInterval(step, 160); step();
+}
+const ACTS = {
+  loop(svg, items) { // a runner goes all the way round, and is back where it began
+    const out = [];
+    items.forEach(g => {
+      const c = g.querySelector('circle'), x = num(c, 'cx'), y = num(c, 'cy');
+      let r;
+      for (let k = 0; k <= 6; k++) out.push(() => { r ||= node(svg, 'rect', { width: 14, height: 14, fill: W }); const [px, py] = P(k, 6, 34, x, y); r.setAttribute('x', px - 7); r.setAttribute('y', py - 7); if (k === 6) { spark(svg, x, y - 34, RED); r.remove(); } });
+    });
+    return out;
+  },
+  fear(svg, items) { // followed down, and each one swells as it is reached
+    let probe;
+    return items.flatMap(g => { const c = g.querySelector('circle'), x = num(c, 'cx'), y = num(c, 'cy'); return [
+      () => { probe ||= node(svg, 'rect', { x: 84, width: 12, height: 12, fill: RED }); probe.setAttribute('y', y - 6); c.setAttribute('r', 10); },
+      () => c.setAttribute('r', 17), () => { c.setAttribute('r', 7); spark(svg, x, y, W); }, () => c.setAttribute('r', 10)]; });
+  },
+  regret(svg) { // round and round, inward, then out again where it started
+    const path = svg.querySelector('path[stroke="' + BLUE + '"]'), n = path.getTotalLength();
+    let r;
+    return Array.from({ length: 19 }, (_, k) => () => { r ||= node(svg, 'circle', { r: 8, fill: W }); const p = path.getPointAtLength(n * (k === 18 ? 1 : 1 - k / 18)); r.setAttribute('cx', p.x); r.setAttribute('cy', p.y); if (k === 18) spark(svg, p.x, p.y, RED); });
+  },
+  later(svg, items) { // the first in line steps up to the door, and is sent back
+    const g = items[0] || svg.querySelector('.it');
+    return [[0, -14], [30, -22], [90, -26], [170, -18], [206, -4], [206, 0], [198, 0], [206, -2], [130, -44], [50, -30], [0, -10], [0, 4], [0, 0]].map(([x, y], k) => () => { move(g, x, y); if (k === 5) spark(svg, 268, 120, RED); });
+  },
+  win(svg, items) { // the climber hops the stair and lands at the top
+    let r;
+    const tops = items.map(g => { const b = g.querySelector('rect'); return [num(b, 'x') + 13, num(b, 'y') - 14]; });
+    const put = (x, y) => () => { r ||= node(svg, 'circle', { r: 9, fill: W }); r.setAttribute('cx', x); r.setAttribute('cy', y); };
+    const out = tops.flatMap(([x, y], k) => [put(x - 16, y - 22), put(x, y)]);
+    const last = tops.at(-1);
+    if (last) out.push(put(last[0], last[1] - 34), put(last[0], last[1] - 40), () => { put(last[0], last[1])(); spark(svg, last[0], last[1], YEL); });
+    return out;
+  },
+  strength(svg, items) { // each one flexes outward
+    return items.flatMap(g => { const c = g.querySelector('circle'), x = num(c, 'cx'), y = num(c, 'cy'), dx = (x - 160) / 52, dy = (y - 122) / 52; return [
+      () => move(g, -dx * 6, -dy * 6), () => { move(g, dx * 14, dy * 14); spark(svg, x + dx * 14, y + dy * 14, YEL); }, () => move(g, dx * 8, dy * 8), () => move(g, 0, 0)]; });
+  },
+  people(svg, items) { // they come in close, then go back to their places
+    return [-.1, .25, .5, .55, .5, .25, -.08, 0].map((k, f) => () => { items.forEach(g => { const c = g.querySelector('circle'); move(g, (160 - num(c, 'cx')) * k, (110 - num(c, 'cy')) * k); }); if (f === 3) spark(svg, 160, 110, YEL); });
+  },
+  gratitude(svg, items) { // one after another they jump
+    return [...items.map((g, i) => () => { if (i) items[i - 1].removeAttribute('transform'); move(g, 0, -16); const b = g.querySelector('rect'); spark(svg, num(b, 'x') + 8, num(b, 'y') - 8, YEL); }), () => items.at(-1)?.removeAttribute('transform')];
+  },
+};
+function act(tileEl) {
+  if (STILL) return;
+  const id = tileEl.dataset.id, svg = tileEl.querySelector('svg');
+  play(svg, ACTS[id](svg, [...svg.querySelectorAll('.it')].slice(0, entries[id].length)));
+}
+/* a signal along one wire, from the body out to its number */
+function packet(id) {
+  if (STILL) return;
+  const wire = document.querySelector('.core .wire[data-id="' + id + '"]');
+  if (!wire) return;
+  const svg = wire.ownerSVGElement, n = wire.getTotalLength(), colour = wire.getAttribute('stroke');
+  const r = node(svg, 'rect', { width: 14, height: 14, fill: W });
+  let k = 0;
+  const t = setInterval(() => { if (k > 6) { clearInterval(t); r.remove(); return; } const p = wire.getPointAtLength(n * k / 6); r.setAttribute('x', p.x - 7); r.setAttribute('y', p.y - 7); if (k === 6) spark(svg, p.x, p.y, colour); k++; }, 160);
+}
+/* a line reads down the figure, held at each band */
+function scan() {
+  const svg = document.querySelector('.core > svg');
+  if (STILL || !svg) return;
+  const bar = node(svg, 'rect', { x: 120, width: 400, height: 5, fill: BLUE });
+  let k = 0;
+  const t = setInterval(() => { if (k > 11) { clearInterval(t); bar.remove(); return; } bar.setAttribute('y', 130 + k * 40); k++; }, 160);
+}
+/* one small thing at a time, while nobody is writing */
+let turn = 0;
+setInterval(() => {
+  if (STILL || document.hidden || !$('#veil').hidden || !$('#boot').hidden) return;
+  const tiles = [...document.querySelectorAll('.tile:not(.off)')];
+  if (!tiles.length) return;
+  if (++turn % 5 === 0) return scan();
+  const t = tiles[(turn * 3) % tiles.length];
+  act(t); packet(t.dataset.id);
+}, 3600);
+
+/* ---------- the first time ---------- */
+const EXAMPLE = JSON.parse(JSON.stringify({ entries, story }));
+let seen = false, step = 0, typing;
+function art({ eye = 2, sides = [], tileId }) {
+  if (tileId) return '<svg viewBox="0 0 320 200" data-art="' + tileId + '">' + word(SPACES[tileId].name, 30, 24, 2.6, SPACES[tileId].side === 'carries' ? YEL : RED) + DRAW[tileId](entries[tileId].length, entries[tileId].length - 1) + '</svg>';
+  let wires = '';
+  sides.forEach(side => {
+    const c = side === 'carries' ? YEL : RED;
+    Object.entries(PINS).filter(([id]) => SPACES[id].side === side).forEach(([id, [x, y, tx, ty]], i) => {
+      const mid = side === 'carries' ? tx - 46 : tx + 46;
+      wires += '<g class="pop" style="animation-delay:' + i * 160 + 'ms">' + line('M' + x + ' ' + y + 'H' + mid + 'V' + ty + 'H' + tx, c, 2.5) + dot(x, y, 9, '#050506', c) + sq(tx - 24, ty - 17, 34, c)
+        + '<text x="' + tx + '" y="' + (ty + 36) + '" text-anchor="middle" font-size="14" fill="#fff">' + SPACES[id].name + '</text></g>';
+    });
+    wires += word(side, side === 'carries' ? 442 : 34, 40, 4, c);
+  });
+  return '<svg viewBox="0 0 640 640"><defs><filter id="edge2" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="4" result="fat"/><feComposite in="fat" in2="SourceAlpha" operator="out" result="rim"/><feFlood flood-color="' + BLUE + '"/><feComposite in2="rim" operator="in"/><feMerge><feMergeNode/></feMerge></filter></defs>'
+    + '<image href="figure.png" x="100" y="120" width="440" height="440" filter="url(#edge2)"/>' + wires
+    + '<ellipse class="eye" cx="339" cy="151" rx="9" ry="' + [1, 4, 9][eye] + '" fill="#fff"/></svg>';
+}
+const STEPS = [
+  { say: 'This is you, as far as you have told it. Nothing is in here yet.', art: { eye: 0 }, yes: 'Go on' },
+  { say: 'Some things carry you.', art: { sides: ['carries'] }, yes: 'Go on' },
+  { say: 'Some things weigh on you.', art: { sides: ['carries', 'weighs'] }, yes: 'Go on' },
+  { say: 'You have both, and neither one is the whole of you.', art: { sides: ['carries', 'weighs'] }, yes: 'Show me how' },
+  { say: 'Start with one that carries you. Who makes your life better?', art: { tileId: 'people' }, ask: 'people', yes: 'Keep it' },
+  { say: 'Now one that weighs, only if you want to. It is not a fault. What are you afraid of?', art: { tileId: 'fear' }, ask: 'fear', yes: 'Keep it', no: 'Not today' },
+  { say: 'Your screens fill with what you find. Nothing is scored.', art: { sides: ['carries', 'weighs'] }, yes: 'Open Compass' },
+];
+function show() {
+  clearInterval(typing);
+  const b = $('#boot'); b.hidden = false; b.textContent = '';
+  const S = STEPS[step], colour = S.ask && SPACES[S.ask].side === 'weighs' ? RED : YEL;
+  const scr = el('div', 'scr born'); scr.style.setProperty('--c', colour); scr.style.setProperty('--on', '#050506');
+  const bar = el('div', 'bar'), steps = el('div', 'steps'), skip = el('button', 'skip', 'Skip');
+  STEPS.forEach((_, i) => steps.append(el('i', i <= step ? 'on' : '')));
+  skip.type = 'button'; skip.onclick = leave; bar.append(steps, skip);
+  const pic = el('div', 'art'); pic.innerHTML = art(S.art);
+  const say = el('p', 'say'); say.setAttribute('aria-label', S.say);
+  const words = S.say.split(' ').map(w => el('span', '', w + ' ')); say.append(...words);
+  const input = S.ask ? el('input') : null;
+  if (input) { input.id = 'first'; input.placeholder = 'Write here'; input.autocomplete = 'off'; input.setAttribute('aria-label', S.say); }
+  const acts = el('div', 'acts'), yes = el('button', 'keep', S.yes); yes.type = 'button';
+  let kept = false;
+  const next = () => { scr.classList.add('gone'); setTimeout(() => { if (step === STEPS.length - 1) return leave(); step++; show(); }, STILL ? 0 : 240); };
+  yes.onclick = () => {
+    if (!input || kept) return next();
+    const t = input.value.trim(); if (!t) return input.focus();
+    entries[S.ask].push(t); kept = true; input.disabled = true; yes.textContent = 'Go on';
+    pic.innerHTML = art(S.art); yes.focus();
+    const svg = pic.querySelector('svg');
+    if (!STILL) setTimeout(() => play(svg, ACTS[S.ask](svg, [...svg.querySelectorAll('.it')].slice(0, entries[S.ask].length))), 520);
+  };
+  if (S.no) { const no = el('button', 'shut', S.no); no.type = 'button'; no.onclick = next; acts.append(no); }
+  acts.append(yes);
+  scr.append(bar, pic, say); if (input) { input.onkeydown = e => { if (e.key === 'Enter') yes.onclick(); }; scr.append(input); }
+  scr.append(acts); b.append(scr);
+  if (STILL) words.forEach(w => w.classList.add('on'));
+  else { let i = 0; typing = setInterval(() => { words[i++].classList.add('on'); if (i === words.length) clearInterval(typing); }, 110); }
+  // the eye wakes: shut, half, open
+  const eye = step === 0 && pic.querySelector('.eye');
+  if (eye) [[640, 4], [960, 9], [1440, 1], [1600, 9]].forEach(([ms, ry]) => setTimeout(() => eye.setAttribute('ry', ry), STILL ? 0 : ms));
+  (input || yes).focus({ preventScroll: true });
+}
+function leave() { clearInterval(typing); $('#boot').hidden = true; seen = true; born = null; draw(); }
+function first() { entries = Object.fromEntries(Object.keys(SPACES).map(k => [k, []])); story = { past: 0, present: 0, future: 0 }; view = 'both'; step = 0; show(); }
+function example() { ({ entries, story } = JSON.parse(JSON.stringify(EXAMPLE))); born = null; $('#boot').hidden = true; draw(); }
 
 function draw() {
   const wall = $('#wall'); wall.textContent = '';
@@ -330,8 +517,13 @@ function draw() {
   b.onclick = () => { view = v; born = { id: null }; draw(); };
   $('#views').append(b);
 });
-function start(data) { if (data && data.entries) ({ entries, story, view } = data); draw(); }
-window.claude?.hot?.snapshot(() => ({ entries, story, view }));
+[['First time', first], ['Filled example', example]].forEach(([label, run], i) => { const b = el('button', i ? 'again' : '', label); b.type = 'button'; b.onclick = run; $('#views').before(b); });
+function start(data) {
+  if (data && data.entries) { ({ entries, story, view } = data); seen = data.seen; step = data.step || 0; }
+  draw();
+  if (!seen) { if (data && data.entries) show(); else first(); }
+}
+window.claude?.hot?.snapshot(() => ({ entries, story, view, seen, step }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>
 </body>
