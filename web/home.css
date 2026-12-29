@@ -24,7 +24,8 @@
 .home-new:hover { background: #C9C9CC; }
 .home-pic { display: inline-flex; margin-right: var(--ds-s2); }
 
-.home-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 350px minmax(0, 1fr); }
+.home-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.home-note { position: absolute; left: 0; bottom: 20px; z-index: 2; width: 44px; height: var(--ds-h-md); display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 0 var(--ds-pill) var(--ds-pill) 0; background: #D9D9D9; color: #0F0F0A; }
 .home-body.day-shut { grid-template-columns: 0 minmax(0, 1fr); }
 .home-main { container: home-main / inline-size; min-width: 0; min-height: 0; overflow: auto; scrollbar-width: none; padding-bottom: 64px; }
 .home-col { box-sizing: border-box; width: min(672px, 100%); margin: 0 auto; padding: 0 8px; display: flex; flex-direction: column; gap: 32px; }

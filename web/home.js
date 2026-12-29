@@ -1,4 +1,4 @@
-// Home (user's design, 2026-12-26): today and tomorrow down the left; on the right the day's summary,
+// Home (user's design, 2026-12-26): a quick note button bottom left; in the middle the day's summary,
 // then every file, newest first.
 // Type to filter; ↑/↓ move between rows, Enter opens, F2 renames, Delete removes (after a confirm).
 import { play, intro } from './sound.js';
@@ -8,7 +8,6 @@ import { createMake } from './home-make.js';
 import { createDoor } from './home-door.js';
 import { confirmDialog } from './dialog.js';
 import { build, still, BEAT } from './game.js';
-import { createDay } from './home-day.js';
 import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
 import { createBriefView, bornButton } from './home-brief.js';
 import { createProgress } from './home-progress.js';
@@ -61,7 +60,8 @@ export async function renderHome(root, host) {
     h('i' + (bits[col % 7] === '1' ? '' : '.no'), (col * 3 + row) % 11 ? {} : { class: 'blink', style: `animation-delay:${(col % 5) * 320}ms` }))));
   const settingsBtn = h('button.home-gear', { type: 'button', 'aria-label': 'Settings', title: 'Settings', html: icon('settings', 18), on: { click: () => host.navigate('#/settings') } });
   const head = h('header.home-top', settingsBtn, h('h1.home-title', 'Benchroom'), squares, createBtn);
-  const day = createDay(key => { if (key) sessionStorage.setItem('benchroom.calPick', key); host.navigate('#/calendar'); });
+  // bottom left (user): a note in one press; the day panel that was here (home-day.js) is put away for now
+  const quick = h('button.home-note', { type: 'button', title: 'Quick note', 'aria-label': 'Quick note', html: icon('edit', 14), on: { click: () => host.navigate('#/notes/new') } });
 
   // ---------- the day in one line, with the AI summary behind it ----------
   const line = h('span.home-line', ' ');
@@ -146,7 +146,6 @@ export async function renderHome(root, host) {
   const nameBtn = (label, run) => h('button.home-name', { type: 'button', on: { click: run } }, h('span.tk-text', label));
   const todayBlocks = () => { const from = new Date(); from.setHours(0, 0, 0, 0); return occurrences(events, from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1)); };
   function paintToday() {
-    day.paint(events);
     const due = dueNow(), blocks = todayBlocks();
     const next = blocks.find(o => !o.ev.allDay && !o.state.doneAt && o.end > new Date());
     const parts = [due.today.length ? `${due.today.length} due today` : '', due.overdue.length ? `${due.overdue.length} overdue` : ''].filter(Boolean);
@@ -303,13 +302,11 @@ export async function renderHome(root, host) {
   if (wait > 0) { summary.classList.add('home-wait'); setTimeout(() => { summary.classList.remove('home-wait'); if (summary.isConnected) build([line, sumBtn]); }, wait); }
   const main = h('div.home-main', h('div.home-col', summary), band,
     h('div.home-col', sec('home-files', filesBar, folders.el, list)));
-  const page = h('div.screen.tk-page.home-page', head, h('div.home-body', day.el, main), door.el);
+  const page = h('div.screen.tk-page.home-page', head, h('div.home-body', main, quick), door.el);
   head.after(making.drawer);
-  day.ready();
   root.append(page);
-  day.paint(events);
   // the screen builds up one piece at a time; the rows take their turn once the files are here
-  const began = performance.now(), top = [settingsBtn, head.querySelector('.home-title'), squares, createBtn, ...day.el.children, summary];
+  const began = performance.now(), top = [settingsBtn, head.querySelector('.home-title'), squares, createBtn, quick, summary];
   const bandAt = top.length * BEAT, under = [...band.querySelectorAll(':scope > :not(.home-chips), .home-tab'), filesBar.querySelector('.home-line2')];
   intro();
   build(top);

@@ -24,7 +24,7 @@ export const BUTTONS = [
 const HEADS = 'h1, h2';
 const CONTROLS = 'button, a.btn, [role="menuitem"]';
 // the user's own words, and places drawn by their own code
-const THEIRS = '.home-title, .cal-label, [contenteditable], .bn-editor, .home-name, .tab, .kal-ev, .qu-card, .tk-row, .pg-title';
+const THEIRS = '.home-title, .cal-label, [contenteditable], .bn-editor, .home-name, .tab, .kal-ev, .qu-card, .tk-row, .pg-title, .nt-face';
 const PICTURE = 'svg, img, canvas, px-clip, .hm-glyph';
 
 function dress(el, table, heading) {

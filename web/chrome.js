@@ -109,7 +109,7 @@ export function mountChrome(host) {
   bell.addEventListener('click', () => { sessionStorage.setItem('benchroom.seen', String(waiting())); bell.classList.remove('blink'); openPanel(); if (panel) arrive(); });
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
-  const SCREEN_ICON = { calendar: 'calendar', quotes: 'quote' }, OWN_HEAD = ['quotes'];
+  const SCREEN_ICON = { calendar: 'calendar', quotes: 'quote', notes: 'edit' }, OWN_HEAD = ['quotes'];
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
   tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });

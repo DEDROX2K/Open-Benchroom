@@ -29,6 +29,7 @@ import { installEdgeFade } from './edge-fade.js';
 import { installNotifications } from './notify.js';
 import { renderCalendar } from './calendar.js';
 import { renderQuotes } from './quotes.js';
+import { renderNotes } from './notes.js';
 import { installCalendarReminders } from './calendar-store.js';
 import { installSelectionEvents } from './textfx.js';
 import { installTooltips } from './tooltip.js';
@@ -227,6 +228,7 @@ async function route() {
     else if (parts[0] === 'plan' && parts[1]) cleanup = await renderPlan(box, host, parts[1]);
     else if (parts[0] === 'calendar') cleanup = await renderCalendar(box, host);
     else if (parts[0] === 'quotes') cleanup = await renderQuotes(box);
+    else if (parts[0] === 'notes') cleanup = await renderNotes(box, host, parts[1]);
     else if (parts[0] === 'settings') cleanup = await renderSettings(box, host, parts[1]);
     else if (parts[0] === 'model') location.replace('#/settings/ai'); // the old Model screen lives in Settings now
     else if (host.screens.has(parts[0])) cleanup = await host.screens.get(parts[0])(box, parts.slice(1), host);
