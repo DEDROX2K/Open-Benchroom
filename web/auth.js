@@ -77,11 +77,12 @@ async function tokenClient() {
   return client;
 }
 
-async function request(prompt) {
+async function request(prompt, pick = false) {
   const c = await tokenClient();
   const r = await new Promise((resolve, reject) => {
     pending = { resolve, reject };
-    c.requestAccessToken({ prompt: askingForDrive() ? 'consent' : prompt, login_hint: rememberedEmail() || undefined });
+    const ask = askingForDrive() ? 'consent' : prompt;
+    c.requestAccessToken(pick ? { prompt: `select_account ${ask}`.trim(), login_hint: '' } : { prompt: ask, login_hint: rememberedEmail() || undefined });
   });
   if (typeof r.scope === 'string' && !r.scope.split(' ').includes(DRIVE)) {
     localStorage.setItem(ASK, '1');
@@ -94,6 +95,13 @@ async function request(prompt) {
   return r.access_token;
 }
 
+/** Keep the email for next time. Another account's reminders are not this one's. */
+function remember(email) {
+  const before = rememberedEmail();
+  if (before && before !== email) for (const k of ['benchroom.due', 'benchroom.dueScan']) localStorage.removeItem(k);
+  localStorage.setItem(HINT, email);
+}
+
 async function loadProfile(token) {
   try {
     const res = await fetch(ABOUT, { headers: { Authorization: `Bearer ${token}` } });
@@ -101,13 +109,13 @@ async function loadProfile(token) {
     const p = (await res.json()).user || {};
     const profile = { name: p.displayName || p.emailAddress || 'You', email: p.emailAddress || '', picture: p.photoLink || '' };
     write({ ...read(), profile });
-    if (profile.email) localStorage.setItem(HINT, profile.email);
+    if (profile.email) remember(profile.email);
   } catch { /* the app works without an avatar */ }
 }
 
-/** Interactive sign-in. Must be called from a click (it opens Google's popup). Resolves with the profile. */
-export async function signIn() {
-  await request(rememberedEmail() ? '' : 'select_account');
+/** Interactive sign-in. Must be called from a click (it opens Google's popup). `pick` asks Google which account. */
+export async function signIn({ pick = false } = {}) {
+  await request(rememberedEmail() ? '' : 'select_account', pick);
   emit('in');
   return getProfile();
 }
@@ -129,7 +137,7 @@ const json = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-T
 
 export function importSession(s) {
   write({ token: s.token, expiresAt: s.expiresAt, profile: s.profile || undefined });
-  if (s.profile?.email) localStorage.setItem(HINT, s.profile.email);
+  if (s.profile?.email) remember(s.profile.email);
   emit('in');
 }
 

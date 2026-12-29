@@ -118,6 +118,9 @@ function apply() {
     });
     watching.observe(document.documentElement, { childList: true, subtree: true });
   } else { watching?.disconnect(); watching = null; unpaint(); }
+  // first.js held the ground dark until now; if stylesheets are still coming, it holds until they are in
+  const drop = () => document.getElementById('first-ground')?.remove();
+  if (!dark || document.readyState === 'complete') drop(); else addEventListener('load', drop, { once: true });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#161619' : '#EDEDEF');
   dispatchEvent(new CustomEvent('benchroom:theme', { detail: theme() }));
 }

@@ -169,6 +169,15 @@ function stage(root, notes) {
 const googleButton = (g, onClick) => g.button('button.gm-google', null, 'Continue With Google', { on: { click: onClick } },
   { lead: h('img.gm-g', { src: 'google-g.svg', alt: '', width: 16, height: 16 }) });
 
+/** Which account the button will sign in to (the last one used here: Google tells a page nothing before that), and a way
+ * to choose another. */
+function account(s, pick) {
+  const email = auth.rememberedEmail();
+  const other = h('button.si-other', { type: 'button', on: { click: pick } }, 'Use another account');
+  s.choices.after(h('div.si-who', h('span', email ? `Signs in as ${email}` : 'Google will ask which account.'), email ? other : null));
+  return other;
+}
+
 /** The button is there at once, word and all: no waiting for the page to finish playing. */
 function offer(s, button) {
   s.choices.append(button, h('span.si-star', { 'aria-hidden': 'true', html: STAR }));
@@ -186,11 +195,12 @@ export function renderLogin(root, { notice = '' } = {}) {
   let abort = null;
 
   const google = googleButton(g, () => signIn());
+  let other = null;
   const cancel = g.button('button.gm-no', 'x', 'Cancel', { on: { click: () => abort?.abort() } });
 
   // The sign-in starts on the click itself (Google's popup needs that); the squares fill up while it is out.
-  async function signIn() {
-    google.disabled = true; s.remark('');
+  async function signIn(pick = false) {
+    google.disabled = true; if (other) other.disabled = true; s.remark('');
     try {
       let wait;
       if (desktop) {
@@ -198,19 +208,20 @@ export function renderLogin(root, { notice = '' } = {}) {
         wait = auth.signInViaBrowser({ signal: abort.signal });
         s.choices.append(cancel); cancel.enter();
         s.remark('Finish signing in in your browser, then come back here.');
-      } else wait = auth.signIn();
+      } else wait = auth.signIn({ pick });
       s.busy(true);
       await wait;
       s.el.classList.add('gm-leaving'); await g.beat(3);
       location.reload();
     } catch (e) {
       s.busy(false);
-      google.disabled = false; cancel.remove(); late(cancel);
+      google.disabled = false; if (other) other.disabled = false; cancel.remove(); late(cancel);
       s.remark(e.code === 'popup_closed' || e.code === 'cancelled' || /cancel/i.test(e.message) ? '' : e.message);
     }
   }
 
   offer(s, google);
+  if (!desktop) other = account(s, () => signIn(true)); // the desktop app signs in through your browser, which says
   s.remark(said || (desktop ? 'This opens your browser.' : ''));
   s.open();
 }
@@ -218,19 +229,23 @@ export function renderLogin(root, { notice = '' } = {}) {
 // The page the desktop app opens in the user's browser: sign in with Google, pass the token to the app, done.
 export function renderHandoff(root, nonce, { appName = 'Benchroom' } = {}) {
   const s = stage(root, [{ head: appName, text: 'This signs in the desktop app on this computer.', art: NOTES[0].art }]), { g } = s;
-  const google = googleButton(g, async () => {
-    google.disabled = true; s.remark('');
+  const google = googleButton(g, () => signIn());
+  let other = null;
+  async function signIn(pick = false) {
+    google.disabled = true; if (other) other.disabled = true; s.remark('');
     try {
-      const wait = auth.signIn();
+      const wait = auth.signIn({ pick });
       s.busy(true);
       await wait;
       await auth.handOff(nonce);
       await s.done(appName);
     } catch (e) {
       s.busy(false); google.disabled = false;
+      if (other) other.disabled = false;
       s.remark(/cancel/i.test(e.message) ? '' : e.message);
     }
-  });
+  }
   offer(s, google);
+  other = account(s, () => signIn(true));
   s.open();
 }

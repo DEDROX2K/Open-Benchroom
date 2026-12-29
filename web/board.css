@@ -17,7 +17,7 @@
 
 /* ---------- lines between cards ---------- */
 .cv-edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
-.cv-edges path.e { fill: none; stroke: #C9C9CC; stroke-width: 4; stroke-linejoin: round; }
+.cv-edges path.e { fill: none; stroke: #C9C9CC; stroke-width: max(4px, calc(1.5px * var(--ui, 1))); stroke-linejoin: round; }
 .cv-edges path.hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
 .cv-edges .earrow { fill: #C9C9CC; stroke: none; }
 .cv-edges .edot { fill: #06705A; }
@@ -26,9 +26,11 @@
 @media (prefers-reduced-motion: reduce) { .cv-edges mask path.reveal { animation: none; stroke-dashoffset: 0; } .cv-edges .edot { display: none; } }
 
 /* ---------- a card ---------- */
-.cv .node { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; border-top: 4px solid var(--hc, #D9D9D9); border-radius: 0 0 4px 4px; background: #fff; color: #0F0F0A; box-shadow: 8px 8px 0 rgba(0, 0, 0, .08); }
+.cv .node { cursor: var(--cur-grab); position: absolute; display: flex; flex-direction: column; box-sizing: border-box; border-top: 4px solid var(--hc, #D9D9D9); border-radius: 0 0 4px 4px; background: #fff; color: #0F0F0A; box-shadow: 8px 8px 0 rgba(0, 0, 0, .08); }
 .cv .node.selected, .cv .node:focus-within { z-index: 4; }
 .cv .node.dragging { z-index: 5; }
+.cv .node.pinned, .cv .node.master { cursor: var(--cur-default); }
+.cv .node.selected .nb > * { cursor: var(--cur-text, text); }
 .cv .node.selected { outline: calc(3px * var(--ui, 1)) solid #14D3A8; outline-offset: calc(2px * var(--ui, 1)); }
 .cv .node.s-error { outline: calc(3px * var(--ui, 1)) solid #DF2F4A; outline-offset: calc(2px * var(--ui, 1)); }
 .cv .node .nh { display: flex; align-items: flex-start; gap: 8px; height: var(--ds-h-md); padding-right: 4px; cursor: var(--cur-grab); user-select: none; touch-action: none; }
@@ -144,15 +146,19 @@
 .cv.side-open .topbar { right: calc(min(440px, 42vw) + 8px); }
 
 /* ---------- the board's own tools, next to the back button (the foot belongs to the writing box) ---------- */
-.cv-toolbar { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 4px; background: #fff; }
+.cv-toolbar { position: absolute; z-index: 30; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 4px; width: max-content; padding: 4px; border-radius: 4px; background: #fff; box-shadow: 8px 8px 0 rgba(0, 0, 0, .08); }
+.cv-toolbar:empty { display: none; }
+.cv-zoom { flex: none; display: flex; align-items: center; gap: 4px; margin-right: 8px; padding: 0 4px; border-radius: 4px; background: #fff; }
+.cv-zoom button { display: grid; place-items: center; min-width: var(--ds-h-md); height: var(--ds-h-md); padding: 0; border: 0; border-radius: 4px; background: none; color: #0F0F0A; font: 400 12px/1 var(--mono); cursor: var(--cur-pointer, pointer); }
+.cv-zoom button:hover { background: #EDEDEF; }
+.cv-zoom .z { width: 48px; }
+.cv-zoom:not(:hover):not(:focus-within):not(.open) button:not(.z) { display: none; }
 .cv-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: var(--ds-h-md); height: var(--ds-h-md); padding: 0 8px; border: 0; border-radius: 4px; background: none; color: #0F0F0A; font: 400 12px/1 var(--mono); cursor: var(--cur-pointer, pointer); }
 .cv-toolbar button:hover { background: #EDEDEF; }
 .cv-toolbar button[aria-pressed="true"] { background: #0F0F0A; color: #fff; }
-.cv-toolbar .z { width: 56px; }
-.cv-toolbar .sep { width: 4px; }
 
 /* several cards chosen: what can be done with all of them */
-.cv-selbar { position: absolute; left: 50%; bottom: 16px; z-index: 35; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; padding: 8px; border-top: 4px solid #14D3A8; border-radius: 0 0 4px 4px; background: #fff; box-shadow: 8px 8px 0 rgba(0, 0, 0, .08); }
+.cv-selbar { position: absolute; left: 50%; bottom: 76px; z-index: 35; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; padding: 8px; border-top: 4px solid #14D3A8; border-radius: 0 0 4px 4px; background: #fff; box-shadow: 8px 8px 0 rgba(0, 0, 0, .08); }
 .cv-selbar[hidden] { display: none; }
 .cv-selbar .n { padding: 0 8px; white-space: nowrap; font: 400 14px/20px var(--mono); color: #0F0F0A; }
 .cv-selbar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: var(--ds-h-md); height: var(--ds-h-md); padding: 0 12px; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; white-space: nowrap; font: 400 12px/1 var(--mono); cursor: var(--cur-pointer, pointer); }
@@ -170,7 +176,7 @@
 .cv.side-open .cv-find { right: calc(min(440px, 42vw) + 8px); }
 
 /* ---------- the writing box: fixed at the foot of the board, one width, whatever the board does ---------- */
-.cv .cv-dock { position: absolute; z-index: 20; left: 0; right: 0; bottom: 16px; margin: 0 auto; box-sizing: border-box; width: min(640px, calc(100% - 16px)); display: flex; flex-direction: column; gap: 8px; padding: 8px; border-top: 4px solid #14D3A8; border-radius: 0 0 4px 4px; background: #fff; box-shadow: 8px 8px 0 rgba(0, 0, 0, .08); }
+.cv .cv-dock { position: absolute; z-index: 20; left: 0; right: 0; bottom: 76px; margin: 0 auto; box-sizing: border-box; width: min(640px, calc(100% - 16px)); display: flex; flex-direction: column; gap: 8px; padding: 8px; border-top: 4px solid #14D3A8; border-radius: 0 0 4px 4px; background: #fff; box-shadow: 8px 8px 0 rgba(0, 0, 0, .08); }
 .cv.blank .cv-dock { bottom: 34%; }
 .cv:not(.blank):not(.replying) .cv-dock, .cv.picking .cv-dock, .cv.multi .cv-dock { display: none; }
 .cv .dock-ask { display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 24px); width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto; padding: 8px 12px; border-radius: 4px; background: #DFDFE1; color: #4A4A4A; text-align: center; font: 400 20px/28px var(--mono); }
@@ -199,7 +205,7 @@
 
 /* ---------- everything widens into place, once ---------- */
 .cv.gm-arrive .tb-left, .cv.gm-arrive .tools { animation: gm-open .24s steps(3, end) backwards; }
-.cv.gm-arrive .cv-nodes .node, .cv.gm-arrive .cv-dock, .cv.gm-arrive .cv-toolbar { animation: gm-open .24s steps(3, end) .16s backwards; }
+.cv.gm-arrive .cv-nodes .node, .cv.gm-arrive .cv-dock { animation: gm-open .24s steps(3, end) .16s backwards; }
 
 /* ---------- a narrower window: the tools go up under the head, so the writing box has the foot to itself ---------- */
 @media (max-width: 1100px) {
@@ -209,11 +215,12 @@
   body:has(.view:not([hidden]) .cv) .cd-fab { top: 168px; right: 8px; bottom: auto; }
 }
 @media (max-width: 640px) {
-  .cv .cv-dock { bottom: 8px; }
+  .cv .cv-dock { bottom: 68px; }
+  .cv-toolbar { bottom: 8px; }
+  .cv-zoom button { min-width: var(--ds-h-lg); height: var(--ds-h-lg); }
   .cv .tb-left .title { padding: 0 12px; font-size: 14px; }
-  .cv-toolbar { gap: 0; }
-  .cv-toolbar .word, .cv-toolbar .sep { display: none; }
-  .cv-selbar { bottom: 8px; flex-wrap: wrap; justify-content: center; width: calc(100% - 16px); }
+  .cv-toolbar button { height: var(--ds-h-lg); }
+  .cv-selbar { bottom: 68px; flex-wrap: wrap; justify-content: center; width: calc(100% - 16px); }
   .cv-selbar .n { flex: 1 1 100%; text-align: center; }
   .dock-len button { padding: 0 8px; }
   .cv .node .nf .fb { min-width: var(--ds-h-lg); height: var(--ds-h-lg); }

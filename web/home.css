@@ -50,6 +50,7 @@
 .home-band > i:last-child { flex: none; width: calc((100% - min(672px, 100%)) / 2); }
 .home-starred { flex: none; width: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #0F0F0A; }
 .home-starred.on { background: #0F0F0A; color: #FFEF17; }
+.home-all svg.ic.ic-lead { width: 21px !important; height: 21px !important; vertical-align: -3px; } /* over ds.css's 14px */
 .home-all { max-width: 240px; overflow: hidden; white-space: nowrap; transition: max-width .24s steps(3, end), padding .24s steps(3, end), margin .24s steps(3, end), visibility .24s steps(3, end); flex: none; padding: 0 32px; border: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 24px/32px var(--mono); }
 
 .home-tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 4px; }
@@ -85,6 +86,7 @@
 .home-add[hidden] { display: none; }
 
 .home-files, .home-day { display: flex; flex-direction: column; gap: 4px; }
+.home-day { gap: var(--ds-s2); }
 .home-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-s2); }
 .home-rows { display: flex; flex-direction: column; gap: 4px; }
 .home-row { display: flex; align-items: stretch; gap: 0; min-height: var(--ds-h-md); font: 400 var(--ds-fs-md)/20px var(--mono); }
@@ -101,7 +103,7 @@ span.home-name { display: flex; align-items: center; }
 .home-empty { display: flex; flex-direction: column; align-items: center; gap: var(--ds-s3); margin: var(--ds-s5) 0; color: #6E6E73; font: 400 var(--ds-fs-md)/20px var(--mono); }
 
 /* the day, said plainly, with the summary behind it */
-.home-day > .home-bar { gap: 4px; }
+.home-day > .home-bar { gap: var(--ds-s2); }
 .home-day.home-wait { visibility: hidden; }
 .home-line { flex: 1; min-width: 240px; padding: 8px 16px; border-radius: 4px; background: #D9D9D9; font: 400 var(--ds-fs-md)/20px var(--mono); color: #0F0F0A; }
 .home-page .home-sum { align-self: stretch; padding: 0 16px; border: 0; font: 400 var(--ds-fs-md)/20px var(--mono); border-radius: 4px; background: #14D3A8; color: #06503F; }

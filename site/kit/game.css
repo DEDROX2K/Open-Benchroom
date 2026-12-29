@@ -112,6 +112,8 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .gm-choices:has(.gm-google:hover) .si-star { animation: si-spin .8s steps(4, end) infinite; }
 @keyframes si-spin { to { transform: rotate(102.857deg); } }
 @keyframes si-turn { to { transform: rotate(51.43deg); } }
+.si-who { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 12px; margin-top: 8px; font: 400 12px/20px var(--mono); color: #0F0F0A; overflow-wrap: anywhere; }
+.gm-stage .si-other { min-height: var(--ds-h-md); padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: var(--cur-pointer, pointer); }
 .gm-note { min-height: 40px; margin-top: 8px; text-align: right; }
 .gm-note p { margin: 0; font: 400 14px/20px var(--mono); color: #0F0F0A; }
 .gm-stage .gm-google { height: var(--ds-h-lg); gap: 12px; padding: 0 40px; border-radius: calc(var(--ds-h-lg) / 2) 4px 4px calc(var(--ds-h-lg) / 2); background: #fff; color: #0F0F0A; font-size: 24px; }
@@ -163,6 +165,7 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
   .si-card p { font-size: 12px; line-height: 18px; }
   .gm-page .gm-answers { order: 3; width: auto; margin: 8px 16px 0; align-items: stretch; }
   .gm-page .gm-choices { display: flex; align-items: center; gap: 12px; }
+  .gm-page .si-who { justify-content: center; }
   .gm-page .gm-google { flex: 1; min-width: 0; height: var(--ds-h-md); padding: 0 12px; font-size: 20px; }
   .si-star { position: static; flex: none; width: 36px; height: var(--ds-h-md); }
   .gm-page .gm-note { position: absolute; bottom: calc(100% + 8px); left: 16px; right: 16px; min-height: 0; margin: 0; text-align: center; }

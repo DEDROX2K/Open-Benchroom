@@ -12,7 +12,7 @@ next step with a date, which goes to Tasks.
 
 ## To see it filled in
 
-Compass → Throughline → **See an example** (top right). It is a made-up map of 55 cards and 28 links. Try anything
+Compass → Throughline → **See an example** (top right). While you have written nothing, Throughline opens on it, and **Start mine** takes you to your own. It is a made-up map of 55 cards and 28 links. Try anything
 in it: nothing is saved. **Back to mine** closes it.
 
 ## The screen
@@ -23,7 +23,7 @@ in it: nothing is saved. **Back to mine** closes it.
                                [Choose one next step] [Suggest links] [Ledger] [-] [75%] [+] [fit]
  +-----------------------------------------------------------------------------------------------+
  |  PAST  Day 1 [+ Add]  |  PRESENT Day 2  |  FUTURE Day 3  |  RECKONING Day 4    |  side panel  |
- |   cards joined by lines                                                        |  (the card   |
+ |   cards joined by lines                                              [small map] |  (the card   |
  |  [small map]                                                                   |  you picked) |
  +-----------------------------------------------------------------------------------------------+
 ```
@@ -38,7 +38,7 @@ in it: nothing is saved. **Back to mine** closes it.
 | Choose one next step | Appears once the Reckoning has something written. |
 | Suggest links | The local model proposes links. Only there when the model is on. Nothing is linked until accepted. |
 | Ledger | A list of flips, repeats and excuses that come back. |
-| Small map | Press or drag to move. |
+| Small map | Top right. Drag in it to move; drag its lower left corner to resize; the minus folds it to a button. |
 
 ## A card
 

@@ -1387,7 +1387,19 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-view { position: absolute; inset: 0; box-sizing: border-box; border: 2px solid #DDDDDF; border-radius: 4px; overflow: clip; touch-action: none; cursor: var(--cur-grab, grab); background-image: radial-gradient(circle, #DDDDDF 1.5px, transparent 2px); }
 .nm-view.panning, .nm-view.panning *, .nm-view.space, .nm-view.space * { cursor: var(--cur-grabbing, grabbing); user-select: none; }
 .nm-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.nm-mm { position: absolute; z-index: 5; left: 10px; bottom: 10px; width: 224px; height: 128px; padding: 4px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px #0F0F0A; cursor: crosshair; touch-action: none; }
+.nm-mini { position: absolute; z-index: 5; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; padding: 4px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px #0F0F0A; }
+.nm-mini[hidden] { display: none; }
+.nm-mini-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 8px; font: 400 11px/16px var(--mono); text-transform: uppercase; color: #6E6E73; }
+.tc .nm-mini-x, .tc .nm-mini-open { display: inline-flex; align-items: center; justify-content: center; width: var(--ds-h-sm); height: var(--ds-h-sm); padding: 0; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; }
+.tc .nm-mini-x:hover, .tc .nm-mini-open:hover { background: #DDDDDF; color: #0F0F0A; }
+.tc .nm-mini-open { display: none; }
+.nm-mini.shut > :not(.nm-mini-open) { display: none; }
+.nm-mini.shut .nm-mini-open { display: inline-flex; }
+.tc .nm-mini-open { gap: 8px; width: auto; height: var(--ds-h-md); padding: 0 12px; font: 400 12px/16px var(--mono); }
+.nm-mm { display: block; width: var(--mm-w, 224px); height: var(--mm-h, 128px); border-radius: 4px; cursor: grab; touch-action: none; }
+.nm-mm:active { cursor: grabbing; }
+.nm-mini-grip { position: absolute; left: 0; bottom: 0; width: 16px; height: 16px; cursor: nesw-resize; touch-action: none; }
+.nm-mini-grip::after { content: ''; position: absolute; left: 3px; bottom: 3px; width: 8px; height: 8px; border-left: 2px solid #0F0F0A; border-bottom: 2px solid #0F0F0A; }
 .nm-mm rect { fill: var(--nm); }
 .nm-mm rect.seed { fill: #C8C8CC; }
 .nm-mm rect.sel { fill: #14D3A8; }
@@ -1499,7 +1511,9 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
   .nm-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 12px; }
   .nm-bar::-webkit-scrollbar { display: none; }
   .nm-tools { margin-left: 0; }
-  .nm-mm { width: 128px; height: 80px; bottom: 8px; left: 8px; }
+  .nm-mini { top: 8px; right: 8px; }
+  .nm-mm { width: 128px; height: 80px; }
+  .nm-mini-grip { display: none; }
   .nm-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 64%; }
   .nm input.nm-input, .nm .nm-link input.nm-word { font-size: 16px; }
   .nm-link { grid-template-columns: 96px minmax(0, 1fr) 28px; }

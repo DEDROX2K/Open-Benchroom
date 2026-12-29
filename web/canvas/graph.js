@@ -1,4 +1,4 @@
-// Graph view (the nodes view), shown below 42% zoom: each thought is a shape with a highlight label, linked
+// Graph view (the nodes view), opened with G or the menu: each thought is a shape with a highlight label, linked
 // by thin octilinear traces, laid out by a simple force layout. The first thought is a black disc of dots,
 // your thoughts blue rings, replies red sparkles, voices their own shapes (see ../shapes.js). Size grows a
 // little with connections. Hover lights up a node's neighbours (others dim to 15%). Labels show when zoomed

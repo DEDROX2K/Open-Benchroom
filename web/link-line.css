@@ -1,0 +1,7 @@
+/* The link line (link-line.js). */
+.link-line { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: none; z-index: 2; }
+.link-line path { stroke: var(--ll); stroke-width: 2; }
+.link-line rect { fill: var(--ll); }
+.link-line .ll-line { stroke-dasharray: 1; animation: ll-draw .24s steps(3, end) both; }
+.link-line .ll-block { stroke-width: 8; stroke-dasharray: 0 9999; }
+@keyframes ll-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

@@ -586,29 +586,39 @@ export function installCompass(host) {
 
   // Node map (map.js): each node and link is saved by itself, and the newer copy of each wins.
   let map = null, example = null; // example: a made-up map being looked at, held in memory and never saved
+  let offered = false, fetching = false; // while nothing of your own is written, it opens on the example
+  const mineEmpty = () => !(S.data.map?.nodes || []).some(n => !n.gone);
   async function showExample(on) {
     let next = null;
     if (on) {
+      fetching = true;
       try {
         const { nodes, links } = await (await fetch(new URL('./map-sample.json', import.meta.url))).json();
         next = { ...emptyMap(), started: '2020-01-01', nodes, links };
-      } catch { return toast('The example could not be loaded'); }
+      } catch { toast('The example could not be loaded'); }
+      fetching = false;
+      if (!next) return view.screen === 'map' && !map ? mapScreen() : undefined;
     }
-    if (view.screen !== 'map' || !map) return;
-    await map.leave(); map.destroy(); map = null;
+    if (view.screen !== 'map') return;
+    if (map) { await map.leave(); map.destroy(); map = null; }
     example = next;
     if (view.screen === 'map') mapScreen();
   }
   function mapScreen() {
     const data = () => example || (S.data.map ||= emptyMap());
     const save = () => { if (!example) store.save(); };
+    if (fetching) return;
+    if (!offered && !arriving) {
+      offered = true;
+      if (!example && mineEmpty()) { if (!data().started) { data().started = ymd(new Date()); store.save(); } return void showExample(true); }
+    }
     if (!map) {
       for (const n of data().nodes) for (const f of ['title', 'text', 'tag', 'alt']) seen.set(`map/${n.id}/${f}`, crisisCount(n[f] || '')); // old words don't stop you again
       for (const l of data().links) seen.set(`map/${l.id}`, crisisCount(l.rel || ''));
       seen.set('map/step', crisisCount(data().step?.text || ''));
       map = createMap({
         data, today: () => ymd(new Date()), watch: (...a) => { if (!example) watch(...a); }, back: () => go('home'),
-        example: !!example, showExample,
+        example: !!example, mineEmpty: mineEmpty(), showExample,
         // the first day moves one back, so the next zone is open
 skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`); d.setDate(d.getDate() - 1); data().started = ymd(d); save(); },
         put: (kind, record) => {
@@ -750,6 +760,7 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     if (screen !== 'life' && life) { life.destroy(); life = null; }
     if (screen !== 'review' && review) { review.destroy(); review = null; }
     if (screen !== 'map' && map) { map.destroy(); map = null; example = null; }
+    if (screen !== 'map') offered = false;
     if (screen !== 'compare' && compare) { compare.destroy(); compare = null; }
     if (screen !== 'rehearse' && rehearsal) { rehearsal.destroy(); rehearsal = null; }
     paintStatus(); paintToggle();
