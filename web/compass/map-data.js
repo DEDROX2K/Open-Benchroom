@@ -16,15 +16,15 @@ export const zoneOf = id => ZONES.find(z => z.id === id) || ZONES[0];
 
 /** What a node can be. There is no kind for what went well: this map is for what went wrong and what is missing. */
 export const TYPES = {
-  context: { icon: 'map-pin', name: 'Context', zones: 'p', ask: 'Where did you come from, and what was expected of you?' },
-  event: { icon: 'calendar-event', name: 'Event', zones: 'ptr', ask: 'What did you do, or not do?' },
-  cost: { icon: 'coins', name: 'Cost', zones: 'ptfr', ask: 'What did it cost you, or someone else?' },
-  excuse: { icon: 'feedback', name: 'Excuse', zones: 'ptfr', ask: 'What did you tell yourself?' },
-  flip: { icon: 'swap', name: 'Flip', zones: 'ptr', ask: 'What good name do you give this failure?' },
-  turn: { icon: 'git-branch', name: 'Turning point', zones: 'ptfr', ask: 'Where could you have made another move?' },
-  repeat: { icon: 'repeat', name: 'Repeat', zones: 'ptf', ask: 'What keeps happening, in more than one place?' },
-  aim: { icon: 'target', name: 'Aim', zones: 'f', ask: 'What will be true if this goes as you want?' },
-  gap: { icon: 'help-center', name: 'Gap', zones: 'fr', ask: 'What is missing: a first step, a person, a date?' },
+  context: { icon: 'node-context', name: 'Context', zones: 'p', ask: 'Where did you come from, and what was expected of you?' },
+  event: { icon: 'node-event', name: 'Event', zones: 'ptr', ask: 'What did you do, or not do?' },
+  cost: { icon: 'node-cost', name: 'Cost', zones: 'ptfr', ask: 'What did it cost you, or someone else?' },
+  excuse: { icon: 'node-excuse', name: 'Excuse', zones: 'ptfr', ask: 'What did you tell yourself?' },
+  flip: { icon: 'node-flip', name: 'Flip', zones: 'ptr', ask: 'What good name do you give this failure?' },
+  turn: { icon: 'node-turn', name: 'Turning point', zones: 'ptfr', ask: 'Where could you have made another move?' },
+  repeat: { icon: 'node-repeat', name: 'Repeat', zones: 'ptf', ask: 'What keeps happening, in more than one place?' },
+  aim: { icon: 'node-aim', name: 'Aim', zones: 'f', ask: 'What will be true if this goes as you want?' },
+  gap: { icon: 'node-gap', name: 'Gap', zones: 'fr', ask: 'What is missing: a first step, a person, a date?' },
 };
 export const typesFor = zone => Object.keys(TYPES).filter(t => TYPES[t].zones.includes(zone));
 

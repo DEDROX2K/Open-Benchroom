@@ -17,11 +17,8 @@ brings them into the app.
 - **Motion:** motions that only drew the icon in piece by piece were replaced by ones that act out the meaning (the
   tick whips through and throws sparks, a ladder is climbed, the key turns).
 
-## Still to do
-
-- **Node map** (`web/compass/map.js`) is not committed yet, so it is not wired. The drawings are ready: `node-context`,
-  `node-event`, `node-cost`, `node-excuse`, `node-flip`, `node-turn`, `node-repeat`, `node-aim`, `node-gap`, `reckoning`
-  (fourth zone), and `connect` for "Suggest links". Its filters All, Wrong and Aims can take `layers`, `alert`, `target`.
+The Throughline map (`web/compass/map.js`) has its nine node types, the Reckoning zone and "Suggest links" wired too;
+its All, Wrong and Aims filters keep their colour dots.
 
 ## Left as they are
 
