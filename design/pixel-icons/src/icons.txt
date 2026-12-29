@@ -6490,3 +6490,230 @@ q####e.
 ######.
 ###....
 ###....
+
+// Drawn for the parts of the app that came after the first pack (2026-12-29).
+calculator | math | sums add count keys
+#######
+#.....#
+#######
+.......
+#.#.#.#
+.......
+#.#.#.#
+
+vibrate | devices | phone buzz haptics on
+..###..
+#.#.#.#
+#.#.#.#
+#.#.#.#
+#.#.#.#
+#.#.#.#
+..###..
+
+vibrate-off | devices | phone buzz haptics off
+O.###..
+.O..#..
+..O.#..
+..#O#..
+..#.O..
+..#.#O.
+..###.O
+
+days-off | places and transport | holiday palm vacation leave
+..###..
+.#####.
+#.#.#.#
+...#...
+...#...
+...#...
+#######
+
+light-shadow | interface | two sides half light dark
+.#####.
+#..####
+#..####
+#..####
+#..####
+#..####
+.#####.
+
+story-past | interface | compass past behind four
+##...##
+##...##
+.......
+.......
+.......
+##...##
+##...##
+
+story-present | interface | compass present now triangle
+...#...
+..#.#..
+..#.#..
+.#...#.
+.#...#.
+#.....#
+#######
+
+story-future | interface | compass future ahead star
+#..#..#
+.#.#.#.
+..###..
+###.###
+..###..
+.#.#.#.
+#..#..#
+
+reckoning | objects | scales weigh judge balance
+...#...
+#######
+#..#..#
+#..#..#
+##.#.##
+...#...
+..###..
+
+node-context | places and transport | where from origin home
+..###..
+.#...#.
+.#.#.#.
+.#...#.
+..#.#..
+...#...
+#######
+
+node-event | interface | something happened moment
+...#...
+.#...#.
+..###..
+#.###.#
+..###..
+.#...#.
+...#...
+
+node-cost | objects | cost loss coin down
+..###..
+.#...#.
+..###..
+.......
+#..#..#
+.#.#.#.
+..###..
+
+node-excuse | objects | excuse story told mask
+.#####.
+#.....#
+#.#.#.#
+#.....#
+.#####.
+.#.....
+#......
+
+node-flip | interface | flip turn over card
+....#..
+######.
+....#..
+.......
+..#....
+.######
+..#....
+
+node-turn | places and transport | turning point signpost
+###.###
+##...##
+#.#.#.#
+...#...
+...#...
+...#...
+...#...
+
+node-repeat | interface | again pattern loop dot
+.#####.
+#.....#
+#......
+#..#..#
+......#
+#.....#
+.#####.
+
+node-aim | interface | goal target arrow
+.###.##
+#....##
+#..#...
+#.#.#.#
+#..#..#
+#.....#
+.#####.
+
+node-gap | places and transport | missing bridge gap
+#.#.#.#
+.......
+#.....#
+.......
+#.....#
+.......
+#.#.#.#
+
+calibration | interface | measure self five dial gauge
+..###..
+.#...#.
+#..o..#
+#.o...#
+#..#..#
+.......
+#######
+
+body-map | interface | body self figure spot
+..###..
+..#.#..
+..###..
+#######
+...#...
+..#.#..
+.#...#.
+
+rehearse | communication | practise talk two people
+.##....
+####..#
+####.#.
+.##..#.
+.....#.
+####...
+######.
+
+sectors | interface | wheel areas of life grid
+..###..
+.#.#.#.
+#..#..#
+#######
+#..#..#
+.#.#.#.
+..###..
+
+family | status | family people relations
+...#...
+..#.#..
+.#...#.
+#.#.#.#
+#.###.#
+#..#..#
+#######
+
+inspector | interface | inspect panel details lens
+####..#
+#..#..#
+####..#
+#..#..#
+####..#
+....#.#
+.....##
+
+three-days | interface | calendar three day view
+.#...#.
+#######
+.......
+#.#.#..
+#.#.#..
+#.#.#..
+#.#.#..
+

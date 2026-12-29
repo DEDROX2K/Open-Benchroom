@@ -19,7 +19,7 @@ import { series, cycles, hasCycle, latest, weekCounts, gapSeries, thenAndNow, un
 const day = at => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const dayOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return day(new Date(y, m - 1, d)); };
 const VIEWS = ['Then and now', 'Fears', 'Habits', 'Sector gaps', 'Weekly check-ins', 'Comparison'];
-const VIEW_ICONS = ['clock', 'fire', 'loop', 'grid', 'check', 'users'];
+const VIEW_ICONS = ['clock', 'fire', 'loop', 'sectors', 'calendar-check', 'users'];
 const STATE_NAMES = Object.fromEntries(STATES);
 
 /** `io`: { data(), history(), back(), ready(), open(screen), start }. Returns { el, update(), leave(), destroy() }. */

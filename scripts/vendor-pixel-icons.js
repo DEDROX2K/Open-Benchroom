@@ -16,12 +16,12 @@ if (!fs.existsSync(path.join(PACK, 'icons', '14', 'plus.svg'))) { console.error(
 const MAP = {
   back: 'arrow-left', graph: 'network', inspector: 'sidebar-right', sound: 'volume', frame: 'frame', fit: 'maximize', plus: 'plus', minus: 'minus',
   reply: 'reply', lens: 'search', ask: 'ask', pin: 'pushpin', star: 'star', more: 'more-horizontal', send: 'send', stop: 'stop',
-  retry: 'refresh', x: 'close', settings: 'public', journal: 'notebook', chat: 'message',
+  retry: 'refresh', x: 'close', settings: 'settings-gear', journal: 'notebook', chat: 'message',
   // the editor's toolbar
   'block-code': 'code-block', 'block-tabs': 'tab-group', 'block-table': 'table', 'block-panel': 'panel-warning', 'block-divider': 'divider-line',
   checklist: 'checklist', undo: 'undo', redo: 'redo', format: 'text', folder: 'folder', 'folder-open': 'folder-open',
   lock: 'lock', copy: 'copy', trash: 'trash', edit: 'edit', collapse: 'minimize', expand: 'maximize', right: 'arrow-right', step: 'skip-forward',
-  dry: 'flask', home: 'home', search: 'search', canvas: 'dashboard', sidebar: 'sidebar', file: 'notebook', clock: 'clock',
+  dry: 'flask', home: 'home', search: 'search', canvas: 'dashboard', sidebar: 'sidebar', file: 'page', clock: 'clock',
   calendar: 'calendar', sparkles: 'ai-mark', 'ai-chat': 'ai-mark', 'chat-new': 'chat-new', up: 'arrow-up', bell: 'bell', check: 'check', task: 'checklist',
   grid: 'grid', list: 'list',
   square: 'square', checkbox: 'checkbox', circle: 'circle', 'circle-check': 'success-badge', 'circle-dot': 'radio-on', 'circle-x': 'error-badge',
@@ -42,8 +42,13 @@ const MAP = {
   video: 'video', audio: 'music', attachment: 'attachment',
   // the app's own face, and the places that had words only
   benchroom: 'benchroom', user: 'user', 'sign-out': 'log-out', today: 'today', day: 'calendar-event', model: 'chip',
-  // the app's own face, and the places that had words only
-  benchroom: 'benchroom', user: 'user', 'sign-out': 'log-out', today: 'today', day: 'calendar-event', model: 'chip',
+  // what came after the first pack (2026-12-29)
+  'full-width': 'full-width', info: 'info', vibrate: 'vibrate', 'vibrate-off': 'vibrate-off', 'theme-light': 'theme-light', 'theme-dark': 'theme-dark',
+  compass: 'compass', calculator: 'calculator', 'days-off': 'days-off', 'light-shadow': 'light-shadow', tasks: 'clipboard-check', import: 'import', split: 'split-view',
+  pointer: 'pointer', textbox: 'text-box', prompt: 'prompt', memory: 'ai-memory', connect: 'connect', speak: 'voice-over', pause: 'pause', help: 'help',
+  down: 'arrow-down', week: 'week', month: 'month', 'three-days': 'three-days', 'calendar-check': 'calendar-check',
+  'story-past': 'story-past', 'story-present': 'story-present', 'story-future': 'story-future',
+  health: 'first-aid', work: 'briefcase', money: 'coins', love: 'heart', family: 'family', friends: 'users', surroundings: 'home', mind: 'brain',
   // the model's state (the loaded one moves: see ANIMATED)
   'model-unloaded': 'error-badge', 'model-offline': 'offline-model',
 };
@@ -57,8 +62,6 @@ const svg = (folder, name) => {
 const out = {};
 for (const [app, name] of Object.entries(MAP)) out[app] = svg('icons', name);
 for (const [app, name] of Object.entries(ANIMATED)) out[app] = svg('animated', name);
-// the Compass mark is drawn finer than the grid allows, so it is kept here
-out.compass = "<svg focusable=\"false\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" fill=\"currentColor\"><path d=\"M4 0H10L14 4V10L10 14H4L0 10V4ZM4.8 2L2 4.8V9.2L4.8 12H9.2L12 9.2V4.8L9.2 2ZM10.5 3.5L8.4 8.4L3.5 10.5L5.6 5.6Z\"/></svg>";
 // the large face has its own, finer grid
 out['benchroom-face'] = faceSvg;
 // the running model ticks slowly, so the top bar stays calm
@@ -116,3 +119,8 @@ const every = Object.fromEntries(fs.readdirSync(everyDir).filter(f => f.endsWith
 delete every['quick-chat']; // the user had this drawing removed (2026-12-25)
 fs.writeFileSync(path.join(ROOT, 'web', 'icons-all.js'), `${HEAD}// name -> path on a 14 px box.\nexport const ALL_ICONS = ${JSON.stringify(every)};\n`);
 console.log(`Wrote all ${Object.keys(every).length} pack icons.`);
+
+// The hands: 16x16, their own module, shown at 16, 32 or 48 px (icon() in ui.js takes their names too).
+const { hands, motions } = JSON.parse(fs.readFileSync(path.join(PACK, 'hands', 'hands.json'), 'utf8'));
+fs.writeFileSync(path.join(ROOT, 'web', 'hands.js'), `${HEAD}// name -> path on a 16 px box. HAND_MOTIONS: name -> [milliseconds per frame, frames, viewBox].\nexport const HANDS = ${JSON.stringify(hands)};\nexport const HAND_MOTIONS = ${JSON.stringify(motions)};\n`);
+console.log(`Wrote ${Object.keys(hands).length} hands.`);

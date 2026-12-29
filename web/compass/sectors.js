@@ -5,6 +5,8 @@ import { h, icon, toast } from '../ui.js';
 import { game, late, show, away } from '../game.js';
 import { SECTORS, written, gaps, asText } from './sectors-data.js';
 
+const SECTOR_ICONS = { h: 'health', w: 'work', m: 'money', l: 'love', f: 'family', c: 'friends', o: 'surroundings', x: 'mind' };
+
 const SIDES = [
   { text: 'now', rate: 'nr', head: 'Current situation', label: 'Today' },
   { text: 'ideal', rate: 'ir', head: 'Ideal future, five years out', label: 'Wanted' },
@@ -82,7 +84,7 @@ export function createSectors(io) {
     step.addEventListener('input', () => io.change(s.id, 'step', step.value));
     main.replaceChildren(h('div.sg-ask-screen',
       h('div.tc-arrows', arrow('back', 'Previous part', () => goTo(at - 1), at === 0), arrow('right', last ? 'See the whole grid' : 'Next part', () => (last ? seeAll() : goTo(at + 1)))),
-      h('div.tc-head', h('h3', `${s.name} //`), h('span', { 'aria-label': `Part ${at + 1} of ${SECTORS.length}` }, String(at + 1))),
+      h('div.tc-head', h('h3', h('span.sg-ic', { html: icon(SECTOR_ICONS[s.id], 21) }), `${s.name} //`), h('span', { 'aria-label': `Part ${at + 1} of ${SECTORS.length}` }, String(at + 1))),
       ask,
       h('div.sg-sides', SIDES.map(p => side(s, p))),
       h('label.sg-step', h('span', 'One step this week'), step),

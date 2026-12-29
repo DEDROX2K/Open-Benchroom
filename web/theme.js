@@ -1,3 +1,4 @@
+import { ICONS } from './icons.js';
 // Light and dark (user, 2026-12-26). Light is the app's own look, as written in the stylesheets. Dark is made from
 // those same stylesheets while the app runs: every grey, white and near-black swaps its lightness (the ground becomes
 // #161619, what sits on top #25252A, the blocks #313138: the website's dark), colours stay themselves, pale tints become
@@ -136,15 +137,14 @@ export function installTheme() {
   addEventListener('storage', e => e.key === KEY && apply());
 }
 
-const MOON = 'M5 0H9V2H7V4H5V9H7V11H12V9H14V11H12V13H10V14H4V13H2V11H1V9H0V5H1V3H2V1H5Z';
-const SUN = 'M6 0H8V3H6ZM6 11H8V14H6ZM0 6H3V8H0ZM11 6H14V8H11ZM5 4H9V5H10V9H9V10H5V9H4V5H5ZM2 2H4V4H2ZM10 2H12V4H10ZM2 10H4V12H2ZM10 10H12V12H10Z';
 /** The switch in the top bar. */
 export function themeButton() {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'icon-btn theme-btn';
   const show = () => {
     const dark = theme() === 'dark', label = dark ? 'Light mode' : 'Dark mode';
-    b.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="${dark ? SUN : MOON}"/></svg>`;
+    const name = dark ? 'theme-light' : 'theme-dark';
+    b.innerHTML = ICONS[name].replace('<svg', `<svg class="ic px14" data-i="${name}"`);
     b.title = label; b.setAttribute('aria-label', label);
   };
   b.addEventListener('click', () => { setTheme(theme() === 'dark' ? 'light' : 'dark'); });

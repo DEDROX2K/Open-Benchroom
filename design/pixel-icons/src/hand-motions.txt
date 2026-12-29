@@ -1,0 +1,43 @@
+// What each hand does when the pointer lands on it: name | milliseconds | frame / frame / ...
+// A frame is the resting drawing with these done to it, in order:
+//   =name        start from another hand instead
+//   m:dx,dy      move the whole hand
+//   l:k          lean: the fingertips go k to the side, the middle half as far, the wrist stays
+//   p:x0,y0,x1,y1,dx,dy   move the part inside that box
+//   +x,y         one more pixel (a spark); it may lie just outside the 16x16
+hand-wave | 160 | l:-2 / l:1 / l:-2 / l:1
+hand-back | 200 | m:0,-1 / m:0,-2 / m:0,-1
+hand-spread | 200 | =hand-raised / m:0,0 / =hand-raised / m:0,-1
+hand-raised | 160 | m:0,-1 / m:0,-1 +0,0 +15,0 +-1,6 +16,6 / m:0,0
+hand-vulcan | 240 | =hand-raised / =hand-vulcan / =hand-raised
+hand-right | 160 | m:-1,0 / m:2,0 / m:1,0
+hand-clap | 160 | m:-1,1 / m:0,0 +14,-1 +16,1 +12,-2 / m:-1,1 / m:0,0 +15,-1 +16,3 +11,-2
+hand-punch | 160 | m:0,1 / m:0,-2 / m:0,-1 +1,0 +14,0 +7,-1 / m:0,0
+hand-fist | 160 | m:0,-2 / m:0,1 / m:0,-2 / m:0,1
+hand-write | 160 | m:-1,0 +2,15 / m:0,-1 +2,15 +3,15 / m:1,0 +2,15 +3,15 +4,15 +5,15 / m:0,0 +2,15 +3,15 +4,15 +5,15 +6,15 +7,15
+hand-call-me | 160 | l:1 +1,0 +0,2 / l:-1 / l:1 +1,0 +0,2 +2,-1 / l:-1
+hand-pinch | 200 | p:8,3,15,8,0,-1 / p:8,3,15,8,0,1 / p:8,3,15,8,0,-1
+hand-left | 160 | m:1,0 / m:-2,0 / m:-1,0
+hand-ok | 160 | m:0,1 / m:0,-1 +1,3 +3,1 / m:0,0 +0,2 +2,0
+hand-peace | 200 | l:1 / m:0,-1 / l:-1
+hand-crossed | 160 | l:-1 / l:1 / l:-1
+hand-finger-heart | 200 | p:0,0,15,5,0,-1 / m:0,0 +3,1 +5,1 +3,2 +4,2 +5,2 +4,3 / m:0,0 +2,0 +4,0 +2,1 +3,1 +4,1 +3,2
+hand-love-you | 160 | l:-1 / l:1 / l:-1 / l:1
+hand-claw | 160 | p:0,0,15,7,0,1 / p:0,0,15,7,0,-1 / p:0,0,15,7,0,1
+hand-count-four | 200 | =hand-count-none / =hand-count-one / =hand-count-four
+hand-count-one | 160 | =hand-count-none / =hand-count-half / =hand-count-one
+hand-count-half | 160 | =hand-count-one / =hand-count-half / =hand-count-none
+hand-count-none | 160 | m:0,1 / m:0,-1 / m:0,1
+hand-skeleton | 160 | m:-1,0 / m:1,0 / m:-1,0 / m:1,0
+hand-rock-on | 160 | m:0,2 / m:0,-1 / m:0,2 / m:0,-1
+hand-point-left | 160 | m:1,0 / m:-2,0 / m:0,0 / m:-2,0
+hand-point-right | 160 | m:-1,0 / m:2,0 / m:0,0 / m:2,0
+hand-point-down | 160 | m:0,-1 / m:0,2 / m:0,0 / m:0,2
+hand-middle | 200 | m:0,1 / m:0,-1 / m:0,0
+hand-pinky | 160 | l:1 / l:-1 / l:1
+hand-palms | 200 | m:0,1 / m:0,-2 / m:0,-1
+hand-open-pair | 160 | p:0,0,7,15,-1,0 p:8,0,15,15,1,0 / p:0,0,7,15,0,-1 p:8,0,15,15,0,1 / p:0,0,7,15,0,1 p:8,0,15,15,0,-1
+hand-hands-up | 160 | m:0,1 / m:0,-2 +7,0 +8,0 +7,2 +8,2 / m:0,-1 / m:0,-2 +5,0 +10,0
+hand-palm-up | 200 | m:0,1 / m:0,-2 / m:0,1 / m:0,-1
+hand-point-up | 160 | m:0,1 / m:0,-2 / m:0,1 / m:0,-2
+hand-point-middle | 160 | m:0,1 / m:0,-1 / m:0,1

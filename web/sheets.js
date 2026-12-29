@@ -2,15 +2,13 @@
 // sheets, one for each page. Press it and the pages lie side by side, the open one raised, with arrows, its name and a
 // bin underneath. Press anywhere else (or Escape) and they pile up again. The screen keeps the pages; this only shows
 // them and reports picks. Styles in sheets.css.
-import { h } from './ui.js';
+import { h, icon } from './ui.js';
 import { build, away } from './game.js';
 import { play } from './sound.js';
 
 export const MAX_SHEETS = 4;
 const NTH = ['1st', '2nd', '3rd', '4th'];
-const arrowSvg = d => `<svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const ARROW = { left: arrowSvg('M17 6H1M6 1 1 6l5 5'), right: arrowSvg('M1 6h16M12 1l5 5-5 5') };
-const BIN = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h14v2H1zM2 5h12l-1.5 10h-9z" fill="currentColor"/></svg>';
+const ARROW = { left: icon('back', 14), right: icon('right', 14) };
 const BEHIND = [[0, 0], [2, 2], [4, 4], [6, 2]]; // where each sheet of the pile sits, front first
 
 const rect = (cls, x, y, w, ht, rx = 0) => `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${ht}"${rx ? ` rx="${rx}"` : ''}/>`;
@@ -49,7 +47,7 @@ export function pageSheets(opts) {
     return [h('div.sheets-row', thumbs), h('div.sheets-bar',
       arrow('left', at - 1, 'Page before'),
       h('b', { role: 'status' }, `${NTH[at]} page`),
-      h('button.sheets-bin', { type: 'button', title: n > 1 ? 'Delete this page' : 'A file keeps at least one page', 'aria-label': 'Delete this page', disabled: n < 2, html: BIN, on: { click: drop } }),
+      h('button.sheets-bin', { type: 'button', title: n > 1 ? 'Delete this page' : 'A file keeps at least one page', 'aria-label': 'Delete this page', disabled: n < 2, html: icon('trash', 14), on: { click: drop } }),
       arrow('right', at + 1, 'Page after'))];
   };
 

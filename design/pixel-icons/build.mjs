@@ -269,6 +269,44 @@ for (const [name, [about, ...steps]] of Object.entries(STORIES)) {
 const animNames = new Set();
 for (const a of animations) { if (animNames.has(a.name)) errors.push(`duplicate animation ${a.name}`); animNames.add(a.name); }
 
+// The hands (src/hands.txt): 16x16, the cursors' grid, so they are sharp at 16, 32 and 48 px. What they do on hover is in
+// src/hand-motions.txt. A frame may move a hand past its 16 cells, so frames are traced on a wider sheet.
+const HAND_SIZES = [16, 32, 48], PAD = 3;
+const hands = Object.fromEntries(parse('src/hands.txt').map(h => {
+  if (h.rows.length !== 16 || h.rows.some(r => !/^[.#]{16}$/.test(r))) errors.push(`${h.at} ${h.name}: hands need a 16x16 grid of . and #`);
+  return [h.name, h.rows];
+}));
+function handFrame(name, ops) {
+  let cells = new Set();
+  const load = n => { if (!hands[n]) errors.push(`src/hand-motions.txt: no hand named ${n}`); cells = new Set((hands[n] || []).flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? [x + ',' + y] : [])))); };
+  const map = fn => { cells = new Set([...cells].map(k => fn(...k.split(',').map(Number)).join(','))); };
+  load(name);
+  for (const op of ops) {
+    const n = op.slice(op[0] === '+' ? 1 : 2).split(',').map(Number);
+    if (op[0] === '=') load(op.slice(1));
+    else if (op[0] === 'm') map((x, y) => [x + n[0], y + n[1]]);
+    else if (op[0] === 'l') map((x, y) => [x + (y < 6 ? n[0] : y < 10 ? Math.trunc(n[0] / 2) : 0), y]);
+    else if (op[0] === 'p') map((x, y) => (x >= n[0] && x <= n[2] && y >= n[1] && y <= n[3] ? [x + n[4], y + n[5]] : [x, y]));
+    else if (op[0] === '+') cells.add(n.join(','));
+    else errors.push(`src/hand-motions.txt: unknown step ${op}`);
+  }
+  const W = 16 + PAD * 2, sheet = Array.from({ length: W }, (_, y) => Array.from({ length: W }, (_, x) => (cells.has(`${x - PAD},${y - PAD}`) ? '#' : '.')).join(''));
+  return path(sheet, -PAD, -PAD);
+}
+const handMoves = {};
+for (const line of fs.readFileSync('src/hand-motions.txt', 'utf8').split(/\r?\n/)) {
+  if (!line.trim() || line.startsWith('//')) continue;
+  const [name, ms, strip] = line.split('|').map(s => s.trim()), frames = strip.split(' / ').map(x => handFrame(name, x.trim().split(/\s+/)));
+  handMoves[name] = [frames.map(() => Number(ms)), frames, '0 0 16 16'];
+}
+if (errors.length) { errors.forEach(e => console.log('ERROR ' + e)); process.exit(1); }
+const handArt = Object.fromEntries(Object.entries(hands).map(([n, rows]) => [n, path(rows)]));
+for (const size of HAND_SIZES) {
+  fs.mkdirSync(`hands/${size}`, { recursive: true });
+  for (const [n, d] of Object.entries(handArt)) fs.writeFileSync(`hands/${size}/${n}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 16 16" fill="currentColor"><path d="${d}"/></svg>\n`);
+}
+fs.writeFileSync('hands/hands.json', JSON.stringify({ hands: handArt, motions: handMoves }) + '\n');
+
 // Cursors: 16x16 grids of whole square cells. The overlay script draws them on exact screen pixels, inverting what is under them.
 const cursors = parse('src/cursors.txt').map(c => {
   const [hot = '', ...about] = c.tags.split('|').map(s => s.trim()), xy = hot.split(',').map(Number);
@@ -360,4 +398,4 @@ const page = { icons: data, animations: animations.map(({ name, mode, about, tim
 let html = fs.readFileSync('src/preview.template.html', 'utf8').replace('/*OVERLAY*/', () => overlay).replace('/*SVG*/', () => [place, still, moving].join('\n'));
 for (const [k, v] of Object.entries(page)) html = html.replace(`/*${k.toUpperCase()}*/[]`, () => JSON.stringify(v));
 fs.writeFileSync('preview.html', html);
-console.log(`ok    ${pack.length} icons, ${originals.length} originals, ${animations.length} animations, ${cursors.length} cursors, ${planned.length} planned, ${hovers.length} hover motions, ${Object.keys(hand.states).length} hand states`);
+console.log(`ok    ${pack.length} icons, ${originals.length} originals, ${animations.length} animations, ${cursors.length} cursors, ${planned.length} planned, ${hovers.length} hover motions, ${Object.keys(hand.states).length} hand states, ${Object.keys(handArt).length} hands`);

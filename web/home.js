@@ -47,7 +47,7 @@ export async function renderHome(root, host) {
   const choices = [
     { label: 'New page', icon: 'page-new', colour: '#55CDDA', run: () => make('page')() },
     { label: 'New tasks', icon: 'tasks-new', colour: '#FFAC2F', run: () => make('workbench')() },
-    { label: 'Days off', icon: 'calendar', colour: '#57DB87', run: () => make('plan')() },
+    { label: 'Days off', icon: 'days-off', colour: '#57DB87', run: () => make('plan')() },
     { label: 'New board', icon: 'board-new', colour: '#D98BC9', run: () => make('canvas')() },
     { label: 'New folder', icon: 'folder', colour: '#F8C537', run: () => folders.create() }, // Import is at the foot of the left panel
   ];

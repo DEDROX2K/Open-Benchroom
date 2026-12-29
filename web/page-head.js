@@ -24,7 +24,7 @@ export function createByline({ name, minutes, text }) {
     speech.cancel(); speech.speak(u); speaking = true; label.textContent = 'Stop';
   };
   const el = h('div.pg-byline', h('span.pg-by', h('span', { html: icon('clock', 14) }), time),
-    speech && h('button.pg-by.pg-listen', { type: 'button', on: { click: listen } }, h('span', { html: icon('sound', 14) }), label));
+    speech && h('button.pg-by.pg-listen', { type: 'button', on: { click: listen } }, h('span', { html: icon('speak', 14) }), label));
   const update = () => { time.textContent = `${Math.max(1, minutes())} min read`; };
   update();
   return { el, update, stop };

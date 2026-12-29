@@ -218,7 +218,7 @@ class CanvasScreen {
 
     this.graphBtn = h('button.icon-btn', { title: 'Graph view (G)', html: icon('graph'), on: { click: () => this.toggleGraph() } });
     this.sideBtn = h('button.icon-btn', { title: 'Context and inspector', html: icon('inspector'), on: { click: () => this.toggleSide() } });
-    const back = h('button.cv-back', { type: 'button', title: 'Home', 'aria-label': 'Home', html: icon('chevron-left', 16), on: { click: () => this.host.navigate('#/') } });
+    const back = h('button.cv-back', { type: 'button', title: 'Home', 'aria-label': 'Home', html: icon('home', 16), on: { click: () => this.host.navigate('#/') } });
     // the tools sit next to the back button; the name is already on the tab, so it shows here only while it is being renamed
     return topbar(this.host,
       h('div.tb-left', back, this.buildToolbar(), h1,
@@ -241,7 +241,7 @@ class CanvasScreen {
       { label: 'Find on board (Ctrl+F)', icon: 'search', run: () => this.finder.open() },
       !this.readOnly && { label: 'Rename', icon: 'edit', run: () => setTimeout(() => this.titleEl.click(), 0) },
       this.sideEl && !isPhone() && { label: 'Context and inspector (I)', icon: 'inspector', run: () => this.toggleSide() },
-      !this.readOnly && { label: 'Add text (N)', icon: 'edit', run: () => this.addNote() },
+      !this.readOnly && { label: 'Add text (N)', icon: 'textbox', run: () => this.addNote() },
       '-', { head: 'View' },
       { label: 'Fit everything (F)', icon: 'fit', run: () => this.fit() },
       { label: 'Graph view (G)', icon: 'graph', run: () => this.toggleGraph() },
@@ -260,11 +260,11 @@ class CanvasScreen {
   buildToolbar() {
     const b = (label, ic, run, word) => h('button', { type: 'button', title: label, 'aria-label': label, html: icon(ic, 16) + (word ? `<span class="word">${word}</span>` : ''), on: { click: run } });
     this.zoomLabel = h('button.z', { type: 'button', title: 'Back to 100%', on: { click: () => this.zoomAt(1 / this.view.z) } }, '100%');
-    this.pickBtn = b('Choose several cards', 'check', () => this.setPicking(!this.picking), 'Select');
+    this.pickBtn = b('Choose several cards', 'pointer', () => this.setPicking(!this.picking), 'Select');
     this.pickBtn.setAttribute('aria-pressed', 'false');
     return h('div.cv-toolbar', { role: 'toolbar', 'aria-label': 'Board tools' },
       this.readOnly ? null : this.pickBtn,
-      this.readOnly ? null : b('Add text (N)', 'edit', () => this.addNote(), 'Text'),
+      this.readOnly ? null : b('Add text (N)', 'textbox', () => this.addNote(), 'Text'),
       h('span.sep'),
       b('Zoom out', 'minus', () => this.zoomAt(0.8)), this.zoomLabel, b('Zoom in', 'plus', () => this.zoomAt(1.25)),
       b('Fit everything (F)', 'fit', () => this.fit()));

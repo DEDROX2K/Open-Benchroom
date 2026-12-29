@@ -251,7 +251,7 @@ export function createCalibration(io) {
     const before = io.data().before?.scores;
     const since = before && h('div.tc-since', ORDER.map(t => {
       const d = r.scores[t] - before[t];
-      return h('span', `${TRAITS[t].name} ${d > 0.3 ? '↑ +' : d < -0.3 ? '↓ ' : '→ '}${d.toFixed(1)}`);
+      return h('span', `${TRAITS[t].name} `, h('span.tc-way', { html: icon(d > 0.3 ? 'up' : d < -0.3 ? 'down' : 'right', 14) }), ` ${d > 0.3 ? '+' : ''}${d.toFixed(1)}`);
     }));
     main.replaceChildren(h('div.tc-report',
       since && [h('h3', 'Since your last calibration //'), since],

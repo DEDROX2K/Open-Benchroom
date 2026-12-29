@@ -93,7 +93,7 @@ export function mountChrome(host) {
       const d = dueShown(), row = (i, cls) => h('button.nrow' + cls, { on: { click: () => { closePanel(); host.navigate(`#/workbench/${encodeURIComponent(i.wb)}`); } } }, h('span.tag', { html: icon(cls ? 'error-badge' : 'calendar', 14) }), h('span.grow', h('b', i.name || 'Untitled'), h('span.meta', `${i.wbTitle} · ${i.date.slice(5)}`)));
       const sect = (title, list) => list.length ? [h('div.nhead', title), ...list] : [];
       const recent = recentLeft().map(r => h('button.nrow', { on: { click: () => { closePanel(); if (r.href) host.navigate(r.href); } } }, h('span.tag', new Date(r.at).toTimeString().slice(0, 5)), h('span.grow', r.text)));
-      const other = othersLeft().map(x => h('button.nrow', { on: { click: () => { closePanel(); x.run(); } } }, h('span.tag', { html: icon('flag', 14) }), h('span.grow', h('b', x.title), h('span.meta', x.meta))));
+      const other = othersLeft().map(x => h('button.nrow', { on: { click: () => { closePanel(); x.run(); } } }, h('span.tag', { html: icon('compass', 14) }), h('span.grow', h('b', x.title), h('span.meta', x.meta))));
       const body = [...sect('Compass', other), ...sect('Overdue', d.overdue.map(i => row(i, '.late'))), ...sect('Due today', d.today.map(i => row(i, ''))), ...sect('This session', recent)];
       panel.querySelector('.nbody').replaceChildren(...(body.length ? body : [h('div.nempty', { html: `${clip('empty-shrug')}<span>Nothing needs you right now.</span>` })]));
     };
@@ -315,7 +315,7 @@ export function mountChrome(host) {
     const base = baseItems(), pick = l => base.find(i => i.label === l);
     const link = (ic, label, on) => { const it = pick(label); return it ? item(KNOWN_ICON[ic], label, it.run, { on }) : null; };
     const links = [link('home', 'Home', !here && !route), link('calendar', 'Calendar', route === 'calendar'), link('chat', 'Quick chat', false)].filter(Boolean);
-    if (host.compass) links.push(item('flag', 'Compass', () => host.compass.show()));
+    if (host.compass) links.push(item('compass', 'Compass', () => host.compass.show()));
     const settings = link('settings', 'Settings', route === 'settings');
     const newBtn = h('button.nv-new', { type: 'button', title: 'New plan, page, tasks or board', html: `${icon('plus', 16)}<span>New</span>`, on: { click: go(openCmd) } });
     const starSec = h('div.nv-group'), tree = h('div.nv-group', h('div.nv-empty', { html: `${clip('loading-walk', { loop: true })} Loading…` }));
@@ -402,7 +402,7 @@ export function mountChrome(host) {
   }
   // Files from elsewhere come in here, at the foot of the left panel.
   function importBtn() {
-    return h('button.nv-item.nv-import', { type: 'button', on: { click: () => pickImport() } }, h('span.nv-ic', { html: icon('download', 14) }), h('span.grow', 'Import'));
+    return h('button.nv-item.nv-import', { type: 'button', on: { click: () => pickImport() } }, h('span.nv-ic', { html: icon('import', 14) }), h('span.grow', 'Import'));
   }
   // Vibrations, beside the sound: on a phone, where there is something to vibrate.
   function buzzBtn() {
