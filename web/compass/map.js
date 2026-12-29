@@ -19,7 +19,8 @@ import {
   isFlip, relFor, linksOf, otherEnd, shownBy, tagOf, clusters, flips, repeats, layout, lanes, ports, route, chain, PERIODS, periodOf,
 } from './map-data.js';
 
-const ZMAX = 2, GIVE = 0.35, UNDER = 144; // how far in; how much it gives when dragged past; room under it for the small map
+const ZMAX = 2, GIVE = 0.35; // how far in; how much it gives when dragged past
+const MM = 'benchroom.compass.map.mini', MM_MIN = [176, 96], MM_MAX = [440, 320]; // the small map: kept size, and its limits
 const ZONE_ICONS = { p: 'undo-history', t: 'clock', f: 'rocket', r: 'flag' };
 const FRAME = 160; // one frame of a moving signal: about six a second
 // from the whole icon set; data-i lets the icon move when its button is pointed at
@@ -108,10 +109,40 @@ export function createMap(io) {
   const mini = svgEl('svg', { class: 'nm-mm', role: 'img', 'aria-label': 'Small map: press or drag to move there' });
   const miniNodes = svgEl('g'), miniLook = svgEl('rect', { class: 'nm-mm-look' });
   mini.append(miniNodes, miniLook);
+  // it sits top right, folds away to a button, and is made bigger from its corner; size and state are remembered
+  const small = (() => { try { return { w: 224, h: 128, shut: false, ...JSON.parse(localStorage.getItem(MM)) }; } catch { return { w: 224, h: 128, shut: false }; } })();
+  const keep = () => { try { localStorage.setItem(MM, JSON.stringify(small)); } catch { /* next time it is as it started */ } };
+  const miniButton = (cls, iconName, label, shut) => h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label, html: icon(iconName, 14), on: { click: () => foldMini(shut) } });
+  const shutBtn = miniButton('nm-mini-x', 'minus', 'Minimise the small map', true);
+  const openBtn = miniButton('nm-mini-open', 'maximize', 'Show the small map', false);
+  openBtn.replaceChildren(h('span.nm-ic', { html: picture('mind-map') }), h('span', 'Map'));
+  const grip = h('div.nm-mini-grip', { title: 'Drag to resize', 'aria-hidden': 'true' });
+  const miniBox = h('div.nm-mini', h('div.nm-mini-head', h('span', 'Map'), shutBtn), mini, grip, openBtn);
+  function sizeMini() {
+    miniBox.classList.toggle('shut', small.shut);
+    miniBox.style.setProperty('--mm-w', `${small.w}px`); miniBox.style.setProperty('--mm-h', `${small.h}px`);
+  }
+  sizeMini();
+  function foldMini(shut) {
+    small.shut = shut; keep(); sizeMini(); apply();
+    build([miniBox]);
+    (shut ? openBtn : shutBtn).focus({ preventScroll: true });
+  }
+  grip.addEventListener('pointerdown', e => {
+    e.preventDefault(); grip.setPointerCapture(e.pointerId);
+    const from = { x: e.clientX, y: e.clientY, w: mini.clientWidth, h: mini.clientHeight };
+    const move = ev => { // it hangs from the top right, so it grows left and down
+      small.w = Math.round(Math.max(MM_MIN[0], Math.min(MM_MAX[0], view.clientWidth - 32, from.w - (ev.clientX - from.x))));
+      small.h = Math.round(Math.max(MM_MIN[1], Math.min(MM_MAX[1], view.clientHeight - 64, from.h + (ev.clientY - from.y))));
+      sizeMini(); apply();
+    };
+    const end = () => { grip.removeEventListener('pointermove', move); keep(); };
+    grip.addEventListener('pointermove', move); grip.addEventListener('lostpointercapture', end, { once: true });
+  });
   const panel = h('aside.nm-panel', { hidden: true, 'aria-label': 'What is picked' });
   const banner = h('div.nm-banner', { hidden: true, role: 'status' }, h('span'), h('button.nm-tool', { type: 'button', on: { click: () => (choosing ? stopChoosing() : stopLinking()) } }, 'Cancel'));
   const timeline = h('div.nm-time', { hidden: true, 'aria-label': 'Timeline' });
-  const stage = late(h('div.nm-stage', view, mini, timeline, panel, banner));
+  const stage = late(h('div.nm-stage', view, miniBox, timeline, panel, banner));
   const el = h('div.tc.nm', h('header.tc-top', back, title, count, corner), bar, stage);
 
   const nodeEls = new Map();
@@ -206,7 +237,7 @@ export function createMap(io) {
     closeList(); if (linking) stopLinking();
     screen = next;
     view.hidden = screen !== 'map';
-    mini.style.display = screen === 'map' ? '' : 'none';
+    miniBox.hidden = screen !== 'map';
     timeline.hidden = screen !== 'time';
     paint();
     if (screen === 'time') build(timeline.querySelectorAll('.nm-col'));
@@ -304,7 +335,10 @@ export function createMap(io) {
     const w = view.clientWidth, ht = view.clientHeight;
     if (!w || world.width <= 1) return; // nothing laid out yet: clamping now would shove the first view aside
     const under = covered();
-    const rest = { x: held(pan.x, world.width * zoom, w, under.x), y: held(pan.y, world.height * zoom, ht, under.y || UNDER) };
+    miniBox.style.right = under.x ? `${under.x + 8}px` : ''; // it steps aside for the panel
+    // a map wider than the view can be pulled a little further, out from under the small map
+    const aside = !under.x && !small.shut && world.width * zoom > w ? miniBox.offsetWidth + 16 : 0;
+    const rest = { x: held(pan.x, world.width * zoom, w, under.x || aside), y: held(pan.y, world.height * zoom, ht, under.y) };
     pan = give ? { x: rest.x + (pan.x - rest.x) * GIVE, y: rest.y + (pan.y - rest.y) * GIVE } : rest;
     pan = { x: Math.round(pan.x), y: Math.round(pan.y) };
     canvas.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
@@ -316,7 +350,7 @@ export function createMap(io) {
     for (const [k, v] of Object.entries(look)) miniLook.setAttribute(k, v);
     // the small map takes in what is on screen too, so the frame is never outside it
     const left = Math.min(0, look.x), top = Math.min(0, look.y);
-    mini.setAttribute('viewBox', `${left} ${top} ${Math.max(world.width, look.x + look.width) - left} ${Math.max(world.height, look.y + look.height) - top}`);
+    if (!steering) mini.setAttribute('viewBox', `${left} ${top} ${Math.max(world.width, look.x + look.width) - left} ${Math.max(world.height, look.y + look.height) - top}`);
     level.textContent = `${Math.round(zoom * 100)}%`;
     outBtn.disabled = zoom <= least() + 0.001; inBtn.disabled = zoom >= ZMAX;
     const i = Math.max(0, Math.min(ZONES.length - 1, Math.floor((w / 2 - pan.x) / zoom / ZONE_W)));
@@ -327,6 +361,9 @@ export function createMap(io) {
   function snap() {
     const from = canvas.style.transform;
     apply();
+    glide(from);
+  }
+  function glide(from) {
     if (!still() && from !== canvas.style.transform) canvas.animate([{ transform: from }, { transform: canvas.style.transform }], { duration: BEAT * 3, easing: 'steps(3, end)' });
   }
   /** Nothing of what is now shown on screen: go to the first of it. */
@@ -518,6 +555,7 @@ export function createMap(io) {
     panel.replaceChildren(...children.filter(Boolean));
     panel.hidden = false;
     panel.scrollTop = 0;
+    if (was) queueMicrotask(apply); // the small map steps out of its way
     return was ? bootIn(panel) : Promise.resolve(); // nothing in it can take the cursor until it is there
   }
   function hidePanel() {
@@ -764,12 +802,24 @@ export function createMap(io) {
     closeList();
     moveTo(pan.x - move.dx, pan.y - move.dy);
   }, { passive: false });
-  const toMini = e => { // a press on the small map looks there
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(mini.getScreenCTM().inverse());
-    moveTo(view.clientWidth / 2 - p.x * zoom, view.clientHeight / 2 - p.y * zoom);
-  };
-  mini.addEventListener('pointerdown', e => { e.preventDefault(); closeList(); mini.setPointerCapture(e.pointerId); toMini(e); });
-  mini.addEventListener('pointermove', e => { if (mini.hasPointerCapture(e.pointerId)) toMini(e); });
+  // Dragging in the small map: its picture holds still under the pointer, the frame is carried from where it was
+  // taken hold of, and the canvas follows once a screen frame.
+  let steering = null;
+  mini.addEventListener('pointerdown', e => {
+    e.preventDefault(); closeList(); mini.setPointerCapture(e.pointerId);
+    const back = mini.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(back);
+    const look = { x: -pan.x / zoom, y: -pan.y / zoom, w: view.clientWidth / zoom, h: view.clientHeight / zoom };
+    const inside = p.x >= look.x && p.x <= look.x + look.w && p.y >= look.y && p.y <= look.y + look.h;
+    steering = { back, dx: inside ? p.x - look.x : look.w / 2, dy: inside ? p.y - look.y : look.h / 2, frame: 0 };
+    if (!inside) { const from = canvas.style.transform; steer(p); glide(from); } // a press elsewhere goes there, in three steps
+  });
+  const steer = p => moveTo(-(p.x - steering.dx) * zoom, -(p.y - steering.dy) * zoom);
+  mini.addEventListener('pointermove', e => {
+    if (!steering || !mini.hasPointerCapture(e.pointerId)) return;
+    steering.at = new DOMPoint(e.clientX, e.clientY).matrixTransform(steering.back);
+    steering.frame ||= requestAnimationFrame(() => { if (!steering) return; steering.frame = 0; steer(steering.at); });
+  });
+  mini.addEventListener('lostpointercapture', () => { if (!steering) return; cancelAnimationFrame(steering.frame); steering = null; apply(); });
   const resized = new ResizeObserver(() => apply());
   resized.observe(view);
   let space = false;
