@@ -37,7 +37,7 @@ export function createRehearsal(io) {
     return h('div.rh-model.off',
       h('p', `This room needs ${SUGGESTED.name}, the model we suggest. ${io.ready() ? `Loaded now: ${io.model()}.` : 'No model is loaded on this computer.'}`),
       h('p', 'In LM Studio, search for ', h('b', SUGGESTED.search), ', download Q4_K_M, load it and start the server.'),
-      h('div.rh-acts', button('sparkles', 'Model settings', () => io.openModel()), h('a.rh-btn', { href: SUGGESTED.url, target: '_blank', rel: 'noopener' }, 'Get the model')));
+      h('div.rh-acts', button('model', 'Model settings', () => io.openModel()), h('a.rh-btn', { href: SUGGESTED.url, target: '_blank', rel: 'noopener' }, 'Get the model')));
   }
 
   // ---------- setting them up ----------

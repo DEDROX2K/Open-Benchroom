@@ -6,9 +6,9 @@ import { emptyPlan } from './plan-model.js';
 const now = () => new Date().toISOString();
 
 export const KINDS = {
-  plan: { label: 'Plan', plural: 'Plans', tag: 'Plan', icon: 'calendar', ms: 'event' },
+  plan: { label: 'Plan', plural: 'Plans', tag: 'Plan', icon: 'days-off', ms: 'event' },
   canvas: { label: 'Board', plural: 'Boards', tag: 'Board', icon: 'canvas', ms: 'dashboard' },
-  workbench: { label: 'Tasks', plural: 'Tasks', tag: 'Tasks', icon: 'list', ms: 'table_rows' },
+  workbench: { label: 'Tasks', plural: 'Tasks', tag: 'Tasks', icon: 'tasks', ms: 'table_rows' },
   page: { label: 'Page', plural: 'Pages', tag: 'Page', icon: 'file', ms: 'article' },
 };
 

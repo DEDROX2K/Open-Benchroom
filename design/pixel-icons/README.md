@@ -1,6 +1,6 @@
 # Pixel Icons
 
-714 icons, 64 animations, 79 hover motions and 30 cursors on a 7x7 pixel grid.
+746 icons, 68 animations, 245 hover motions and 30 cursors on a 7x7 pixel grid, and 36 hands on a 16x16 one.
 
 ![Every icon in the pack](images/overview.png)
 
@@ -25,6 +25,11 @@ SVG files are in `icons/<size>/` and `animated/<size>/`. Or use the one-file com
 [example.html](example.html) shows all of it. [preview.html](preview.html) lists every icon.
 
 Cursors: load `cursors/cursors.js`. The cursor inverts whatever is under it.
+
+## Hands
+
+`hands/<16|32|48>/*.svg`: 36 hands on the cursors' 16x16 grid. Drawn in `src/hands.txt`, moved by `src/hand-motions.txt`.
+In the app: `icon('hand-wave')` or `hand('hand-wave', 32)`.
 
 ## Change
 

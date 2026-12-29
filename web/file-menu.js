@@ -9,7 +9,7 @@ import * as drive from './drive.js';
 export const dotsButton = open => h('button.icon-btn', { type: 'button', title: 'Page menu', 'aria-label': 'Page menu', 'aria-haspopup': 'menu', html: icon('more', 20), on: { click: e => open(e.currentTarget) } });
 
 export function openFileMenu(anchor, items) {
-  const calc = { label: `Calculator${calculatorOpen() ? '  ✓' : ''}`, icon: 'hash', run: toggleCalculator };
+  const calc = { label: `Calculator${calculatorOpen() ? '  ✓' : ''}`, icon: 'calculator', run: toggleCalculator };
   const list = menu(anchor, [calc, '-', ...items.filter(Boolean)]);
   list?.classList.add('pg-menu');
   return list;

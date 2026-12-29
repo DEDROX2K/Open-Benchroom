@@ -696,8 +696,9 @@ export function installCompass(host) {
     if (screen !== 'rehearse' && rehearsal) { rehearsal.destroy(); rehearsal = null; }
     paintStatus(); paintToggle();
     pauseBtn.textContent = S.data.paused ? 'Resume Compass' : 'Pause Compass';
+    const TAB_ICONS = { home: 'home', timeline: 'timeline', past: 'story-past', present: 'story-present', future: 'story-future', checkin: 'calendar-check' };
     const tabs = [['home', 'Home'], ['timeline', 'Timeline'], ...STAGES.map(s => [s, STAGE_NAMES[s]]), ['checkin', 'Check-in']];
-    nav.replaceChildren(...tabs.map(([id, label]) => h('button.cm-tab' + (screen === id ? '.on' : ''), { type: 'button', disabled: !c && id !== 'timeline' && id !== 'home', 'aria-current': screen === id ? 'page' : null, on: { click: () => go(id, id === 'checkin' ? { week: '' } : {}) } }, label)));
+    nav.replaceChildren(...tabs.map(([id, label]) => h('button.cm-tab' + (screen === id ? '.on' : ''), { type: 'button', disabled: !c && id !== 'timeline' && id !== 'home', 'aria-current': screen === id ? 'page' : null, on: { click: () => go(id, id === 'checkin' ? { week: '' } : {}) } }, h('span', { html: icon(TAB_ICONS[id], 14) }), label)));
     const lib = !!c && STAGES.includes(screen) && view.library && !S.data.paused;
     drawer.hidden = !lib; side.classList.toggle('with-lib', lib);
     // keep the writing cursor where it was when the screen is rebuilt

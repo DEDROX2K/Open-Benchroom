@@ -17,9 +17,9 @@ const wide = v => `${(v / W) * 100}%`;
 export const CARDS = [
   { id: 'loop', name: 'Loop Map', icon: 'loop', line: 'A habit, its lie, why it matters, the way out.', side: 'left', colour: '#DF3A34', left: 371, path: 'M693 302H798L909 413V477L927 494H969', dot: [969, 494] },
   { id: 'life', name: 'Life Timeline', icon: 'timeline', line: 'Your eras, their moments, how each one felt.', side: 'left', colour: '#FF9300', left: 262, path: 'M584 498H688L762 545H812', dot: [812, 545] },
-  { id: 'calibration', name: 'Calibration', icon: 'user', line: 'Sixty statements, drawn as a five-trait map.', side: 'left', colour: '#9B2FDB', left: 331, path: 'M653 765H757L866 699V664L884 652H927', dot: [927, 652] },
+  { id: 'calibration', name: 'Calibration', icon: 'calibration', line: 'Sixty statements, drawn as a five-trait map.', side: 'left', colour: '#9B2FDB', left: 331, path: 'M653 765H757L866 699V664L884 652H927', dot: [927, 652] },
   { id: 'fear', name: 'Fear list', icon: 'fire', line: 'Name it, rate it, and follow it down.', side: 'right', colour: '#00C97B', left: 1251, path: 'M1251 303H1180L1103 381V658L1090 671H1060', dot: [1060, 671] },
-  { id: 'sectors', name: 'Sector Grid', icon: 'grid', line: 'Each part of life: now, and as you want it.', side: 'right', colour: '#3B7BD9', left: 1324, path: 'M1324 511H1292L1254 545V630L1151 733V802', dot: [1151, 802] },
+  { id: 'sectors', name: 'Sector Grid', icon: 'sectors', line: 'Each part of life: now, and as you want it.', side: 'right', colour: '#3B7BD9', left: 1324, path: 'M1324 511H1292L1254 545V630L1151 733V802', dot: [1151, 802] },
   { id: 'story', name: 'Your story', icon: 'book', line: 'Past, present and future, in your own words.', side: 'right', colour: '#DDDC2B', left: 1430, path: 'M1430 740H1378L1320 716V657L1160 584V536', dot: [1160, 536] },
 ];
 

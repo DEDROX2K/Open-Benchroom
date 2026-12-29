@@ -19,7 +19,7 @@ import { KINDS, instruction, isChanged, setInstruction } from './instructions.js
 import { modelSection } from './model.js';
 import { screenHead, arrive } from './game.js';
 
-const TAB_ICONS = { general: 'settings', ai: 'sparkles', instructions: 'edit', look: 'palette', memory: 'edit', computer: 'folder' };
+const TAB_ICONS = { general: 'settings', ai: 'model', instructions: 'prompt', look: 'palette', memory: 'memory', computer: 'folder' };
 const TABS = [['general', 'General'], ['ai', 'AI and model'], ['instructions', 'Instructions'], ['look', 'Look and sound'], ['memory', 'Memory and prompts'], ['computer', 'This computer']];
 
 export async function renderSettings(root, host, wanted) {
@@ -38,7 +38,7 @@ export async function renderSettings(root, host, wanted) {
   // A row: its name, "?" for the explanation (hover, or click to keep it open), a note about its state, the control.
   const row = (label, control, help, note) => {
     const text = help ? h('p.set-help', { hidden: true }, help) : null;
-    const q2 = help ? h('button.set-q', { type: 'button', title: help, 'aria-label': `About ${label}`, 'aria-expanded': 'false', on: { click: () => { text.hidden = !text.hidden; q2.setAttribute('aria-expanded', String(!text.hidden)); } } }, '?') : null;
+    const q2 = help ? h('button.set-q', { type: 'button', title: help, 'aria-label': `About ${label}`, 'aria-expanded': 'false', on: { click: () => { text.hidden = !text.hidden; q2.setAttribute('aria-expanded', String(!text.hidden)); } } }, h('span', { html: icon('help', 14) })) : null;
     return h('div.set-item', { 'data-find': `${label} ${help || ''}`.toLowerCase() },
       h('div.tk-row.set-row', h('span.tk-name', h('span.tk-text', label)), q2, h('span.tk-gap'), note || null, control), text);
   };

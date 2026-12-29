@@ -16,7 +16,7 @@ body.compass-open.has-chrome .chrome { display: flex !important; }
 .cm-head h1 { flex: 1; margin: 0; font: 500 var(--ds-fs-2xl)/36px var(--head); }
 .cm-status, .cm-quiet { margin: 0; color: var(--ds-ink-2); font: 400 var(--ds-fs-sm)/16px var(--mono); }
 .cm-nav { display: flex; flex-wrap: wrap; gap: var(--ds-s4); border-bottom: 1px solid var(--ds-ink); }
-.cm-tab { height: var(--ds-h-md); padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ds-ink-2); font: 400 var(--ds-fs-sm)/16px var(--mono); cursor: var(--cur-pointer, pointer); }
+.cm-tab { display: inline-flex; align-items: center; gap: var(--ds-s1); height: var(--ds-h-md); padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ds-ink-2); font: 400 var(--ds-fs-sm)/16px var(--mono); cursor: var(--cur-pointer, pointer); }
 .cm-tab:hover { color: var(--ds-ink); }
 .cm-tab.on { color: var(--ds-ink); border-bottom-color: var(--ds-accent); }
 .cm-tab:disabled { opacity: .4; pointer-events: none; }
@@ -483,6 +483,8 @@ body.compass-open .gm-stage { z-index: 2; }
 .tc .tc-arrows .tc-auto[aria-pressed="true"] { background: #14D3A8; color: #06503F; }
 .tc-arrows .tc-auto[aria-pressed="true"] ~ .tc-prev, .tc-arrows .tc-auto[aria-pressed="true"] ~ .tc-next { opacity: .4; }
 .tc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 12px 8px; }
+.tc-way { display: inline-block; vertical-align: middle; line-height: 0; }
+.sg-ic { display: inline-block; vertical-align: top; margin-right: var(--ds-s2); line-height: 0; }
 .tc-head h3 { margin: 0; text-transform: uppercase; font: 400 20px/24px var(--mono); letter-spacing: 0; }
 .tc-head span { font: 400 20px/24px var(--mono); }
 .tc-row { position: relative; margin-bottom: 4px; }

@@ -9,24 +9,24 @@ import { createBodyMap } from './body-map.js';
 
 export const GROUPS = [
   { name: 'Start here', spaces: [
-    { name: 'Calibration', icon: 'user', open: 'calibration', line: 'Sixty statements about you, in five stops, drawn as a five-trait map.' },
+    { name: 'Calibration', icon: 'calibration', open: 'calibration', line: 'Sixty statements about you, in five stops, drawn as a five-trait map.' },
   ] },
   { name: 'Notice what repeats', spaces: [
     { name: 'Loop Map', icon: 'loop', open: 'loop', line: 'A habit, its lie, why it matters, the way out.' },
     { name: 'Weather Log', icon: 'cloud', line: 'The feeling you had, hour by hour.' },
-    { name: 'Body Map', icon: 'user', line: 'Where you feel it, and what it is.' },
+    { name: 'Body Map', icon: 'body-map', line: 'Where you feel it, and what it is.' },
     { name: 'Energy Ledger', icon: 'battery', line: 'What drained you and what restored you.' },
   ] },
   { name: 'Say what it is', spaces: [
     { name: 'Feeling Ladder', icon: 'ladder', line: 'Climb from “okay” to the exact feeling.' },
     { name: 'Unsaid Board', icon: 'sticky-note', line: 'Things you would say, kept unsent.' },
-    { name: 'Rehearsal Room', icon: 'voice-duo', open: 'rehearse', line: 'Practise a hard conversation.' },
+    { name: 'Rehearsal Room', icon: 'rehearse', open: 'rehearse', line: 'Practise a hard conversation.' },
   ] },
   { name: 'Weigh it', spaces: [
     { name: 'Fear', icon: 'fire', open: 'fear', line: 'Name it, rate it, and follow it down to what is beneath.' },
     { name: 'Control Grid', icon: 'grid-2x2', line: 'What you can control, and what matters.' },
     { name: 'Worst-Case Ladder', icon: 'warning', line: 'Test your fears against what is true.' },
-    { name: 'Sector Grid', icon: 'grid', open: 'sectors', line: 'Each part of life: now, and as you want it.' },
+    { name: 'Sector Grid', icon: 'sectors', open: 'sectors', line: 'Each part of life: now, and as you want it.' },
   ] },
   { name: 'Know yourself', spaces: [
     { name: 'Role Wheel', icon: 'mask', line: 'The roles you play and what they cost.' },
@@ -35,7 +35,7 @@ export const GROUPS = [
     { name: 'Comparison Trace', icon: 'users', open: 'compare', line: 'Who you measure yourself against.' },
   ] },
 ];
-const picture = name => `<svg class="ic" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>`;
+const picture = name => `<svg class="ic" data-i="${name}" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>`;
 
 /** `on`: { start(), justify(), stage(id), open(screen), story(), timeline(), checkin(), cycle(id), next(), pause() }. Returns { el, update(state), play() }. */
 export function createHome(on) {
@@ -59,7 +59,7 @@ export function createHome(on) {
   const el = h('div.cmh', map.el, h('div.cmh-spaces', groups), story, foot);
   // Light and shadow sits under the figure too, above Review.
   const sides = late(h('button.cmh-review.cmh-sides', { type: 'button', on: { click: () => on.open('sides') } },
-    h('i.ls-dot', { 'aria-hidden': 'true' }), h('b', 'Light and shadow'), h('small', 'What helps you can also cost you. One quality, two sides.')));
+    h('span.cmh-ic', { html: picture('light-shadow') }), h('b', 'Light and shadow'), h('small', 'What helps you can also cost you. One quality, two sides.')));
   // Review sits under the figure. It only opens when pressed: nothing asks you to.
   const review = late(h('button.cmh-review', { type: 'button', on: { click: () => on.open('review') } },
     h('span.cmh-ic', { html: picture('clock') }), h('b', 'Review'), h('small', 'Your own words and ratings, then and now.')));
@@ -81,8 +81,8 @@ export function createHome(on) {
       state.startNext ? link('Start the next cycle', 'right', on.next, '.go') : null,
     ].filter(Boolean));
     foot.replaceChildren(...[
-      link('Dates and check-in day', 'calendar', on.timeline),
-      link(state.paused ? 'Resume Compass' : 'Pause Compass', 'clock', on.pause),
+      link('Dates and check-in day', 'calendar-check', on.timeline),
+      link(state.paused ? 'Resume Compass' : 'Pause Compass', state.paused ? 'right' : 'pause', on.pause),
       ...state.cycles.map(c => link(c.label, 'back', () => on.cycle(c.id))),
     ]);
   }

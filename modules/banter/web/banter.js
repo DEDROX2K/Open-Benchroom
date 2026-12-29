@@ -2,9 +2,11 @@
 // They sit bottom right, show each line as text and say it out loud with the computer's own voices (text-to-speech runs on
 // this machine only: online voices are never picked). The text you type goes to the local model only (POST /api/m/banter/talk).
 // The top-bar button (web/chrome.js) toggles the window through the "banter.toggle" event.
+import { icon } from '/ui.js';
+
 const BLU = `<svg viewBox="0 0 80 120" aria-hidden="true"><path d="M34 6C48 -2 62 8 66 28C70 52 76 78 72 100C71 108 70 114 69 116C52 119 30 118 10 114C8 100 12 78 14 56C17 34 22 12 34 6Z" fill="#2442BF"/><ellipse cx="46" cy="50" rx="2.3" ry="5" transform="rotate(14 46 50)" fill="#fff"/><ellipse cx="60" cy="53" rx="2.3" ry="5" transform="rotate(8 60 53)" fill="#fff"/></svg>`;
 const YOLK = `<svg viewBox="0 0 90 80" aria-hidden="true"><path d="M20 36C26 14 48 2 66 14C80 24 84 50 88 68C86 74 85 76 84 77C62 79 38 78 6 80C4 66 12 52 20 36Z" fill="#FFB92E"/><ellipse cx="38" cy="38" rx="2.2" ry="5.5" fill="#5A1F2A"/><ellipse cx="56" cy="38" rx="2.2" ry="5.5" fill="#5A1F2A"/></svg>`;
-const SPEAKER = on => `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8z"/>${on ? '<path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/>' : '<path d="M13.5 8l4 4M17.5 8l-4 4"/>'}</svg>`;
+const SPEAKER = on => icon(on ? 'sound' : 'mute', 16);
 
 const TEXTUAL = new Set(['text', 'search', 'email', 'url', 'tel', 'number', '']);
 const isField = el => el && !el.closest?.('.banter, [data-no-banter]') && (
