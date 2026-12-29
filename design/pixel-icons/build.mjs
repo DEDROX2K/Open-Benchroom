@@ -248,12 +248,7 @@ for (const h of hovers) if (!pack.some(i => i.name === h.name)) errors.push(`src
 const hand = { fist: handParts.fist, states: {} };
 for (const [k, p] of Object.entries(handParts)) if (k !== 'fist') (hand.states[k.split('.')[0]] ??= {})[k.split('.')[1]] = p;
 // Joined clips, for places that can only show a file. The same parts, played one after another. The number is how often a repeating part runs.
-const STORIES = {
-  'hand-loading-saved': ['hand: counts, then thumbs up', ['loading', 2], ['saved']],
-  'hand-loading-error': ['hand: counts, then thumbs down', ['loading', 2], ['error']],
-  'hand-thinking-writing-done': ['hand: thinks, writes, then OK', ['thinking', 2], ['writing', 2], ['done']],
-  'hand-welcome-waiting': ['hand: waves, then one finger up for your turn', ['welcome'], ['waiting', 1]],
-};
+const STORIES = {};
 for (const [name, [about, ...steps]] of Object.entries(STORIES)) {
   const f = [], t = [], put = (g, ms) => { if (f.length && f.at(-1).join() === g.join()) t[t.length - 1] = Math.max(t.at(-1), ms); else { f.push(g); t.push(ms); } };
   const fist = () => put(hand.fist.frames[0], hand.fist.times[0]);
@@ -276,14 +271,18 @@ const hands = Object.fromEntries(parse('src/hands.txt').map(h => {
   if (h.rows.length !== 16 || h.rows.some(r => !/^[.#]{16}$/.test(r))) errors.push(`${h.at} ${h.name}: hands need a 16x16 grid of . and #`);
   return [h.name, h.rows];
 }));
+// drawings that are only frames (src/hand-frames.txt)
+const handExtra = Object.fromEntries(parse('src/hand-frames.txt').map(h => [h.name, h.rows]));
 function handFrame(name, ops) {
   let cells = new Set();
-  const load = n => { if (!hands[n]) errors.push(`src/hand-motions.txt: no hand named ${n}`); cells = new Set((hands[n] || []).flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? [x + ',' + y] : [])))); };
+  const load = n => { const rows = hands[n] || handExtra[n];
+    if (!rows) errors.push(`src/hand-motions.txt: no hand named ${n}`); cells = new Set((rows || []).flatMap((r, y) => [...r].flatMap((c, x) => (c === '#' ? [x + ',' + y] : [])))); };
   const map = fn => { cells = new Set([...cells].map(k => fn(...k.split(',').map(Number)).join(','))); };
   load(name);
   for (const op of ops) {
     const n = op.slice(op[0] === '+' ? 1 : 2).split(',').map(Number);
     if (op[0] === '=') load(op.slice(1));
+    else if (op === 'c') cells = new Set([...cells].filter(k => Number(k.split(',')[1]) <= 15));
     else if (op[0] === 'm') map((x, y) => [x + n[0], y + n[1]]);
     else if (op[0] === 'l') map((x, y) => [x + (y < 6 ? n[0] : y < 10 ? Math.trunc(n[0] / 2) : 0), y]);
     else if (op[0] === 'p') map((x, y) => (x >= n[0] && x <= n[2] && y >= n[1] && y <= n[3] ? [x + n[4], y + n[5]] : [x, y]));

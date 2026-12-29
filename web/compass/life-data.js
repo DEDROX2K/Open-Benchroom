@@ -9,7 +9,7 @@ export const FEELINGS = [['#00C875', 'Great'], ['#4CD313', 'Good'], ['#3B7BD9', 
 export const LINE_NAMES = ['My life', 'Work', 'People', 'Places', 'Health'];
 export const SHAPE_NAMES = { blob: 'Blob', flower: 'Flower', burst: 'Burst', hexagon: 'Hexagon', star: 'Star', circle: 'Circle', triangle: 'Triangle' };
 // Pictures that can sit inside a point (names from ../icons-all.js).
-export const ICONS = ['heart', 'home', 'book', 'briefcase', 'plane', 'car', 'gift', 'birthday', 'music', 'trophy', 'flag', 'rocket', 'first-aid', 'skull', 'fire', 'bolt', 'smile', 'frown', 'cat'];
+export const ICONS = ['heart', 'home', 'book', 'briefcase', 'plane', 'car', 'gift', 'birthday', 'music', 'trophy', 'flag', 'rocket', 'apple', 'skull', 'fire', 'bolt', 'smile', 'frown', 'cat'];
 export const MAX_LANES = 8;
 
 export const emptyTimeline = () => ({ born: null, lanes: 2, moments: [], at: 0 });

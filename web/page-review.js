@@ -1,6 +1,7 @@
 // "AI review" in Pages: the model reads the page and lists what it would change, in the side panel. Nothing in the page
 // changes until a suggestion is accepted.
 import { h, toast, icon } from './ui.js';
+import { clip } from './icon-life.js';
 import { AiThread } from './aichat.js';
 import { play } from './sound.js';
 import { flatten, findQuote } from './margin-model.js';
@@ -41,7 +42,7 @@ export function createReview({ host, dock, screen, view, thinking, beforeOpen, o
 
   function paint() {
     again.hidden = !!ctl;
-    if (ctl) return body.replaceChildren(h('p.rv-note', 'Reading your page…'), h('button.btn.sm', { type: 'button', on: { click: () => close() } }, 'Stop'));
+    if (ctl) return body.replaceChildren(h('p.rv-note', { html: `${clip('ai-reading', { size: 14, loop: true })} Reading your page…` }), h('button.btn.sm', { type: 'button', on: { click: () => close() } }, 'Stop'));
     if (problem) return body.replaceChildren(h('p.rv-note', problem));
     if (!items?.length) return body.replaceChildren(h('p.rv-note', items?.done ? 'That was the last suggestion.' : 'No suggestions. The page reads well.'));
     body.replaceChildren(cut ? h('p.rv-note', 'The page is long, so only the first part was read.') : '',

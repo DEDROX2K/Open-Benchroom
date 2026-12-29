@@ -67,6 +67,7 @@ const byId=new Map(items.map(i=>[i.id,i]));
 let notes={};
 try{notes=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(notes))}catch{}};
+for(const id in notes)if(!byId.has(id))delete notes[id]; // deleted since
 let big=false,manage=false,editing=null,shown=[];
 const svg=i=>{const z=i.g*(i.g===16?2:4)*(big?2:1);return `<svg width="${z}" height="${z}" viewBox="0 0 ${i.g} ${i.g}"><path d="${i.d}"/></svg>`};
 const attrs=id=>`${notes[id]?.del?' data-del':''}${notes[id]?.chg!==undefined?' data-chg':''}`;

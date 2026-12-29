@@ -13,7 +13,7 @@ import { setPose } from './pixel-cursor.js';
 export const CURSOR = {
   ai: 'look-up',        // the pointer is on an AI button
   make: 'done-clap',    // the pointer is on a button that creates something
-  done: 'done-sparkle', answered: 'ai-translate', failed: 'error-facepalm',
+  done: 'done-sparkle', answered: 'ai-translate', failed: 'error',
 };
 const AI = '.sg-toggle, [data-ai]', MAKE = '[data-make], .tab-new, .nv-new';
 const FRAME = 160; // the old-system look: no frame is shorter than this

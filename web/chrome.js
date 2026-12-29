@@ -370,7 +370,7 @@ export function mountChrome(host) {
     if (Date.now() - navFetched < 4000 && navFiles) return;
     navFetched = Date.now();
     drive.listFiles().then(fs => { navFiles = fs; if (nav) paintFiles(); })
-      .catch(() => { if (nav && !navFiles) { tree.replaceChildren(h('div.nv-empty', { html: `${clip('error-facepalm')} Couldn’t load your files.` })); } });
+      .catch(() => { if (nav && !navFiles) { tree.replaceChildren(h('div.nv-empty', { html: `${clip('error')} Couldn’t load your files.` })); } });
   }
   const KNOWN_ICON = { home: 'home', file: 'file', journal: 'journal', chat: 'chat', model: 'sparkles', settings: 'settings', calendar: 'calendar' };
   // A docked panel stays as you move between screens (and refreshes what is open); a panel over the page closes.

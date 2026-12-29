@@ -185,7 +185,7 @@ export async function renderPage(root, host, fileId) {
   const set = (label, hot = false) => {
     if (status.title === label) return;
     status.title = label; status.classList.toggle('hot', hot);
-    status.innerHTML = hot ? `${clip('error-facepalm')} ${label}` : savedMark(label);
+    status.innerHTML = hot ? `${clip('error')} ${label}` : savedMark(label);
   };
   // A page last written by the old editor is copied aside, untouched, before the new one first writes over it.
   const original = !whole0.data.blocks && !whole0.data.pages && whole0.body.trim() ? start.text : null;
