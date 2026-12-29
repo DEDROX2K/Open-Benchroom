@@ -587,7 +587,7 @@ export function installCompass(host) {
 
   // Node map (map.js): each node and link is saved by itself, and the newer copy of each wins.
   let map = null, example = null; // example: a made-up map being looked at, held in memory and never saved
-  let offered = false, fetching = false; // while nothing of your own is written, it opens on the example
+  let fetching = false;
   const mineEmpty = () => !(S.data.map?.nodes || []).some(n => !n.gone);
   async function showExample(on) {
     let next = null;
@@ -609,10 +609,6 @@ export function installCompass(host) {
     const data = () => example || (S.data.map ||= emptyMap());
     const save = () => { if (!example) store.save(); };
     if (fetching) return;
-    if (!offered && !arriving) {
-      offered = true;
-      if (!example && mineEmpty()) { if (!data().started) { data().started = ymd(new Date()); store.save(); } return void showExample(true); }
-    }
     if (!map) {
       for (const n of data().nodes) for (const f of ['title', 'text', 'tag', 'alt']) seen.set(`map/${n.id}/${f}`, crisisCount(n[f] || '')); // old words don't stop you again
       for (const l of data().links) seen.set(`map/${l.id}`, crisisCount(l.rel || ''));
@@ -623,7 +619,7 @@ export function installCompass(host) {
         // the first day moves one back, so the next zone is open
 skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`); d.setDate(d.getDate() - 1); data().started = ymd(d); save(); },
         put: (kind, record) => {
-          const list = data()[kind], i = list.findIndex(x => x.id === record.id);
+          const list = (data()[kind] ||= []), i = list.findIndex(x => x.id === record.id);
           if (i < 0) list.push(record); else list[i] = record;
           save();
         },
@@ -761,7 +757,6 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     if (screen !== 'life' && life) { life.destroy(); life = null; }
     if (screen !== 'review' && review) { review.destroy(); review = null; }
     if (screen !== 'map' && map) { map.destroy(); map = null; example = null; }
-    if (screen !== 'map') offered = false;
     if (screen !== 'compare' && compare) { compare.destroy(); compare = null; }
     if (screen !== 'rehearse' && rehearsal) { rehearsal.destroy(); rehearsal = null; }
     paintStatus(); paintToggle();

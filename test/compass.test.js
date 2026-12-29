@@ -5,7 +5,7 @@ import { scores, STATEMENTS } from '../web/compass/traits.js';
 import { blankFear, liveFears, draftFear, reached, pickBody, column, moveFear } from '../web/compass/fear-data.js';
 import { STARTERS, GROUPS as SIDE_GROUPS, livePairs, blankPair, isEmpty, hasMoment, posAfter, preview } from '../web/compass/sides-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
-import { SEEDS, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, ports, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, INDENT, NODE_W, NODE_H } from '../web/compass/map-data.js';
+import { SEEDS, NET, netOf, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, ports, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, NODE_W, NODE_H } from '../web/compass/map-data.js';
 import { liveMoments, rangeFor, dateLabel } from '../web/compass/life-data.js';
 import { hasCrisis, crisisCount, crisisLine } from '../web/compass/safety.js';
 
@@ -204,8 +204,8 @@ test('node map: nothing is laid on anything else, and a moved node stays put', (
   const { at } = layout(nodes, links);
   const boxes = [...at.values()];
   for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= NODE_W || Math.abs(a.y - b.y) >= NODE_H);
-  assert.equal(at.get('n4').x, at.get('n0').x + INDENT); // a cost or excuse steps in under what it hangs off
-  assert.ok(at.get('n4').y > at.get('n0').y);
+  assert.ok(at.get('n4').x > at.get('n0').x + NODE_W); // what a card leads to sits to its right
+  assert.ok(Math.abs(at.get('n4').y - at.get('n0').y) < NODE_H);
   assert.deepEqual(layout([{ ...nodes[0], x: 500, y: 600 }], []).at.get('n0'), { x: 500, y: 600 });
   assert.match(route(at.get('n0'), at.get('n4')).d, /^M/);
 });
@@ -224,6 +224,7 @@ test('node map: the newer next step wins when two copies meet', () => {
   assert.equal(mergeMap({ step: step(1) }, { step: step(2) }).step.text, 't2');
   assert.equal(mergeMap({ step: step(3) }, {}).step.text, 't3');
   assert.equal(mergeMap({}, {}).step, null);
+  assert.equal(mergeMap({ spots: [{ id: 'P01', x: 1, at: 1 }] }, { spots: [{ id: 'P01', x: 2, at: 2 }] }).spots[0].x, 2);
 });
 
 test('node map: a chain is told event, cost, excuse, then what repeats, starting from the picked card', () => {
@@ -257,4 +258,16 @@ test('node map: every wire on a side of a card gets its own place', () => {
   assert.equal(new Set(atA).size, 3);
   assert.deepEqual(atA, [...atA].sort((x, y) => x - y));
   assert.ok(atA.every(o => Math.abs(o) < NODE_H / 2));
+});
+
+test('node map: the question net fits its days, leads only to its own questions, and follows an answered card', () => {
+  assert.equal(SEEDS.length, 153);
+  const { at } = layout(SEEDS.map(s => ({ ...s, ask: s.id })), netOf([]));
+  const boxes = [...at.values()];
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= NODE_W || Math.abs(a.y - b.y) >= NODE_H);
+  assert.equal(new Set(SEEDS.map(s => s.id)).size, SEEDS.length);
+  const ids = new Set(SEEDS.map(s => s.id));
+  for (const [a, b, rel] of NET) assert.ok(ids.has(a) && ids.has(b) && a !== b && rel, `${a} ${b}`);
+  const [first] = netOf([{ id: 'n1', ask: 'P07' }], [['P07', 'P08', 'caused']]);
+  assert.deepEqual([first.a, first.b, first.rel], ['n1', 'P08', 'caused']);
 });

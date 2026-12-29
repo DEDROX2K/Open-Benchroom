@@ -1418,28 +1418,29 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .tc .nm-add[hidden] { display: none; }
 
 .nm-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; pointer-events: none; }
-.nm-lines path { stroke: var(--nm); stroke-width: 2; }
+.nm-lines path { stroke: var(--nm); stroke-width: 4; }
 .nm-lines rect { fill: var(--nm); }
-.nm-lines .flip path { stroke-width: 4; }
+.nm-lines .flip path { stroke-width: 6; }
 .nm-lines path.hit, .nm-lines .flip path.hit, .nm-lines .hot path.hit, .nm-lines g.lit path.hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
 .nm-lines g:is(:hover, .cut) { opacity: 1; }
-.nm-lines g:is(:hover, .cut) path:not(.pulse, .hit) { stroke-width: 6; }
+.nm-lines g:is(:hover, .cut) path:not(.pulse, .hit) { stroke-width: 8; }
 .nm-rel:not(.ai) { pointer-events: auto; cursor: pointer; }
 .tc .nm-cut { position: absolute; z-index: 4; display: inline-flex; align-items: center; gap: 8px; width: max-content; height: var(--ds-h-md); padding: 0 12px; transform: translate(-50%, -50%); border: 2px solid #DF2F4A; border-radius: 4px; background: #fff; color: #DF2F4A; font: 600 12px/16px var(--mono); pointer-events: auto; }
 .nm-lines .ai path { stroke-dasharray: 8 6; }
 .nm-lines path.ghost { stroke: #0F0F0A; stroke-dasharray: 4 4; }
-.nm-lines .hot path { stroke-width: 4; }
+.nm-lines .hot path { stroke-width: 6; }
 .nm-lines g.far { opacity: .16; }
 .nm-lines g.lit { opacity: 1; }
-.nm-lines g.lit path:not(.pulse) { stroke-width: 4; }
-.nm-lines path.pulse { stroke-width: 8; }
-.nm-lines .flip path.pulse { stroke-width: 10; }
+.nm-lines g.lit path:not(.pulse) { stroke-width: 6; }
+.nm-lines path.pulse { stroke-width: 14; }
+.nm-lines .flip path.pulse { stroke-width: 16; }
 .nm-lines path.new { stroke-dasharray: 1; animation: tc-draw .32s steps(3, end) both; }
 .nm-rels { position: absolute; left: 0; top: 0; pointer-events: none; }
 .nm-rel { position: absolute; z-index: 1; width: max-content; max-width: 96px; transform: translate(-50%, -50%); padding: 2px 4px; border-radius: 4px; background: #EDEDEF; color: #6E6E73; font: 400 11px/12px var(--mono); text-align: center; }
 .nm-rel.hot { z-index: 3; background: #fff; box-shadow: 0 0 0 2px #0F0F0A; color: #0F0F0A; }
 .nm-rel.far { visibility: hidden; }
 .nm-lines.wait, .nm-rels.wait { visibility: hidden; }
+.nm-lines.still path.pulse { display: none; }
 
 .tc .nm-node { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; box-sizing: border-box; width: 272px; height: 152px; padding: 12px 12px 12px 20px; border-radius: 0 4px 4px 0; background: linear-gradient(var(--nm), var(--nm)) left / 6px 100% no-repeat #fff; text-align: left; touch-action: none; }
 .nm-node:hover { z-index: 4; }
@@ -1450,7 +1451,7 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-title { flex: none; font: 400 16px/20px var(--mono); }
 .nm-text { -webkit-line-clamp: 3; font: 400 14px/20px var(--mono); color: #6E6E73; }
 .tc .nm-node.seed { background: linear-gradient(var(--nm), var(--nm)) left / 6px 100% no-repeat #E4E4E6; }
-.nm-node.seed .nm-title { -webkit-line-clamp: 4; font-size: 14px; color: #3D3D42; }
+.nm-node:is(.seed, .asking) .nm-title { -webkit-line-clamp: 6; font-size: 12px; line-height: 16px; color: #3D3D42; }
 .tc .nm-node.locked { background: linear-gradient(#B9B9BD, #B9B9BD) left / 6px 100% no-repeat #E2E2E4; color: #6E6E73; }
 .tc .nm-node.sel { outline: 2px solid #0F0F0A; outline-offset: 2px; }
 .tc .nm-node.from, .tc .nm-node.to { outline: 4px solid #14D3A8; outline-offset: 2px; }
@@ -1482,6 +1483,17 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .nm-same { margin: 0; padding: 8px 12px; border-radius: 4px; border: 2px dashed #E8A100; font: 400 12px/16px var(--mono); }
 .nm-quiet { margin: 0; font: 400 12px/16px var(--mono); color: #6E6E73; }
+/* the question net: where a card leads, and why */
+.nm-why { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 4px; background: #EDEDEF; }
+.nm-why[hidden] { display: none; }
+.nm-why h4, .nm-why p { margin: 0; }
+.nm-why h4 { font: 400 11px/16px var(--mono); text-transform: uppercase; color: #6E6E73; }
+.nm-why > p:not(.nm-quiet) { font: 400 14px/20px var(--mono); }
+.tc .nm-next { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 12px; border-radius: 4px; background: #EDEDEF; text-align: left; }
+.tc .nm-next:is(:hover, :focus-visible) { background: #DDDDDF; }
+.nm-next small { font: 400 11px/16px var(--mono); text-transform: uppercase; color: #6E6E73; }
+.nm-next span { font: 400 12px/16px var(--mono); }
+.nm-pair { display: flex; align-items: stretch; gap: 4px; }
 .nm-links { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .nm-link { display: grid; grid-template-columns: 112px minmax(0, 1fr) 28px; align-items: center; gap: 4px; }
 .nm .nm-link input.nm-word { height: var(--ds-h-sm); padding: 0 8px; font-size: 12px; }

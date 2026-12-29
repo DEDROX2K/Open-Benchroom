@@ -3,8 +3,11 @@
 // DOM: tested in test/compass.test.js.
 //
 // Saved in Compass.compass as `map`: { started, nodes: [{ id, zone, type, when, title, text, tag, alt, ask, x, y, at }],
-// links: [{ id, a, b, rel, at }] }. A removed node or link stays as { id, gone, at } so that an older copy elsewhere
+// links: [{ id, a, b, rel, at }], spots: [{ id, x, y, at }] }, a spot being where a question not yet answered was moved to. A removed node or link stays as { id, gone, at } so that an older copy elsewhere
 // can't bring it back.
+
+import { SEEDS, NET } from './map-net.js';
+export { SEEDS, NET };
 
 export const ZONES = [
   { id: 'p', name: 'Past', day: 1 },
@@ -16,34 +19,34 @@ export const zoneOf = id => ZONES.find(z => z.id === id) || ZONES[0];
 
 /** What a node can be. There is no kind for what went well: this map is for what went wrong and what is missing. */
 export const TYPES = {
-  context: { icon: 'node-context', name: 'Context', zones: 'p', ask: 'Where did you come from, and what was expected of you?' },
+  context: { icon: 'node-context', name: 'Context', zones: 'pt', ask: 'Where did you come from, and what was expected of you?' },
   event: { icon: 'node-event', name: 'Event', zones: 'ptr', ask: 'What did you do, or not do?' },
   cost: { icon: 'node-cost', name: 'Cost', zones: 'ptfr', ask: 'What did it cost you, or someone else?' },
   excuse: { icon: 'node-excuse', name: 'Excuse', zones: 'ptfr', ask: 'What did you tell yourself?' },
-  flip: { icon: 'node-flip', name: 'Flip', zones: 'ptr', ask: 'What good name do you give this failure?' },
+  flip: { icon: 'node-flip', name: 'Flip', zones: 'ptfr', ask: 'What good name do you give this failure?' },
   turn: { icon: 'node-turn', name: 'Turning point', zones: 'ptfr', ask: 'Where could you have made another move?' },
-  repeat: { icon: 'node-repeat', name: 'Repeat', zones: 'ptf', ask: 'What keeps happening, in more than one place?' },
-  aim: { icon: 'node-aim', name: 'Aim', zones: 'f', ask: 'What will be true if this goes as you want?' },
-  gap: { icon: 'node-gap', name: 'Gap', zones: 'fr', ask: 'What is missing: a first step, a person, a date?' },
+  repeat: { icon: 'node-repeat', name: 'Repeat', zones: 'ptfr', ask: 'What keeps happening, in more than one place?' },
+  aim: { icon: 'node-aim', name: 'Aim', zones: 'fr', ask: 'What will be true if this goes as you want?' },
+  gap: { icon: 'node-gap', name: 'Gap', zones: 'tfr', ask: 'What is missing: a first step, a person, a date?' },
 };
 export const typesFor = zone => Object.keys(TYPES).filter(t => TYPES[t].zones.includes(zone));
 
-/** The questions already on the canvas, so there is somewhere to start. Each is a node once it is answered. */
-export const SEEDS = [
-  { id: 's.from', zone: 'p', type: 'context', ask: 'Where did you come from, and what was expected of you?' },
-  { id: 's.stopped', zone: 'p', type: 'event', ask: 'What did you stop doing that you needed to do?' },
-  { id: 's.hid', zone: 'p', type: 'event', ask: 'What did you hide, and from whom?' },
-  { id: 's.cost', zone: 'p', type: 'cost', ask: 'What did that cost you?' },
-  { id: 's.yes', zone: 't', type: 'event', ask: 'What do you say yes to, and then avoid?' },
-  { id: 's.later', zone: 't', type: 'excuse', ask: 'What are you putting off, and what do you say about it?' },
-  { id: 's.strength', zone: 't', type: 'flip', ask: 'Which failure do you call a strength?' },
-  { id: 's.again', zone: 't', type: 'repeat', ask: 'What keeps happening, then and now?' },
-  { id: 's.finish', zone: 'f', type: 'aim', ask: 'What one thing will you finish?' },
-  { id: 's.step', zone: 'f', type: 'gap', ask: 'Which aim has no first step written?' },
-  { id: 's.refuse', zone: 'f', type: 'excuse', ask: 'Which sentence do you refuse to keep saying?' },
-  { id: 's.week', zone: 'r', type: 'event', ask: 'What happened this week that you would rather not write?' },
-  { id: 's.move', zone: 'r', type: 'turn', ask: 'What could you still do about it?' },
-];
+/** The questions asked before the net (map-net.js): cards answered then still say what they were asked. */
+export const WAS = {
+  's.from': 'Where did you come from, and what was expected of you?',
+  's.stopped': 'What did you stop doing that you needed to do?',
+  's.hid': 'What did you hide, and from whom?',
+  's.cost': 'What did that cost you?',
+  's.yes': 'What do you say yes to, and then avoid?',
+  's.later': 'What are you putting off, and what do you say about it?',
+  's.strength': 'Which failure do you call a strength?',
+  's.again': 'What keeps happening, then and now?',
+  's.finish': 'What one thing will you finish?',
+  's.step': 'Which aim has no first step written?',
+  's.refuse': 'Which sentence do you refuse to keep saying?',
+  's.week': 'What happened this week that you would rather not write?',
+  's.move': 'What could you still do about it?',
+};
 
 /** The four colours, which are also what can be shown on its own. */
 export const FILTERS = [
@@ -73,7 +76,7 @@ export function periodOf(n) {
   return BY_ZONE[n?.zone] || 'Now';
 }
 
-export const emptyMap = () => ({ started: '', nodes: [], links: [], step: null }); // step: the one next action the map ends on
+export const emptyMap = () => ({ started: '', nodes: [], links: [], spots: [], step: null }); // step: the one next action the map ends on
 
 const newest = (a = [], b = []) => {
   const map = new Map(a.map(r => [r.id, r]));
@@ -84,7 +87,7 @@ const newest = (a = [], b = []) => {
 export function mergeMap(a = emptyMap(), b = emptyMap()) {
   const starts = [a.started, b.started].filter(Boolean).sort();
   const step = [a.step, b.step].filter(Boolean).sort((x, y) => y.at - x.at)[0] || null;
-  return { started: starts[0] || '', nodes: newest(a.nodes, b.nodes), links: newest(a.links, b.links), step };
+  return { started: starts[0] || '', nodes: newest(a.nodes, b.nodes), links: newest(a.links, b.links), spots: newest(a.spots, b.spots), step };
 }
 
 export const liveNodes = map => (map?.nodes || []).filter(n => !n.gone);
@@ -93,6 +96,12 @@ export const linkId = (a, b) => [a, b].sort().join('~');
 export function liveLinks(map, nodes = liveNodes(map)) {
   const have = new Set(nodes.map(n => n.id));
   return (map?.links || []).filter(l => !l.gone && have.has(l.a) && have.has(l.b) && l.a !== l.b);
+}
+
+/** The net's links between what is on the board: a question's end moves to the card that answered it. */
+export function netOf(nodes, net = NET) {
+  const at = new Map(nodes.filter(n => n.ask).map(n => [n.ask, n.id]));
+  return net.map(([a, b, rel]) => { const x = at.get(a) || a, y = at.get(b) || b; return { id: linkId(x, y), a: x, b: y, rel }; });
 }
 
 // ---------- the days ----------
@@ -173,40 +182,64 @@ export const repeats = (nodes, links) => nodes.filter(n => n.type === 'repeat').
 
 // ---------- where everything stands ----------
 export const NODE_W = 272, NODE_H = 152;
-export const INDENT = 56; // what hangs off a card steps in from it, like a branch
 // wide gutters and tall gaps (user, 2026-12-28): each wire gets its own run, and the cards have room
-const GAP = 48, INNER = 176, EDGE = 96, TOP = 112;
-export const ZONE_W = EDGE * 2 + NODE_W * 2 + INNER;
-const CHILD = new Set(['cost', 'excuse', 'flip', 'turn']);
+const GAP = 64, INNER = 144, EDGE = 96, TOP = 112, COLS = 4;
+export const ZONE_W = EDGE * 2 + NODE_W * COLS + INNER * (COLS - 1);
+const hash = s => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
 /**
- * Each zone is two columns. A node and what hangs off it (its cost, excuse, turn) stay together, one under the other, in
- * whichever column is shorter. A node the person has moved stays where they put it. Returns { at: Map(id -> {x, y}),
- * width, height }. `items` are nodes and unanswered questions, in the order they were made.
+ * Cards that lead to one another are one web (user, 2026-12-29): a card, and to its right what it leads to, so each
+ * wire is short and can be followed. The webs are packed into the zone's columns wherever there is room highest up, and
+ * every card sits a little off the grid, so they read as separate things rather than a list. A card the person has
+ * moved stays where they put it. Returns { at: Map(id -> {x, y}), width, height }. `items` are cards and unanswered
+ * questions, in the order they were made.
  */
 export function layout(items, links) {
-  const byId = new Map(items.map(n => [n.id, n]));
-  const parent = new Map();
-  for (const l of links) {
-    const a = byId.get(l.a), b = byId.get(l.b);
-    if (!a || !b || a.zone !== b.zone) continue;
-    for (const [child, root] of [[b, a], [a, b]]) if (CHILD.has(child.type) && !CHILD.has(root.type) && !parent.has(child.id)) { parent.set(child.id, root.id); break; }
-  }
   const at = new Map();
   let height = TOP;
   ZONES.forEach((zone, z) => {
     const mine = items.filter(n => n.zone === zone.id);
-    const families = mine.filter(n => !parent.has(n.id)).map(root => [root, ...mine.filter(n => parent.get(n.id) === root.id)]);
-    const columns = [TOP, TOP];
-    for (const family of families) {
-      const c = columns[1] < columns[0] ? 1 : 0;
-      for (const n of family) {
-        at.set(n.id, { x: z * ZONE_W + EDGE + c * (NODE_W + INNER) + (parent.has(n.id) ? INDENT : 0), y: columns[c] });
-        columns[c] += NODE_H + GAP;
-      }
-      columns[c] += GAP;
+    const byId = new Map(mine.map(n => [n.id, n]));
+    const near = new Map(mine.map(n => [n.id, []])), led = new Set();
+    for (const l of links) {
+      if (!byId.has(l.a) || !byId.has(l.b) || l.a === l.b) continue;
+      near.get(l.a).push(l.b); near.get(l.b).push(l.a); led.add(l.b);
     }
-    height = Math.max(height, ...columns);
+    const seen = new Set(), used = Array(COLS).fill(0); // how many rows each column has taken
+    // a web is read from a card nothing leads to, where it has one
+    for (const root of [...mine.filter(n => !led.has(n.id)), ...mine]) {
+      if (seen.has(root.id)) continue;
+      // who hangs off whom, nearest first
+      const kids = new Map(), queue = [root.id];
+      seen.add(root.id);
+      for (const id of queue) {
+        kids.set(id, near.get(id).filter(other => !seen.has(other) && seen.add(other)));
+        queue.push(...kids.get(id));
+      }
+      // rows within the web: a card level with the first it leads to; past the last column, on downwards
+      const cells = [];
+      const place = (id, col, row) => {
+        cells.push({ id, col, row });
+        let next = col === COLS - 1 ? row + 1 : row;
+        for (const kid of kids.get(id)) next = place(kid, Math.min(col + 1, COLS - 1), next);
+        return Math.max(next, row + 1);
+      };
+      place(root.id, 0, 0);
+      const wide = Math.max(...cells.map(c => c.col)) + 1;
+      // where it can sit highest
+      let best = 0, top = Infinity;
+      for (let shift = 0; shift + wide <= COLS; shift++) {
+        const row = Math.max(...cells.map(c => used[c.col + shift] - c.row));
+        if (row < top) { top = row; best = shift; }
+      }
+      for (const c of cells) {
+        const n = byId.get(c.id), col = c.col + best, row = c.row + top, h = hash(n.ask || n.id);
+        used[col] = Math.max(used[col], row + 1);
+        const p = { x: z * ZONE_W + EDGE + col * (NODE_W + INNER) + (h % 49) - 24, y: TOP + row * (NODE_H + GAP) + ((h >>> 8) % 41) };
+        at.set(c.id, p);
+        height = Math.max(height, p.y + NODE_H);
+      }
+    }
   });
   for (const n of items) if (Number.isFinite(n.x) && Number.isFinite(n.y)) { at.set(n.id, { x: n.x, y: n.y }); height = Math.max(height, n.y + NODE_H); }
   const width = Math.max(ZONES.length * ZONE_W, ...[...at.values()].map(p => p.x + NODE_W + EDGE));

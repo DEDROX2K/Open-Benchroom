@@ -12,8 +12,15 @@ next step with a date, which goes to Tasks.
 
 ## To see it filled in
 
-Compass → Throughline → **See an example** (top right). While you have written nothing, Throughline opens on it, and **Start mine** takes you to your own. It is a made-up map of 55 cards and 28 links. Try anything
+Compass → Throughline → **See an example** (top right). It is a made-up map of 55 cards and 28 links. Try anything
 in it: nothing is saved. **Back to mine** closes it.
+
+## The question net
+
+The map opens covered in 153 questions (`docs/THROUGHLINE-NET.md`, seeded from `web/compass/map-net.js`): P01 to P40,
+T01 to T47, F01 to F35 and R01 to R31. Cards that lead to one another sit together, wired, with what
+a card leads to on its right. These wires are the net's, not yours, and count as nothing. Once both cards are written, **Link** makes it a real link. After your first answer the
+card asks why.
 
 ## The screen
 

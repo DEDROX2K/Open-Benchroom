@@ -262,3 +262,16 @@ The APK is a Trusted Web Activity: the same web app, full screen, run by the pho
 - Reply and Tasks are icons. Select and Text float at the foot of the board; zoom is at the top right, shut to its number.
 - Zooming out shows the cards, smaller. The graph view only opens when asked for (G or the menu).
 - 2026-12-29, user: the website opens like a Marathon title card (black, blue block map, green frames, the head, the name decoding, small readings). No Skip button: a press anywhere goes to the page; it goes by itself after about five seconds. The "Welcome to Benchroom" figure panel is gone (`site/intro.js`).
+
+## 2026-12-29: Throughline opens on the question net (user)
+
+The user's 153 questions (`docs/THROUGHLINE-NET.md`) are the seed cards, all on the board from the start; answers
+still open on their day. This replaces the 13 questions, and opening on the example while the map is empty (the
+example stays behind "See an example"). The net's own links are drawn dotted for the picked card only, and a link
+counts only once the person makes it. The net also asks for "12 cards on open, two from each day's most-linked
+cluster", which contradicts "every card is visible from the start": all are shown.
+
+## 2026-12-29: Throughline's net is always wired, and laid out as webs (user)
+
+Every net link is drawn, not only the picked card's, in the same solid wires and walking blocks as a made link, all
+thicker. Cards are placed as connected webs across four columns a day, a little off the grid, instead of two lists.

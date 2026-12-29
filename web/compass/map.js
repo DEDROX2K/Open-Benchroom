@@ -16,7 +16,7 @@ import { play as sound } from '../sound.js';
 import { preview } from './sides-data.js';
 import { hasCrisis } from './safety.js';
 import {
-  ZONES, TYPES, SEEDS, FILTERS, NODE_W, NODE_H, ZONE_W, zoneOf, typesFor, emptyMap, liveNodes, liveLinks, linkId, dayOf, isOpen,
+  ZONES, TYPES, SEEDS, WAS, netOf, FILTERS, NODE_W, NODE_H, ZONE_W, zoneOf, typesFor, emptyMap, liveNodes, liveLinks, linkId, dayOf, isOpen,
   isFlip, relFor, linksOf, otherEnd, shownBy, tagOf, clusters, flips, repeats, layout, lanes, ports, route, chain, PERIODS, periodOf,
 } from './map-data.js';
 
@@ -35,7 +35,9 @@ const hashOf = id => [...id].reduce((n, c) => n + c.charCodeAt(0), 0);
 const ZOOM = 'benchroom.compass.map.zoom';
 const FIELDS = ['title', 'text', 'tag', 'alt'];
 const said = t => !!String(t ?? '').trim();
-const blank = n => !FIELDS.some(f => said(n[f]));
+const SEED = new Map(SEEDS.map((s, i) => [s.id, { ...s, at: i }]));
+// the group a question comes with is not something written
+const blank = n => !FIELDS.some(f => said(n[f]) && !(f === 'tag' && n.tag === SEED.get(n.ask)?.tag));
 const newId = () => `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 const titleOf = n => n.title?.trim() || preview(n.text).split(' ').slice(0, 8).join(' ') || n.alt?.trim() || n.tag?.trim() || 'Not written yet';
 const svgEl = (tag, attrs = {}) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
@@ -65,12 +67,17 @@ export function createMap(io) {
   const nodes = () => [...liveNodes(data()), ...[...drafts.values()].filter(d => !data().nodes.some(n => n.id === d.id))];
   const links = all => liveLinks(data(), all);
   const get = id => nodes().find(n => n.id === id);
-  const seedsLeft = all => SEEDS.filter(s => !all.some(n => n.ask === s.id));
-  const seedIndex = id => SEEDS.findIndex(s => s.id === id);
+  // where a question was moved to, before anything is written under it
+  const spots = () => (data().spots || []).filter(s => !s.gone);
+  const spot = id => { const s = spots().find(x => x.id === id); return s ? { x: s.x, y: s.y } : {}; };
+  const seedsLeft = all => (io.example ? [] : SEEDS.filter(s => !all.some(n => n.ask === s.id)));
+  const seedIndex = id => SEED.get(id)?.at ?? SEEDS.length;
+  /** How the net's questions lead to one another; the example has its own links and no questions. */
+  const net = all => (io.example ? [] : netOf(all));
   /** Questions keep their places at the top, and an answered one stays in the place it was asked in. */
-  const ordered = all => [...all, ...seedsLeft(all).map(s => ({ ...s, ask: s.id, seed: true }))]
-    .sort((a, b) => (a.ask ? seedIndex(a.ask) : 1000) - (b.ask ? seedIndex(b.ask) : 1000) || (a.made || 0) - (b.made || 0));
-  const question = n => SEEDS.find(s => s.id === n.ask)?.ask || TYPES[n.type]?.ask || '';
+  const ordered = all => [...all, ...seedsLeft(all).map(s => ({ ...s, ...spot(s.id), ask: s.id, seed: true }))]
+    .sort((a, b) => seedIndex(a.ask) - seedIndex(b.ask) || (a.made || 0) - (b.made || 0));
+  const question = n => SEED.get(n.ask)?.ask || WAS[n.ask] || TYPES[n.type]?.ask || '';
 
   // ---------- the head and the bar ----------
   const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
@@ -84,10 +91,10 @@ export function createMap(io) {
   const suggestBtn = tool('.nm-suggest', 'connect', 'Suggest links', () => suggest(), { 'data-ai': true });
   const ledgerBtn = tool('', 'list', 'Ledger', () => (ledger ? closePanel() : openLedger()), { 'aria-expanded': 'false' });
   const tidyBtn = tool('', 'grid', 'Tidy', () => tidy());
-  const outBtn = tool('.nm-square', 'minus', '', () => zoomAt(1 / 1.25), { 'aria-label': 'Smaller', title: 'Smaller' });
-  const inBtn = tool('.nm-square', 'plus', '', () => zoomAt(1.25), { 'aria-label': 'Bigger', title: 'Bigger' });
-  const level = h('button.nm-tool.nm-level', { type: 'button', 'aria-label': 'Back to 100%', title: 'Back to 100%', on: { click: () => zoomAt(1 / zoom) } });
-  const fitBtn = tool('.nm-square', 'fit', '', () => fit(), { 'aria-label': 'Fit everything', title: 'Fit everything (Shift+1)' });
+  const outBtn = tool('.nm-square', 'minus', '', () => fly(() => zoomAt(1 / 1.25)), { 'aria-label': 'Smaller', title: 'Smaller' });
+  const inBtn = tool('.nm-square', 'plus', '', () => fly(() => zoomAt(1.25)), { 'aria-label': 'Bigger', title: 'Bigger' });
+  const level = h('button.nm-tool.nm-level', { type: 'button', 'aria-label': 'Back to 100%', title: 'Back to 100%', on: { click: () => fly(() => zoomAt(1 / zoom)) } });
+  const fitBtn = tool('.nm-square', 'fit', '', () => fly(fit), { 'aria-label': 'Fit everything', title: 'Fit everything (Shift+1)' });
   const stepBtn = tool('.go.nm-step', 'flag', 'Choose one next step', () => (data().step ? openStep('sent') : choose()));
   const helpBtn = tool('.nm-square', 'help', '', () => openIntro(), { 'aria-label': 'How it works', title: 'How it works' });
   helpBtn.firstChild.innerHTML = picture('help');
@@ -168,16 +175,18 @@ export function createMap(io) {
 
   function paint() {
     if (!alive()) return;
-    const all = nodes(), joined = links(all), today = day(), byId = new Map(all.map(n => [n.id, n]));
-    const items = ordered(all), shown = shownBy(filter, all);
-    const { at, width, height } = layout(items, joined);
+    const all = nodes(), joined = links(all), today = day(), items = ordered(all), byId = new Map(items.map(n => [n.id, n]));
+    const shown = shownBy(filter, items), web = net(all).filter(l => byId.has(l.a) && byId.has(l.b));
+    // the net decides who sits by whom, so nothing jumps when a link is made; cards of your own go by your links
+    const inNet = id => SEED.has(byId.get(id)?.ask || byId.get(id)?.id);
+    const { at, width, height } = layout(items, [...web, ...joined.filter(l => !web.length || !inNet(l.a) && !inNet(l.b))]);
     place = at;
     world = { width, height };
     canvas.style.width = `${width}px`; canvas.style.height = `${height}px`;
     proposals = proposals.filter(p => byId.has(p.a) && byId.has(p.b) && !joined.some(l => l.id === linkId(p.a, p.b)));
 
     const picked = !linking && sel && byId.get(sel); // while linking, everything can be read
-    const near = new Set(picked ? [sel, ...linksOf([...joined, ...proposals], sel).map(l => otherEnd(l, sel))] : []);
+    const near = new Set(picked ? [sel, ...linksOf([...joined, ...proposals, ...web], sel).map(l => otherEnd(l, sel))] : []);
     const cluster = picked ? tagOf(picked) : '';
     const have = new Set();
     for (const n of items) {
@@ -190,21 +199,25 @@ export function createMap(io) {
       node.classList.toggle('far', walk ? !walk.ids.includes(n.id) : !!picked && !near.has(n.id) && !(cluster && tagOf(n) === cluster));
       node.classList.toggle('same', !!cluster && tagOf(n) === cluster);
       node.classList.toggle('from', n.id === linking);
-      node.classList.toggle('out', n.seed ? filter !== 'all' : !shown.has(n.id));
+      node.classList.toggle('out', !shown.has(n.id));
       node.style.left = `${p.x}px`; node.style.top = `${p.y}px`;
       const step = data().step;
-      const kind = n.seed ? `${type.name} · not answered` : step?.id === n.id ? `${type.name} · next step, ${dayText(step.date)}` : [type.name, n.when].filter(Boolean).join(' · ');
-      const head = n.seed ? n.ask && question(n) : titleOf(n);
-      const text = !open ? `Opens on day ${zoneOf(n.zone).day}` : n.seed ? 'Press to answer' : preview(n.text) || (n.alt ? `Other move: ${n.alt}` : '');
+      const code = n.seed ? n.id : SEED.has(n.ask) ? n.ask : '';
+      const kind = [code, type.name, step?.id === n.id ? `next step, ${dayText(step.date)}` : n.when].filter(Boolean).join(' · ');
+      // a question keeps its words on the card until something is written under it
+      const head = n.seed || blank(n) && SEED.has(n.ask) ? question(n) : titleOf(n);
+      node.classList.toggle('asking', !n.seed && head === question(n));
+      const text = n.seed ? '' : !open ? `Opens on day ${zoneOf(n.zone).day}` : preview(n.text) || (n.alt ? `Other move: ${n.alt}` : '');
       const [mark, words] = node.children[0].children;
       if (mark.dataset.type !== n.type) { mark.dataset.type = n.type; mark.innerHTML = picture(type.icon); }
       words.textContent = kind;
       node.children[1].textContent = head;
-      node.children[2].textContent = n.seed && open && head.length > 40 ? '' : text;
+      node.children[2].textContent = text;
       node.setAttribute('aria-label', `${zoneOf(n.zone).name}, ${kind}: ${head}`);
     }
     for (const [id, node] of nodeEls) if (!have.has(id)) { node.remove(); nodeEls.delete(id); }
-    drawLines(joined, byId, shown);
+    const rest = web.filter(l => !joined.some(j => j.id === l.id) && !proposals.some(p => linkId(p.a, p.b) === l.id));
+    drawLines(joined, byId, shown, rest);
     drawMini(items, shown);
     if (screen === 'time') drawTime(all, shown);
     tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.view === screen)));
@@ -221,7 +234,8 @@ export function createMap(io) {
       zoneTabs[i].title = tip; zoneTabs[i].setAttribute('aria-label', tip);
     });
     const written = all.filter(n => !blank(n)).length;
-    count.textContent = `// ${written} ${written === 1 ? 'node' : 'nodes'}, ${joined.length} ${joined.length === 1 ? 'link' : 'links'}${proposals.length ? `, ${proposals.length} suggested` : ''}`;
+    const asked = items.filter(n => n.seed || blank(n) && SEED.has(n.ask)).length;
+    count.textContent = `// ${asked ? `${asked} questions, ` : ''}${written} ${asked ? 'written' : written === 1 ? 'node' : 'nodes'}, ${joined.length} ${joined.length === 1 ? 'link' : 'links'}${proposals.length ? `, ${proposals.length} suggested` : ''}`;
     skipBtn.hidden = today >= ZONES.at(-1).day;
     // it comes once the Reckoning has something in it
     stepBtn.hidden = io.example || !data().step && !(isOpen('r', today) && all.some(n => n.zone === 'r' && !blank(n)));
@@ -231,7 +245,7 @@ export function createMap(io) {
     suggestBtn.lastChild.textContent = busy ? 'Reading…' : 'Suggest links';
     suggestBtn.firstChild.innerHTML = busy ? clip('ai-linking', { size: 14, loop: true }) : icon('connect', 14);
     ledgerBtn.setAttribute('aria-expanded', String(ledger));
-    tidyBtn.hidden = screen !== 'map' || !all.some(n => Number.isFinite(n.x));
+    tidyBtn.hidden = screen !== 'map' || !spots().length && !all.some(n => Number.isFinite(n.x));
     for (const b of [outBtn, level, inBtn, fitBtn]) b.hidden = screen !== 'map';
   }
 
@@ -272,10 +286,10 @@ export function createMap(io) {
     intro.start();
   }
 
-  function drawLines(joined, byId, shown) {
+  function drawLines(joined, byId, shown, web) {
     lines.replaceChildren(); rels.replaceChildren();
-    const lane = lanes([...joined, ...proposals.map(p => ({ ...p, id: linkId(p.a, p.b) }))], place);
-    const all_ = [...joined, ...proposals.map(p => ({ ...p, id: linkId(p.a, p.b) }))].filter(l => shown.has(l.a) && shown.has(l.b));
+    const lane = lanes([...joined, ...web, ...proposals.map(p => ({ ...p, id: linkId(p.a, p.b) }))], place);
+    const all_ = [...joined, ...web, ...proposals.map(p => ({ ...p, id: linkId(p.a, p.b) }))].filter(l => shown.has(l.a) && shown.has(l.b));
     const port = ports(all_, place);
     const draw = (l, kind) => {
       const a = place.get(l.a), b = place.get(l.b);
@@ -285,31 +299,44 @@ export function createMap(io) {
       const tone = kind === 'flip' ? 'flip' : byId.get(l.b).type;
       const wire = svgEl('g', { 'data-a': l.a, 'data-b': l.b, class: `nm-t-${tone} ${kind}${hot ? ' hot' : ''}${sel && !hot ? ' far' : ''}${cut === l.id ? ' cut' : ''}` });
       const path = svgEl('path', { d });
-      wire.append(path, ...ends.map(e => svgEl('rect', { x: e.out > 0 ? e.x : e.x - 8, y: e.y - 4, width: 8, height: 8 })));
+      wire.of = { l, lane: lane.get(l.id), port: port.get(l.id) };
+      wire.append(path, ...ends.map(e => svgEl('rect', { x: e.out > 0 ? e.x : e.x - 12, y: e.y - 6, width: 12, height: 12 })));
       // the newest solid line draws itself in; a dashed one keeps its dashes
       if (l.id === fresh && kind !== 'ai') { path.classList.add('new'); path.setAttribute('pathLength', '1'); setTimeout(() => { if (fresh === l.id) fresh = ''; }, 400); }
       // a wide, unseen wire over it, so it is easy to press
-      if (kind !== 'ai') { const hit = svgEl('path', { d, class: 'hit' }); hit.addEventListener('click', () => offerCut(l.id)); wire.append(hit); }
+      const yours = kind !== 'ai' && kind !== 'net'; // only a link of yours can be removed
+      if (yours) { const hit = svgEl('path', { d, class: 'hit' }); hit.addEventListener('click', () => offerCut(l.id)); wire.append(hit); }
       lines.append(wire);
       if (cut === l.id) rels.append(h('button.nm-cut', { type: 'button', 'data-sound': 'none', style: { left: `${mid.x}px`, top: `${mid.y}px` }, on: { click: () => { cut = ''; unlink(l); } } }, h('span.nm-ic', { html: icon('x', 14) }), h('span', 'Remove link')));
       if (kind !== 'ai' && !still() && !(sel && !hot)) signal(wire, d, l.id, a.x - b.x >= NODE_W);
       // a day not yet open keeps its words to itself
-      const readable = isOpen(byId.get(l.a).zone, day()) && isOpen(byId.get(l.b).zone, day());
-      if (l.rel && readable && cut !== l.id) rels.append(h(`span.nm-rel.${kind}${hot ? '.hot' : ''}${sel && !hot ? '.far' : ''}`, { style: { left: `${mid.x}px`, top: `${mid.y}px` }, on: { click: () => kind !== 'ai' && offerCut(l.id) } }, l.rel));
+      const readable = kind === 'net' || isOpen(byId.get(l.a).zone, day()) && isOpen(byId.get(l.b).zone, day());
+      if (l.rel && readable && cut !== l.id) rels.append(wire.label = h(`span.nm-rel.${kind}${hot ? '.hot' : ''}${sel && !hot ? '.far' : ''}`, { style: { left: `${mid.x}px`, top: `${mid.y}px` }, on: { click: () => yours && offerCut(l.id) } }, l.rel));
     };
     for (const l of joined) draw(l, isFlip(l, byId) ? 'flip' : 'you');
+    for (const l of web) draw(l, 'net');
     for (const p of proposals) draw({ ...p, id: linkId(p.a, p.b) }, 'ai');
     rels.classList.toggle('over', !!sel);
   }
 
-  /** A small block that walks a wire from end to end, a whole step at a time; each wire starts at its own place. */
+  /** The wires of one card follow it while it is carried; every other wire stays as it was drawn. */
+  function pull(wires) {
+    for (const wire of wires) {
+      const { l, lane, port } = wire.of, { d, mid, ends } = route(place.get(l.a), place.get(l.b), lane, port);
+      for (const path of wire.querySelectorAll('path')) path.setAttribute('d', d);
+      wire.querySelectorAll('rect').forEach((r, i) => { r.setAttribute('x', ends[i].out > 0 ? ends[i].x : ends[i].x - 12); r.setAttribute('y', ends[i].y - 6); });
+      if (wire.label) { wire.label.style.left = `${mid.x}px`; wire.label.style.top = `${mid.y}px`; }
+    }
+  }
+
+  /** A block that walks a wire from end to end, a whole step at a time; each wire starts at its own place. */
   function signal(wire, d, id, back) {
     const path = svgEl('path', { d, class: 'pulse' });
     wire.append(path);
     const long = Math.ceil(path.getTotalLength()), steps = Math.max(6, Math.round(long / 32)), time = steps * FRAME;
-    path.style.strokeDasharray = `10 ${long + 10}`;
-    const way = [{ strokeDashoffset: 10 }, { strokeDashoffset: -long }];
-    path.animate(back ? way.reverse() : way, { duration: time, easing: `steps(${steps}, end)`, iterations: Infinity, delay: -((performance.now() + hashOf(id) * 997) % time) });
+    path.style.strokeDasharray = `16 ${long + 16}`;
+    const way = [{ strokeDashoffset: 16 }, { strokeDashoffset: -long }];
+    path.animate(back ? way.reverse() : way, { duration: time, easing: `steps(${steps}, end)`, iterations: Infinity, delay: -((Math.floor(performance.now() / FRAME) + hashOf(id)) % steps) * FRAME });
   }
   function light(id) {
     for (const wire of lines.querySelectorAll('g')) wire.classList.toggle('lit', !!id && (wire.dataset.a === id || wire.dataset.b === id));
@@ -319,7 +346,7 @@ export function createMap(io) {
   function drawMini(items, shown) {
     miniNodes.replaceChildren(
       ...ZONES.slice(1).map((z, i) => svgEl('rect', { class: 'nm-mm-edge', x: (i + 1) * ZONE_W - 4, y: 0, width: 8, height: world.height })),
-      ...items.filter(n => n.seed ? filter === 'all' : shown.has(n.id)).map(n => {
+      ...items.filter(n => shown.has(n.id)).map(n => {
         const p = place.get(n.id);
         return svgEl('rect', { class: `nm-t-${n.type}${n.seed || !isOpen(n.zone, day()) ? ' seed' : ''}${n.id === sel ? ' sel' : ''}`, x: p.x, y: p.y, width: NODE_W, height: NODE_H });
       }));
@@ -375,6 +402,8 @@ export function createMap(io) {
     apply();
     glide(from);
   }
+  /** Move the camera by `go`, and show the way there. */
+  function fly(go) { const from = canvas.style.transform; go(); glide(from); }
   function glide(from) {
     if (!still() && from !== canvas.style.transform) canvas.animate([{ transform: from }, { transform: canvas.style.transform }], { duration: BEAT * 3, easing: 'steps(3, end)' });
   }
@@ -440,15 +469,16 @@ export function createMap(io) {
 
   function add(zone, type, ask = '') {
     closeList();
-    const n = { id: newId(), zone, type, when: '', title: '', text: '', tag: '', alt: '', ask, made: Date.now(), at: Date.now() };
+    const n = { id: newId(), zone, type, when: '', title: '', text: '', tag: SEED.get(ask)?.tag || '', alt: '', ask, made: Date.now(), at: Date.now(), ...spot(ask) };
     settle();
     drafts.set(n.id, n);
     sound('add');
     sel = n.id; ledger = false; stepFor = ''; walk = null;
     paint();
     const node = nodeEls.get(n.id);
-    build([node]); into(node);
+    build([node]);
     openNode(n.id, { focus: true });
+    into(node);
   }
 
   // ---------- the add list: a button opens into the kinds there are (docs/BOOT-SEQUENCE.md) ----------
@@ -521,13 +551,13 @@ export function createMap(io) {
     }
     if (walk?.ids.includes(id)) return showWalk(walk.ids.indexOf(id));
     if (linking) {
-      if (id === linking || seedIndex(id) >= 0) return stopLinking();
+      if (id === linking || SEED.has(id)) return stopLinking();
       const from = linking; linking = null; banner.hidden = true;
       connect(from, id);
       sel = from; paint(); openNode(from);
       return;
     }
-    const seed = SEEDS.find(s => s.id === id);
+    const seed = SEED.get(id);
     if (seed) {
       if (!isOpen(seed.zone, day())) return toast(`That opens on day ${zoneOf(seed.zone).day}`);
       return add(seed.zone, seed.type, seed.id);
@@ -539,15 +569,19 @@ export function createMap(io) {
     if (sel !== id) { settle(); sel = id; }
     ledger = false; paint(); openNode(id);
     const node = nodeEls.get(id);
-    if (node) (bring ? into(node) : clear(node));
+    if (node) (bring || zoom < readable() ? into(node) : clear(node));
   }
-  /** Move until a node is in the middle of what the panel leaves free. */
+  /** Move until a node is in the middle of what the panel leaves free, coming in close enough to read it. */
+  const readable = () => (matchMedia('(max-width: 640px)').matches ? 0.5 : 0.75);
   function into(node) {
     const p = place.get(node.dataset.id);
     if (!p) return;
     const phone = matchMedia('(max-width: 640px)').matches;
     const w = view.clientWidth - (panel.hidden || phone ? 0 : panel.offsetWidth), h_ = phone && !panel.hidden ? view.clientHeight - panel.offsetHeight : view.clientHeight;
-    moveTo(w / 2 - (p.x + NODE_W / 2) * zoom, h_ / 2 - (p.y + NODE_H / 2) * zoom);
+    fly(() => {
+      zoom = Math.max(zoom, readable());
+      moveTo(w / 2 - (p.x + NODE_W / 2) * zoom, h_ / 2 - (p.y + NODE_H / 2) * zoom);
+    });
   }
   /** Move only if the panel now covers what was pressed. */
   function clear(node) {
@@ -606,15 +640,28 @@ export function createMap(io) {
       offers.map(proposal));
   }
 
+  /** Where the net goes from this card: a press follows it, and two written cards can be joined there. */
+  function netList(n, open) {
+    const all = nodes(), joined = links(all), mine = linksOf(net(all), n.id).filter(l => !joined.some(j => j.id === l.id));
+    if (!mine.length) return null;
+    return h('div.nm-links', h('h4', 'Where it leads'), mine.map(l => {
+      const id = otherEnd(l, n.id), card = get(id), written = card && !blank(card);
+      const go = h('button.nm-next', { type: 'button', on: { click: () => (card ? pick(id, { show: true }) : press(id)) } },
+        h('small', `${l.rel} · ${SEED.get(card ? card.ask : id)?.id || ''}`), h('span', written ? titleOf(card) : card ? question(card) : SEED.get(id).ask));
+      if (!written || !open || blank(get(n.id)) || !isOpen(card.zone, day())) return go;
+      return h('div.nm-pair', go, h('button.nm-tool', { type: 'button', 'data-sound': 'none', on: { click: () => { connect(l.a, l.b, l.rel); paint(); refresh(); } } }, 'Link'));
+    }));
+  }
+
   function openNode(id, { focus = false } = {}) {
     const n = get(id);
     if (!n) return closePanel();
     dropWriter();
     const open = isOpen(n.zone, day()), type = TYPES[n.type] || TYPES.event;
     const tag = head(`${zoneOf(n.zone).name} // ${type.name}`, `.nm-t-${n.type}`);
-    const ask = h('h3.nm-ask', question(n));
+    const ask = h('h3.nm-ask', question(n)), seed = SEED.get(n.ask);
     if (!open) {
-      showPanel([tag, ask, h('p.nm-quiet', `The question can be read now. The answer opens on day ${zoneOf(n.zone).day}.`), h('p.nm-quiet', titleOf(n)), linkList(n, false)]);
+      showPanel([tag, ask, h('p.nm-quiet', `The question can be read now. The answer opens on day ${zoneOf(n.zone).day}.`), h('p.nm-quiet', titleOf(n)), linkList(n, false), netList(n, false)]);
       return;
     }
     const line = (field, label, placeholder, max, extra = {}) => {
@@ -626,6 +673,9 @@ export function createMap(io) {
     };
     const name = line('title', 'Name of this node', 'Name it in a few words', 80);
     const box = h('div.nm-write');
+    // the why comes after the first answer, not before it
+    const why = seed?.why ? h('div.nm-why', { hidden: !said(n.text) }, h('h4', 'Why?'), h('p', seed.why[0].toUpperCase() + seed.why.slice(1)), h('p.nm-quiet', 'Ask it again of your answer, until the answer is a fact you can check.')) : null;
+    box.addEventListener('focusout', () => { const now = get(id); if (why && now && said(now.text) && why.hidden) { why.hidden = false; bootIn(why); } });
     const tags = [...new Set(nodes().map(tagOf).filter(Boolean))].sort();
     let tagBox = null;
     if (n.type === 'excuse' || tagOf(n)) {
@@ -638,11 +688,12 @@ export function createMap(io) {
     const there = showPanel([
       tag, name,
       dropdown({ options: PERIODS.map(p => ({ value: p, label: p })), value: n.when ? periodOf(n) : '', placeholder: 'When was it?', title: 'When', className: '.nm-when', onChange: v => change(id, 'when', v) }),
-      ask, box,
-      n.type === 'turn' || n.alt ? h('div.nm-field', h('span', 'The other move'), line('alt', 'The other move you could have made', 'What you could have done instead', 200)) : null,
+      ask, box, why,
+      n.type === 'turn' || n.alt ? h('div.nm-field', h('span', 'The other move'), line('alt', 'The other move you could have made', seed?.alt ? `${seed.alt[0].toUpperCase()}${seed.alt.slice(1)}` : 'What you could have done instead', 200)) : null,
       tagBox,
       same ? h('p.nm-same', `“${same[0]}” comes up ${same[1].length} times, in ${names(zonesIn)}.`) : null,
       linkList(n, true),
+      netList(n, true),
       h('div.nm-acts',
         chainOf(id).length > 1 ? h('button.nm-tool', { type: 'button', on: { click: () => startWalk(id) } }, h('span.nm-ic', { html: icon('right', 14) }), h('span', 'Walk the chain')) : null,
         h('button.nm-tool.go', { type: 'button', on: { click: () => (blank(get(id)) ? toast('Write something first') : startLinking(id)) } }, h('span.nm-ic', { html: icon('link', 14) }), h('span', 'Link to another')),
@@ -688,7 +739,6 @@ export function createMap(io) {
     settle(); closeList(); dropWriter();
     const ids = chainOf(id);
     walk = { ids, at: 0 };
-    zoom = Math.max(zoom, 0.75);
     showWalk(Math.max(0, ids.indexOf(id)));
   }
   function showWalk(at) {
@@ -697,7 +747,6 @@ export function createMap(io) {
     const n = get(walk.ids[walk.at]);
     if (!n) return closePanel();
     sel = n.id; ledger = false; stepFor = '';
-    const from = canvas.style.transform;
     paint();
     const before = walk.ids.slice(0, walk.at);
     const tie = links(nodes()).filter(l => (l.a === n.id && before.includes(l.b)) || (l.b === n.id && before.includes(l.a)))
@@ -721,7 +770,6 @@ export function createMap(io) {
     ]);
     const node = nodeEls.get(n.id);
     if (node) into(node);
-    if (!still() && from !== canvas.style.transform) canvas.animate([{ transform: from }, { transform: canvas.style.transform }], { duration: BEAT * 3, easing: 'steps(3, end)' });
     there.then(() => { if (walk && onward.isConnected) onward.focus({ preventScroll: true }); });
   }
 
@@ -805,7 +853,7 @@ export function createMap(io) {
   function goZone(id) {
     closeList();
     const i = ZONES.findIndex(z => z.id === id);
-    moveTo((view.clientWidth - ZONE_W * zoom) / 2 - i * ZONE_W * zoom, 0);
+    fly(() => moveTo((view.clientWidth - ZONE_W * zoom) / 2 - i * ZONE_W * zoom, 0));
   }
   view.addEventListener('wheel', e => {
     e.preventDefault();
@@ -848,20 +896,26 @@ export function createMap(io) {
   addEventListener('keydown', spaced); addEventListener('keyup', spaced);
 
   function tidy() {
-    const moved = nodes().filter(n => Number.isFinite(n.x));
-    const put = list_ => { for (const n of list_) { if (drafts.has(n.id)) drafts.set(n.id, n); else io.put('nodes', { ...n, at: Date.now() }); } paint(); };
-    put(moved.map(({ x, y, ...rest }) => rest));
-    toast('Back in their columns', { label: 'Undo', run: () => put(moved) });
+    const moved = nodes().filter(n => Number.isFinite(n.x)), was = spots();
+    const put = (list_, at) => {
+      for (const n of list_) { if (drafts.has(n.id)) drafts.set(n.id, n); else io.put('nodes', { ...n, at: Date.now() }); }
+      for (const s of at) io.put('spots', { ...s, at: Date.now() });
+      paint();
+    };
+    put(moved.map(({ x, y, ...rest }) => rest), was.map(s => ({ id: s.id, gone: true })));
+    toast('Back where they started', { label: 'Undo', run: () => put(moved, was) });
   }
 
   /** The pointer on a node: its dot draws a link, the rest of it moves it. A finger scrolls instead of moving. */
   function grab(e, node) {
     delete node.dataset.moved;
-    const id = node.dataset.id, port = e.target.closest('.nm-port'), n = get(id);
-    if (e.button || space || linking || !n || !isOpen(n.zone, day()) || (e.pointerType === 'touch' && !port)) return;
+    const id = node.dataset.id, port = e.target.closest('.nm-port'), n = get(id), seed = !n && SEED.get(id);
+    // any card can be moved, a question too and on any day; only an open, written-in card can start a link
+    if (e.button || space || linking || !(n || seed) || (port && !(n && isOpen(n.zone, day()))) || (e.pointerType === 'touch' && !port)) return;
     if (port) e.preventDefault();
     const start = { x: e.clientX, y: e.clientY }, from = place.get(id);
-    let moving = false, ghost = null, over = null, to = null;
+    let moving = false, ghost = null, over = null, to = null, mine = [], frame = 0;
+    const follow = () => { frame = 0; node.style.left = `${to.x}px`; node.style.top = `${to.y}px`; place.set(id, to); pull(mine); };
     node.setPointerCapture(e.pointerId);
     const move = ev => {
       const dx = (ev.clientX - start.x) / zoom, dy = (ev.clientY - start.y) / zoom;
@@ -870,6 +924,10 @@ export function createMap(io) {
         moving = true; node.dataset.moved = '1'; sound('lift');
         node.classList.add(port ? 'from' : 'held');
         if (port) lines.append(ghost = svgEl('path', { class: 'ghost' }));
+        else {
+          mine = [...lines.querySelectorAll('g')].filter(w => w.of && (w.dataset.a === id || w.dataset.b === id));
+          lines.classList.add('still'); // the walking blocks wait: painting them all is what made this crawl
+        }
       }
       if (port) {
         const box = canvas.getBoundingClientRect();
@@ -881,22 +939,25 @@ export function createMap(io) {
         over?.classList.add('to');
       } else {
         to = { x: Math.max(0, Math.round(from.x + dx)), y: Math.max(72, Math.round(from.y + dy)) };
-        node.style.left = `${to.x}px`; node.style.top = `${to.y}px`;
-        place.set(id, to);
-        const all = nodes();
-        drawLines(links(all), new Map(all.map(x => [x.id, x])), shownBy(filter, all));
+        frame ||= requestAnimationFrame(follow);
       }
     };
     const end = ev => {
       node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', end); node.removeEventListener('pointercancel', end);
       ghost?.remove(); over?.classList.remove('to');
+      cancelAnimationFrame(frame); lines.classList.remove('still');
+      if (frame) follow();
       if (!moving) { if (port) node.dataset.moved = '1'; return; }
       node.classList.remove('from', 'held');
       if (port) { if (ev.type === 'pointerup' && over && connect(id, over.dataset.id)) pick(id); }
       else if (to) {
         sound('drop');
-        const next = { ...get(id), x: to.x, y: to.y, at: Date.now() };
-        if (drafts.has(id)) drafts.set(id, next); else io.put('nodes', next);
+        const asked = seed ? id : SEED.has(n.ask) ? n.ask : '';
+        if (asked) io.put('spots', { id: asked, x: to.x, y: to.y, at: Date.now() });
+        if (!seed) {
+          const next = { ...get(id), x: to.x, y: to.y, at: Date.now() };
+          if (drafts.has(id)) drafts.set(id, next); else io.put('nodes', next);
+        }
       }
       paint();
     };
@@ -940,7 +1001,7 @@ export function createMap(io) {
   view.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true); // a drag is not a press
   el.addEventListener('keydown', e => {
     if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, [contenteditable="true"]')) {
-      if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); return fit(); }
+      if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); return fly(fit); }
       if (e.shiftKey && e.code === 'Digit0') { e.preventDefault(); return zoomAt(1 / zoom); }
       if (e.key === '+' || e.key === '=') { e.preventDefault(); return zoomAt(1.25); }
       if (e.key === '-') { e.preventDefault(); return zoomAt(1 / 1.25); }
