@@ -16,7 +16,7 @@ import { preview } from './sides-data.js';
 import { hasCrisis } from './safety.js';
 import {
   ZONES, TYPES, SEEDS, FILTERS, NODE_W, NODE_H, ZONE_W, zoneOf, typesFor, emptyMap, liveNodes, liveLinks, linkId, dayOf, isOpen,
-  isFlip, relFor, linksOf, otherEnd, shownBy, tagOf, clusters, flips, repeats, layout, lanes, route, chain, PERIODS, periodOf,
+  isFlip, relFor, linksOf, otherEnd, shownBy, tagOf, clusters, flips, repeats, layout, lanes, ports, route, chain, PERIODS, periodOf,
 } from './map-data.js';
 
 const ZMAX = 2, GIVE = 0.35, UNDER = 144; // how far in; how much it gives when dragged past; room under it for the small map
@@ -51,6 +51,7 @@ export function createMap(io) {
   let pan = { x: 0, y: 0 }, world = { width: 1, height: 1 };
   // the end of the map: choosing the card, then writing for it ('sent' once it is in Tasks)
   let screen = 'map', intro = null; // the canvas, or the same cards laid out by when
+  let cut = ''; // the link pressed on the board, offering to be removed
   let walk = null; // { ids, at }: a chain being walked, one card at a time
   let choosing = false, stepFor = '', stepDraft = { id: '', text: '', date: '' };
   let writer = null, writing = 0, place = new Map(), list = null, fresh = '';
@@ -69,7 +70,7 @@ export function createMap(io) {
 
   // ---------- the head and the bar ----------
   const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
-  const title = late(h('h2.tc-title', 'Throughline'));
+  const title = late(h('h2.tc-title', io.example ? 'Example' : 'Throughline'));
   const count = late(h('p.fr-bar', { role: 'status' }));
 
   const tool = (cls, iconName, label, click, extra = {}) => h(`button.nm-tool${cls}`, { type: 'button', on: { click }, ...extra }, h('span.nm-ic', { html: icon(iconName, 14) }), label ? h('span', label) : null);
@@ -87,7 +88,8 @@ export function createMap(io) {
   const helpBtn = tool('.nm-square', 'help', '', () => openIntro(), { 'aria-label': 'How it works', title: 'How it works' });
   helpBtn.firstChild.innerHTML = picture('help');
   const skipBtn = tool('.nm-skip', 'right', 'Skip to next day', () => { io.skipDay(); paint(); refresh(); });
-  const corner = late(h('div.nm-corner', skipBtn, helpBtn));
+  const exampleBtn = tool('', 'right', io.example ? 'Back to mine' : 'See an example', () => io.showExample(!io.example), { title: io.example ? 'Close the example' : 'A made-up map, filled in. Nothing in it is saved.' });
+  const corner = late(h('div.nm-corner', skipBtn, exampleBtn, helpBtn));
   const tabs = VIEWS.map(v => h('button.nm-seg', { type: 'button', role: 'tab', 'data-view': v.id, on: { click: () => setScreen(v.id) } }, h('span.nm-ic', { html: picture(v.icon) }), h('span', v.name)));
   const bar = late(h('div.nm-bar',
     h('div.nm-group.nm-segs', { role: 'tablist', 'aria-label': 'Map or timeline' }, tabs),
@@ -188,7 +190,7 @@ export function createMap(io) {
     count.textContent = `// ${written} ${written === 1 ? 'node' : 'nodes'}, ${joined.length} ${joined.length === 1 ? 'link' : 'links'}${proposals.length ? `, ${proposals.length} suggested` : ''}`;
     skipBtn.hidden = today >= ZONES.at(-1).day;
     // it comes once the Reckoning has something in it
-    stepBtn.hidden = !data().step && !(isOpen('r', today) && all.some(n => n.zone === 'r' && !blank(n)));
+    stepBtn.hidden = io.example || !data().step && !(isOpen('r', today) && all.some(n => n.zone === 'r' && !blank(n)));
     stepBtn.lastChild.textContent = data().step ? 'Next step' : 'Choose one next step';
     suggestBtn.hidden = !io.aiReady();
     suggestBtn.disabled = busy;
@@ -238,22 +240,27 @@ export function createMap(io) {
   function drawLines(joined, byId, shown) {
     lines.replaceChildren(); rels.replaceChildren();
     const lane = lanes([...joined, ...proposals.map(p => ({ ...p, id: linkId(p.a, p.b) }))], place);
+    const all_ = [...joined, ...proposals.map(p => ({ ...p, id: linkId(p.a, p.b) }))].filter(l => shown.has(l.a) && shown.has(l.b));
+    const port = ports(all_, place);
     const draw = (l, kind) => {
       const a = place.get(l.a), b = place.get(l.b);
       if (!a || !b || !shown.has(l.a) || !shown.has(l.b)) return;
-      const { d, mid, ends } = route(a, b, lane.get(l.id));
+      const { d, mid, ends } = route(a, b, lane.get(l.id), port.get(l.id));
       const hot = walk ? walk.ids.includes(l.a) && walk.ids.includes(l.b) : !!sel && (l.a === sel || l.b === sel);
       const tone = kind === 'flip' ? 'flip' : byId.get(l.b).type;
-      const wire = svgEl('g', { 'data-a': l.a, 'data-b': l.b, class: `nm-t-${tone} ${kind}${hot ? ' hot' : ''}${sel && !hot ? ' far' : ''}` });
+      const wire = svgEl('g', { 'data-a': l.a, 'data-b': l.b, class: `nm-t-${tone} ${kind}${hot ? ' hot' : ''}${sel && !hot ? ' far' : ''}${cut === l.id ? ' cut' : ''}` });
       const path = svgEl('path', { d });
       wire.append(path, ...ends.map(e => svgEl('rect', { x: e.out > 0 ? e.x : e.x - 8, y: e.y - 4, width: 8, height: 8 })));
       // the newest solid line draws itself in; a dashed one keeps its dashes
       if (l.id === fresh && kind !== 'ai') { path.classList.add('new'); path.setAttribute('pathLength', '1'); setTimeout(() => { if (fresh === l.id) fresh = ''; }, 400); }
+      // a wide, unseen wire over it, so it is easy to press
+      if (kind !== 'ai') { const hit = svgEl('path', { d, class: 'hit' }); hit.addEventListener('click', () => offerCut(l.id)); wire.append(hit); }
       lines.append(wire);
+      if (cut === l.id) rels.append(h('button.nm-cut', { type: 'button', 'data-sound': 'none', style: { left: `${mid.x}px`, top: `${mid.y}px` }, on: { click: () => { cut = ''; unlink(l); } } }, h('span.nm-ic', { html: icon('x', 14) }), h('span', 'Remove link')));
       if (kind !== 'ai' && !still() && !(sel && !hot)) signal(wire, d, l.id, a.x - b.x >= NODE_W);
       // a day not yet open keeps its words to itself
       const readable = isOpen(byId.get(l.a).zone, day()) && isOpen(byId.get(l.b).zone, day());
-      if (l.rel && readable) rels.append(h(`span.nm-rel.${kind}${hot ? '.hot' : ''}${sel && !hot ? '.far' : ''}`, { style: { left: `${mid.x}px`, top: `${mid.y}px` } }, l.rel));
+      if (l.rel && readable && cut !== l.id) rels.append(h(`span.nm-rel.${kind}${hot ? '.hot' : ''}${sel && !hot ? '.far' : ''}`, { style: { left: `${mid.x}px`, top: `${mid.y}px` }, on: { click: () => kind !== 'ai' && offerCut(l.id) } }, l.rel));
     };
     for (const l of joined) draw(l, isFlip(l, byId) ? 'flip' : 'you');
     for (const p of proposals) draw({ ...p, id: linkId(p.a, p.b) }, 'ai');
@@ -438,7 +445,11 @@ export function createMap(io) {
     sound('success');
     return true;
   }
-  const unlink = l => { io.put('links', { id: l.id, gone: true, at: Date.now() }); sound('delete'); paint(); refresh(); };
+  const unlink = l => {
+    io.put('links', { id: l.id, gone: true, at: Date.now() }); sound('delete'); paint(); refresh();
+    toast('Link removed', { label: 'Undo', run: () => { io.put('links', { ...l, at: Date.now() }); paint(); refresh(); } }, '');
+  };
+  function offerCut(id) { if (linking || choosing) return; closeList(); cut = cut === id ? '' : id; sound('pick'); paint(); rels.querySelector('.nm-cut')?.focus({ preventScroll: true }); }
   function startLinking(id) {
     linking = id; stepFor = ''; walk = null;
     banner.firstChild.textContent = `Press the node to link with “${titleOf(get(id))}”`;
@@ -646,7 +657,7 @@ export function createMap(io) {
     const back = button('', 'chevron-left', 'Back', () => showWalk(walk.at - 1));
     back.disabled = !walk.at;
     const onward = !last ? button('.go', 'chevron-right', 'Next', () => showWalk(walk.at + 1))
-      : isOpen('r', day()) ? button('.go', 'flag', 'Act on this one', () => openStep(n.id))
+      : !io.example && isOpen('r', day()) ? button('.go', 'flag', 'Act on this one', () => openStep(n.id))
         : button('.go', 'right', 'Start again', () => showWalk(0));
     const there = showPanel([
       head(`Chain · ${walk.at + 1} of ${walk.ids.length}`, `.nm-t-${n.type}`),
@@ -833,6 +844,8 @@ export function createMap(io) {
     const anywhere = e.pointerType === 'touch' || e.button === 1 || space;
     if (!anywhere && (e.button || e.target.closest('button, .nm-node'))) return;
     if (e.target.closest('.nm-port')) return; // that drag makes a link
+    if (e.target.closest('.hit, .nm-rel, .nm-cut')) return; // a press on a link is about that link
+    if (cut) { cut = ''; paint(); }
     if (e.button === 1) e.preventDefault();
     if (e.pointerType === 'touch') fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragged = false;
@@ -866,7 +879,8 @@ export function createMap(io) {
     }
     if (walk && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('input')) { e.preventDefault(); return showWalk(walk.at + (e.key === 'ArrowRight' ? 1 : -1)); }
     if (e.key !== 'Escape' || e.defaultPrevented) return;
-    if (list) { const b = list.button; closeList(); b.focus(); }
+    if (cut) { cut = ''; paint(); }
+    else if (list) { const b = list.button; closeList(); b.focus(); }
     else if (choosing) stopChoosing();
     else if (linking) stopLinking();
     else if (sel || ledger || stepFor) { const was = sel; closePanel(); nodeEls.get(was)?.focus({ preventScroll: true }); }

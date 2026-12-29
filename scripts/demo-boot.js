@@ -54,7 +54,7 @@
     ];
     // ?reset&map: a filled Node map (invented examples), begun long enough ago that every zone is open
     if (wantMap) {
-      const { nodes, links } = await (await fetch('/demo-map.json')).json();
+      const { nodes, links } = await (await fetch('./compass/map-sample.json')).json();
       rows.push(['Compass.compass', JSON.stringify({ kind: 'benchroom-compass', version: 1, checkinDay: 0, checkinTime: '18:00', cycles: [], map: { started: due.addDays(new Date(), -5), nodes, links } }), {}]);
     }
     files = Object.fromEntries(rows.map(([name, text, appProperties], i) => [`demo${i}`, { id: `demo${i}`, name, appProperties, text, md5Checksum: hash(text), modifiedTime: new Date(Date.now() - i * i * 5e6).toISOString() }]));

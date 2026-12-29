@@ -584,25 +584,40 @@ export function installCompass(host) {
   }
 
   // Node map (map.js): each node and link is saved by itself, and the newer copy of each wins.
-  let map = null;
+  let map = null, example = null; // example: a made-up map being looked at, held in memory and never saved
+  async function showExample(on) {
+    let next = null;
+    if (on) {
+      try {
+        const { nodes, links } = await (await fetch(new URL('./map-sample.json', import.meta.url))).json();
+        next = { ...emptyMap(), started: '2020-01-01', nodes, links };
+      } catch { return toast('The example could not be loaded'); }
+    }
+    if (view.screen !== 'map' || !map) return;
+    await map.leave(); map.destroy(); map = null;
+    example = next;
+    if (view.screen === 'map') mapScreen();
+  }
   function mapScreen() {
-    const data = () => (S.data.map ||= emptyMap());
+    const data = () => example || (S.data.map ||= emptyMap());
+    const save = () => { if (!example) store.save(); };
     if (!map) {
       for (const n of data().nodes) for (const f of ['title', 'text', 'tag', 'alt']) seen.set(`map/${n.id}/${f}`, crisisCount(n[f] || '')); // old words don't stop you again
       for (const l of data().links) seen.set(`map/${l.id}`, crisisCount(l.rel || ''));
       seen.set('map/step', crisisCount(data().step?.text || ''));
       map = createMap({
-        data, today: () => ymd(new Date()), watch, back: () => go('home'),
-        // for working on the app: the first day moves one back, so the next zone is open
-        skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`); d.setDate(d.getDate() - 1); data().started = ymd(d); store.save(); },
+        data, today: () => ymd(new Date()), watch: (...a) => { if (!example) watch(...a); }, back: () => go('home'),
+        example: !!example, showExample,
+        // the first day moves one back, so the next zone is open
+skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`); d.setDate(d.getDate() - 1); data().started = ymd(d); save(); },
         put: (kind, record) => {
           const list = data()[kind], i = list.findIndex(x => x.id === record.id);
           if (i < 0) list.push(record); else list[i] = record;
-          store.save();
+          save();
         },
-        aiReady: () => aiReady(host) && !S.data.paused, suggest: suggestLinks,
+        aiReady: () => !example && aiReady(host) && !S.data.paused, suggest: suggestLinks,
         // the one next action goes to the task list, under Compass
-        sendStep: (text, notes, date) => store.addAction(text, notes, date), keepStep: step => { data().step = step; store.save(); },
+        sendStep: (text, notes, date) => store.addAction(text, notes, date), keepStep: step => { data().step = step; save(); },
         openTasks: wbId => host.navigate(`#/workbench/${encodeURIComponent(wbId)}`),
       });
     }
@@ -733,7 +748,7 @@ export function installCompass(host) {
     if (screen !== 'sectors' && sectors) { sectors.destroy(); sectors = null; }
     if (screen !== 'life' && life) { life.destroy(); life = null; }
     if (screen !== 'review' && review) { review.destroy(); review = null; }
-    if (screen !== 'map' && map) { map.destroy(); map = null; }
+    if (screen !== 'map' && map) { map.destroy(); map = null; example = null; }
     if (screen !== 'compare' && compare) { compare.destroy(); compare = null; }
     if (screen !== 'rehearse' && rehearsal) { rehearsal.destroy(); rehearsal = null; }
     paintStatus(); paintToggle();

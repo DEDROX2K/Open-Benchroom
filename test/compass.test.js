@@ -5,7 +5,7 @@ import { scores, STATEMENTS } from '../web/compass/traits.js';
 import { blankFear, liveFears, draftFear, reached, pickBody, column, moveFear } from '../web/compass/fear-data.js';
 import { STARTERS, GROUPS as SIDE_GROUPS, livePairs, blankPair, isEmpty, hasMoment, posAfter, preview } from '../web/compass/sides-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
-import { SEEDS, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, INDENT, NODE_W, NODE_H } from '../web/compass/map-data.js';
+import { SEEDS, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, ports, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, INDENT, NODE_W, NODE_H } from '../web/compass/map-data.js';
 import { liveMoments, rangeFor, dateLabel } from '../web/compass/life-data.js';
 import { hasCrisis, crisisCount, crisisLine } from '../web/compass/safety.js';
 
@@ -248,4 +248,13 @@ test('light and shadow: every built-in pair has its own id and both names, under
   assert.equal(STARTERS.length, 32);
   assert.equal(SIDE_GROUPS.length, 8);
   for (const s of STARTERS) assert.ok(s.light && s.shadow && (s.hint || s.group === 'start'), s.id);
+});
+
+test('node map: every wire on a side of a card gets its own place', () => {
+  const at = new Map([['a', { x: 0, y: 300 }], ['b', { x: 600, y: 0 }], ['c', { x: 600, y: 300 }], ['d', { x: 600, y: 600 }]]);
+  const got = ports(['b', 'c', 'd'].map(id => ({ id, a: 'a', b: id })), at);
+  const atA = ['b', 'c', 'd'].map(id => got.get(id)[0]);
+  assert.equal(new Set(atA).size, 3);
+  assert.deepEqual(atA, [...atA].sort((x, y) => x - y));
+  assert.ok(atA.every(o => Math.abs(o) < NODE_H / 2));
 });

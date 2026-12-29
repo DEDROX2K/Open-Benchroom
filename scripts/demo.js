@@ -46,7 +46,6 @@ Object.assign(app.starter, { lms: process.execPath, spawn: pretend });
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://127.0.0.1');
   const reply = (type, body) => { res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' }); res.end(body); };
-  if (pathname === '/demo-map.json') return reply('application/json', await fs.readFile(path.join(ROOT, 'scripts', 'demo-map.json')));
   if (pathname === '/demo-boot.js') return reply('text/javascript', await fs.readFile(path.join(ROOT, 'scripts', 'demo-boot.js')));
   if (pathname === '/' || pathname === '/index.html') {
     const html = await fs.readFile(path.join(ROOT, 'web', 'index.html'), 'utf8');
