@@ -38,6 +38,16 @@ export function modelInfo(status) {
   return { name, state, text, title: (m.model ? m.model + ': ' : '') + title };
 }
 
+/** Minimise, maximise and close, drawn by the page (the desktop app has no title bar). Null in a browser. */
+export function windowButtons() {
+  const win = window.benchroomWindow;
+  if (!win) return null;
+  const winBtn = (cls, title, name, run) => h(`button.ch-win.${cls}`, { type: 'button', title, 'aria-label': title, html: icon(name, 14), on: { click: run } });
+  const max = winBtn('max', 'Maximise', 'fit', () => win.maximize());
+  win.onMaximized(on => { document.body.classList.toggle('win-max', on); max.title = on ? 'Restore' : 'Maximise'; });
+  return h('div.ch-winbox', winBtn('min', 'Minimise', 'minus', () => win.minimize()), max, winBtn('close', 'Close', 'x', () => win.close()));
+}
+
 export function mountChrome(host) {
   const titleEl = h('span.bar-title', 'Home');
   const dot = h('span.dot'), stampText = h('span.stamp-name', '…');
@@ -64,12 +74,7 @@ export function mountChrome(host) {
   setInterval(() => { if (!document.hidden) wordmark.classList.toggle('is-house'); }, 5000);
 
   const win = window.benchroomWindow;
-  const G = name => icon(name, 14);                       // the window buttons use the same icon pack as everything else
-  const winBtn = (cls, title, glyph, run) => h(`button.ch-win.${cls}`, { title, 'aria-label': title, html: glyph, on: { click: run } });
-  const maxBtn = win ? winBtn('max', 'Maximise', G('fit'), () => win.maximize()) : null;
-  const winBox = win ? h('div.ch-winbox', winBtn('min', 'Minimise', G('minus'), () => win.minimize()), maxBtn,
-    winBtn('close', 'Close', G('x'), () => win.close())) : null;
-  win?.onMaximized(on => { document.body.classList.toggle('win-max', on); maxBtn.title = on ? 'Restore' : 'Maximise'; });
+  const winBox = windowButtons();
 
   // ---------- notifications: the bell shows how many tasks are overdue or due today; its panel lists them ----------
   const badge = h('span.bell-n');
@@ -152,7 +157,7 @@ export function mountChrome(host) {
     if (paired && tabs.indexOf(right) !== tabs.indexOf(left) + 1) { tabs.splice(tabs.indexOf(right), 1); tabs.splice(tabs.indexOf(left) + 1, 0, right); saveTabs(); }
     // between two tabs: nothing until the pointer is there, then the way to put them side by side
     const canSplit = !!split && roomForSplit();
-    const splitGap = (a, b) => h('span.tab-gap', h('button.tab-split', { type: 'button', title: 'Split screen with these two (Ctrl+\\)', 'aria-label': `Split ${a.t || 'Untitled'} and ${b.t || 'Untitled'}`, html: icon('columns', 14),
+    const splitGap = (a, b) => h('span.tab-gap', h('button.tab-split', { type: 'button', title: 'Split screen with these two (Ctrl+\\)', 'aria-label': `Split ${a.t || 'Untitled'} and ${b.t || 'Untitled'}`,
       on: { click: () => split.open(a, b, here && [a, b].some(f => f.k === here.k && f.id === here.id) ? tabs.find(x => x.k === here.k && x.id === here.id) : a) } }));
     tabsEl.replaceChildren(
       ...tabs.flatMap((t, i) => {
@@ -163,7 +168,7 @@ export function mountChrome(host) {
           h('span.tk', { title: TAG[t.k], html: icon(KIND_ICON[t.k], 14) }), h('span.tt', t.t || 'Untitled'),
           h('button.tx', { type: 'button', title: 'Close tab', 'aria-label': `Close ${t.t || 'tab'}`, html: icon('x', 12), on: { click: () => closeTab(t) } }));
         tab.addEventListener('pointerdown', e => split?.grab(e, t, tab));
-        if (pair && t === left) return [tab, h('button.tab-link', { type: 'button', title: 'Close split screen (Ctrl+\\)', 'aria-label': 'Close split screen', on: { click: () => split.close(here) } }, h('span', { html: icon('x', 12) }))];
+        if (pair && t === left) return [tab, h('button.tab-link', { type: 'button', title: 'Close split screen (Ctrl+\\)', 'aria-label': 'Close split screen', on: { click: () => split.close(here) } })];
         const after = tabs[i + 1];
         return canSplit && after ? [tab, splitGap(t, after)] : [tab];
       }));

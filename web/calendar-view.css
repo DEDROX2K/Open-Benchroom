@@ -73,7 +73,7 @@
 
 .kal-list { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 24px; }
 .kal .kal-ldate { margin: 12px 0 4px; font: 500 var(--ds-fs-md)/20px var(--head); }
-.kal .kal-ev.row { flex: none; gap: 16px; align-items: center; min-height: 36px; border-left: 8px solid var(--c, #00C875); background: #EDEDEF; color: #16171F; }
+.kal .kal-ev.row { flex: none; gap: 16px; align-items: center; min-height: 36px; border-left: 8px solid var(--c, #00C875); background: #EDEDEF; color: #16171F; border-radius: 0 4px 4px 0; }
 .kal .kal-ev.row b { width: 104px; }
 .kal-empty { margin: 0; color: #6E6E73; font-size: 11px; }
 

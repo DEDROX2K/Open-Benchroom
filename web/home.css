@@ -41,6 +41,7 @@
 .day-shut .hd-fold { left: 0; width: 36px; }
 
 /* the band across: the starred, All files, and the kinds at the column's right edge */
+.home-all.is-away { max-width: 0; margin-left: -8px; padding-inline: 0; visibility: hidden; }
 .home-band { display: flex; align-items: stretch; gap: 8px; height: var(--ds-h-lg); margin: 32px 0 8px; }
 .home-band > i:first-child { flex: none; width: max(0px, calc((100% - min(672px, 100%)) / 2 - 52px)); }
 .home-band > i { flex: 1; align-self: center; height: var(--ds-h-sm); border-radius: 4px; background: #D9D9D9; } /* as tall as the toggles (user) */
@@ -49,7 +50,7 @@
 .home-band > i:last-child { flex: none; width: calc((100% - min(672px, 100%)) / 2); }
 .home-starred { flex: none; width: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #0F0F0A; }
 .home-starred.on { background: #0F0F0A; color: #FFEF17; }
-.home-all { flex: none; padding: 0 32px; border: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 24px/32px var(--mono); }
+.home-all { max-width: 240px; overflow: hidden; white-space: nowrap; transition: max-width .24s steps(3, end), padding .24s steps(3, end), margin .24s steps(3, end), visibility .24s steps(3, end); flex: none; padding: 0 32px; border: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 24px/32px var(--mono); }
 
 .home-tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 4px; }
 .home-chips { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 4px; }

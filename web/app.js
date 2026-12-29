@@ -10,7 +10,7 @@ import { renderPlan } from './plan.js';
 import { renderHome } from './home.js';
 import { renderSettings } from './settings.js';
 import { renderCanvas } from './canvas/canvas.js';
-import { mountChrome } from './chrome.js';
+import { mountChrome, windowButtons } from './chrome.js';
 import * as auth from './auth.js';
 import { renderLogin, renderHandoff } from './login.js';
 import { relay, probeRelay } from './relay.js';
@@ -320,7 +320,10 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
   localStorage.setItem('benchroom.seen', '1');
   if (!auth.isSignedIn()) {
     if (first) await waiting('Benchroom', () => {}, { after: 0, least: 2000 });
-    installSound(host); installMoments(); installHaptics(); installIconLife(); renderLogin($('#app'), { appName: 'Benchroom' }); return;
+    installSound(host); installMoments(); installHaptics(); installIconLife(); renderLogin($('#app'), { appName: 'Benchroom' });
+    const buttons = windowButtons(); // there is no top bar here to hold them
+    if (buttons) { buttons.classList.add('solo'); document.body.append(buttons); }
+    return;
   }
   // Signed in: start the app. If that takes a while, the loading screen covers the wait.
   await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', first ? start : start(), first ? { after: 0, least: 2000 } : { after: 600, unless: () => $('#app').childElementCount > 0 });

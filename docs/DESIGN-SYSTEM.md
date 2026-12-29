@@ -125,3 +125,15 @@ For phones and tablets (user, 2026-12-28). All of it is already app-wide; new sc
 - **No zoom** in the app, by pinch, double tap or tapping a field (the viewport tag and `touch-action`). The website can still be zoomed.
 - **No pull-to-reload** (`overscroll-behavior`).
 - **Hover is for the mouse.** Never show something only on hover: under `@media (hover: none)` it is visible.
+
+## Colour strips
+
+A strip down one edge of a box (accent on a card, the mark on a hovered or chosen row) is a sharp rectangle: the two
+corners it runs into are 0, the other two stay 4px. Never a rounded border. `test/strips.test.js` checks it.
+
+## Marching dashes
+
+"This is what will go" or "drop it here" (user, 2026-12-28). Put `.march` on a positioned box: a dashed edge walks
+clockwise round it. Put `.march-beckon` on the icon inside; it nudges the way the thing would go (`--nudge`, left by
+default). `--march-ink` colours the dashes, `--march-out` moves them out. Both live in `ds.css`, so shadow roots have
+them. Used by the All files tile while a file is carried, and by the delete buttons in tasks. No red washes.

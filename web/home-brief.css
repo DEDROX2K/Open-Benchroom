@@ -36,7 +36,7 @@
 .hb-btn[data-f="1"] { transform: translateY(-8px) scaleY(.2); }
 .hb-btn[data-f="2"] { transform: translateY(-4px) scaleY(.6); }
 .hb-btn[data-f="3"] .hb-btn-face::after { content: ''; position: absolute; left: 0; top: calc(50% - 2px); width: 56%; height: 4px; background: color-mix(in srgb, #0F0F0A 24%, transparent); }
-.hb-btn[data-f="4"]:is(:hover, :focus-visible) .hb-btn-face { box-shadow: inset -8px 0 0 var(--uf); }
+.hb-btn[data-f="4"]:is(:hover, :focus-visible) .hb-btn-face { box-shadow: inset -8px 0 0 var(--uf); border-radius: 4px 0 0 4px; }
 .home-brief-foot .tk-note { margin-right: auto; }
 
 /* a reply being thought about: three squares taking turns */

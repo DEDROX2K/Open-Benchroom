@@ -263,3 +263,14 @@ html.no-ai [data-ai] { display: none !important; }
 /* ---------- touch (user, 2026-12-28): the app never zooms, and pulling down never reloads it ---------- */
 html { touch-action: pan-x pan-y; }
 html, body { overscroll-behavior: none; }
+
+/* ---------- marching dashes (user, 2026-12-28): "this is what will go" or "drop it here". .march on a positioned box goes
+   dashed all round, the dashes walking clockwise; .march-beckon on the icon inside nudges the way the thing would go
+   (--nudge). See DESIGN-SYSTEM.md. ---------- */
+.march::after { content: ''; position: absolute; inset: var(--march-out, 0px); z-index: 2; pointer-events: none; border-radius: 4px; --dash: var(--march-ink, #6E6E73);
+  background-image: linear-gradient(90deg, var(--dash) 50%, transparent 50%), linear-gradient(90deg, var(--dash) 50%, transparent 50%), linear-gradient(var(--dash) 50%, transparent 50%), linear-gradient(var(--dash) 50%, transparent 50%);
+  background-size: 16px 2px, 16px 2px, 2px 16px, 2px 16px; background-position: 0 0, 0 100%, 0 0, 100% 0; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; animation: march .64s infinite; }
+.march-beckon { animation: march-beckon .64s infinite; }
+@keyframes march { to { background-position: 16px 0, -16px 100%, 0 -16px, 100% 16px; } }
+@keyframes march-beckon { 50% { transform: var(--nudge, translateX(-8px)); } }
+@media (prefers-reduced-motion: reduce) { .march::after, .march-beckon { animation: none; } }

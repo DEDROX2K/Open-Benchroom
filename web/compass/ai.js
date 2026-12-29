@@ -10,4 +10,10 @@ export async function rehearse(person, said, signal) {
   if (r.failed) throw new Error(r.failed);
   return r.reply;
 }
+/** Node map: pairs the model thinks belong together, as places in the list sent. Nothing is linked until accepted. */
+export async function suggestLinks(nodes, have) {
+  const r = await api('/api/m/compass/links', { method: 'POST', body: { nodes, have } });
+  if (r.failed) throw new Error(r.failed);
+  return r.pairs || [];
+}
 export const moreQuestions = async (stage, have) => (await api('/api/m/compass/cards', { method: 'POST', body: { stage, have } })).questions || [];

@@ -1,0 +1,911 @@
+// Throughline (the node map): Past, Present, Future and the Reckoning on one canvas. Every answer is a node; you draw the links (drag from a
+// node's dot, or "Link to another"), and the model on this computer may suggest more, dashed, which count once you accept
+// them. A zone opens on its day; before that its questions can be read and nothing in it answered. Data: map-data.js.
+// Played with the game-feel kit (docs/GAME-FEEL.md), under the same head as Fear and Calibration.
+import { h, icon, toast, dropdown } from '../ui.js';
+import { createIntro, introSeen } from './map-intro.js';
+import { ALL_ICONS } from '../icons-all.js';
+import { game, late, show, away, build, still, BEAT } from '../game.js';
+import { wheelMove } from '../canvas-input.js';
+import { createMonth } from '../calendar-view.js';
+import { bootIn, bootOut } from '../opening.js';
+import { unfold, unfoldRow } from '../unfold.js';
+import { mountWriter } from '../writer.js';
+import { play as sound } from '../sound.js';
+import { preview } from './sides-data.js';
+import { hasCrisis } from './safety.js';
+import {
+  ZONES, TYPES, SEEDS, FILTERS, NODE_W, NODE_H, ZONE_W, zoneOf, typesFor, emptyMap, liveNodes, liveLinks, linkId, dayOf, isOpen,
+  isFlip, relFor, linksOf, otherEnd, shownBy, tagOf, clusters, flips, repeats, layout, lanes, route, chain, PERIODS, periodOf,
+} from './map-data.js';
+
+const ZMAX = 2, GIVE = 0.35, UNDER = 144; // how far in; how much it gives when dragged past; room under it for the small map
+const ZONE_ICONS = { p: 'undo-history', t: 'clock', f: 'rocket', r: 'flag' };
+const FRAME = 160; // one frame of a moving signal: about six a second
+// from the whole icon set; data-i lets the icon move when its button is pointed at
+const picture = name => `<svg class="ic px14" data-i="${name}" viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>`;
+const typeIcon = type => h('span.nm-ti', { html: picture((TYPES[type] || TYPES.event).icon) });
+const VIEWS = [{ id: 'map', name: 'Map', icon: 'mind-map' }, { id: 'time', name: 'Timeline', icon: 'timeline' }];
+const dayText = d => new Date(`${d}T12:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+const hashOf = id => [...id].reduce((n, c) => n + c.charCodeAt(0), 0);
+const ZOOM = 'benchroom.compass.map.zoom';
+const FIELDS = ['title', 'text', 'tag', 'alt'];
+const said = t => !!String(t ?? '').trim();
+const blank = n => !FIELDS.some(f => said(n[f]));
+const newId = () => `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+const titleOf = n => n.title?.trim() || preview(n.text).split(' ').slice(0, 8).join(' ') || n.alt?.trim() || n.tag?.trim() || 'Not written yet';
+const svgEl = (tag, attrs = {}) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+const names = list => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0] || '');
+
+/**
+ * `io`: { data() -> map, put(kind, record), touched(), today(), watch(key, text), aiReady(), suggest(nodes, have) -> pairs,
+ * back(), skipDay(), sendStep(text, notes, date), keepStep(step), openTasks(wbId) }. `kind` is 'nodes' or 'links'. Returns { el, update(), leave(), destroy() }.
+ */
+export function createMap(io) {
+  const g = game(), { beat, alive } = g;
+  const data = () => io.data() || emptyMap();
+  const drafts = new Map(); // added and not written in yet: kept here only, so an empty one leaves no trace
+  let sel = null, ledger = false, filter = 'all', linking = null, proposals = [], busy = false, started = false;
+  const stored = Number(localStorage.getItem(ZOOM));
+  let zoom = stored > 0 && stored <= ZMAX ? stored : (matchMedia('(max-width: 640px)').matches ? 0.5 : 0.75);
+  let pan = { x: 0, y: 0 }, world = { width: 1, height: 1 };
+  // the end of the map: choosing the card, then writing for it ('sent' once it is in Tasks)
+  let screen = 'map', intro = null; // the canvas, or the same cards laid out by when
+  let walk = null; // { ids, at }: a chain being walked, one card at a time
+  let choosing = false, stepFor = '', stepDraft = { id: '', text: '', date: '' };
+  let writer = null, writing = 0, place = new Map(), list = null, fresh = '';
+
+  // ---------- what there is ----------
+  const day = () => dayOf(data().started, io.today());
+  const nodes = () => [...liveNodes(data()), ...[...drafts.values()].filter(d => !data().nodes.some(n => n.id === d.id))];
+  const links = all => liveLinks(data(), all);
+  const get = id => nodes().find(n => n.id === id);
+  const seedsLeft = all => SEEDS.filter(s => !all.some(n => n.ask === s.id));
+  const seedIndex = id => SEEDS.findIndex(s => s.id === id);
+  /** Questions keep their places at the top, and an answered one stays in the place it was asked in. */
+  const ordered = all => [...all, ...seedsLeft(all).map(s => ({ ...s, ask: s.id, seed: true }))]
+    .sort((a, b) => (a.ask ? seedIndex(a.ask) : 1000) - (b.ask ? seedIndex(b.ask) : 1000) || (a.made || 0) - (b.made || 0));
+  const question = n => SEEDS.find(s => s.id === n.ask)?.ask || TYPES[n.type]?.ask || '';
+
+  // ---------- the head and the bar ----------
+  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
+  const title = late(h('h2.tc-title', 'Throughline'));
+  const count = late(h('p.fr-bar', { role: 'status' }));
+
+  const tool = (cls, iconName, label, click, extra = {}) => h(`button.nm-tool${cls}`, { type: 'button', on: { click }, ...extra }, h('span.nm-ic', { html: icon(iconName, 14) }), label ? h('span', label) : null);
+  const zoneTabs = ZONES.map(z => h('button.nm-tab', { type: 'button', 'data-zone': z.id, html: picture(ZONE_ICONS[z.id]), on: { click: () => goZone(z.id) } }));
+  const shows = FILTERS.map(f => h('button.nm-seg', { type: 'button', role: 'radio', 'data-show': f.id, on: { click: () => { filter = f.id; closeList(); paint(); if (screen === 'map') seek(); } } },
+    f.types ? h(`i.nm-dot.nm-t-${f.types[0]}`) : null, h('span', f.name)));
+  const suggestBtn = tool('.nm-suggest', 'sparkles', 'Suggest links', () => suggest(), { 'data-ai': true });
+  const ledgerBtn = tool('', 'list', 'Ledger', () => (ledger ? closePanel() : openLedger()), { 'aria-expanded': 'false' });
+  const tidyBtn = tool('', 'grid', 'Tidy', () => tidy());
+  const outBtn = tool('.nm-square', 'minus', '', () => zoomAt(1 / 1.25), { 'aria-label': 'Smaller', title: 'Smaller' });
+  const inBtn = tool('.nm-square', 'plus', '', () => zoomAt(1.25), { 'aria-label': 'Bigger', title: 'Bigger' });
+  const level = h('button.nm-tool.nm-level', { type: 'button', 'aria-label': 'Back to 100%', title: 'Back to 100%', on: { click: () => zoomAt(1 / zoom) } });
+  const fitBtn = tool('.nm-square', 'fit', '', () => fit(), { 'aria-label': 'Fit everything', title: 'Fit everything (Shift+1)' });
+  const stepBtn = tool('.go.nm-step', 'flag', 'Choose one next step', () => (data().step ? openStep('sent') : choose()));
+  const helpBtn = tool('.nm-square', 'help', '', () => openIntro(), { 'aria-label': 'How it works', title: 'How it works' });
+  helpBtn.firstChild.innerHTML = picture('help');
+  const skipBtn = tool('.nm-skip', 'right', 'Skip to next day', () => { io.skipDay(); paint(); refresh(); });
+  const corner = late(h('div.nm-corner', skipBtn, helpBtn));
+  const tabs = VIEWS.map(v => h('button.nm-seg', { type: 'button', role: 'tab', 'data-view': v.id, on: { click: () => setScreen(v.id) } }, h('span.nm-ic', { html: picture(v.icon) }), h('span', v.name)));
+  const bar = late(h('div.nm-bar',
+    h('div.nm-group.nm-segs', { role: 'tablist', 'aria-label': 'Map or timeline' }, tabs),
+    h('div.nm-group', { role: 'group', 'aria-label': 'Zones' }, zoneTabs),
+    h('div.nm-group.nm-segs', { role: 'radiogroup', 'aria-label': 'Which colour is shown' }, shows),
+    h('div.nm-group.nm-tools', stepBtn, suggestBtn, ledgerBtn, tidyBtn, outBtn, level, inBtn, fitBtn)));
+
+  // ---------- the canvas ----------
+  const lines = svgEl('svg', { class: 'nm-lines', 'aria-hidden': 'true' });
+  const rels = h('div.nm-rels', { 'aria-hidden': 'true' });
+  const adds = ZONES.map(z => h('button.nm-add', { type: 'button', 'data-zone': z.id, 'data-sound': 'none', 'aria-haspopup': 'menu', 'aria-expanded': 'false', on: { click: e => openList(z.id, e.currentTarget) } }, h('span', { html: icon('plus', 14) }), h('span', 'Add')));
+  const zones = ZONES.map((z, i) => h(`section.nm-zone`, { 'data-zone': z.id, style: { left: `${i * ZONE_W}px`, width: `${ZONE_W}px` } },
+    h('header', h('h3', z.name), h('small'), adds[i])));
+  const canvas = h('div.nm-canvas', zones, lines, rels);
+  const view = h('div.nm-view', canvas);
+  const mini = svgEl('svg', { class: 'nm-mm', role: 'img', 'aria-label': 'Small map: press or drag to move there' });
+  const miniNodes = svgEl('g'), miniLook = svgEl('rect', { class: 'nm-mm-look' });
+  mini.append(miniNodes, miniLook);
+  const panel = h('aside.nm-panel', { hidden: true, 'aria-label': 'What is picked' });
+  const banner = h('div.nm-banner', { hidden: true, role: 'status' }, h('span'), h('button.nm-tool', { type: 'button', on: { click: () => (choosing ? stopChoosing() : stopLinking()) } }, 'Cancel'));
+  const timeline = h('div.nm-time', { hidden: true, 'aria-label': 'Timeline' });
+  const stage = late(h('div.nm-stage', view, mini, timeline, panel, banner));
+  const el = h('div.tc.nm', h('header.tc-top', back, title, count, corner), bar, stage);
+
+  const nodeEls = new Map();
+  function nodeEl(n) {
+    let node = nodeEls.get(n.id);
+    if (node) return node;
+    node = h('button.nm-node', { type: 'button', 'data-id': n.id },
+      h('span.nm-kind', h('span.nm-ti'), h('span')), h('b.nm-title'), h('small.nm-text'), h('i.nm-port', { title: 'Drag to another node to link them' }));
+    node.addEventListener('click', () => { if (!node.dataset.moved) press(node.dataset.id); });
+    node.addEventListener('pointerdown', e => grab(e, node));
+    // pointing at a card lights what is wired to it
+    node.addEventListener('pointerenter', () => light(node.dataset.id));
+    node.addEventListener('pointerleave', () => light(''));
+    node.addEventListener('focus', () => { light(node.dataset.id); reveal(node); });
+    node.addEventListener('blur', () => light(''));
+    nodeEls.set(n.id, node);
+    canvas.append(node);
+    return node;
+  }
+
+  function paint() {
+    if (!alive()) return;
+    const all = nodes(), joined = links(all), today = day(), byId = new Map(all.map(n => [n.id, n]));
+    const items = ordered(all), shown = shownBy(filter, all);
+    const { at, width, height } = layout(items, joined);
+    place = at;
+    world = { width, height };
+    canvas.style.width = `${width}px`; canvas.style.height = `${height}px`;
+    proposals = proposals.filter(p => byId.has(p.a) && byId.has(p.b) && !joined.some(l => l.id === linkId(p.a, p.b)));
+
+    const picked = !linking && sel && byId.get(sel); // while linking, everything can be read
+    const near = new Set(picked ? [sel, ...linksOf([...joined, ...proposals], sel).map(l => otherEnd(l, sel))] : []);
+    const cluster = picked ? tagOf(picked) : '';
+    const have = new Set();
+    for (const n of items) {
+      have.add(n.id);
+      const node = nodeEl(n), p = at.get(n.id), open = isOpen(n.zone, today), type = TYPES[n.type] || TYPES.event;
+      node.className = `nm-node nm-t-${n.type}`;
+      node.classList.toggle('seed', !!n.seed);
+      node.classList.toggle('locked', !open);
+      node.classList.toggle('sel', n.id === sel || n.id === stepFor);
+      node.classList.toggle('far', walk ? !walk.ids.includes(n.id) : !!picked && !near.has(n.id) && !(cluster && tagOf(n) === cluster));
+      node.classList.toggle('same', !!cluster && tagOf(n) === cluster);
+      node.classList.toggle('from', n.id === linking);
+      node.classList.toggle('out', n.seed ? filter !== 'all' : !shown.has(n.id));
+      node.style.left = `${p.x}px`; node.style.top = `${p.y}px`;
+      const step = data().step;
+      const kind = n.seed ? `${type.name} · not answered` : step?.id === n.id ? `${type.name} · next step, ${dayText(step.date)}` : [type.name, n.when].filter(Boolean).join(' · ');
+      const head = n.seed ? n.ask && question(n) : titleOf(n);
+      const text = !open ? `Opens on day ${zoneOf(n.zone).day}` : n.seed ? 'Press to answer' : preview(n.text) || (n.alt ? `Other move: ${n.alt}` : '');
+      const [mark, words] = node.children[0].children;
+      if (mark.dataset.type !== n.type) { mark.dataset.type = n.type; mark.innerHTML = picture(type.icon); }
+      words.textContent = kind;
+      node.children[1].textContent = head;
+      node.children[2].textContent = n.seed && open && head.length > 40 ? '' : text;
+      node.setAttribute('aria-label', `${zoneOf(n.zone).name}, ${kind}: ${head}`);
+    }
+    for (const [id, node] of nodeEls) if (!have.has(id)) { node.remove(); nodeEls.delete(id); }
+    drawLines(joined, byId, shown);
+    drawMini(items, shown);
+    if (screen === 'time') drawTime(all, shown);
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.view === screen)));
+    apply();
+    shows.forEach(b => b.setAttribute('aria-checked', String(b.dataset.show === filter)));
+
+    ZONES.forEach((z, i) => {
+      const open = isOpen(z.id, today), state = open ? 'open' : `opens on day ${z.day}`;
+      zones[i].classList.toggle('locked', !open);
+      zones[i].querySelector('small').textContent = `Day ${z.day} · ${state}`;
+      adds[i].hidden = !open;
+      zoneTabs[i].classList.toggle('locked', !open);
+      const tip = open ? `${z.name}: ${all.filter(n => n.zone === z.id && !blank(n)).length} written` : `${z.name}: opens on day ${z.day}`;
+      zoneTabs[i].title = tip; zoneTabs[i].setAttribute('aria-label', tip);
+    });
+    const written = all.filter(n => !blank(n)).length;
+    count.textContent = `// ${written} ${written === 1 ? 'node' : 'nodes'}, ${joined.length} ${joined.length === 1 ? 'link' : 'links'}${proposals.length ? `, ${proposals.length} suggested` : ''}`;
+    skipBtn.hidden = today >= ZONES.at(-1).day;
+    // it comes once the Reckoning has something in it
+    stepBtn.hidden = !data().step && !(isOpen('r', today) && all.some(n => n.zone === 'r' && !blank(n)));
+    stepBtn.lastChild.textContent = data().step ? 'Next step' : 'Choose one next step';
+    suggestBtn.hidden = !io.aiReady();
+    suggestBtn.disabled = busy;
+    suggestBtn.lastChild.textContent = busy ? 'Reading…' : 'Suggest links';
+    ledgerBtn.setAttribute('aria-expanded', String(ledger));
+    tidyBtn.hidden = screen !== 'map' || !all.some(n => Number.isFinite(n.x));
+    for (const b of [outBtn, level, inBtn, fitBtn]) b.hidden = screen !== 'map';
+  }
+
+  // ---------- the same cards, by when ----------
+  function setScreen(next) {
+    if (screen === next) return;
+    closeList(); if (linking) stopLinking();
+    screen = next;
+    view.hidden = screen !== 'map';
+    mini.style.display = screen === 'map' ? '' : 'none';
+    timeline.hidden = screen !== 'time';
+    paint();
+    if (screen === 'time') build(timeline.querySelectorAll('.nm-col'));
+  }
+  function drawTime(all, shown) {
+    const read = all.filter(n => !blank(n) && isOpen(n.zone, day()) && shown.has(n.id));
+    const at = timeline.scrollLeft;
+    const cols = PERIODS.map(p => [p, read.filter(n => periodOf(n) === p)]).filter(([, list_]) => list_.length);
+    timeline.replaceChildren(...(cols.length ? cols.map(([p, list_]) => h('section.nm-col',
+      h('header', h('h3', p), h('small', String(list_.length))),
+      h('div.nm-spine', h('i')),
+      list_.sort((a, b) => ZONES.findIndex(z => z.id === a.zone) - ZONES.findIndex(z => z.id === b.zone) || (a.made || 0) - (b.made || 0)).map(n =>
+        h(`button.nm-when-card.nm-t-${n.type}${n.id === sel ? '.sel' : ''}`, { type: 'button', on: { click: () => pick(n.id) } },
+          h('span.nm-kind', typeIcon(n.type), h('span', (TYPES[n.type] || TYPES.event).name)),
+          h('b.nm-title', titleOf(n)), h('small.nm-text', preview(n.text)))))) : [h('p.nm-quiet', 'Nothing written yet that this shows.')]));
+    timeline.scrollLeft = at;
+    timeline.classList.toggle('beside', !panel.hidden && !!(sel || ledger || stepFor));
+  }
+  // a wheel goes along the line
+  timeline.addEventListener('wheel', e => { if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { const col = e.target.closest('.nm-col'); if (col && col.scrollHeight > col.clientHeight) return; e.preventDefault(); timeline.scrollLeft += e.deltaY; } }, { passive: false });
+
+  // ---------- what it is ----------
+  function openIntro() {
+    if (intro) return;
+    closeList();
+    intro = createIntro(() => { intro.destroy(); intro = null; helpBtn.focus({ preventScroll: true }); });
+    el.append(intro.el);
+    intro.start();
+  }
+
+  function drawLines(joined, byId, shown) {
+    lines.replaceChildren(); rels.replaceChildren();
+    const lane = lanes([...joined, ...proposals.map(p => ({ ...p, id: linkId(p.a, p.b) }))], place);
+    const draw = (l, kind) => {
+      const a = place.get(l.a), b = place.get(l.b);
+      if (!a || !b || !shown.has(l.a) || !shown.has(l.b)) return;
+      const { d, mid, ends } = route(a, b, lane.get(l.id));
+      const hot = walk ? walk.ids.includes(l.a) && walk.ids.includes(l.b) : !!sel && (l.a === sel || l.b === sel);
+      const tone = kind === 'flip' ? 'flip' : byId.get(l.b).type;
+      const wire = svgEl('g', { 'data-a': l.a, 'data-b': l.b, class: `nm-t-${tone} ${kind}${hot ? ' hot' : ''}${sel && !hot ? ' far' : ''}` });
+      const path = svgEl('path', { d });
+      wire.append(path, ...ends.map(e => svgEl('rect', { x: e.out > 0 ? e.x : e.x - 8, y: e.y - 4, width: 8, height: 8 })));
+      // the newest solid line draws itself in; a dashed one keeps its dashes
+      if (l.id === fresh && kind !== 'ai') { path.classList.add('new'); path.setAttribute('pathLength', '1'); setTimeout(() => { if (fresh === l.id) fresh = ''; }, 400); }
+      lines.append(wire);
+      if (kind !== 'ai' && !still() && !(sel && !hot)) signal(wire, d, l.id, a.x - b.x >= NODE_W);
+      // a day not yet open keeps its words to itself
+      const readable = isOpen(byId.get(l.a).zone, day()) && isOpen(byId.get(l.b).zone, day());
+      if (l.rel && readable) rels.append(h(`span.nm-rel.${kind}${hot ? '.hot' : ''}${sel && !hot ? '.far' : ''}`, { style: { left: `${mid.x}px`, top: `${mid.y}px` } }, l.rel));
+    };
+    for (const l of joined) draw(l, isFlip(l, byId) ? 'flip' : 'you');
+    for (const p of proposals) draw({ ...p, id: linkId(p.a, p.b) }, 'ai');
+    rels.classList.toggle('over', !!sel);
+  }
+
+  /** A small block that walks a wire from end to end, a whole step at a time; each wire starts at its own place. */
+  function signal(wire, d, id, back) {
+    const path = svgEl('path', { d, class: 'pulse' });
+    wire.append(path);
+    const long = Math.ceil(path.getTotalLength()), steps = Math.max(6, Math.round(long / 32)), time = steps * FRAME;
+    path.style.strokeDasharray = `10 ${long + 10}`;
+    const way = [{ strokeDashoffset: 10 }, { strokeDashoffset: -long }];
+    path.animate(back ? way.reverse() : way, { duration: time, easing: `steps(${steps}, end)`, iterations: Infinity, delay: -((performance.now() + hashOf(id) * 997) % time) });
+  }
+  function light(id) {
+    for (const wire of lines.querySelectorAll('g')) wire.classList.toggle('lit', !!id && (wire.dataset.a === id || wire.dataset.b === id));
+  }
+
+  // ---------- the small map ----------
+  function drawMini(items, shown) {
+    miniNodes.replaceChildren(
+      ...ZONES.slice(1).map((z, i) => svgEl('rect', { class: 'nm-mm-edge', x: (i + 1) * ZONE_W - 4, y: 0, width: 8, height: world.height })),
+      ...items.filter(n => n.seed ? filter === 'all' : shown.has(n.id)).map(n => {
+        const p = place.get(n.id);
+        return svgEl('rect', { class: `nm-t-${n.type}${n.seed || !isOpen(n.zone, day()) ? ' seed' : ''}${n.id === sel ? ' sel' : ''}`, x: p.x, y: p.y, width: NODE_W, height: NODE_H });
+      }));
+  }
+
+  // ---------- the camera ----------
+  // no further out than the whole map at once
+  const least = () => Math.min(0.75, (view.clientWidth - 32) / world.width, (view.clientHeight - 32) / world.height);
+  // where it may rest: filling the view, or in the middle when it is smaller. `extra` is what a panel covers.
+  const held = (to, size, room, extra) => (size + extra <= room ? (room - extra - size) / 2 : Math.max(room - size - extra, Math.min(0, to)));
+  function covered() {
+    if (panel.hidden || (!sel && !ledger && !stepFor)) return { x: 0, y: 0 };
+    return matchMedia('(max-width: 640px)').matches ? { x: 0, y: panel.offsetHeight } : { x: panel.offsetWidth + 16, y: 0 };
+  }
+  /** Put the canvas where the camera is, and say so: the ground's dots, the small map, the zoom and the zone. */
+  function apply(give = false) {
+    const w = view.clientWidth, ht = view.clientHeight;
+    if (!w || world.width <= 1) return; // nothing laid out yet: clamping now would shove the first view aside
+    const under = covered();
+    const rest = { x: held(pan.x, world.width * zoom, w, under.x), y: held(pan.y, world.height * zoom, ht, under.y || UNDER) };
+    pan = give ? { x: rest.x + (pan.x - rest.x) * GIVE, y: rest.y + (pan.y - rest.y) * GIVE } : rest;
+    pan = { x: Math.round(pan.x), y: Math.round(pan.y) };
+    canvas.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+    let dot = 32 * zoom;
+    while (dot < 24) dot *= 2; // zoomed far out, every other dot goes rather than crowding
+    view.style.backgroundSize = `${dot}px ${dot}px`;
+    view.style.backgroundPosition = `${pan.x}px ${pan.y}px`;
+    const look = { x: -pan.x / zoom, y: -pan.y / zoom, width: w / zoom, height: ht / zoom };
+    for (const [k, v] of Object.entries(look)) miniLook.setAttribute(k, v);
+    // the small map takes in what is on screen too, so the frame is never outside it
+    const left = Math.min(0, look.x), top = Math.min(0, look.y);
+    mini.setAttribute('viewBox', `${left} ${top} ${Math.max(world.width, look.x + look.width) - left} ${Math.max(world.height, look.y + look.height) - top}`);
+    level.textContent = `${Math.round(zoom * 100)}%`;
+    outBtn.disabled = zoom <= least() + 0.001; inBtn.disabled = zoom >= ZMAX;
+    const i = Math.max(0, Math.min(ZONES.length - 1, Math.floor((w / 2 - pan.x) / zoom / ZONE_W)));
+    zoneTabs.forEach((t, n) => t.classList.toggle('on', n === i));
+  }
+  function moveTo(x, y, give = false) { pan = { x, y }; apply(give); }
+  /** Let go past an edge: back inside, in three steps. */
+  function snap() {
+    const from = canvas.style.transform;
+    apply();
+    if (!still() && from !== canvas.style.transform) canvas.animate([{ transform: from }, { transform: canvas.style.transform }], { duration: BEAT * 3, easing: 'steps(3, end)' });
+  }
+  /** Nothing of what is now shown on screen: go to the first of it. */
+  function seek() {
+    const cards = [...nodeEls.values()].filter(c => !c.classList.contains('out')), v = view.getBoundingClientRect();
+    if (cards.some(c => { const n = c.getBoundingClientRect(); return n.right > v.left && n.left < v.right && n.bottom > v.top && n.top < v.bottom; })) return;
+    const first = cards.map(c => place.get(c.dataset.id)).sort((a, b) => a.x - b.x || a.y - b.y)[0];
+    if (first) moveTo(80 - first.x * zoom, 80 - first.y * zoom);
+  }
+  /** Zoom with the point (x, y) of the view staying under the pointer; the middle when none is given. */
+  function zoomAt(factor, x = view.clientWidth / 2, y = view.clientHeight / 2) {
+    closeList();
+    const next = Math.max(least(), Math.min(ZMAX, zoom * factor));
+    if (next === zoom) return;
+    const k = next / zoom;
+    zoom = next; localStorage.setItem(ZOOM, String(zoom));
+    moveTo(x - (x - pan.x) * k, y - (y - pan.y) * k);
+  }
+  function fit() {
+    closeList();
+    zoom = Math.max(least(), Math.min(1, (view.clientWidth - 32) / world.width, (view.clientHeight - 32) / world.height));
+    localStorage.setItem(ZOOM, String(zoom));
+    moveTo((view.clientWidth - world.width * zoom) / 2, (view.clientHeight - world.height * zoom) / 2);
+  }
+
+  // ---------- writing a node ----------
+  function change(id, field, value) {
+    const n = get(id);
+    if (!n) return;
+    const next = { ...n, [field]: value, at: Date.now() };
+    if (drafts.has(id)) {
+      drafts.set(id, next);
+      if (blank(next)) return paint();
+      drafts.delete(id);
+    }
+    io.put('nodes', next);
+    if (typeof value === 'string' && value) io.watch(`map/${id}/${field}`, value);
+    paint();
+  }
+
+  /** A node left with nothing in it goes, the way an empty row does (user, 2026-12-27). */
+  function settle() {
+    const n = sel && get(sel);
+    if (!n || !blank(n)) return;
+    if (drafts.delete(sel)) return;
+    if (isOpen(n.zone, day())) remove(sel, { quiet: true });
+  }
+
+  function remove(id, { quiet = false } = {}) {
+    const n = get(id);
+    if (!n) return;
+    const cut = linksOf(links(nodes()), id);
+    drafts.delete(id);
+    if (data().nodes.some(x => x.id === id)) {
+      io.put('nodes', { id, gone: true, at: Date.now() });
+      for (const l of cut) io.put('links', { id: l.id, gone: true, at: Date.now() });
+    }
+    if (quiet || blank(n)) return;
+    sound('delete');
+    toast('Node removed', { label: 'Undo', run: () => { io.put('nodes', { ...n, at: Date.now() }); for (const l of cut) io.put('links', { ...l, at: Date.now() }); paint(); } }, '');
+  }
+
+  function add(zone, type, ask = '') {
+    closeList();
+    const n = { id: newId(), zone, type, when: '', title: '', text: '', tag: '', alt: '', ask, made: Date.now(), at: Date.now() };
+    settle();
+    drafts.set(n.id, n);
+    sound('add');
+    sel = n.id; ledger = false; stepFor = ''; walk = null;
+    paint();
+    const node = nodeEls.get(n.id);
+    build([node]); into(node);
+    openNode(n.id, { focus: true });
+  }
+
+  // ---------- the add list: a button opens into the kinds there are (docs/BOOT-SEQUENCE.md) ----------
+  function closeList() {
+    if (!list) return;
+    const gone = list; list = null;
+    gone.button.setAttribute('aria-expanded', 'false');
+    gone.rows.close().then(() => gone.el.remove());
+  }
+  function openList(zone, button) {
+    const again = list?.zone === zone;
+    closeList();
+    if (again) return;
+    const rows = typesFor(zone).map(type => {
+      const row = unfoldRow({ label: TYPES[type].name, run: () => add(zone, type) });
+      row.querySelector('.uf-text')?.prepend(typeIcon(type));
+      row.classList.add(`nm-t-${type}`);
+      return row;
+    });
+    const box = h('div.nm-kinds', { role: 'menu' }, rows);
+    stage.append(box);
+    const b = button.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    box.style.left = `${Math.max(48, Math.min(b.left - s.left, s.width - 208))}px`;
+    box.style.top = `${Math.max(0, Math.min(b.bottom - s.top + 8, s.height - rows.length * 40))}px`;
+    list = { zone, button, el: box, rows: unfold(rows) };
+    button.setAttribute('aria-expanded', 'true');
+    list.rows.open();
+  }
+  const outside = e => { if (list && !list.el.contains(e.target) && !list.button.contains(e.target)) closeList(); };
+  addEventListener('pointerdown', outside, true);
+
+  // ---------- links ----------
+  function connect(a, b, rel) {
+    const one = get(a), two = get(b);
+    if (!one || !two || a === b) return false;
+    if (blank(one) || blank(two)) { toast('Write something in both first'); return false; }
+    if (!isOpen(one.zone, day()) || !isOpen(two.zone, day())) { toast(`That opens on day ${Math.max(zoneOf(one.zone).day, zoneOf(two.zone).day)}`); return false; }
+    const id = linkId(a, b);
+    if (links(nodes()).some(l => l.id === id)) { toast('Those two are already linked'); return false; }
+    fresh = id;
+    io.put('links', { id, a, b, rel: rel ?? relFor(one, two), at: Date.now() });
+    proposals = proposals.filter(p => linkId(p.a, p.b) !== id);
+    sound('success');
+    return true;
+  }
+  const unlink = l => { io.put('links', { id: l.id, gone: true, at: Date.now() }); sound('delete'); paint(); refresh(); };
+  function startLinking(id) {
+    linking = id; stepFor = ''; walk = null;
+    banner.firstChild.textContent = `Press the node to link with “${titleOf(get(id))}”`;
+    banner.hidden = false; bootIn(banner);
+    hidePanel(); paint();
+  }
+  function stopLinking() {
+    const was = linking; linking = null; banner.hidden = true;
+    paint(); if (was && sel === was) openNode(was);
+  }
+
+  /** A node was pressed. */
+  function press(id) {
+    closeList();
+    if (choosing) {
+      const n = get(id);
+      if (!n || blank(n) || !isOpen(n.zone, day())) return toast('Choose a card you have written in');
+      choosing = false; banner.hidden = true;
+      return openStep(id);
+    }
+    if (walk?.ids.includes(id)) return showWalk(walk.ids.indexOf(id));
+    if (linking) {
+      if (id === linking || seedIndex(id) >= 0) return stopLinking();
+      const from = linking; linking = null; banner.hidden = true;
+      connect(from, id);
+      sel = from; paint(); openNode(from);
+      return;
+    }
+    const seed = SEEDS.find(s => s.id === id);
+    if (seed) {
+      if (!isOpen(seed.zone, day())) return toast(`That opens on day ${zoneOf(seed.zone).day}`);
+      return add(seed.zone, seed.type, seed.id);
+    }
+    pick(id);
+  }
+  function pick(id, { show: bring = false } = {}) {
+    stepFor = ''; walk = null;
+    if (sel !== id) { settle(); sel = id; }
+    ledger = false; paint(); openNode(id);
+    const node = nodeEls.get(id);
+    if (node) (bring ? into(node) : clear(node));
+  }
+  /** Move until a node is in the middle of what the panel leaves free. */
+  function into(node) {
+    const p = place.get(node.dataset.id);
+    if (!p) return;
+    const phone = matchMedia('(max-width: 640px)').matches;
+    const w = view.clientWidth - (panel.hidden || phone ? 0 : panel.offsetWidth), h_ = phone && !panel.hidden ? view.clientHeight - panel.offsetHeight : view.clientHeight;
+    moveTo(w / 2 - (p.x + NODE_W / 2) * zoom, h_ / 2 - (p.y + NODE_H / 2) * zoom);
+  }
+  /** Move only if the panel now covers what was pressed. */
+  function clear(node) {
+    const n = node.getBoundingClientRect(), p = panel.getBoundingClientRect();
+    if (!panel.hidden && n.right > p.left && n.left < p.right && n.bottom > p.top && n.top < p.bottom) into(node);
+  }
+  /** A card reached by the keyboard is brought on to the screen. */
+  function reveal(node) {
+    const n = node.getBoundingClientRect(), v = view.getBoundingClientRect();
+    if (node.matches(':focus-visible') && (n.left < v.left || n.right > v.right || n.top < v.top || n.bottom > v.bottom)) into(node);
+  }
+
+  // ---------- the panel ----------
+  function dropWriter() { writing++; writer?.destroy(); writer = null; }
+  function showPanel(children) {
+    const was = panel.hidden;
+    panel.replaceChildren(...children.filter(Boolean));
+    panel.hidden = false;
+    panel.scrollTop = 0;
+    return was ? bootIn(panel) : Promise.resolve(); // nothing in it can take the cursor until it is there
+  }
+  function hidePanel() {
+    dropWriter();
+    if (panel.hidden) return;
+    bootOut(panel).then(() => { if (!sel && !ledger && !stepFor || linking) panel.hidden = true; });
+  }
+  function closePanel() {
+    settle(); sel = null; ledger = false; stepFor = ''; walk = null;
+    hidePanel(); paint();
+  }
+  const head = (tag, cls = '') => h('div.nm-phead', h(`p.nm-tag${cls}`, cls ? typeIcon(cls.slice(6)) : null, h('span', tag)), h('button.nm-x', { type: 'button', 'aria-label': 'Close', title: 'Close', html: icon('x', 14), on: { click: () => closePanel() } }));
+  const jump = id => h('button.nm-jump', { type: 'button', on: { click: () => pick(id, { show: true }) } }, titleOf(get(id)));
+
+  function proposal(p) {
+    return h('div.nm-offer',
+      h('p', h('b', p.rel), ' · ', jump(p.a), ' and ', jump(p.b)),
+      h('div.nm-acts',
+        h('button.nm-tool.go', { type: 'button', 'data-sound': 'none', on: { click: () => { connect(p.a, p.b, p.rel); paint(); refresh(); } } }, 'Accept'),
+        h('button.nm-tool', { type: 'button', on: { click: () => { proposals = proposals.filter(x => x !== p); paint(); refresh(); } } }, 'Discard')));
+  }
+
+  function linkList(n, open) {
+    const mine = linksOf(links(nodes()), n.id), offers = proposals.filter(p => p.a === n.id || p.b === n.id);
+    return h('div.nm-links',
+      h('h4', mine.length ? `Links (${mine.length})` : 'No links yet'),
+      mine.map(l => {
+        const other = get(otherEnd(l, n.id)), readable = open && isOpen(other.zone, day());
+        if (!readable) return h('p.nm-flip', jump(other.id)); // its words wait for the day too
+        const rel = h('input.nm-input.nm-word', { type: 'text', maxlength: 40, 'aria-label': `What joins it to ${titleOf(other)}`, placeholder: 'linked' });
+        rel.value = l.rel || '';
+        rel.addEventListener('input', () => { io.put('links', { ...l, rel: rel.value, at: Date.now() }); io.watch(`map/${l.id}`, rel.value); paint(); });
+        return h('div.nm-link', rel, jump(other.id), h('button.nm-x', { type: 'button', 'aria-label': 'Unlink', title: 'Unlink', 'data-sound': 'none', html: icon('x', 14), on: { click: () => unlink(l) } }));
+      }),
+      offers.length ? h('h4', 'Suggested') : null,
+      offers.map(proposal));
+  }
+
+  function openNode(id, { focus = false } = {}) {
+    const n = get(id);
+    if (!n) return closePanel();
+    dropWriter();
+    const open = isOpen(n.zone, day()), type = TYPES[n.type] || TYPES.event;
+    const tag = head(`${zoneOf(n.zone).name} // ${type.name}`, `.nm-t-${n.type}`);
+    const ask = h('h3.nm-ask', question(n));
+    if (!open) {
+      showPanel([tag, ask, h('p.nm-quiet', `The question can be read now. The answer opens on day ${zoneOf(n.zone).day}.`), h('p.nm-quiet', titleOf(n)), linkList(n, false)]);
+      return;
+    }
+    const line = (field, label, placeholder, max, extra = {}) => {
+      const input = h('input.nm-input', { type: 'text', maxlength: max, autocomplete: 'off', 'aria-label': label, placeholder, ...extra });
+      input.value = n[field] || '';
+      input.addEventListener('input', () => change(id, field, input.value));
+      input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); writer?.focus(); } });
+      return input;
+    };
+    const name = line('title', 'Name of this node', 'Name it in a few words', 80);
+    const box = h('div.nm-write');
+    const tags = [...new Set(nodes().map(tagOf).filter(Boolean))].sort();
+    let tagBox = null;
+    if (n.type === 'excuse' || tagOf(n)) {
+      const input = line('tag', 'Which excuse this is', 'Which excuse is it? e.g. later', 30);
+      tagBox = h('div.nm-field', h('span', 'Group'), input,
+        tags.length ? h('div.nm-tags', tags.map(t => h('button.nm-chip', { type: 'button', on: { click: () => { input.value = t; change(id, 'tag', t); openNode(id); } } }, t))) : null);
+    }
+    const same = tagOf(n) ? clusters(nodes()).find(([t]) => t === tagOf(n)) : null;
+    const zonesIn = same ? [...new Set(same[1].map(x => zoneOf(x.zone).name))] : [];
+    const there = showPanel([
+      tag, name,
+      dropdown({ options: PERIODS.map(p => ({ value: p, label: p })), value: n.when ? periodOf(n) : '', placeholder: 'When was it?', title: 'When', className: '.nm-when', onChange: v => change(id, 'when', v) }),
+      ask, box,
+      n.type === 'turn' || n.alt ? h('div.nm-field', h('span', 'The other move'), line('alt', 'The other move you could have made', 'What you could have done instead', 200)) : null,
+      tagBox,
+      same ? h('p.nm-same', `“${same[0]}” comes up ${same[1].length} times, in ${names(zonesIn)}.`) : null,
+      linkList(n, true),
+      h('div.nm-acts',
+        chainOf(id).length > 1 ? h('button.nm-tool', { type: 'button', on: { click: () => startWalk(id) } }, h('span.nm-ic', { html: icon('right', 14) }), h('span', 'Walk the chain')) : null,
+        h('button.nm-tool.go', { type: 'button', on: { click: () => (blank(get(id)) ? toast('Write something first') : startLinking(id)) } }, h('span.nm-ic', { html: icon('link', 14) }), h('span', 'Link to another')),
+        h('button.nm-tool', { type: 'button', 'data-sound': 'none', on: { click: () => { remove(id); sel = null; hidePanel(); paint(); } } }, h('span.nm-ic', { html: icon('trash', 14) }), h('span', 'Remove'))),
+    ]);
+    const mine = writing;
+    mountWriter(box, { value: n.text || '', toolbar: false, placeholder: 'Write what happened', onChange: md => change(id, 'text', md.trim() ? md : '') })
+      .then(w => { if (mine !== writing || !alive()) return w.destroy(); writer = w; },
+        () => { box.textContent = 'The writing box could not be loaded.'; });
+    if (focus) there.then(() => { if (mine === writing && alive()) name.focus({ preventScroll: true }); });
+  }
+
+  function openLedger() {
+    settle(); sel = null; ledger = true; stepFor = ''; walk = null; dropWriter();
+    paint(); paintLedger();
+  }
+  function paintLedger() {
+    const all = nodes().filter(n => !blank(n) && isOpen(n.zone, day())), joined = links(all);
+    const retold = flips(all, joined), again = repeats(all, joined), same = clusters(all);
+    const none = text => h('p.nm-quiet', text);
+    showPanel([
+      head('Ledger'),
+      proposals.length ? h('div.nm-links', h('h4', `Suggested (${proposals.length})`), h('p.nm-quiet', 'From the model on this computer. Nothing is linked until you accept it.'), proposals.map(proposal)) : null,
+      h('div.nm-links', h('h4', `Flips (${retold.length})`),
+        retold.length ? retold.map(([a, b]) => h('p.nm-flip', jump(a.id), h('span', 'retold as'), jump(b.id))) : none('None yet. A flip is a failure you gave a good name.')),
+      h('div.nm-links', h('h4', `Repeats (${again.length})`),
+        again.length ? again.map(([n, cases]) => h('p.nm-flip', jump(n.id), h('span', `${cases} linked ${cases === 1 ? 'case' : 'cases'}`))) : none('None yet.')),
+      h('div.nm-links', h('h4', `Excuses that come back (${same.length})`),
+        same.length ? same.map(([t, members]) => h('p.nm-flip', h('button.nm-jump', { type: 'button', on: { click: () => pick(members[0].id, { show: true }) } }, `“${t}”`), h('span', `${members.length} times, in ${names([...new Set(members.map(x => zoneOf(x.zone).name))])}`))) : none('None yet. Give two excuses the same group.')),
+      h('p.nm-quiet', 'The ledger shows what you did and the story you put on it. It doesn’t say what any of it means.'),
+    ]);
+  }
+  /** The panel again after something in it changed by a press. */
+  const refresh = () => { if (ledger) paintLedger(); else if (walk) showWalk(walk.at); else if (sel) openNode(sel); else if (stepFor) openStep(stepFor); };
+
+  // ---------- walking a chain ----------
+  /** What a card's chain holds: only what is written and on a day that is open. */
+  function chainOf(id) {
+    const read = nodes().filter(n => !blank(n) && isOpen(n.zone, day()));
+    return chain(id, read, links(read));
+  }
+  function startWalk(id) {
+    settle(); closeList(); dropWriter();
+    const ids = chainOf(id);
+    walk = { ids, at: 0 };
+    zoom = Math.max(zoom, 0.75);
+    showWalk(Math.max(0, ids.indexOf(id)));
+  }
+  function showWalk(at) {
+    dropWriter();
+    walk.at = Math.max(0, Math.min(walk.ids.length - 1, at));
+    const n = get(walk.ids[walk.at]);
+    if (!n) return closePanel();
+    sel = n.id; ledger = false; stepFor = '';
+    const from = canvas.style.transform;
+    paint();
+    const before = walk.ids.slice(0, walk.at);
+    const tie = links(nodes()).filter(l => (l.a === n.id && before.includes(l.b)) || (l.b === n.id && before.includes(l.a)))
+      .sort((x, y) => before.indexOf(otherEnd(y, n.id)) - before.indexOf(otherEnd(x, n.id)))[0];
+    const last = walk.at === walk.ids.length - 1, type = TYPES[n.type] || TYPES.event;
+    const button = (cls, iconName, label, run) => h(`button.nm-tool${cls}`, { type: 'button', on: { click: run } }, h('span.nm-ic', { html: icon(iconName, 14) }), h('span', label));
+    const back = button('', 'chevron-left', 'Back', () => showWalk(walk.at - 1));
+    back.disabled = !walk.at;
+    const onward = !last ? button('.go', 'chevron-right', 'Next', () => showWalk(walk.at + 1))
+      : isOpen('r', day()) ? button('.go', 'flag', 'Act on this one', () => openStep(n.id))
+        : button('.go', 'right', 'Start again', () => showWalk(0));
+    const there = showPanel([
+      head(`Chain · ${walk.at + 1} of ${walk.ids.length}`, `.nm-t-${n.type}`),
+      h('div.nm-walk', { 'aria-hidden': 'true' }, walk.ids.map((id, i) => h(`i.nm-t-${get(id).type}${i === walk.at ? '.at' : ''}${i > walk.at ? '.ahead' : ''}`))),
+      h('p.nm-quiet', tie ? `${tie.rel || 'linked'} · from “${titleOf(get(otherEnd(tie, n.id)))}”` : walk.at ? 'Another part of it' : 'It starts here'),
+      h('h3.nm-ask', titleOf(n)),
+      h('p.nm-quiet', [zoneOf(n.zone).name, type.name, n.when].filter(Boolean).join(' · ')),
+      h('p.nm-said', preview(n.text) || (n.alt ? `Other move: ${n.alt}` : '')),
+      h('div.nm-acts', back, onward),
+      h('button.nm-jump', { type: 'button', on: { click: () => pick(n.id, { show: true }) } }, 'Open this card'),
+    ]);
+    const node = nodeEls.get(n.id);
+    if (node) into(node);
+    if (!still() && from !== canvas.style.transform) canvas.animate([{ transform: from }, { transform: canvas.style.transform }], { duration: BEAT * 3, easing: 'steps(3, end)' });
+    there.then(() => { if (walk && onward.isConnected) onward.focus({ preventScroll: true }); });
+  }
+
+  // ---------- the end of the map: one card, one next step, one day ----------
+  function choose() {
+    settle(); closeList();
+    sel = null; ledger = false; stepFor = ''; walk = null; choosing = true;
+    banner.firstChild.textContent = 'Press the one card you will act on';
+    banner.hidden = false; bootIn(banner);
+    hidePanel(); paint();
+  }
+  function stopChoosing() { choosing = false; banner.hidden = true; paint(); }
+
+  function openStep(which) {
+    dropWriter();
+    sel = null; ledger = false; stepFor = which; walk = null; paint();
+    const act = (iconName, label, run, cls = '') => h(`button.nm-tool${cls}`, { type: 'button', on: { click: run } }, h('span.nm-ic', { html: icon(iconName, 14) }), h('span', label));
+    if (which === 'sent') {
+      const s = data().step;
+      if (!s) return closePanel();
+      showPanel([
+        head('One next step'), h('h3.nm-ask', s.text),
+        h('p.nm-quiet', `By ${dayText(s.date)}. It is in your tasks, under Compass.`),
+        get(s.id) ? h('p.nm-flip', h('span', 'From '), jump(s.id)) : null,
+        h('div.nm-acts', act('list', 'Open in Tasks', () => io.openTasks(s.wbId), '.go'), act('right', 'Choose another', () => choose())),
+      ]);
+      return;
+    }
+    const card = get(which);
+    if (!card) return closePanel();
+    if (stepDraft.id !== which) stepDraft = { id: which, text: '', date: '' };
+    const draft = stepDraft;
+    let sending = false;
+    const ready = () => { send.disabled = sending || !said(draft.text) || !draft.date; chosen.textContent = draft.date ? `By ${dayText(draft.date)}` : 'By when?'; };
+    const input = h('input.nm-input', { type: 'text', maxlength: 120, autocomplete: 'off', 'aria-label': 'One next step', placeholder: 'One thing you can do' });
+    input.value = draft.text;
+    input.addEventListener('input', () => { draft.text = input.value; io.watch('map/step', input.value); ready(); });
+    const month = createMonth({ min: io.today(), marks: () => ({ tag: draft.date }), onPick: d => { draft.date = d; month.paint(); ready(); } });
+    const chosen = h('h4');
+    const send = act('right', 'Send to Tasks', async () => {
+      sending = true; ready();
+      try {
+        const r = await io.sendStep(draft.text.trim(), `From your Throughline: “${titleOf(card)}”`, draft.date);
+        io.keepStep({ id: which, text: draft.text.trim(), date: draft.date, wbId: r.wbId, at: Date.now() });
+        stepDraft = { id: '', text: '', date: '' };
+        sound('success');
+        if (!alive()) return;
+        toast(`Added to “${r.wbTitle}”`, { label: 'Open', run: () => io.openTasks(r.wbId) }, '');
+        if (stepFor === which) openStep('sent'); else paint();
+      } catch (e) { sending = false; ready(); toast(`Couldn’t add the task: ${e.message}`); }
+    }, '.go');
+    ready();
+    showPanel([
+      head('One next step', `.nm-t-${card.type}`), h('p.nm-flip', jump(which)),
+      h('h3.nm-ask', 'What is the one thing you will do about it?'), input,
+      h('div.nm-links', chosen, month.el),
+      h('div.nm-acts', send),
+    ]).then(() => { if (stepFor === which && alive() && !draft.text) input.focus({ preventScroll: true }); });
+  }
+
+  // ---------- suggestions ----------
+  async function suggest() {
+    const today = day();
+    // nothing that mentions self-harm is sent to the model
+    const read = nodes().filter(n => !blank(n) && isOpen(n.zone, today) && !hasCrisis(`${n.title}\n${n.text}\n${n.alt}`));
+    if (read.length < 2) return toast('Write two nodes first');
+    const index = new Map(read.map((n, i) => [n.id, i]));
+    const have = links(nodes()).filter(l => index.has(l.a) && index.has(l.b)).map(l => [index.get(l.a) + 1, index.get(l.b) + 1]);
+    busy = true; paint();
+    try {
+      const pairs = await io.suggest(read.map(n => ({ zone: n.zone, type: n.type, title: titleOf(n), text: preview(n.text) })), have);
+      if (!alive()) return;
+      proposals = pairs.filter(p => read[p.a] && read[p.b]).map(p => ({ a: read[p.a].id, b: read[p.b].id, rel: p.rel }));
+      busy = false; paint();
+      if (!proposals.length) return toast('The model had nothing to suggest this time.');
+      sound('receive'); openLedger();
+    } catch (e) { busy = false; if (alive()) { paint(); toast(`The model couldn’t answer: ${e.message}`); } }
+  }
+
+  // ---------- moving about ----------
+  function goZone(id) {
+    closeList();
+    const i = ZONES.findIndex(z => z.id === id);
+    moveTo((view.clientWidth - ZONE_W * zoom) / 2 - i * ZONE_W * zoom, 0);
+  }
+  view.addEventListener('wheel', e => {
+    e.preventDefault();
+    const move = wheelMove(e), r = view.getBoundingClientRect();
+    if (move.zoom) return zoomAt(move.zoom, e.clientX - r.left, e.clientY - r.top);
+    closeList();
+    moveTo(pan.x - move.dx, pan.y - move.dy);
+  }, { passive: false });
+  const toMini = e => { // a press on the small map looks there
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(mini.getScreenCTM().inverse());
+    moveTo(view.clientWidth / 2 - p.x * zoom, view.clientHeight / 2 - p.y * zoom);
+  };
+  mini.addEventListener('pointerdown', e => { e.preventDefault(); closeList(); mini.setPointerCapture(e.pointerId); toMini(e); });
+  mini.addEventListener('pointermove', e => { if (mini.hasPointerCapture(e.pointerId)) toMini(e); });
+  const resized = new ResizeObserver(() => apply());
+  resized.observe(view);
+  let space = false;
+  const spaced = e => {
+    if (e.code !== 'Space' || !el.getClientRects().length || e.target.closest?.('input, textarea, button, [contenteditable="true"]')) return;
+    space = e.type === 'keydown'; view.classList.toggle('space', space); e.preventDefault();
+  };
+  addEventListener('keydown', spaced); addEventListener('keyup', spaced);
+
+  function tidy() {
+    const moved = nodes().filter(n => Number.isFinite(n.x));
+    const put = list_ => { for (const n of list_) { if (drafts.has(n.id)) drafts.set(n.id, n); else io.put('nodes', { ...n, at: Date.now() }); } paint(); };
+    put(moved.map(({ x, y, ...rest }) => rest));
+    toast('Back in their columns', { label: 'Undo', run: () => put(moved) });
+  }
+
+  /** The pointer on a node: its dot draws a link, the rest of it moves it. A finger scrolls instead of moving. */
+  function grab(e, node) {
+    delete node.dataset.moved;
+    const id = node.dataset.id, port = e.target.closest('.nm-port'), n = get(id);
+    if (e.button || space || linking || !n || !isOpen(n.zone, day()) || (e.pointerType === 'touch' && !port)) return;
+    if (port) e.preventDefault();
+    const start = { x: e.clientX, y: e.clientY }, from = place.get(id);
+    let moving = false, ghost = null, over = null, to = null;
+    node.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const dx = (ev.clientX - start.x) / zoom, dy = (ev.clientY - start.y) / zoom;
+      if (!moving) {
+        if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
+        moving = true; node.dataset.moved = '1'; sound('lift');
+        node.classList.add(port ? 'from' : 'held');
+        if (port) lines.append(ghost = svgEl('path', { class: 'ghost' }));
+      }
+      if (port) {
+        const box = canvas.getBoundingClientRect();
+        const x = (ev.clientX - box.left) / zoom, y = (ev.clientY - box.top) / zoom, x1 = from.x + NODE_W;
+        ghost.setAttribute('d', `M${x1} ${from.y + NODE_H / 2}H${(x1 + x) / 2}V${y}H${x}`);
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.nm-node');
+        over?.classList.remove('to');
+        over = hit && hit !== node && !hit.classList.contains('seed') ? hit : null;
+        over?.classList.add('to');
+      } else {
+        to = { x: Math.max(0, Math.round(from.x + dx)), y: Math.max(72, Math.round(from.y + dy)) };
+        node.style.left = `${to.x}px`; node.style.top = `${to.y}px`;
+        place.set(id, to);
+        const all = nodes();
+        drawLines(links(all), new Map(all.map(x => [x.id, x])), shownBy(filter, all));
+      }
+    };
+    const end = ev => {
+      node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', end); node.removeEventListener('pointercancel', end);
+      ghost?.remove(); over?.classList.remove('to');
+      if (!moving) { if (port) node.dataset.moved = '1'; return; }
+      node.classList.remove('from', 'held');
+      if (port) { if (ev.type === 'pointerup' && over && connect(id, over.dataset.id)) pick(id); }
+      else if (to) {
+        sound('drop');
+        const next = { ...get(id), x: to.x, y: to.y, at: Date.now() };
+        if (drafts.has(id)) drafts.set(id, next); else io.put('nodes', next);
+      }
+      paint();
+    };
+    node.addEventListener('pointermove', move); node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
+  }
+
+  // The ground is dragged to look around, and a press on it closes the panel. A finger (and the middle button, or
+  // Space held) drags from anywhere, cards too; two fingers pinch.
+  const fingers = new Map();
+  let drag = null, apart = 0, dragged = false;
+  const middle = () => { const [a, b] = [...fingers.values()], r = view.getBoundingClientRect(); return { x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top, far: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
+  view.addEventListener('pointerdown', e => {
+    const anywhere = e.pointerType === 'touch' || e.button === 1 || space;
+    if (!anywhere && (e.button || e.target.closest('button, .nm-node'))) return;
+    if (e.target.closest('.nm-port')) return; // that drag makes a link
+    if (e.button === 1) e.preventDefault();
+    if (e.pointerType === 'touch') fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragged = false;
+    if (fingers.size > 1) { apart = middle().far; drag = null; dragged = true; return; }
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: { ...pan }, ground: !e.target.closest('button, .nm-node') };
+  });
+  const dragging = e => {
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size > 1) { const m = middle(); zoomAt(m.far / apart, m.x, m.y); apart = m.far; return; }
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!dragged && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
+    if (!dragged) { dragged = true; closeList(); view.classList.add('panning'); view.setPointerCapture(e.pointerId); }
+    moveTo(drag.from.x + e.clientX - drag.x, drag.from.y + e.clientY - drag.y, true);
+  };
+  const dropped = e => {
+    fingers.delete(e.pointerId);
+    if (!drag || e.pointerId !== drag.id) return;
+    const press_ = !dragged && drag.ground && e.type === 'pointerup' && !e.button;
+    drag = null; view.classList.remove('panning');
+    if (dragged) snap();
+    if (press_ && (sel || ledger || stepFor)) closePanel();
+  };
+  view.addEventListener('pointermove', dragging); view.addEventListener('pointerup', dropped); view.addEventListener('pointercancel', dropped);
+  view.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true); // a drag is not a press
+  el.addEventListener('keydown', e => {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, [contenteditable="true"]')) {
+      if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); return fit(); }
+      if (e.shiftKey && e.code === 'Digit0') { e.preventDefault(); return zoomAt(1 / zoom); }
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); return zoomAt(1.25); }
+      if (e.key === '-') { e.preventDefault(); return zoomAt(1 / 1.25); }
+    }
+    if (walk && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('input')) { e.preventDefault(); return showWalk(walk.at + (e.key === 'ArrowRight' ? 1 : -1)); }
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (list) { const b = list.button; closeList(); b.focus(); }
+    else if (choosing) stopChoosing();
+    else if (linking) stopLinking();
+    else if (sel || ledger || stepFor) { const was = sel; closePanel(); nodeEls.get(was)?.focus({ preventScroll: true }); }
+  });
+
+  async function arrive() {
+    for (const part of [back, title, count, corner, bar]) { if (!alive()) return; show(part); await beat(); }
+    paint();
+    show(stage);
+    // the zones, then the nodes a few at a time, then what joins them
+    lines.classList.add('wait'); rels.classList.add('wait');
+    const all = [...canvas.querySelectorAll('.nm-node')].sort((a, b) => a.offsetTop - b.offsetTop || a.offsetLeft - b.offsetLeft);
+    build(zones.map(z => z.firstChild));
+    build(all, 160);
+    await beat(14);
+    lines.classList.remove('wait'); rels.classList.remove('wait');
+    if (alive()) g.showOff(el);
+    if (alive() && !introSeen()) openIntro();
+  }
+
+  return {
+    el,
+    /** Called once it is on the page, and again whenever the data may have changed elsewhere. */
+    update() {
+      if (!started) { started = true; arrive(); return; }
+      paint();
+      // never pull the page from under a word being written
+      if (sel && !panel.contains(document.activeElement) && !get(sel)) closePanel();
+    },
+    async leave() {
+      el.style.pointerEvents = 'none'; closeList();
+      await away([['wipe', [back, title, count, corner]], ['wipe', bar], ['wipe', stage]]);
+    },
+    destroy() {
+      settle(); dropWriter(); closeList(); intro?.destroy(); g.destroy();
+      removeEventListener('pointerdown', outside, true);
+      removeEventListener('keydown', spaced); removeEventListener('keyup', spaced);
+      resized.disconnect();
+      el.remove();
+    },
+  };
+}

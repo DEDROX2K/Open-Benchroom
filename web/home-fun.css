@@ -4,7 +4,7 @@
 .home-page .home-new { position: relative; gap: 12px; }
 /* open: a green lid, and two squares stepping off its left side, as drawn */
 .home-page .home-new[aria-expanded="true"] { border-radius: 0; background: #C9C9CC; box-shadow: inset 0 5px 0 #14D3A8; }
-.home-page .home-new[aria-expanded="true"]::before, .home-page .home-new[aria-expanded="true"]::after { content: ''; position: absolute; width: 22px; height: 22px; background: #C9C9CC; box-shadow: inset 0 5px 0 #14D3A8; }
+.home-page .home-new[aria-expanded="true"]::before, .home-page .home-new[aria-expanded="true"]::after { content: ''; position: absolute; width: 22px; height: 22px; background: #C9C9CC; box-shadow: inset 0 5px 0 #14D3A8; border-radius: 0; }
 .home-page .home-new[aria-expanded="true"]::before { left: -22px; top: 0; }
 .home-page .home-new[aria-expanded="true"]::after { left: -44px; top: 22px; }
 .hm-glyph { display: grid; grid-template-columns: repeat(3, 4px); grid-auto-rows: 4px; gap: 1px; }

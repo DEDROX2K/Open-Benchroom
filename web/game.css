@@ -126,7 +126,7 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 .si-done .si-title h1 { color: #4A4A4F; }
 .si-title .si-logo { margin-right: 12px; vertical-align: -4px; }
 .si-done .si-sliver { background: var(--si-red); }
-.si-done .si-card { background: #fff; border-top-width: 8px; cursor: auto; user-select: text; }
+.si-done .si-card { background: #fff; border-top-width: 8px; cursor: auto; user-select: text; border-radius: 0 0 4px 4px; }
 .si-done .si-card p { max-width: 600px; font-size: 28px; line-height: 28px; color: #0F0F0A; }
 .si-done .gm-col { gap: 5px; }
 .si-done .gm-col.low { translate: 0 28px; }
@@ -204,3 +204,9 @@ body:has(.gm-input:focus) .own-caret { margin-left: -4px; background: #fff; }
 @media (prefers-reduced-motion: reduce) { .gh-pixels i { animation: none; } }
 /* a screen with a head runs edge to edge: it scrolls without a bar that would hold 8px back on each side */
 .screen:has(> .gh) { scrollbar-gutter: auto; scrollbar-width: none; }
+
+/* the desktop app's window buttons where there is no top bar: the sign-in page */
+.ch-winbox.solo { position: fixed; top: 0; right: 0; z-index: 300; display: flex; height: 32px; }
+.ch-winbox.solo button { -webkit-app-region: no-drag; display: grid; place-items: center; width: 44px; height: 32px; padding: 0; border: 0; border-radius: 0; background: none; color: #0F0F0A; }
+.ch-winbox.solo button:hover { background: #D9D9D9; color: #0F0F0A; }
+.ch-winbox.solo button.close:hover { background: #C4262E; color: #fff; }

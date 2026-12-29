@@ -110,6 +110,7 @@ function flushData() {
         state.data.timeline = both.timeline;
         state.data.compare = both.compare;
         state.data.rehearse = both.rehearse;
+        state.data.map = both.map;
       }
       if (fileId) await drive.writeFile(fileId, state.data); else fileId = (await drive.createFile(FILE, state.data)).id;
       state.loaded = true; keep(); setStatus(dirty ? 'Saving…' : 'Saved');
@@ -201,7 +202,7 @@ export function refreshDocs() { for (const [k, d] of docs) if (d.saver && !d.sav
 
 // ---------- tasks ----------
 /** Put an action in the "Compass" section of the task list you send things to. Resolves with { wbId, wbTitle }. */
-export async function addAction(name, notes = '') {
+export async function addAction(name, notes = '', date = null) {
   let wbId = targetId();
   if (!wbId) { wbId = (await createInbox()).id; setTarget(wbId); }
   let raw;
@@ -212,6 +213,7 @@ export async function addAction(name, notes = '') {
   if (!g) { g = newGroup(S.groups.length); g.name = 'Compass'; S.groups.push(g); }
   const item = newItem(name.slice(0, 120));
   item.notes = notes;
+  item.date = date;
   g.items.push(item);
   await drive.writeFile(wbId, S);
   noteWorkbench(wbId, S);

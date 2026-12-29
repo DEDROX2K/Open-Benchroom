@@ -1436,7 +1436,10 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   // pointing at a delete button shows what it would take: the whole section, or the one task
   const doom = (e, on) => {
     const b = e.target.closest?.('[data-act="gdel"], [data-act="idel"]');
-    if (b && !(e.relatedTarget && b.contains(e.relatedTarget))) b.closest(b.dataset.act === 'gdel' ? '.group' : '.row--item')?.classList.toggle('is-doomed', on);
+    if (b && !(e.relatedTarget && b.contains(e.relatedTarget))) {
+      b.closest(b.dataset.act === 'gdel' ? '.group' : '.row--item')?.classList.toggle('march', on);
+      b.querySelector('svg')?.classList.toggle('march-beckon', on);
+    }
   };
   for (const [type, on] of [['mouseover', true], ['focusin', true], ['mouseout', false], ['focusout', false]]) shadow.addEventListener(type, e => doom(e, on));
   shadow.addEventListener('mousedown', onRowDown);

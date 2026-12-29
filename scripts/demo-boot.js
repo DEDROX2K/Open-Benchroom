@@ -1,6 +1,7 @@
 // Served only by scripts/demo.js, and runs before the app: a pretend sign-in and a pretend Google Drive kept in localStorage.
 (() => {
   const KEY = 'demo.drive';
+  const wantMap = new URLSearchParams(location.search).has('map');
   if (new URLSearchParams(location.search).has('reset')) { localStorage.clear(); sessionStorage.clear(); history.replaceState(null, '', location.pathname + location.hash); }
   // under 24 days: a longer timer overflows and fires at once
   // /?signin shows the sign-in page as a first visit would see it
@@ -51,6 +52,11 @@
       ['Quotes.quotes', JSON.stringify({ quotes: [{ id: 'q1', text: 'Finished is kinder to tomorrow than perfect.', by: 'Sam' }, { id: 'q2', text: 'Ask the small question first.', by: '' }, { id: 'q3', text: 'Write it down while it is still yours, before you tidy it into something anyone could have said.', by: 'A note on the fridge' }] }), {}],
       ['Calendar.calendar', JSON.stringify({ events: [at(-2, 10, 2, 'Write announcement'), at(-1, 11, 2, 'Sign-in fix'), at(0, 14, 1, 'Record demo video'), at(1, 9, 2, 'Weekly review')] }), {}],
     ];
+    // ?reset&map: a filled Node map (invented examples), begun long enough ago that every zone is open
+    if (wantMap) {
+      const { nodes, links } = await (await fetch('/demo-map.json')).json();
+      rows.push(['Compass.compass', JSON.stringify({ kind: 'benchroom-compass', version: 1, checkinDay: 0, checkinTime: '18:00', cycles: [], map: { started: due.addDays(new Date(), -5), nodes, links } }), {}]);
+    }
     files = Object.fromEntries(rows.map(([name, text, appProperties], i) => [`demo${i}`, { id: `demo${i}`, name, appProperties, text, md5Checksum: hash(text), modifiedTime: new Date(Date.now() - i * i * 5e6).toISOString() }]));
     save();
     return files;
