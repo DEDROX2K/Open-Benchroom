@@ -398,7 +398,8 @@ const aiHand = Object.entries(hand.states).map(([k, v]) => ({ name: 'ai-hand-' +
 const shownHands = [
   ...Object.entries(handArt).map(([name, d]) => ({ name, d, frames: handMoves[name]?.[1], times: handMoves[name]?.[0] })),
 ];
-const page = { icons: data, hands: shownHands, animations: [...animations, ...aiHand].map(({ name, mode, about, times, frames, grid }) => ({ name, mode, about, times, frames, grid })), cursors: cursors.map(({ name, about, hot, d, grid }) => ({ name, about, hot, d, grid })), planned: planned.map(p => p.name), sizes: SIZES };
+const recent = fs.readFileSync('src/recent.txt', 'utf8').split(/\r?\n/).filter(l => l && !l.startsWith('//')).map(l => l.split(' | '));
+const page = { recent, icons: data, hands: shownHands, animations: [...animations, ...aiHand].map(({ name, mode, about, times, frames, grid }) => ({ name, mode, about, times, frames, grid })), cursors: cursors.map(({ name, about, hot, d, grid }) => ({ name, about, hot, d, grid })), planned: planned.map(p => p.name), sizes: SIZES };
 let html = fs.readFileSync('src/preview.template.html', 'utf8');
 for (const [k, v] of Object.entries(page)) html = html.replace(`/*${k.toUpperCase()}*/[]`, () => JSON.stringify(v));
 fs.writeFileSync('preview.html', html);

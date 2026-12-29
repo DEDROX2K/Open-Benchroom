@@ -1,0 +1,91 @@
+// What was drawn or redrawn in the last round; the preview page highlights these. "id | why"
+hand/hand-raised | you asked: The animation now is lazy movement, this dont feel like im raising my hand
+hand/hand-clap | you asked: Lazy animation dont feel like clapping
+hand/hand-ok | you asked: Lazy animation dont feel like much fun!
+hand/hand-claw | you asked: Not spooky enough and the animations are lazily done
+icon/close | you asked: I dont want it to rotate cause it looks like plus icon - maybe a dot at each end with a slight gap
+icon/link | changed
+icon/smile | changed
+icon/frown | changed
+icon/skip-back | changed
+icon/fast-forward | changed
+icon/rewind | changed
+icon/volume | changed
+icon/headphones | changed
+icon/tv | changed
+icon/bolt | changed
+icon/gift | changed
+icon/plane | changed
+icon/car | changed
+icon/tree | changed
+icon/apple | changed
+icon/cat | changed
+icon/book | changed
+icon/trophy | changed
+icon/skull | changed
+icon/mouse | you asked: Lazy animation - the reveal going bottom to top is banned
+icon/cast | changed
+icon/wrench | changed
+icon/prompt | changed
+icon/thinking | changed
+icon/group | changed
+icon/image-add | changed
+icon/before-after | changed
+icon/crop-rotate | changed
+icon/adjust | changed
+icon/brightness | you asked: Needs animation
+icon/opacity | changed
+icon/sharpen | changed
+icon/upscale | changed
+icon/split-clip | changed
+icon/merge-clips | changed
+icon/film | changed
+icon/captions | changed
+icon/speed | changed
+icon/waveform | changed
+icon/saved | changed
+icon/briefcase | changed
+icon/flower | changed
+icon/resize | changed
+icon/images | changed
+icon/trim | changed
+icon/keyframe | changed
+icon/eject | changed
+icon/deadline | changed
+icon/birthday | changed
+icon/divider-line | changed
+icon/play-circle | changed
+icon/pause-circle | changed
+icon/record | changed
+icon/volume-low | changed
+icon/subtitles-off | changed
+icon/aspect-ratio | changed
+icon/frame-rate | changed
+icon/picture-in-picture | changed
+icon/eraser-magic | changed
+icon/object-select | changed
+icon/remove-object | changed
+icon/background-remove | changed
+icon/extend-image | changed
+icon/beat-marker | changed
+icon/lip-sync | changed
+icon/voice-over | you asked: Lazy animation - cant understand it
+icon/color-grade | changed
+icon/full-preview | changed
+icon/render | changed
+icon/aperture | changed
+icon/bug | you asked: Needs animation
+icon/vibrate | you asked: Make it go faster in 2 sets
+animated/ai-thinking | new
+animated/ai-reading | new
+animated/ai-searching | new
+animated/ai-summarizing | new
+animated/ai-fixing | new
+animated/ai-listing | new
+animated/ai-planning | new
+animated/ai-replying | new
+animated/ai-titling | new
+animated/ai-linking | new
+cursor/cell | you asked: This should be a plus, no border
+cursor/col-resize | you asked: The center area could be solid
+cursor/row-resize | you asked: The center area could be solid
