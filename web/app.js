@@ -45,6 +45,7 @@ import { renderLost } from './lost.js';
 import { installMoments } from './moments.js';
 import { installHaptics } from './haptics.js';
 import './spell.js';
+import { oops } from './oops.js';
 
 // the screens with no sequence of their own, and what each is built from, one element after another
 const PARTS = {
@@ -242,7 +243,7 @@ async function route() {
     }
   } catch (e) {
     console.error(e); failed = true;
-    box.replaceChildren(h('div.screen', h('div.settings', h('h1', 'Something went wrong'), h('p', e.message), h('a', { href: '#/' }, 'Go home'))));
+    box.replaceChildren(h('div.screen', oops('Something went wrong', e.message)));
   }
   mine.cleanup = cleanup;
   arrived(!failed);

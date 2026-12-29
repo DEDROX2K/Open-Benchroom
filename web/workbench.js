@@ -26,6 +26,7 @@ import { themeSheet } from './theme.js';
 import { BLEEPS } from './bleeps.js';
 import { SHUT, BEAT, still as calm } from './game.js';
 import { leftEmpty } from './rows.js';
+import { pageSheets } from './sheets.js';
 import {
   PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, parseTime, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
 
@@ -101,7 +102,29 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   // ---------- undo ----------
   // every change keeps the list as it was before it (Ctrl+Z, Ctrl+Y, and the button in the phone's bar)
   const past = [], future = [];
-  const snap = () => JSON.stringify({ groups: S.groups, labels: S.labels });
+  // The pages of this list (bottom right): every section says which page it is on, so reminders, the calendar and
+  // exports still see every task. A section without a number is on the first.
+  const PAGE_KEY = `benchroom.wbpage.${fileId}`;
+  let page = embed ? 0 : Number(localStorage.getItem(PAGE_KEY)) || 0, pager = null;
+  const onPage = g => (g.page || 0) === page;
+  const pageGroups = () => S.groups.filter(onPage);
+  const freshGroup = () => ({ ...newGroup(S.groups.length), ...(page ? { page } : {}) });
+  function turnPage(i) {
+    page = Math.max(0, Math.min((S.pages || 1) - 1, i));
+    localStorage.setItem(PAGE_KEY, page);
+    sel.clear(); closePop(); render();
+  }
+  function addPage() {
+    S.pages = (S.pages || 1) + 1; page = S.pages - 1;
+    S.groups.push(freshGroup()); save(); turnPage(page);
+  }
+  function removePage(i) {
+    const before = S.groups.slice(), count = S.pages || 1;
+    S.groups = S.groups.filter(g => (g.page || 0) !== i).map(g => ((g.page || 0) > i ? { ...g, page: g.page - 1 } : g));
+    S.pages = count - 1; save(); turnPage(page > i ? page - 1 : page);
+    toast('Page deleted', { label: 'Undo', run: () => { S.groups = before; S.pages = count; save(); turnPage(i); } });
+  }
+  const snap = () => JSON.stringify({ groups: S.groups, labels: S.labels, pages: S.pages });
   let last = snap(), lastAt = 0; // the list as it was opened is the first thing to go back to
   const unfolded = s => s.replace(/"collapsed":(true|false)/g, '');
   function remember() {
@@ -116,7 +139,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     to.push(snap()); last = from.pop(); lastAt = 0;
     const was = JSON.parse(last);
     const old = document.getElementById('toast'); if (old) old.hidden = true; // its own Undo would now put things back twice
-    S.groups = was.groups; S.labels = was.labels; sel.clear(); closePop(); play('undo');
+    S.groups = was.groups; S.labels = was.labels; S.pages = was.pages; sel.clear(); closePop(); play('undo');
     save(); render(); refreshDrawer();
   }
   const undo = () => step(past, future, 'undo');
@@ -468,7 +491,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   function paintDock() {
     applySize();
-    const b = dock.querySelector('.wb-dock__fold'), open = S.groups.some(g => !g.collapsed), label = open ? 'Collapse all' : 'Expand all';
+    const b = dock.querySelector('.wb-dock__fold'), open = pageGroups().some(g => !g.collapsed), label = open ? 'Collapse all' : 'Expand all';
     b.innerHTML = icon(open ? 'collapse' : 'expand', 24); b.setAttribute('aria-label', label); b.title = label;
     b.hidden = view !== 'list' || !S.groups.length;
     dock.querySelector('.wb-dock__flt').classList.toggle('has-on', !!flt.size);
@@ -494,10 +517,12 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     }
   }
   function render(focus) {
+    if (page >= (S.pages || 1)) page = (S.pages || 1) - 1;
     const scrollTop = screen.scrollTop;
+    pager?.paint();
     sheet.innerHTML = `
     ${embed ? '' : `<header class="wb-head"><button class="wb-back" data-act="back" aria-label="Back to Home">${icon('chevron-left', 20)}</button><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name">${collapseHtml()}<span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? clip('saving', { size: 14, loop: true }) : ''}</span>${toolsHtml()}</header>`}
-    ${view === 'cal' ? '<div class="wb-cal"></div>' : S.groups.length ? S.groups.map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
+    ${view === 'cal' ? '<div class="wb-cal"></div>' : pageGroups().length ? pageGroups().map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
     <button class="add-group" data-act="addgroup"><span class="add-group__plus">${icon('plus', 20)}</span><span class="add-group__txt">Create Section</span></button>
   `;
     paintMonth();
@@ -794,8 +819,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   }
   function addTasks(tasks, gid = aiGid, before = null) {
     if (!tasks.length) return;
-    let g = S.groups.find(x => x.id === gid) || S.groups[0];
-    if (!g) { g = newGroup(0); S.groups.push(g); }
+    let g = S.groups.find(x => x.id === gid) || pageGroups()[0];
+    if (!g) { g = freshGroup(); S.groups.push(g); }
     g.collapsed = false; aiGid = g.id;
     const made = tasks.map(x => { const it = newItem(x.name); it.notes = x.notes; if (x.date) it.date = x.date; if (x.time) it.time = x.time; return it; });
     const at = g.items.findIndex(i => i.id === before);
@@ -805,7 +830,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   }
   function closeAi() { ai?.destroy(); aiDock?.remove(); ai = aiDock = null; screen.classList.remove('ai-open'); }
   function openAi(gid) {
-    const g = S.groups.find(x => x.id === gid) || S.groups[0]; aiGid = g?.id || null;
+    const g = S.groups.find(x => x.id === gid) || pageGroups()[0]; aiGid = g?.id || null;
     if (!ai) {
       aiDock = document.createElement('div'); aiDock.className = 'wb-ai'; root.append(aiDock);
       ai = new ChatPanel({
@@ -883,7 +908,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   // ---------- actions ----------
   function addGroup() {
-    const g = newGroup(S.groups.length);
+    const g = freshGroup();
     S.groups.push(g); save(); play('add'); render(`[data-g="${g.id}"].group__name`);
     sheet.querySelector(`.group__name[data-g="${g.id}"]`)?.select();
   }
@@ -918,14 +943,14 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       { label: 'Undo (Ctrl+Z)', icon: 'undo', disabled: !past.length, run: undo },
       !embed && { label: 'Bring back removed tasks', icon: 'retry', run: () => bringBack(anchor) },
       { label: 'Filter', icon: 'filter', run: () => { fltOpen = true; render(); } },
-      !isPhone() && { label: 'Plan with AI', icon: 'ai-chat', run: () => openAi(S.groups[0]?.id) },
+      !isPhone() && { label: 'Plan with AI', icon: 'ai-chat', run: () => openAi(pageGroups()[0]?.id) },
       '-', { head: 'Size' },
       ...[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map(([v, name]) => ({ label: `${name}${size() === v ? '  ✓' : ''}`, icon: `len-${{ s: 'short', m: 'medium', l: 'long' }[v]}`, run: () => setSize(v) })),
       '-', { head: 'View' },
       { label: `List${view === 'list' ? '  ✓' : ''}`, icon: 'list', run: () => { view = 'list'; render(); } },
       { label: `Calendar${view === 'cal' ? '  ✓' : ''}`, icon: 'calendar', run: () => { view = 'cal'; render(); } },
       !isPhone() && view === 'list' && S.groups.length && { label: 'Columns', icon: 'columns', run: () => openColMenu(anchor.isConnected ? anchor : sheet.querySelector('.wb-more'), S.groups[0].id) },
-      view === 'list' && S.groups.length && { label: S.groups.some(g => !g.collapsed) ? 'Collapse all' : 'Expand all', icon: 'chevron-down', run: () => { const open = S.groups.some(g => !g.collapsed); S.groups.forEach(g => { g.collapsed = open; }); save(); render(); } },
+      view === 'list' && pageGroups().length && { label: pageGroups().some(g => !g.collapsed) ? 'Collapse all' : 'Expand all', icon: 'chevron-down', run: () => { const open = pageGroups().some(g => !g.collapsed); S.groups.forEach(g => { g.collapsed = open; }); save(); render(); } },
       ...fileItems({
         host, kind: 'workbench', fileId, meta, title: () => cleanTitle(S.title), print: true,
         duplicate: async () => { await flush(); const title = `${cleanTitle(S.title)} copy`; return drive.createFile(fileName(title, 'workbench'), { ...S, title }); },
@@ -954,7 +979,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     </div>`;
   }
 
-  const collapseHtml = () => (view === 'list' && S.groups.length ? `<button class="tbtn wb-collapse" data-act="collapseall" title="${S.groups.some(g => !g.collapsed) ? 'Collapse all' : 'Expand all'}">${S.groups.some(g => !g.collapsed) ? `${icon('collapse', 14)}<span class="vh">Collapse all</span>` : `${icon('expand', 14)}<span class="vh">Expand all</span>`}</button>` : '');
+  const collapseHtml = () => (view === 'list' && S.groups.length ? `<button class="tbtn wb-collapse" data-act="collapseall" title="${pageGroups().some(g => !g.collapsed) ? 'Collapse all' : 'Expand all'}">${S.groups.some(g => !g.collapsed) ? `${icon('collapse', 14)}<span class="vh">Collapse all</span>` : `${icon('expand', 14)}<span class="vh">Expand all</span>`}</button>` : '');
 
   // the month is the app's one calendar (calendar-view.js): kept between repaints, put back into the sheet each time
   let monthCal = null;
@@ -978,7 +1003,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         touch(i); save(); render();
       },
       onCreate: start => {
-        const g = S.groups[0];
+        const g = pageGroups()[0] || S.groups[0];
         if (!g) return toast('Make a section first.');
         const item = newItem(''); item.date = localDay(start); g.items.push(item); touch(item); save(); play('add'); render(); openDrawer(item.id);
       },
@@ -1152,7 +1177,11 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const { sec, ghost } = d; play('drop');
     if (commit) {
       const order = sectionEls().map(x => x.dataset.g);
-      if (order.join() !== S.groups.map(g => g.id).join()) { S.groups.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); save(); }
+      const mine = pageGroups();
+      if (order.join() !== mine.map(g => g.id).join()) { // this page's sections change places among themselves
+        const sorted = [...mine].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        let n = 0; S.groups = S.groups.map(g => (onPage(g) ? sorted[n++] : g)); save();
+      }
     } else flipSecs(() => sheet.insertBefore(sec, d.home));
     const land = headOf(sec).getBoundingClientRect();
     const done = () => {
@@ -1359,7 +1388,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       }
       case 'collapse': setFold([g], !g.collapsed); break;
       case 'addtask': { if (g.collapsed) { g.collapsed = false; save(); } render(() => addBox(g.id)); break; }
-      case 'collapseall': setFold(S.groups, S.groups.some(x => !x.collapsed)); break;
+      case 'collapseall': setFold(pageGroups(), pageGroups().some(x => !x.collapsed)); break;
       case 'view': view = t.dataset.v; render(); break;
       case 'flt': { const k = t.dataset.k; flt.has(k) ? flt.delete(k) : flt.add(k); render(); break; }
       case 'fltclear': flt.clear(); render(); break;
@@ -1527,6 +1556,11 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   screen.addEventListener('scroll', reposition);
 
   render();
+  if (!embed) {
+    pager = pageSheets({ count: () => S.pages || 1, current: () => page, pick: turnPage, add: addPage, remove: removePage, surface: () => sheet.querySelectorAll('.group') });
+    pager.el.classList.add('wb-sheets');
+    root.append(pager.el);
+  }
   embed?.ready?.({ render: () => render(), flush });
 
   // the room a table inside another file has changes with that file's own handle
@@ -1566,13 +1600,14 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('pointerdown', onDocDown, true); document.removeEventListener('pointerdown', onColorOutside, true); document.removeEventListener('keydown', onColorKey, true);
     document.removeEventListener('visibilitychange', onHide);
+    pager?.destroy();
     removeEventListener('resize', reposition);
     endRowDrag(false);
     wide.removeEventListener('change', onWide); removeEventListener('keydown', onFindKey, true);
     closeAi();
     return flush(); // the write continues after this screen is gone
   };
-  cleanup.onHide = () => { closePop(); flush(); };
+  cleanup.onHide = () => { closePop(); pager?.hide(); flush(); };
   // the same list changed somewhere else: take it in, unless something of ours is still on its way or open
   const busy = () => dirty || sending || gone || pop || drawerId;
   cleanup.onPoll = embed ? null : async () => {

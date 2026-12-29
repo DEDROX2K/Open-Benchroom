@@ -36,6 +36,8 @@ body:has(.view:not([hidden]) .sheets) .cd-fab { bottom: 136px; }
 /* step in beside a side panel */
 .screen.doc.chat-open .sheets { right: calc(var(--dock-w, 340px) + 24px); }
 body.doc-focus .sheets { display: none; }
+/* a task list on a phone: above the bar along its foot */
+@media (max-width: 640px) { .sheets.wb-sheets { bottom: 92px; } }
 
 /* a board: inside its own frame, beside its panel, and out of the writing box's way on a narrow window */
 .cv .sheets { position: absolute; z-index: 25; }

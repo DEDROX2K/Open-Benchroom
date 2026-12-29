@@ -33,6 +33,7 @@ import { pickColor } from './color-panel.js';
 import { typer } from './typer.js';
 import { stamp, storedBlocks, panelsIn, forMarkdown, splitPages, joinPages } from './page-doc.js';
 import { pageSheets, MAX_SHEETS } from './sheets.js';
+import { oops } from './oops.js';
 import { mountPreviews } from './linkpreview.js';
 import { mountLinks } from './links.js';
 import { Margin } from './margin.js';
@@ -68,7 +69,7 @@ export async function renderPage(root, host, fileId) {
   // The editor library and the file's text load at the same time as the file's details, not one after another.
   const libP = Promise.all([import('./vendor/blocknote/blocknote.js'), loadCss()]); libP.catch(() => {});
   const textP = drive.readText(fileId).catch(e => e); // (a failed read shows up below, with the details)
-  const fail = (title, msg) => screen.replaceChildren(h('div.doc-note', h('h2', title), h('p', msg), h('a', { href: '#/' }, 'Back to home')));
+  const fail = (title, msg) => screen.replaceChildren(oops(title, msg));
 
   let meta, remote;
   try {

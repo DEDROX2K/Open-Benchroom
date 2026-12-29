@@ -12,7 +12,7 @@ const PIXELS = '1101111010101101010100101010110111011110'; // the little pattern
 const DOTS = 8, NOISE = '!^*{}%"#&/<>?';
 const WORDS = '// Loading // Loading // Loading';
 const CONE = 'M55 9Q57 0 66 0H74Q83 0 85 9L106 129Q109 140 121 140H132Q136 140 136 144T132 148H4Q0 148 0 144T4 140H18Q30 140 33 129Z';
-const cone = `<svg viewBox="0 0 136 148" width="136" height="148"><defs><clipPath id="ld-cone"><path d="${CONE}"/></clipPath></defs>
+export const cone = `<svg viewBox="0 0 136 148" width="136" height="148"><defs><clipPath id="ld-cone"><path d="${CONE}"/></clipPath></defs>
 <path d="${CONE}" fill="#FF3B00"/><g clip-path="url(#ld-cone)" class="ld-band" stroke-width="8">${[31, 58, 85, 112].map(y => `<path d="M20 ${y + 17.5}L120 ${y - 17.5}"/>`).join('')}</g></svg>`;
 const noise = n => Array.from({ length: n }, () => NOISE[Math.floor(Math.random() * NOISE.length)]).join('');
 
