@@ -902,15 +902,6 @@ laptop | devices | computer
 .......
 #######
 
-cursor | devices | pointer
-#......
-##.....
-###....
-####...
-#####..
-##.##..
-#...#..
-
 watch | devices | wearable time
 ..###..
 .q###e.
@@ -1424,24 +1415,6 @@ o.....o
 #.#.#.#
 ###.###
 
-hammer | objects | build tool
-.######
-#######
-.######
-...#...
-...#...
-...#...
-...#...
-
-puzzle | objects | extension plugin
-..##...
-..##...
-#####..
-#######
-#######
-#####..
-#####..
-
 book | objects | read open
 ###.###
 #.###.#
@@ -1576,15 +1549,6 @@ mouse | devices | pointer scroll
 .#...#.
 .#...#.
 .z###c.
-
-first-aid | objects | health hospital
-q#####e
-###.###
-###.###
-#.....#
-###.###
-###.###
-z#####c
 
 thumbs-up | hands | like approve saved
 ...#...
@@ -1919,15 +1883,6 @@ refresh | ai | regenerate retry reload
 .o...o.
 ..###..
 
-hand | hands | open five palm pan high-five
-...#...
-.#.#.#.
-.#.#.#.
-#.###.#
-#######
-.#####.
-..###..
-
 marquee | canvas | select area lasso
 ##.#.##
 #.....#
@@ -2171,69 +2126,6 @@ point-down | hands | finger index below
 ..#....
 ..#....
 
-point-up-left | hands | finger diagonal
-#......
-.#.....
-..#.##.
-...####
-.######
-..#####
-...###.
-
-point-up-right | hands | finger diagonal
-......#
-.....#.
-.##.#..
-####...
-######.
-#####..
-.###...
-
-point-down-left | hands | finger diagonal
-...###.
-..#####
-.######
-...####
-..#.##.
-.#.....
-#......
-
-point-down-right | hands | finger diagonal
-.###...
-#####..
-######.
-####...
-.##.#..
-.....#.
-......#
-
-peace | hands | victory two
-.#...#.
-.#...#.
-..#.#..
-..####.
-#.####.
-######.
-.####..
-
-fingers-crossed | hands | luck hope
-..#.#..
-...#...
-..#.#..
-..####.
-#.####.
-######.
-.####..
-
-rock-on | hands | horns metal
-.#...#.
-.#...#.
-.#...#.
-.#.#.#.
-.#####.
-######.
-..###..
-
 ok-hand | hands | okay perfect
 ..#.#.#
 ..#.#.#
@@ -2242,15 +2134,6 @@ ok-hand | hands | okay perfect
 #..###.
 #..###.
 .####..
-
-pinch | hands | zoom small grip
-..####.
-##..###
-....###
-##..###
-..####.
-...####
-...####
 
 fist | hands | power raised
 .......
@@ -2261,48 +2144,12 @@ fist | hands | power raised
 ######.
 .####..
 
-hand-grab | hands | drag grabbing closed
-.......
-.......
-.#.#.#.
-#######
-#######
-.#####.
-..###..
-
 hand-raised | hands | stop wait palm
 ..###..
 ..####.
 ..####.
 #.####.
 ##.###.
-.#####.
-..###..
-
-hand-receive | hands | give offer hold
-...##..
-...##..
-.......
-.....##
-#######
-######.
-###....
-
-pray | hands | thanks please folded
-..#.#..
-..#.#..
-.##.##.
-.##.##.
-###.###
-###.###
-##...##
-
-tap | hands | click touch press
-#.....#
-...#...
-...#...
-...#.#.
-.#.###.
 .#####.
 ..###..
 
@@ -2314,213 +2161,6 @@ checkbox | documents | task todo done
 #.....#
 #.....#
 #######
-
-hand-wave | hands | hello hi bye
-..#....
-#.#.#..
-.#.#.#.
-#.###.#
-#######
-.#####.
-..###..
-
-love-you | hands | ily sign
-#...#..
-#...#..
-#...#..
-#.#.#.#
-#####.#
-#######
-.####..
-
-call-me | hands | shaka hang loose
-#......
-#......
-#####..
-####...
-#####..
-####...
-#######
-
-hand-three | hands | count three
-...#...
-.#.#.#.
-.#.#.#.
-..###..
-.#####.
-.#####.
-..###..
-
-hand-four | hands | count four
-...#...
-.#.#.#.
-.#.#.#.
-..###.#
-.######
-.#####.
-..###..
-
-punch | hands | fist bump knuckles
-.......
-#.#.#.#
-#.#.#.#
-#.#.#.#
-#######
-.#####.
-.......
-
-hand-give | hands | drop release
-###....
-######.
-#######
-.....##
-.......
-...##..
-...##..
-
-clap | hands | applause bravo
-#..#..#
-.......
-..#.#..
-.##.##.
-.##.##.
-###.###
-##...##
-
-vulcan | hands | spock live long
-##..##.
-##..##.
-##..##.
-#####.#
-#######
-######.
-.####..
-
-hand-right | hands | side palm offer
-..#....
-.##....
-#######
-####...
-#######
-####...
-.######
-
-hand-left | hands | side palm offer
-....#..
-....##.
-#######
-...####
-#######
-...####
-######.
-
-hand-write | hands | writing pen sign
-....#..
-...#...
-..#.##.
-.#.####
-#.#####
-....###
-###....
-
-palm-down | hands | reach over drop
-.......
-####...
-######.
-#######
-..#####
-..#.#.#
-..#....
-
-palm-up | hands | give receive empty
-.......
-.......
-..##..#
-.#..###
-#######
-######.
-###....
-
-finger-heart | hands | love korean
-.#.#...
-.###...
-..#....
-....##.
-..#####
-.######
-..####.
-
-hand-claw | hands | reach grasp
-.##.#..
-..#.#.#
-#.#.#.#
-#.#####
-######.
-.####..
-..##...
-
-point-press | hands | click pressed cursor
-.......
-.......
-..#....
-..#.#.#
-#.#####
-#######
-.#####.
-
-hand-skeleton | hands | bones spooky waiting
-..#....
-..#....
-.......
-..#.#.#
-#.#.#.#
-.......
-.#####.
-
-middle-finger | hands | rude
-...#...
-...#...
-...#...
-.#.#.#.
-.#####.
-######.
-..###..
-
-index-up | hands | one attention idea
-.....#.
-.....#.
-.....#.
-.#.#.#.
-.#####.
-..#####
-..###..
-
-palms-up | hands | offering open together
-#.....#
-##...##
-##...##
-###.###
-.#####.
-..###..
-.......
-
-open-hands | hands | hug jazz
-.......
-#.#.#.#
-#.#.#.#
-###.###
-###.###
-.##.##.
-.......
-
-hands-raised | hands | high-five celebrate praise
-.#...#.
-##...##
-##...##
-##.#.##
-###.###
-##...##
-##...##
 
 pointer | hands | cursor link click
 ..#....
@@ -3053,42 +2693,6 @@ model-switch | ai | swap change model
 o####.#
 .o..###
 
-handshake | hands | deal agree
-.......
-#.....#
-##.#.##
-.##.###
-.#.###.
-..#.#..
-.......
-
-snap | hands | fingers quick
-#.#..#.
-.....#.
-#..###.
-..####.
-.#####.
-..####.
-..###..
-
-scroll-finger | hands | gesture
-.#..#..
-###.#..
-.#..#..
-.#..###
-.#.####
-###.###
-.#..##.
-
-two-finger-tap | hands | gesture
-.#...#.
-#.#.#.#
-..#.#..
-..#.#..
-..####.
-#.####.
-.####..
-
 hold-press | hands | gesture long
 .###...
 #...#..
@@ -3097,42 +2701,6 @@ hold-press | hands | gesture long
 ..###..
 #.####.
 .####..
-
-hand-heart | hands | care love
-..#.#..
-..###..
-...#...
-.....##
-#######
-######.
-###....
-
-hand-with-coin | hands | pay money
-..###..
-..#.#..
-..###..
-.....##
-#######
-######.
-###....
-
-hand-with-phone | hands | mobile
-.####..
-.#..#..
-.#..#.#
-.#..###
-.######
-..#####
-...###.
-
-hand-with-card | hands | pay
-######.
-.......
-######.
-####.##
-...####
-..#####
-...###.
 
 image | media and editing | picture photo
 #######
@@ -5421,13 +4989,13 @@ call-end | team and sharing | hang up
 .......
 
 mic-off | team and sharing | mute
-..q#e..
-..#.#..
-#.#.#..
-#.#....
-#...O.O
-.##..O.
-..#.O.O
+o.q#e..
+.o..#..
+#.o.#.#
+#..o..#
+#...o.#
+z###.o#
+...#..o
 
 camera-off | team and sharing | video off
 ####..#
@@ -5717,15 +5285,6 @@ volume-low | media and editing | volume low
 .##....
 ..#....
 
-mail-open | team and sharing | mail open
-...o...
-..o.o..
-.o...o.
-#.....#
-##...##
-#.###.#
-#######
-
 loop | media and editing | repeat playback
 ...O...
 ####O.#
@@ -5869,33 +5428,6 @@ render | media and editing | export video
 #.....#
 #.....#
 #######
-
-knock | hands | knocking door
-......#
-.####.#
-#####.#
-#####.#
-.####.#
-..##..#
-......#
-
-swipe-left | hands | gesture swipe
-.O.....
-O######
-.O.....
-...#...
-...###.
-.#####.
-..###..
-
-swipe-right | hands | gesture swipe
-.....O.
-######O
-.....O.
-...#...
-...###.
-.#####.
-..###..
 
 aperture | media and editing | lens camera
 .#####.
@@ -6481,15 +6013,6 @@ board-new | files and storage | new canvas add
 ##...#.
 ##..###
 .....#.
-
-benchroom | brand | logo face head eye
-q####e.
-###..##
-###..##
-#######
-######.
-###....
-###....
 
 // Drawn for the parts of the app that came after the first pack (2026-12-29).
 calculator | math | sums add count keys

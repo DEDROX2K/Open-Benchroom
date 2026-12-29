@@ -2,6 +2,7 @@
 // app to the front and opens the panel. The panel lives outside the routed screen, so it stays open
 // (with its chat) while you move between home, canvases and the journal.
 import { play } from '/sound.js';
+import { clip } from '/icon-life.js';
 import { shapeSvg, hl, PALETTE } from '/shapes.js';
 
 const WIDTH_KEY = 'benchroom.quickWidth';
@@ -43,7 +44,7 @@ export default function register(host) {
     // "Model thinking… 3sec", which becomes "Model answered in 12sec" above the reply.
     const started = Date.now();
     const note = h('span.qm-note', 'thinking…');
-    const wait = h('div.qm-thread', h('span.qm-av', { html: shapeSvg('sparkle', PALETTE.red, 13) }), h('span.qm-who', 'Model'), note);
+    const wait = h('div.qm-thread', h('span.qm-av', { html: shapeSvg('sparkle', PALETTE.red, 13) }), h('span.qm-who', 'Model'), h('span.qm-think', { html: clip('writing-ai', { size: 14, loop: true }) }), note);
     const tick = setInterval(() => { note.textContent = `thinking… ${secs(Date.now() - started)}`; }, 1000);
     msgs.append(wait); msgs.scrollTop = msgs.scrollHeight;
     try {

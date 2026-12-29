@@ -3,6 +3,7 @@
 // owns the menu and the notes. Notes are saved with the page (see margin-model.js).
 import { improveMenu, IMPROVE } from './page-ai.js';
 import { h, icon, markdown, toast, autosize } from './ui.js';
+import { clip } from './icon-life.js';
 import { AiThread } from './aichat.js';
 import { play } from './sound.js';
 import { diagramSvg } from './diagram.js';
@@ -175,7 +176,7 @@ export class Margin {
         n.replies.slice(0, opener).map(turn),
         n.text ? said(h('div.mg-text'), n.text) : null,
         n.replies.slice(opener).map(turn),
-        n.busy ? h('div.mg-wait', 'Thinking…') : null,
+        n.busy ? h('div.mg-wait', { html: `${clip('ai-replying', { size: 14, loop: true })} Thinking…` }) : null,
         n.diagram ? h('div.mg-meta', 'Drew a diagram below.') : null,
         h('div.mg-meta.mg-lost', { hidden: true }, 'The words this was about have changed.'),
         box,

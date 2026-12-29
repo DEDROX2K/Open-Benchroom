@@ -3,6 +3,7 @@
 // them. A zone opens on its day; before that its questions can be read and nothing in it answered. Data: map-data.js.
 // Played with the game-feel kit (docs/GAME-FEEL.md), under the same head as Fear and Calibration.
 import { h, icon, toast, dropdown } from '../ui.js';
+import { clip } from '../icon-life.js';
 import { createIntro, introSeen } from './map-intro.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { game, late, show, away, build, still, BEAT } from '../game.js';
@@ -227,6 +228,7 @@ export function createMap(io) {
     suggestBtn.hidden = !io.aiReady();
     suggestBtn.disabled = busy;
     suggestBtn.lastChild.textContent = busy ? 'Reading…' : 'Suggest links';
+    suggestBtn.firstChild.innerHTML = busy ? clip('ai-linking', { size: 14, loop: true }) : icon('connect', 14);
     ledgerBtn.setAttribute('aria-expanded', String(ledger));
     tidyBtn.hidden = screen !== 'map' || !all.some(n => Number.isFinite(n.x));
     for (const b of [outBtn, level, inBtn, fitBtn]) b.hidden = screen !== 'map';

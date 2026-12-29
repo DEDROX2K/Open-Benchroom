@@ -2,6 +2,7 @@
 // file's own ones or a new one; each row is one task, ticked ones are sent, nothing before. One card gets suggestions
 // from the model; several cards start as one task each, and the model is asked only if the person asks it to.
 import { h, toast, dropdown, icon } from '../ui.js';
+import { clip } from '../icon-life.js';
 import { mount } from '../dialog.js';
 import { AiThread } from '../aichat.js';
 import { suggestTitle } from '../autotag.js';
@@ -66,7 +67,7 @@ export function openTaskWindow({ host, nodes, canvas, open, sent }) {
   }
   function paintList() {
     refresh.disabled = busy; refresh.textContent = busy ? 'Thinking…' : many ? 'Ask' : 'Refresh';
-    if (busy) { list.replaceChildren(h('div.tw-wait', 'Thinking of tasks…')); paintCount(); return; }
+    if (busy) { list.replaceChildren(h('div.tw-wait', { html: `${clip('ai-listing', { size: 14, loop: true })} Thinking of tasks…` })); paintCount(); return; }
     const kids = rows.map((r, i) => {
       const box = h('input', { type: 'checkbox', checked: r.on, 'aria-label': 'Send this task', on: { change: () => { r.on = box.checked; row.classList.toggle('off', !r.on); paintCount(); } } });
       const name = h('input.tw-field.tw-name', { type: 'text', value: r.name, 'aria-label': 'Task', spellcheck: false, autocomplete: 'off', on: {

@@ -1,6 +1,7 @@
 // Compass: the second side of the app. It slides in beside Benchroom under the same top bar, and keeps its own place,
 // so going back and forth loses nothing on either side.
 import { h, icon, dropdown, toast } from '../ui.js';
+import { clip } from '../icon-life.js';
 import { confirmDialog } from '../dialog.js';
 import { logoSvg } from '../logo-anim.js';
 import { typer } from '../typer.js';
@@ -264,7 +265,7 @@ export function installCompass(host) {
       if (askSlot.firstChild) return;
       const b = h('button.btn.sm', { type: 'button', 'data-ai': true }, h('span', { html: icon('sparkles', 14) }), 'Ask me a follow-up');
       b.addEventListener('click', async () => {
-        b.disabled = true; b.lastChild.textContent = 'Thinking…';
+        b.disabled = true; b.firstChild.innerHTML = clip('ai-thinking', { size: 14, loop: true }); b.lastChild.textContent = 'Thinking…';
         try {
           const now = headingsOfCard(c, stage, q).map(x => store.answer(d, x)).filter(Boolean).join('\n\n');
           const f = await followUp(q.text, now);
@@ -332,7 +333,7 @@ export function installCompass(host) {
       try { proposals.list = await moreQuestions(stage, [...REQUIRED[stage], ...LIBRARY[stage]].map(q => q.text)); if (!proposals.list.length) toast('The model had no new questions this time.'); }
       catch (e) { toast(`The model couldn’t answer: ${e.message}`); }
       proposals.busy = false; render();
-    } } }, h('span', { html: icon('sparkles', 14) }), proposals.busy ? 'Thinking…' : 'Generate more') : null;
+    } } }, h('span', { html: proposals.busy ? clip('ai-planning', { size: 14, loop: true }) : icon('sparkles', 14) }), proposals.busy ? 'Thinking…' : 'Generate more') : null;
     const proposed = proposals.list.map(text => {
       const input = h('textarea.field', { rows: 2, 'aria-label': 'Proposed question' }); input.value = text;
       const drop = () => { proposals.list = proposals.list.filter(x => x !== text); };

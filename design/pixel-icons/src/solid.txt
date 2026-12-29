@@ -10,5 +10,4 @@ the filled part is the meaning: contrast before-after opacity upscale trim exten
 canvas shapes: node-sparkle node-trefoil node-diamond burst
 small pictures: theme-dark theme-light celebrate unpin folder-open quote ai-video ai-agent paintbrush eyedropper breadcrumbs-home budget package hourglass flip-horizontal flip-vertical send
 a sign cut out of a solid bubble: ask quick-chat feedback
-the logo itself, which is a solid head: benchroom
 compass map (2026-12-29): light-shadow node-event body-map

@@ -16,7 +16,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const parts = year => { const m = Math.round(year * 12); return { y: Math.floor(m / 12), m: ((m % 12) + 12) % 12 }; };
 const at = (y, m) => (y * 12 + m) / 12;
 const monthName = year => `${MONTHS[parts(year).m]} ${parts(year).y}`;
-const picture = name => (ALL_ICONS[name] ? `<svg class="lt-pic" viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>` : '');
+const picture = name => (ALL_ICONS[name = name === 'first-aid' ? 'apple' : name] ? `<svg class="ic lt-pic" data-i="${name}" viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>` : '');
 // ready-made first moments: what happened, and about how old you were
 const STARTERS = [['I started school', 5], ['We moved home', 10], ['My first job', 21], ['I met someone', 24], ['Something hard happened', 16]];
 
