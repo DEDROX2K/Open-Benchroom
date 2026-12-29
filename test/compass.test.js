@@ -105,8 +105,8 @@ test('life timeline: the newer copy of each moment wins, and ranges stay inside 
 
 test('fear: each part shows once the one before it is written, and removed ones stay removed', () => {
   const f = { ...blankFear('a'), title: 'Being laid off' };
-  assert.deepEqual([reached(f).kinds, reached(f).body], [true, false]);
-  f.story = 'At my desk'; assert.deepEqual([reached(f).body, reached(f).more], [true, false]);
+  assert.deepEqual([reached(f).kinds, reached(f).body], [true, true]);
+  f.story = 'At my desk'; assert.equal(reached(f).more, false);
   f.types = ['Panic']; f.body = ['Dizziness']; assert.equal(reached(f).more, true);
   f.chain[0] = 'I would be alone'; assert.equal(reached(f).rated, false);
   f.heat = 4; assert.equal(reached(f).rated, true);

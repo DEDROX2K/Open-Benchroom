@@ -10,9 +10,12 @@ import { leftEmpty } from '../rows.js';
 import { ARROW } from '../target.js';
 import { TYPES, BODY, HEAT, CHAIN, STATES, blankFear, liveFears, draftFear, reached, pickBody, column, stateOf, moveFear } from './fear-data.js';
 
-const STAGES = [['edit', 'Name it: the fear, its kind, and where it hits'], ['contrast', 'What makes it weaker or stronger'], ['arrow-down', 'Drill down to what it means, and how strong it is']];
+const STAGES = [['edit', 'Describe the fear'], ['contrast', 'What makes it weaker or stronger'], ['arrow-down', 'What it means to you, and how strong it is']];
 const ic = (name, size = 14) => h('span.tc-ic', { html: icon(name, size) });
 const NOW = new Date().getFullYear();
+// shown in place of a saved word; the word saved stays as it was, so older fears still match
+const SHOWN = { Unclear: 'Not sure', 'Brain And Body Freeze': 'Froze up', '-None-': 'None of these' };
+const said = name => SHOWN[name] || name;
 
 /** `io`: { list(), born(), save(fear, field, text), remove(id), back() }. Returns { el, update(), leave(), destroy() }. */
 export function createFear(io) {
@@ -25,10 +28,10 @@ export function createFear(io) {
   const bar = late(h('p.fr-bar'));
   const main = h('div.fr-main');
   const parts = () => [...main.firstElementChild?.children || []];
-  const later = h('button.fr-later', { type: 'button', hidden: true, on: { click: () => leaveRecord() } }, h('span', { html: ARROW }), h('span', 'Do this later?'));
+  const later = h('button.fr-later', { type: 'button', hidden: true, on: { click: () => toList() } }, h('span', { html: ARROW }), h('span', 'See list of fears'));
   const leaveRecord = () => (liveFears(io.list()).length ? toList() : io.back());
   const steps = h('nav.fr-steps', { 'aria-label': 'Stages' });
-  const add = h('button.fr-add', { type: 'button', hidden: true, on: { click: () => start() } }, ic('plus'), h('span', 'Add new fear'), ic('sparkles'));
+  const add = h('button.fr-add', { type: 'button', hidden: true, on: { click: () => start() } }, ic('plus'), h('span', 'Add a fear'), ic('sparkles'));
   const cap = h('i.fr-cap', { hidden: true });
   const el = h('div.tc.lt.fr', h('header.tc-top', back, title, bar, later, add, cap), main, steps);
   const age = h('div.lt-age', { hidden: true });
@@ -61,13 +64,24 @@ export function createFear(io) {
     input.addEventListener('input', () => { set(input.value); keep(field, input.value); });
     return input;
   }
-  const chip = (name, on, run) => h('button.fr-chip', { type: 'button', 'aria-pressed': String(on), on: { click: run } }, name);
+  const chip = (name, on, run) => h('button.fr-chip', { type: 'button', 'aria-pressed': String(on), on: { click: run } }, said(name));
 
   /** Show `make()` in `slot` the first time `due` is true. It stays, so nothing vanishes while a word is being rewritten. */
   function reveal(slot, due, make) {
     if (!due || slot.firstChild) return false;
     slot.append(make());
     return true;
+  }
+  /** A hint says its piece for four seconds, then leaves; pointing at (or tabbing to) its buttons brings it back. */
+  function passing(hint, over) {
+    let wait = 0;
+    const go = () => { clearTimeout(wait); wait = setTimeout(() => hint.classList.add('away'), 4000); };
+    const come = () => { clearTimeout(wait); hint.classList.remove('away'); };
+    over.addEventListener('pointerenter', come);
+    over.addEventListener('pointerleave', () => { if (!over.contains(document.activeElement)) go(); });
+    over.addEventListener('focusin', come);
+    over.addEventListener('focusout', go);
+    go();
   }
   /** Parts that move aside for a new one go in steps, not at once. */
   function slide(node, change) {
@@ -80,7 +94,7 @@ export function createFear(io) {
   /** Until something is written, the screen can still be put off; after that it is a record. */
   function head() {
     const fresh = stage === 1 && !f.title.trim();
-    title.textContent = fresh ? 'List of Fears' : 'Record Fear';
+    title.textContent = f.done ? 'Edit Fear' : 'New Fear';
     later.hidden = !fresh; bar.classList.toggle('before-later', !!fresh);
     back.classList.toggle('plain', stage === 1 && !fresh);
   }
@@ -92,29 +106,33 @@ export function createFear(io) {
   // ---------- stage 1: the basics ----------
   function basics() {
     const kinds = h('div.fr-slot.fr-kinds'), side = h('div.fr-slot.fr-side'), way = h('div.fr-slot.fr-way');
-    const ask = h('p.fr-ask', 'Add your fear here, the vaguer it feels, the more worth writing it down.');
+    const ask = h('p.fr-ask', 'What are you afraid of? Even if it feels vague, write it down.');
     let wait = 0;
 
-    const heading = write('input', 'title', f.title, v => { f.title = v; head(); }, { type: 'text', class: 'fr-name', placeholder: 'e.g. ‘Being laid off’', 'aria-label': 'Your fear', maxlength: 120, autocomplete: 'off' });
-    const where = write('input', 'where', f.where, v => { f.where = v; fit(); }, { type: 'text', class: 'fr-where', placeholder: 'where were you', 'aria-label': 'Where were you', maxlength: 120, autocomplete: 'off' });
-    const fit = () => { where.size = Math.max(14, where.value.length + 1); };
-    const story = write('textarea', 'story', f.story, v => { f.story = v; }, { class: 'fr-story', 'aria-label': 'What happened', placeholder: 'Walk me through the last time this fear hit you. Where do you feel this fear first in your body, and what happened right before?' });
+    const heading = write('input', 'title', f.title, v => { f.title = v; head(); }, { type: 'text', class: 'fr-name', placeholder: 'e.g. Being laid off', 'aria-label': 'Your fear', maxlength: 120, autocomplete: 'off' });
+    const where = write('input', 'where', f.where, v => { f.where = v; fit(); }, { type: 'text', class: 'fr-where', placeholder: 'Where were you when you felt it?', 'aria-label': 'Where were you when you felt it?', maxlength: 120, autocomplete: 'off' });
+    const fit = () => { where.size = Math.max(14, (where.value || where.placeholder).length + 1); };
+    const story = write('textarea', 'story', f.story, v => { f.story = v; }, { class: 'fr-story', 'aria-label': 'What happened', placeholder: 'Describe the last time you felt this fear. What was happening just before it started?' });
     fit();
     const column = h('div.fr-col.fr-in', ask, heading, where, story, kinds);
     // the question bows out once it has been answered (when a kind is picked, never while typing)
     const paintAsk = () => { ask.hidden = !!(f.story.trim() && f.types.length); };
     function check(quiet) {
       const got = reached(f);
-      let came = reveal(kinds, got.kinds, () => h('div.fr-row.fr-in',
-        h('span.fr-hint', 'Identify at least one'),
+      let came = reveal(kinds, got.kinds, () => {
+        const hint = h('span.fr-hint', 'What kind of fear? Pick at least one');
+        const row = h('div.fr-row.fr-in', hint,
         TYPES.map(name => chip(name, f.types.includes(name), e => {
           f.types = f.types.includes(name) ? f.types.filter(x => x !== name) : [...f.types, name];
           e.currentTarget.setAttribute('aria-pressed', String(f.types.includes(name)));
           keep('types'); check();
-        }))));
+        })));
+        passing(hint, row);
+        return row;
+      });
       if (got.body && !side.firstChild) { slide(column, () => reveal(side, true, bodyAsk)); came = true; }
-      came = reveal(way, got.more, () => nav(leaveRecord, 'Enter more details', () => goStage(2))) || came;
-      if (way.firstChild) way.hidden = !got.more;
+      came = reveal(way, got.kinds, () => nav(leaveRecord, 'Next', () => goStage(2))) || came;
+      if (way.firstChild) way.querySelector('.fr-on').disabled = !got.more;
       paintAsk();
       if (came && !quiet) sound('progress');
     }
@@ -124,11 +142,11 @@ export function createFear(io) {
         chips.forEach((c, i) => c.setAttribute('aria-pressed', String(f.body.includes(BODY[i]))));
         keep('body'); check();
       }));
-      return h('div.fr-body.fr-in', h('p', 'Where does the fear hit your body first? (Select all that apply)'), h('div.fr-chips', chips));
+      return h('div.fr-body.fr-in', h('p', 'Where did you feel it in your body? Pick all that apply.'), h('div.fr-chips', chips));
     }
 
     // the kinds wait for the heading to be written, not for its first letter
-    heading.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(check, 700); });
+    heading.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(check, 300); });
     heading.addEventListener('change', () => check());
     heading.addEventListener('keydown', e => { if (e.key === 'Enter') { check(); where.focus(); } });
     where.addEventListener('keydown', e => { if (e.key === 'Enter') story.focus(); });
@@ -140,8 +158,7 @@ export function createFear(io) {
 
   // ---------- stage 2: weaker, stronger ----------
   function details() {
-    const hint = '(time of day, being alone, fatigue)';
-    function many(field, label, cls) {
+    function many(field, label, cls, hint) {
       const rows = h('div.fr-many'), plus = h('button.fr-plus', { type: 'button', 'aria-label': `Add another: ${label}`, html: icon('plus', 14) });
       const list = f[field];
       for (let i = list.length - 1; i >= 0 && list.length > 1; i--) if (!list[i].trim()) list.splice(i, 1);
@@ -177,19 +194,22 @@ export function createFear(io) {
     }
     return h('div.fr-two',
       h('div.fr-three',
-        many('weaker', 'What makes the fear weaker?', 'weak'),
-        many('stronger', 'What makes the fear stronger?', 'strong')),
-      nav(() => goStage(1), 'Drill down', () => goStage(3)));
+        many('weaker', 'What makes this fear weaker?', 'weak', 'e.g. talking to a friend, a walk'),
+        many('stronger', 'What makes this fear stronger?', 'strong', 'e.g. late nights, being alone')),
+      nav(() => goStage(1), 'Next', () => goStage(3)));
   }
 
   // ---------- stage 3: downward, then how strong it is ----------
   function deeper() {
     const done = late(h('button.fr-next', { type: 'button', on: { click: () => {
       f.done = true; keep('done'); sound('done'); open.clear(); toList();
-    } } }, h('span', f.done ? 'Save fear' : 'Register fear'), ic('sparkles')));
-    const boxes = CHAIN.map((q, i) => write('input', `chain${i}`, f.chain[i], v => { f.chain[i] = v; paint(); }, { type: 'text', placeholder: q, 'aria-label': q, maxlength: 300, autocomplete: 'off' }));
+    } } }, h('span', f.done ? 'Save changes' : 'Save fear'), ic('sparkles')));
+    const boxes = CHAIN.map((q, i) => write('input', `chain${i}`, f.chain[i], v => { f.chain[i] = v; paint(); }, { type: 'text', placeholder: i ? q : 'It would mean…', 'aria-label': q, maxlength: 300, autocomplete: 'off' }));
     const arrows = [1, 2].map(() => h('span.fr-arrow', { 'aria-hidden': 'true', html: `<svg class="ic" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS['arrow-down']}"/></svg>` }));
-    const levels = HEAT.map((color, i) => h('button.fr-level', { type: 'button', style: `--heat:${color}`, 'aria-label': `Fear level ${i + 1} of 5`, 'data-sound': 'none', on: { click: () => { f.heat = i + 1; sound('dialog', { transpose: i * 2 }); keep('heat'); paint(); } } }, String(i + 1)));
+    const levels = HEAT.map((color, i) => h('button.fr-level', { type: 'button', style: `--heat:${color}`, 'aria-label': `Strength ${i + 1} of 5`, 'data-sound': 'none', on: { click: () => { f.heat = i + 1; sound('dialog', { transpose: i * 2 }); keep('heat'); paint(); } } }, String(i + 1)));
+    const asks = h('p.fr-hint-line', 'How strong is this fear? 1 is mild, 5 is overwhelming.');
+    const scale = h('div.fr-levels', { role: 'group', 'aria-label': 'How strong the fear is' }, levels);
+    passing(asks, scale);
     // each box waits, faint, until the one above it has something in it
     function paint() {
       boxes.forEach((b, i) => { const on = i === 0 || !!f.chain[i - 1].trim() || !!f.chain[i].trim(); b.disabled = !on; b.classList.toggle('faint', !on); if (i) arrows[i - 1].classList.toggle('faint', !on); });
@@ -200,7 +220,7 @@ export function createFear(io) {
     paint();
     return h('div.fr-two',
       h('div.fr-chain.fr-in', h('p.fr-question', CHAIN[0]), boxes[0], arrows[0], boxes[1], arrows[1], boxes[2]),
-      h('div.fr-rate.fr-in', h('p', 'How strong is it?'), h('div.fr-levels', { role: 'group', 'aria-label': 'How strong the fear is' }, levels)),
+      h('div.fr-rate.fr-in', asks, scale),
       done);
   }
 
@@ -213,7 +233,7 @@ export function createFear(io) {
     bar.classList.toggle('titled', stage > 1);
     el.dataset.stage = stage;
     // past the basics the fear's name stands in the bar; pressing it goes back to them
-    if (stage > 1) bar.replaceChildren(h('i.fr-link'), h('button.fr-pill', { type: 'button', title: 'Change the basics', on: { click: () => goStage(1) } }, f.title), h('i.fr-rail'));
+    if (stage > 1) bar.replaceChildren(h('i.fr-link'), h('button.fr-pill', { type: 'button', title: 'Go back and edit the fear', on: { click: () => goStage(1) } }, f.title), h('i.fr-rail'));
     main.replaceChildren([basics, details, deeper][stage - 1]());
     steps.hidden = false;
     const y = n => (n === stage ? 18 : 26);
@@ -229,8 +249,8 @@ export function createFear(io) {
     back.classList.remove('plain');
     steps.hidden = true;
     add.hidden = cap.hidden = false;
-    title.textContent = 'List of Fears';
-    const count = () => { bar.textContent = `Fears logged // ${liveFears(io.list()).length}`; };
+    title.textContent = 'Your Fear List';
+    const count = () => { const n = liveFears(io.list()).length; bar.textContent = n === 1 ? '1 fear written down' : `${n} fears written down`; };
     const lanes = STATES.map(([state]) => h('div.fr-cards', { 'data-state': state }));
 
     /** To a column and a place in it. Keeps the keyboard on the card that moved. */
@@ -254,15 +274,15 @@ export function createFear(io) {
     function detail(x) {
       const line = (label, text) => text && h('p', h('b', label), h('span', text));
       return h('div.fr-detail.fr-in',
-        line('Where', x.where), line('What happened', x.story), line('Kind', x.types.join(', ')), line('In the body', x.body.join(', ')),
-        line('Five minutes after', x.after), line('Weaker with', x.weaker.filter(t => t.trim()).join(', ')), line('Stronger with', x.stronger.filter(t => t.trim()).join(', ')),
-        line('Beneath it', x.chain.filter(t => t.trim()).join(' → ')),
+        line('Where you were', x.where), line('What happened', x.story), line('Kind of fear', x.types.map(said).join(', ')), line('Felt in your body', x.body.map(said).join(', ')),
+        line('Five minutes after', x.after), line('Gets weaker with', x.weaker.filter(t => t.trim()).join(', ')), line('Gets stronger with', x.stronger.filter(t => t.trim()).join(', ')),
+        line('What it means to you', x.chain.filter(t => t.trim()).join(' → ')),
         h('div.fr-acts',
-          h('button.tc-write', { type: 'button', on: { click: () => start(x) } }, ic('edit'), h('span', 'Change')),
+          h('button.tc-write', { type: 'button', on: { click: () => start(x) } }, ic('edit'), h('span', 'Edit')),
           h('button.tc-write', { type: 'button', on: { click: () => {
             const undo = io.remove(x.id); open.delete(x.id); paint(); count();
-            toast('Fear removed', { label: 'Undo', run: () => { undo(); if (listing && alive()) { paint(); count(); } } });
-          } } }, ic('trash'), h('span', 'Remove'))));
+            toast('Fear deleted', { label: 'Undo', run: () => { undo(); if (listing && alive()) { paint(); count(); } } });
+          } } }, ic('trash'), h('span', 'Delete'))));
     }
     function card(x, arriving, i) {
       const shown = open.has(x.id);
@@ -278,7 +298,7 @@ export function createFear(io) {
       const item = h('article', { 'data-id': x.id, 'data-card': '', class: arriving ? 'fr-in' : '', style: `--heat:${HEAT[(x.heat || 1) - 1]};animation-delay:${i * 80}ms` },
         h('button.fr-grip', { type: 'button', 'aria-label': `Move: ${x.title}. Arrow keys move it`, html: icon('grip', 14), on: { pointerdown: e => lift(e, item), keydown: e => keys(e, x) } }),
         h('button.fr-card', { type: 'button', 'aria-expanded': String(shown), on: { pointerdown: e => { from = [e.clientX, e.clientY]; if (e.pointerType === 'mouse') lift(e, item); }, click: toggle } },
-          h('span.fr-n', { 'aria-label': `Fear level ${x.heat} of 5` }, String(x.heat)),
+          h('span.fr-n', { 'aria-label': `Strength ${x.heat} of 5` }, String(x.heat)),
           h('span.fr-title', x.title)),
         shown && detail(x));
       return item;
