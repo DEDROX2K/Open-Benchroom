@@ -297,3 +297,4 @@ Throughline fades the days the mouse is not in (big day names behind them were t
 beside light and dark turns the fading off. Cards are set by hand-like rules: a card stands halfway down what it leads
 to and every other column sits lower. Settings is a tab beside your files, not a screen of its own. The General and
 Instructions buttons there are icons only.
+- 2026-12-29, user: on the Compass home the figure sits curled up until something has been finished (a fear, a loop, a moment, Calibration, a story part or a sector); after that it stands stretched out (`web/compass/body-map.js`, `figure-curled.png`, made from the user's drawing).

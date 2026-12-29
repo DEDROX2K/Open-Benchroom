@@ -25,6 +25,7 @@ import { createHome } from './home.js';
 import { createLoopMap } from './loopmap.js';
 import { createCalibration } from './calibrate.js';
 import { createFear } from './fear.js';
+import { liveFears } from './fear-data.js';
 import { createSides } from './sides.js';
 import { STATEMENTS, emptyCalibration, complete, scores, calibrated } from './traits.js';
 import { createSectors } from './sectors.js';
@@ -506,6 +507,8 @@ export function installCompass(host) {
     };
     home.update({
       calibrated: calibrated(S.data.calibration),
+      // curled up until one thing has been finished, not only begun
+      curled: !(counts.loop || counts.life || counts.story || counts.sectors || liveFears(S.data.fears).length || calibrated(S.data.calibration)),
       counts, name: localStorage.getItem(NAME) || '', stages, status, start: !introDone, paused: !!S.data.paused,
       checkin: current && !!dueCheckin(S.data), startNext: current && ended,
       cycles: S.data.cycles.filter(x => x !== c).slice().reverse().map(x => ({ id: x === currentCycle(S.data) ? '' : x.id, label: `Cycle ${x.n}` })),

@@ -299,7 +299,7 @@ export function createFear(io) {
         h('button.fr-grip', { type: 'button', 'aria-label': `Move: ${x.title}. Arrow keys move it`, html: icon('grip', 14), on: { pointerdown: e => lift(e, item), keydown: e => keys(e, x) } }),
         h('button.fr-card', { type: 'button', 'aria-expanded': String(shown), on: { pointerdown: e => { from = [e.clientX, e.clientY]; if (e.pointerType === 'mouse') lift(e, item); }, click: toggle } },
           h('span.fr-n', { 'aria-label': `Strength ${x.heat} of 5` }, String(x.heat)),
-          h('span.fr-title', x.title)),
+          h('span.fr-title', h('span', x.title), h('span.fr-open', { 'aria-hidden': 'true', html: icon('chevron-down', 14) }))),
         shown && detail(x));
       return item;
     }

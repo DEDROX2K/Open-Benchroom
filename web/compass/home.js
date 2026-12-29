@@ -73,7 +73,7 @@ export function createHome(on) {
   function update(state) {
     const stops = state.stages.map((s, i) => h(`button.cmh-stop${s.done ? '.done' : ''}`, { type: 'button', on: { click: () => on.stage(s.id) } },
       h('span', s.label), h('i', { html: STAGE_SHAPES[i] }), s.text ? h('small', s.text) : h('small', s.done ? 'Done' : 'Write')));
-    map.update(state.counts);
+    map.update(state.counts, state.curled);
     trace.hidden = !state.calibrated;
     story.replaceChildren(...[
       h('h3', 'Your story'),
