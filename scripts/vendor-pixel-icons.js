@@ -14,7 +14,7 @@ if (!fs.existsSync(path.join(PACK, 'icons', '14', 'plus.svg'))) { console.error(
 
 // app name -> pack icon name
 const MAP = {
-  back: 'arrow-left', graph: 'network', inspector: 'sidebar-right', sound: 'volume', frame: 'frame', fit: 'maximize', plus: 'plus', minus: 'minus',
+  back: 'arrow-left', graph: 'network', inspector: 'inspector', sound: 'volume', frame: 'frame', fit: 'maximize', plus: 'plus', minus: 'minus',
   reply: 'reply', lens: 'search', ask: 'ask', pin: 'pushpin', star: 'star', more: 'more-horizontal', send: 'send', stop: 'stop',
   retry: 'refresh', x: 'close', settings: 'settings-gear', journal: 'notebook', chat: 'message',
   // the editor's toolbar
