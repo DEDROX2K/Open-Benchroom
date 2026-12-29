@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { addMonths, cycleEnd, emptyData, newCycle, checkins, weekStates, dueCheckin, nextCheckin, parseDoc, setAnswer, readAnswer, writeDoc, mergeData, liveLoops, wordCount, fromYmd, phaseOf } from '../web/compass/model.js';
 import { scores, STATEMENTS } from '../web/compass/traits.js';
 import { blankFear, liveFears, draftFear, reached, pickBody, column, moveFear } from '../web/compass/fear-data.js';
-import { STARTERS, livePairs, blankPair, isEmpty, hasMoment, posAfter, preview } from '../web/compass/sides-data.js';
+import { STARTERS, GROUPS as SIDE_GROUPS, livePairs, blankPair, isEmpty, hasMoment, posAfter, preview } from '../web/compass/sides-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
 import { SEEDS, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, INDENT, NODE_W, NODE_H } from '../web/compass/map-data.js';
 import { liveMoments, rangeFor, dateLabel } from '../web/compass/life-data.js';
@@ -134,7 +134,7 @@ test('light and shadow: the starting pairs are always there, own ones follow in 
   assert.deepEqual(livePairs([]).map(p => p.light), STARTERS.map(s => s.light));
   assert.equal(hasMoment([]), false);
   const list = [{ id: 'care', helped: 'I turned up.', cost: '', at: 1 }, { ...blankPair('q2', 2), light: 'Humour' }, { ...blankPair('q1', 1), light: 'Calm' }, { id: 'q0', gone: true, at: 3 }];
-  assert.deepEqual(livePairs(list).slice(4).map(p => p.id), ['q1', 'q2']);
+  assert.deepEqual(livePairs(list).slice(STARTERS.length).map(p => p.id), ['q1', 'q2']);
   assert.equal(livePairs(list)[1].helped, 'I turned up.');
   assert.equal(livePairs(list)[1].shadow, 'People pleasing');
   assert.equal(hasMoment(list), true);
@@ -241,4 +241,11 @@ test('node map: when a card was is read from the choice, or from older words', (
   assert.equal(periodOf({ zone: 't', when: 'last 2 years' }), 'Past few years');
   assert.equal(periodOf({ zone: 'f', when: '' }), 'Some day');
   for (const zone of ZONES) assert.ok(PERIODS.includes(periodOf({ zone: zone.id })));
+});
+
+test('light and shadow: every built-in pair has its own id and both names, under a heading', () => {
+  assert.equal(new Set(STARTERS.map(s => s.id)).size, STARTERS.length);
+  assert.equal(STARTERS.length, 32);
+  assert.equal(SIDE_GROUPS.length, 8);
+  for (const s of STARTERS) assert.ok(s.light && s.shadow && (s.hint || s.group === 'start'), s.id);
 });

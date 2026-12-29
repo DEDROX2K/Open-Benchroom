@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.res.Configuration;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Binder;
@@ -11,6 +12,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.RemoteException;
+import android.util.SparseArray;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,6 +25,9 @@ public class Launcher extends Activity {
     private static final String HOME = "https://open-benchroom.pages.dev/";
     private static final String SERVICE = "android.support.customtabs.action.CustomTabsService";
     private static final String EXTRA = "android.support.customtabs.extra.";
+
+    private static final String EXTRAX = "androidx.browser.customtabs.extra.";
+    private static final int LIGHT = 0xFFEDEDEF, DARK = 0xFF161619;
 
     private ServiceConnection connection;
     private boolean opened, left;
@@ -94,9 +99,30 @@ public class Launcher extends Activity {
             extras.putBinder(EXTRA + "SESSION", callback);
             view.putExtras(extras);
             view.putExtra(EXTRA + "LAUNCH_AS_TRUSTED_WEB_ACTIVITY", true);
-            view.putExtra(EXTRA + "TOOLBAR_COLOR", 0xFFEDEDEF);
+            colours(view);
         }
         try { startActivity(view); } catch (Exception e) { finish(); }
+    }
+
+    /** The bars round the app, the gesture bar included, are the app's ground: light or dark as the phone is. */
+    private void colours(Intent view) {
+        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        view.putExtras(bars(dark ? DARK : LIGHT));
+        SparseArray<Bundle> schemes = new SparseArray<>();
+        schemes.put(1, bars(LIGHT)); // COLOR_SCHEME_LIGHT
+        schemes.put(2, bars(DARK));  // COLOR_SCHEME_DARK
+        Bundle extras = new Bundle();
+        extras.putSparseParcelableArray(EXTRAX + "COLOR_SCHEME_PARAMS", schemes);
+        view.putExtras(extras);
+        view.putExtra(EXTRAX + "COLOR_SCHEME", 0); // as the phone is
+    }
+
+    private static Bundle bars(int ground) {
+        Bundle b = new Bundle();
+        b.putInt(EXTRA + "TOOLBAR_COLOR", ground);
+        b.putInt(EXTRAX + "NAVIGATION_BAR_COLOR", ground);
+        b.putInt(EXTRAX + "NAVIGATION_BAR_DIVIDER_COLOR", ground);
+        return b;
     }
 
     // This screen waits behind the browser, keeping the connection open; coming back to it means the app was left.

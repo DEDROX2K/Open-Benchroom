@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <color name="ground">#EDEDEF</color>
+  <bool name="light_bars">true</bool>
   <color name="icon_ground">#0267FF</color>
   <string name="asset_statements">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://open-benchroom.pages.dev\"}}]</string>
   <style name="Start" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/ground</item>
     <item name="android:statusBarColor">@color/ground</item>
     <item name="android:navigationBarColor">@color/ground</item>
-    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightStatusBar">@bool/light_bars</item>
   </style>
 </resources>
