@@ -68,7 +68,7 @@ export async function renderHome(root, host) {
   const paint = bits => cells.forEach((c, i) => c.classList.toggle('on', bits[i] === '1'));
   const PICTURES = ['010101010', '010111010', '101010101', '000010000'];
   paint(PICTURES[0]);
-  // with no model to write it, the same button opens the day in figures (home-progress.js)
+  // the same button opens the day in figures (home-progress.js), with the summary above them when there is a model
   const aiOn = () => !noAi() && aiState(host) === 'on';
   const sumText = h('span', aiOn() ? 'Summarize my day' : 'Daily review');
   const sumBtn = h('button.home-sum', { type: 'button', on: { click: () => runBrief() } },
@@ -89,7 +89,7 @@ export async function renderHome(root, host) {
     copyBtn.say('Copied', 'check'); toast('Copied'); setTimeout(() => copyBtn.say('Copy', 'copy'), 1600);
   }));
   const againBtn = bornButton('Again', 'refresh', '#FFAC2F', () => runBrief());
-  const hideBtn = bornButton('Hide', 'x', '#D98BC9', () => { brief.hide(); sumText.textContent = 'Show summary'; });
+  const hideBtn = bornButton('Hide', 'x', '#D98BC9', () => { brief.hide(); review.hide(); sumText.textContent = 'Show summary'; });
   const brief = createBriefView({ render: markdown, buttons: [copyBtn, againBtn, hideBtn], ask: askBtn, note: briefNote, chatLog, chatIn });
 
   async function askBrief(question) {
@@ -119,9 +119,12 @@ export async function renderHome(root, host) {
   const offStatus = [host.on('status', relabel), host.on('relay', relabel)];
   async function runBrief() {
     if (briefCtl) return;
-    if (!brief.isOpen && lastBrief && sumText.textContent === 'Show summary') { brief.show(); sumText.textContent = 'Summarize again'; return; }
-    if (review.isOpen) { review.hide(); relabel(); return; }
-    if (!aiOn()) { brief.hide(); review.show(); sumText.textContent = 'Hide review'; return; }
+    if (!brief.isOpen && lastBrief && sumText.textContent === 'Show summary') { brief.show(); review.show(); sumText.textContent = 'Summarize again'; return; }
+    if (!aiOn()) {
+      if (review.isOpen) { review.hide(); relabel(); } else { brief.hide(); review.show(); sumText.textContent = 'Hide review'; }
+      return;
+    }
+    review.show(); // the figures come with the summary (user, 2026-12-29)
     briefCtl = new AbortController();
     chatThread = null; chatLog.replaceChildren();
     ready(false); briefNote.textContent = '';
@@ -325,7 +328,7 @@ export async function renderHome(root, host) {
   const unsubscribe = onNotify(paintToday);
   paintToday();
   const cached = phone ? null : cachedBriefing();
-  if (cached) { keep(cached); brief.set(lastBrief); if (briefingAuto()) brief.show(); else sumText.textContent = 'Show summary'; }   // folded away unless asked for every day
+  if (cached) { keep(cached); brief.set(lastBrief); if (briefingAuto()) { brief.show(); review.show(); } else sumText.textContent = 'Show summary'; }   // folded away unless asked for every day
   loadCalendar().then(ev => { if (!gone) { events = ev; paintToday(); } }).catch(() => {});   // offline: Today shows tasks only
   addEventListener('benchroom-files', load); // something was imported
   await load();

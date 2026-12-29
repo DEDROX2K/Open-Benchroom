@@ -10,6 +10,7 @@ try { kept = localStorage.getItem('benchroom.theme'); } catch { /* private windo
 if (kept === 'dark' || (!kept && matchMedia('(prefers-color-scheme: dark)').matches)) {
   document.documentElement.dataset.theme = 'dark';
   const ground = document.createElement('style');
-  ground.textContent = 'html { background: #161619; color-scheme: dark; }';
+  ground.id = 'first-ground';
+  ground.textContent = 'html, body { background: #161619 !important; color-scheme: dark; }';
   document.head.append(ground);
 }

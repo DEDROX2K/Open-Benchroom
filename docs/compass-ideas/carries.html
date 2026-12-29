@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carries and weighs</title>
+<meta name="claude:search" content="A trial Compass home screen drawn as black instrument panels: what carries you in yellow, what weighs on you in red. Each panel is a diagram built from your entries, around a wired figure, with your autobiography as a node line underneath.">
+<style>
+/* Black screens on Benchroom's grey. Yellow carries, red weighs, blue is structure. Each diagram is drawn from the entries. */
+:root { --bg: #EDEDEF; --scr: #050506; --yel: #EEFF1F; --red: #FF3B30; --blue: #1E3CFF; --grey: #5C5C64; --mono: "Chivo Mono", ui-monospace, monospace; color-scheme: light; }
+@font-face { font-family: "Chivo Mono"; font-weight: 100 900; font-display: swap; src: url(fonts/ChivoMono-latin.woff2) format("woff2"), url(../../web/fonts/ChivoMono-latin.woff2) format("woff2"); }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: #0F0F0A; font: 400 12px/16px var(--mono); -webkit-tap-highlight-color: transparent; }
+main { max-width: 1280px; margin: 0 auto; padding: 16px 16px 40px; }
+button { font: inherit; border: 0; border-radius: 4px; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+[hidden] { display: none !important; }
+svg { display: block; overflow: visible; }
+svg text { font-family: var(--mono); }
+
+header { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+header h1 { margin: 0; font: 400 14px/20px var(--mono); }
+.views { display: flex; gap: 4px; }
+.views button { height: 44px; min-width: 88px; padding: 0 16px; background: #DDDDDF; }
+.views button[aria-pressed="true"] { background: var(--scr); color: var(--yel); }
+
+.wall { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto); gap: 8px; }
+.scr { position: relative; display: block; padding: 0; background: var(--scr); color: #fff; border-radius: 4px; text-align: left; overflow: hidden; }
+/* the four corner marks */
+.scr::after { content: ""; position: absolute; inset: 9px; pointer-events: none; --c: var(--m, var(--blue));
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / 14px 3px, linear-gradient(var(--c), var(--c)) 0 0 / 3px 14px,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 14px 3px, linear-gradient(var(--c), var(--c)) 100% 0 / 3px 14px,
+    linear-gradient(var(--c), var(--c)) 0 100% / 14px 3px, linear-gradient(var(--c), var(--c)) 0 100% / 3px 14px,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 14px 3px, linear-gradient(var(--c), var(--c)) 100% 100% / 3px 14px;
+  background-repeat: no-repeat; }
+button.scr:hover { --m: #fff; }
+.tile { aspect-ratio: 16 / 10; }
+.tile > svg { width: 100%; height: 100%; }
+.weighs { grid-column: 1; } .carries { grid-column: 3; }
+.core { grid-column: 2; grid-row: 1 / span 4; display: flex; flex-direction: column; justify-content: space-between; min-height: 560px; cursor: default; }
+.core > svg { width: 100%; flex: 1; min-height: 0; }
+.read { min-height: 76px; margin: 0 24px 24px; padding-top: 10px; border-top: 2px solid var(--yel); font-size: 14px; line-height: 20px; }
+.read small { display: block; color: #9A9AA2; font-size: 11px; }
+.line { grid-column: 1 / -1; aspect-ratio: 1248 / 190; }
+.line > svg { width: 100%; height: 100%; }
+.line .stop { cursor: pointer; }
+.line .stop:hover circle:first-of-type, .line .stop:focus-visible circle:first-of-type { stroke: var(--yel); }
+
+/* a part that a view has put aside: it stays where it is, only quieter */
+.off { filter: grayscale(1) brightness(.35); }
+
+/* everything is born in three frames, and nothing is tweened */
+.born { animation: born .24s steps(1, end) backwards; }
+@keyframes born { 0% { clip-path: inset(50% 50% 50% 50%); } 33% { clip-path: inset(47% 0); } 66%, 100% { clip-path: inset(0); } }
+.pop { animation: pop .48s steps(1, end) backwards; transform-box: fill-box; transform-origin: center; }
+@keyframes pop { 0% { transform: scale(0); } 33% { transform: scale(1.8); } 66% { transform: scale(.7); } }
+.blink { animation: blink 1.4s steps(1, end) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* the screen a panel opens into */
+.veil { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 16px; background: var(--bg); }
+.panel { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 32px; --m: var(--c); }
+.panel h2 { margin: 0 0 16px; }
+.panel h2 svg { height: 56px; max-width: 100%; }
+.panel p { margin: 0 0 16px; font-size: 16px; line-height: 24px; }
+.panel ol { list-style: none; margin: 0 0 16px; padding: 0; }
+.panel li { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A30; font-size: 14px; line-height: 20px; }
+.panel li b { color: var(--c); font-weight: 400; }
+.panel input { width: 100%; height: 52px; padding: 0 16px; border: 2px solid var(--c); border-radius: 4px; background: var(--scr); color: #fff; font: 400 16px/1 var(--mono); }
+.acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.acts button { height: 44px; padding: 0 24px; }
+.keep { min-width: 160px; background: var(--c); color: var(--on); }
+.shut { background: #2A2A30; color: #fff; }
+
+@media (max-width: 900px) {
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+  .core { grid-column: 1 / -1; grid-row: auto; order: -1; min-height: 440px; }
+  .weighs { grid-column: 1; } .carries { grid-column: 2; }
+  .tile { aspect-ratio: 1; }
+  .line { aspect-ratio: auto; height: 120px; }
+  .panel { padding: 24px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Compass · a trial. Entries shown are examples.</h1>
+    <div class="views" id="views"></div>
+  </header>
+  <div class="wall" id="wall"></div>
+</main>
+<div class="veil" id="veil" hidden></div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const YEL = '#EEFF1F', RED = '#FF3B30', BLUE = '#1E3CFF', GREY = '#5C5C64', W = '#fff';
+
+/* our own block letters, 5 by 7 */
+const F = {
+  A: '01110 10001 10001 11111 10001 10001 10001', B: '11110 10001 10001 11110 10001 10001 11110', C: '01111 10000 10000 10000 10000 10000 01111', D: '11110 10001 10001 10001 10001 10001 11110',
+  E: '11111 10000 10000 11110 10000 10000 11111', F: '11111 10000 10000 11110 10000 10000 10000', G: '01111 10000 10000 10111 10001 10001 01111',
+  H: '10001 10001 10001 11111 10001 10001 10001', I: '11111 00100 00100 00100 00100 00100 11111', K: '10001 10010 10100 11000 10100 10010 10001',
+  L: '10000 10000 10000 10000 10000 10000 11111', M: '10001 11011 10101 10101 10001 10001 10001', N: '10001 11001 10101 10101 10011 10001 10001',
+  O: '01110 10001 10001 10001 10001 10001 01110', P: '11110 10001 10001 11110 10000 10000 10000', R: '11110 10001 10001 11110 10100 10010 10001',
+  S: '01111 10000 10000 01110 00001 00001 11110', T: '11111 00100 00100 00100 00100 00100 00100', U: '10001 10001 10001 10001 10001 10001 01110',
+  V: '10001 10001 10001 10001 10001 01010 00100', W: '10001 10001 10001 10101 10101 11011 10001', Y: '10001 10001 01010 00100 00100 00100 00100', ' ': '00000 00000 00000 00000 00000 00000 00000',
+};
+function word(text, x, y, size, colour) {
+  let r = '';
+  [...text.toUpperCase()].forEach((ch, i) => (F[ch] || F[' ']).split(' ').forEach((row, j) => [...row].forEach((on, k) => {
+    if (on === '1') r += `<rect x="${x + (i * 6 + k) * size}" y="${y + j * size}" width="${size + .2}" height="${size + .2}"/>`;
+  })));
+  return `<g fill="${colour}" shape-rendering="crispEdges">${r}</g>`;
+}
+const dot = (x, y, r, fill, stroke = 'none', sw = 3, extra = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
+const line = (d, stroke, sw = 3, extra = '') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
+const sq = (x, y, s, fill, stroke = 'none', extra = '') => `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${extra}/>`;
+const ramp = (x, y) => ['#55555B', '#8C8C92', '#C4C4C8', W, YEL].map((c, i) => `<rect x="${x + i * 16}" y="${y}" width="16" height="7" fill="${c}"/>`).join('');
+const fresh = (on) => on ? 'class="pop"' : '';
+const P = (i, n, r, cx, cy, turn = -90) => { const a = (turn + i * 360 / n) * Math.PI / 180; return [+(cx + Math.cos(a) * r).toFixed(1), +(cy + Math.sin(a) * r).toFixed(1)]; };
+
+/* each drawing is made of its entries; n is how many, born is the newest one */
+const DRAW = {
+  loop(n, born) { // a ring for every habit that goes round
+    let s = '';
+    for (let i = 0; i < Math.max(3, n); i++) {
+      const x = 70 + i * (180 / Math.max(2, Math.max(3, n) - 1)), y = 108, on = i < n, c = on ? RED : GREY;
+      s += `<g ${fresh(born === i)}>` + dot(x, y, 34, 'none', c, 3, on ? '' : 'stroke-dasharray="4 6"');
+      if (on) for (let k = 0; k < 3; k++) { const [px, py] = P(k, 3, 34, x, y); s += dot(px, py, 6, '#050506', W, 2.5); }
+      s += '</g>';
+    }
+    return s + line('M70 156H250', BLUE) + sq(64, 150, 12, BLUE) + sq(244, 150, 12, BLUE);
+  },
+  fear(n, born) { // followed down, one below the other
+    const step = Math.min(30, 112 / Math.max(1, n));
+    let s = line('M90 52V166', W) + dot(90, 46, 9, 'none', W);
+    for (let i = 0; i < Math.max(n, 4); i++) {
+      const y = 70 + i * (i < n ? step : 28), x = 130 + (i % 3) * 46;
+      if (y > 170) break;
+      s += i < n ? `<g ${fresh(born === i)}>${line(`M90 ${y}H${x}`, W, 2.5)}${dot(x, y, 10, RED)}${dot(x, y, 16, 'none', RED, 2)}</g>`
+        : dot(90, y, 4, '#050506', GREY, 2);
+    }
+    return s + line('M76 166h28M82 174h16', W);
+  },
+  regret(n, born) { // what comes round again, on one spiral
+    const at = t => { const a = t * 1.1, r = 6 + t * 5.4; return [(165 + Math.cos(a) * r * 1.35).toFixed(1), (110 + Math.sin(a) * r * .72).toFixed(1)]; };
+    let d = 'M' + at(0).join(' ');
+    for (let t = .2; t <= 14; t += .2) d += 'L' + at(t).join(' ');
+    let s = line(d, BLUE);
+    for (let i = 0; i < n; i++) { const [x, y] = at(Math.max(2, 13 - i * 2.2)); s += `<g ${fresh(born === i)}>${dot(x, y, 9, RED)}</g>`; }
+    return s + dot(165, 110, 5, W);
+  },
+  later(n, born) { // a queue that waits
+    let s = line('M40 164H280', W);
+    for (let i = 0; i < 6; i++) {
+      const x = 46 + i * 38, on = i < n;
+      s += `<g ${fresh(born === i)}>${sq(x, 130, 28, on ? RED : 'none', on ? 'none' : GREY, on ? '' : 'stroke-dasharray="4 4"')}</g>`;
+    }
+    return s + line('M262 100h22m-8-8l8 8-8 8', W) + (n ? '' : `<text x="160" y="100" fill="${GREY}" font-size="12" text-anchor="middle">nothing waiting</text>`);
+  },
+  win(n, born) { // a stair you built
+    let s = '';
+    for (let i = 0; i < 7; i++) {
+      const x = 46 + i * 33, h = 16 + i * 13, on = i < n;
+      s += `<g ${fresh(born === i)}><rect x="${x}" y="${172 - h}" width="27" height="${h}" fill="${on ? YEL : 'none'}" stroke="${on ? 'none' : GREY}" stroke-width="2" ${on ? '' : 'stroke-dasharray="4 4"'}/></g>`;
+    }
+    const top = Math.max(0, Math.min(n, 7) - 1);
+    return s + dot(59 + top * 33, 172 - 16 - top * 13 - 14, 8, W);
+  },
+  strength(n, born) { // spokes from the middle
+    let s = dot(160, 122, 46, 'none', BLUE);
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = P(i, 8, 52, 160, 122), on = i < n;
+      s += on ? `<g ${fresh(born === i)}>${line(`M160 122L${x} ${y}`, YEL, 4)}${dot(x, y, 10, '#050506', YEL, 4)}</g>`
+        : line(`M160 122L${x} ${y}`, GREY, 2, 'stroke-dasharray="3 5"') + dot(x, y, 4, GREY);
+    }
+    return s + dot(160, 122, 14, W) + `<path d="M160 108a14 14 0 0 1 0 28zM146 122h28" fill="#050506"/>`;
+  },
+  people(n, born) { // you, and who is round you
+    let s = `<ellipse cx="160" cy="110" rx="62" ry="40" fill="none" stroke="${BLUE}" stroke-width="3"/><ellipse cx="160" cy="110" rx="112" ry="62" fill="none" stroke="${BLUE}" stroke-width="3"/>`;
+    for (let i = 0; i < n; i++) {
+      const out = i >= 4, [a, b] = P(out ? i - 4 : i, 4, 1, 0, 0, out ? -20 : -45), x = 160 + a * (out ? 112 : 62), y = 110 + b * (out ? 62 : 40);
+      s += `<g ${fresh(born === i)}>${line(`M160 110L${x} ${y}`, W, 2)}${dot(x, y, 11, '#050506', YEL, 3)}${dot(x, y, 4, YEL)}</g>`;
+    }
+    return s + sq(148, 98, 24, W);
+  },
+  gratitude(n, born) { // a field that fills
+    let s = '';
+    for (let i = 0; i < 40; i++) {
+      const x = 62 + (i % 10) * 22, y = 74 + Math.floor(i / 10) * 26, on = i < n;
+      s += on ? `<g ${fresh(born === i)}>${sq(x - 8, y - 8, 16, YEL)}</g>` : sq(x - 2.5, y - 2.5, 5, GREY);
+    }
+    return s;
+  },
+};
+
+const SPACES = {
+  loop: { side: 'weighs', name: 'Loops', q: 'What did you do again this week that you meant to stop?' },
+  fear: { side: 'weighs', name: 'Fears', q: 'What are you afraid of? Name one thing.' },
+  regret: { side: 'weighs', name: 'Regrets', q: 'Which choice still comes back to you?' },
+  later: { side: 'weighs', name: 'Put off', q: 'What have you been putting off?' },
+  win: { side: 'carries', name: 'Achieved', q: 'What have you done that you rarely give yourself credit for?' },
+  strength: { side: 'carries', name: 'Strengths', q: 'When did you last show something you are good at?' },
+  people: { side: 'carries', name: 'People', q: 'Who makes your life better, and how?' },
+  gratitude: { side: 'carries', name: 'Grateful', q: 'What do you have that you sometimes forget to notice?' },
+};
+let entries = {
+  loop: ['Scrolling until 2am', 'Saying yes, then resenting it'],
+  fear: ['Being found out at work', 'Ending up alone', 'Money running out'],
+  regret: ['Quitting the music lessons'],
+  later: [],
+  win: ['Learned something hard over six months', 'Spoke up in the meeting', 'Finished the first version'],
+  strength: ['I keep going', 'I notice how people feel'],
+  people: ['The friend who stayed', 'My sister', 'An old teacher', 'My neighbour'],
+  gratitude: ['A quiet morning', 'Working legs', 'My kitchen', 'A long phone call', 'The rain'],
+};
+let view = 'both', born = null;
+
+/* ---------- the figure in the middle: eight points on the body, four a side ---------- */
+const PINS = { // where on the figure, and where the number sits
+  loop: [286, 226, 70, 120], fear: [268, 300, 60, 270], regret: [272, 436, 70, 420], later: [228, 538, 60, 540],
+  win: [354, 226, 570, 120], strength: [372, 300, 580, 270], people: [368, 436, 570, 420], gratitude: [412, 538, 580, 540],
+};
+function core() {
+  const box = el('div', 'scr core born');
+  const read = el('div', 'read'); read.id = 'read'; read.setAttribute('aria-live', 'polite');
+  let pins = '';
+  Object.entries(PINS).forEach(([id, [x, y, tx, ty]]) => {
+    const sp = SPACES[id], c = sp.side === 'carries' ? YEL : RED, dim = view !== 'both' && view !== sp.side, mid = sp.side === 'carries' ? tx - 46 : tx + 46;
+    pins += `<g class="${dim ? 'off' : ''}">${line(`M${x} ${y}H${mid}V${ty}H${tx}`, c, 2.5)}${dot(x, y, 9, '#050506', c)}${dot(x, y, 3, c)}`
+      + `<rect x="${tx - 24}" y="${ty - 17}" width="48" height="34" fill="${c}"/><text x="${tx}" y="${ty + 6}" text-anchor="middle" font-size="18" fill="#050506">${entries[id].length}</text>`
+      + `<text x="${tx}" y="${ty + 36}" text-anchor="middle" font-size="13" fill="#fff">${sp.name}</text></g>`;
+  });
+  box.innerHTML = `<svg viewBox="0 0 640 640" role="img" aria-label="The figure, with what carries you wired on the right and what weighs on you on the left">
+    <defs>
+      <filter id="edge" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="4" result="fat"/><feComposite in="fat" in2="SourceAlpha" operator="out" result="rim"/><feFlood flood-color="${BLUE}"/><feComposite in2="rim" operator="in"/><feMerge><feMergeNode/></feMerge></filter>
+    </defs>
+    ${word('weighs', 34, 40, 4, view === 'carries' ? GREY : RED)}${word('carries', 442, 40, 4, view === 'weighs' ? GREY : YEL)}
+    ${line('M320 30V610', GREY, 1.5, 'stroke-dasharray="2 8"')}
+    <image href="figure.png" x="100" y="120" width="440" height="440" filter="url(#edge)"/>
+    ${pins}
+    ${dot(345, 151, 7, W, 'none', 0, 'class="blink"')}
+    ${ramp(280, 598)}${line('M250 618H390', YEL, 2)}${line('M320 610v16', W, 2)}
+  </svg>`;
+  box.append(read);
+  return box;
+}
+function tell(title, text) { const r = $('#read'); if (!r) return; r.textContent = ''; r.append(el('small', '', title), document.createTextNode(text)); }
+const resting = () => { const c = Object.keys(SPACES).filter(k => SPACES[k].side === 'carries').reduce((a, k) => a + entries[k].length, 0), w = Object.values(entries).reduce((a, l) => a + l.length, 0) - c; tell('Today', `${c} things kept that carry you. ${w} things named that weigh.`); };
+
+function tile(id, i) {
+  const sp = SPACES[id], c = sp.side === 'carries' ? YEL : RED, list = entries[id];
+  const b = el('button', `scr tile born ${sp.side}${view !== 'both' && view !== sp.side ? ' off' : ''}`); b.type = 'button';
+  b.setAttribute('aria-label', `${sp.name}, ${list.length} entries`);
+  b.style.animationDelay = `${i * 80}ms`;
+  b.innerHTML = `<svg viewBox="0 0 320 200" aria-hidden="true">${word(sp.name, 30, 24, 2.6, c)}
+    <text x="290" y="40" text-anchor="end" font-size="20" fill="#fff">${String(list.length).padStart(2, '0')}</text>${DRAW[id](list.length, born && born.id === id ? born.i : -1)}</svg>`;
+  b.onclick = () => openSpace(id);
+  b.onpointerenter = b.onfocus = () => tell(`${sp.name} · newest`, list.length ? list[list.length - 1] : 'Nothing here yet. Press to add the first.');
+  b.onpointerleave = b.onblur = resting;
+  return b;
+}
+
+/* ---------- your autobiography: one line, three stops ---------- */
+const STOPS = [['past', 'PAST', 220, 'Your life in seven periods. What happened, and who was there?'], ['present', 'PRESENT', 620, 'Describe an ordinary day, hour by hour, as it really goes.'], ['future', 'FUTURE', 1020, 'Describe a plain Tuesday in the life you want.']];
+let story = { past: 4, present: 0, future: 0 };
+const star = (p, o, i) => Array.from({ length: p * 2 }, (_, k) => { const r = k % 2 ? i : o, a = k * Math.PI / p - Math.PI / 2; return (k ? 'L' : 'M') + (r * Math.cos(a)).toFixed(1) + ' ' + (r * Math.sin(a)).toFixed(1); }).join('') + 'Z';
+const mark = (id, x, y, c) => '<path transform="translate(' + x + ' ' + y + ')" fill="' + c + '" d="' + (id === 'past' ? star(4, 20, 8) : id === 'present' ? 'M0 -17L18 13H-18Z' : star(8, 19, 9)) + '"/>';
+function biography() {
+  const box = el('div', 'scr line born'); box.style.animationDelay = '640ms';
+  let s = `<svg viewBox="0 0 1248 190" preserveAspectRatio="xMidYMid meet">${word('autobiography', 34, 30, 2.6, W)}` + line('M220 112H620', YEL, 8) + line('M620 112H1020', GREY, 4, 'stroke-dasharray="10 10"');
+  STOPS.forEach(([id, name, x]) => {
+    s += `<g class="stop" data-id="${id}" tabindex="0" role="button" aria-label="${name}">${dot(x, 112, 34, '#050506', story[id] ? W : GREY, 4)}${mark(id, x, 112, story[id] ? W : GREY)}`
+      + `<text x="${x}" y="170" text-anchor="middle" font-size="16" fill="#fff">${name[0] + name.slice(1).toLowerCase()}</text>`;
+    for (let i = 0; i < 7; i++) s += sq(x + 48 + i * 14, 126, 8, i < story[id] ? YEL : '#2A2A30');
+    s += '</g>';
+  });
+  box.innerHTML = s + '</svg>';
+  box.querySelectorAll('.stop').forEach(g => {
+    const [id, name, , q] = STOPS.find(x => x[0] === g.dataset.id);
+    g.onclick = () => ask({ name, colour: W, on: '#050506', q, list: null, keep: () => { story[id] = Math.min(7, story[id] + 1); } });
+    g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); g.onclick(); } };
+  });
+  return box;
+}
+
+/* ---------- the screen a panel opens into ---------- */
+let came = null;
+function shut() { $('#veil').hidden = true; came?.isConnected && came.focus(); }
+function ask({ name, colour, on, q, list, keep }) {
+  came = document.activeElement;
+  const v = $('#veil'); v.hidden = false; v.textContent = '';
+  const p = el('div', 'scr panel born'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-label', name);
+  p.style.setProperty('--c', colour); p.style.setProperty('--on', on);
+  const h = el('h2'); h.innerHTML = `<svg viewBox="0 0 ${name.length * 30} 35" aria-hidden="true">${word(name, 0, 0, 5, colour)}</svg>`;
+  p.append(h);
+  if (list && list.length) { const ol = el('ol'); list.forEach((t, i) => { const li = el('li'); li.append(el('b', '', String(i + 1).padStart(2, '0')), el('span', '', t)); ol.append(li); }); p.append(ol); }
+  const input = el('input'); input.id = 'answer'; input.placeholder = 'Write here'; input.setAttribute('aria-label', q); input.autocomplete = 'off';
+  const done = () => { const t = input.value.trim(); if (!t) return input.focus(); keep(t); shut(); draw(); };
+  input.onkeydown = e => { if (e.key === 'Enter') done(); };
+  const acts = el('div', 'acts'), no = el('button', 'shut', 'Close'), yes = el('button', 'keep', 'Keep it');
+  no.type = yes.type = 'button'; no.onclick = shut; yes.onclick = done; acts.append(no, yes);
+  p.append(el('p', '', q), input, acts); v.append(p); input.focus();
+}
+function openSpace(id) {
+  const sp = SPACES[id];
+  ask({ name: sp.name, colour: sp.side === 'carries' ? YEL : RED, on: '#050506', q: sp.q, list: entries[id], keep: t => { entries[id].push(t); born = { id, i: entries[id].length - 1 }; } });
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#veil').hidden) shut(); });
+
+function draw() {
+  const wall = $('#wall'); wall.textContent = '';
+  const side = s => Object.keys(SPACES).filter(k => SPACES[k].side === s);
+  wall.append(core());
+  side('weighs').forEach((id, i) => { const t = tile(id, i + 1); t.style.gridRow = i + 1; wall.append(t); });
+  side('carries').forEach((id, i) => { const t = tile(id, i + 1); t.style.gridRow = i + 1; wall.append(t); });
+  if (matchMedia('(max-width: 900px)').matches) wall.querySelectorAll('.tile').forEach(t => { t.style.gridRow = ''; });
+  wall.append(biography());
+  // only the first showing builds itself; later ones are simply there, and just the new mark arrives
+  if (born) wall.querySelectorAll('.born').forEach(e => e.classList.remove('born'));
+  born = null;
+  [...$('#views').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
+  resting();
+}
+[['weighs', 'Weighs'], ['both', 'Both'], ['carries', 'Carries']].forEach(([v, label]) => {
+  const b = el('button', '', label); b.type = 'button'; b.dataset.v = v;
+  b.onclick = () => { view = v; born = { id: null }; draw(); };
+  $('#views').append(b);
+});
+function start(data) { if (data && data.entries) ({ entries, story, view } = data); draw(); }
+window.claude?.hot?.snapshot(() => ({ entries, story, view }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

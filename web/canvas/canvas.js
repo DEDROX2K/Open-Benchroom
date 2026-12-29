@@ -37,8 +37,8 @@ import { mark } from '../typer.js';
 import { pageSheets } from '../sheets.js';
 
 const ZMIN = 0.1, ZMAX = 3;
-const CARD_W = 360, WIDE_W = 720, WIDE_AT = 700; // a long answer gets a double-width card with two columns
-function fitW(n) { const t = (n.text || '').replace(/[#*_`>\-]/g, ''), longest = Math.max(0, ...t.split('\n').map(l => l.length)); return Math.max(280, Math.min(CARD_W, Math.round(longest * 9.6 + 40))); }
+const CARD_W = 520, MIN_W = 440, WIDE_W = 880, WIDE_AT = 700; // a long answer gets a double-width card with two columns
+function fitW(n) { const t = (n.text || '').replace(/[#*_`>\-]/g, ''), longest = Math.max(0, ...t.split('\n').map(l => l.length)); return Math.max(MIN_W, Math.min(CARD_W, Math.round(longest * 9.6 + 40))); }
 function isWide(n) { return REPLY_TYPES.has(n.type) && (n.text || '').length > WIDE_AT; }
 const REPLY_TYPES = new Set(['reply', 'voiceReply', 'lensReply', 'summary', 'argument', 'rebuttal', 'judgeSummary', 'outcome', 'counter']);
 const WHO = { prompt: 'You', note: 'Note', reply: 'Model', summary: 'Summary', voiceReply: 'Voice', lensReply: 'Lens', scene: 'Scene', argument: 'Argument',
@@ -82,7 +82,7 @@ class CanvasScreen {
     const graphEl = h('canvas.cv-graph');
     this.stage.append(this.world, graphEl);
 
-    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildComposer(), this.buildSelBar()); // the writing box stays put; the board moves under it
+    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildComposer(), this.buildSelBar(), this.toolbar); // the writing box stays put; the board moves under it
     const mm = h('canvas.minimap');
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     if (!readOnly) { // the pages of this board, bottom right
@@ -108,7 +108,9 @@ class CanvasScreen {
     const onSel = e => this.showSelActions(e.detail), onDesel = () => this.hideSelActions();
     selectionEvents.addEventListener('textselect', onSel); selectionEvents.addEventListener('textdeselect', onDesel);
     this.offs.push(() => { selectionEvents.removeEventListener('textselect', onSel); selectionEvents.removeEventListener('textdeselect', onDesel); this.hideSelActions(); });
+    const before = new Map(canvas.nodes.map(n => [n.id, n.w]));
     this.renderAll();
+    if (!readOnly) this.makeRoom(before);
     // a text left empty (the page closed while it was being typed) is not kept
     const empty = readOnly ? [] : canvas.nodes.filter(n => n.type === 'text' && !n.text?.trim()).map(n => n.id);
     if (empty.length) this.remove(empty, true).then(() => this.undo.pop());
@@ -221,11 +223,12 @@ class CanvasScreen {
     const back = h('button.cv-back', { type: 'button', title: 'Home', 'aria-label': 'Home', html: icon('home', 16), on: { click: () => this.host.navigate('#/') } });
     // the tools sit next to the back button; the name is already on the tab, so it shows here only while it is being renamed
     return topbar(this.host,
-      h('div.tb-left', back, this.buildToolbar(), h1,
+      h('div.tb-left', back, h1,
         this.readOnly ? h('span.chip.readonly-badge', { title: 'Made by a newer version of Benchroom' }, 'read-only') : null,
         this.c.private ? h('span.chip', { title: 'Private board', html: icon('lock', 13) + '<span>private</span>' }) : null,
         this.modeChip),
       h('span.grow'),
+      this.buildZoom(),
       h('div.tools',
         this.host.has('sound') ? h('span#sound-slot') : null,
         dotsButton(anchor => this.openMenu(anchor))));
@@ -259,15 +262,20 @@ class CanvasScreen {
   // The board's tools: choose several cards, write on the board, zoom.
   buildToolbar() {
     const b = (label, ic, run, word) => h('button', { type: 'button', title: label, 'aria-label': label, html: icon(ic, 16) + (word ? `<span class="word">${word}</span>` : ''), on: { click: run } });
-    this.zoomLabel = h('button.z', { type: 'button', title: 'Back to 100%', on: { click: () => this.zoomAt(1 / this.view.z) } }, '100%');
     this.pickBtn = b('Choose several cards', 'pointer', () => this.setPicking(!this.picking), 'Select');
     this.pickBtn.setAttribute('aria-pressed', 'false');
     return h('div.cv-toolbar', { role: 'toolbar', 'aria-label': 'Board tools' },
       this.readOnly ? null : this.pickBtn,
-      this.readOnly ? null : b('Add text (N)', 'textbox', () => this.addNote(), 'Text'),
-      h('span.sep'),
-      b('Zoom out', 'minus', () => this.zoomAt(0.8)), this.zoomLabel, b('Zoom in', 'plus', () => this.zoomAt(1.25)),
-      b('Fit everything (F)', 'fit', () => this.fit()));
+      this.readOnly ? null : b('Add text (N)', 'textbox', () => this.addNote(), 'Text'));
+  }
+
+  // Zoom, out of the way at the side: only the number until you point at it or press it.
+  buildZoom() {
+    const b = (label, ic, run, word) => h('button', { type: 'button', title: label, 'aria-label': label, html: ic ? icon(ic, 16) : word, on: { click: run } });
+    const box = h('div.cv-zoom', { role: 'toolbar', 'aria-label': 'Zoom' });
+    this.zoomLabel = h('button.z', { type: 'button', title: 'Zoom', 'aria-expanded': 'false', on: { click: () => this.zoomLabel.setAttribute('aria-expanded', String(box.classList.toggle('open'))) } }, '100%');
+    box.append(b('Zoom out', 'minus', () => this.zoomAt(0.8)), this.zoomLabel, b('Zoom in', 'plus', () => this.zoomAt(1.25)), b('Back to 100%', null, () => this.zoomAt(1 / this.view.z), '1:1'), b('Fit everything (F)', 'fit', () => this.fit()));
+    return box;
   }
 
   // Shown while several cards are chosen (or Select is on): what can be done with all of them.
@@ -318,6 +326,7 @@ class CanvasScreen {
       getThread: () => { const out = []; for (let id = this.replyTarget()?.id, k = 0; id && k < 60; id = this.parentOf(id), k++) { const n = this.node(id); if (n?.text) out.unshift({ text: n.text, who: REPLY_TYPES.has(n.type) ? 'ai' : 'me' }); } const d = this.input.value.trim(); if (d) out.push({ text: d, who: 'me' }); return out; },
       getVoice: () => this.active.map(v => v.name).join(', '),
       getUsage: () => this.node(this.sel)?.generation?.usage || null, openSettings: () => this.host.navigate('#/settings') });
+    this.toolbar = this.buildToolbar();
     this.dock = h('div.cv-dock', h('h2.dock-ask', 'What are you working out?'), this.topRow, this.input,
       h('div.dock-bar', isPhone() ? null : this.lenBox,
         h('button.dock-send', { type: 'button', title: isPhone() ? 'Add a card' : 'Enter sends, Shift+Enter makes a new line', disabled: this.readOnly, on: { click: () => this.send({}) } }, isPhone() ? 'Add' : 'Send')));
@@ -652,7 +661,7 @@ class CanvasScreen {
     if (!this.readOnly) {
       if (status === 'queued' || status === 'streaming') foot.append(fb('Stop', 'stop', 'Stop this request', () => this.cancel(n)));
       else if ((status === 'error' || status === 'cancelled') && !isPhone()) foot.append(fb('Retry', 'retry', 'Run it again', () => this.retry(n)));
-      else foot.prepend(...[fb('Reply', 'reply', 'Reply to this (Enter)', () => this.replyTo(n)), n.text?.trim() ? fb('Tasks', 'task', 'Send to tasks', () => this.makeTask([n])) : null].filter(Boolean));
+      else foot.prepend(...[fb('', 'reply', 'Reply to this (Enter)', () => this.replyTo(n)), n.text?.trim() ? fb('', 'task', 'Send to tasks', () => this.makeTask([n])) : null].filter(Boolean));
       for (const a of this.host.nodeActions) if (!a.when || a.when(n)) foot.append(fb(a.label, a.icon || 'ask', a.title || a.label, e => a.run(n, this, e)));
       foot.append(fb('', 'star', n.starred ? 'Unstar' : 'Star', () => this.patch(n, { starred: !n.starred }), n.starred));
     }
@@ -668,9 +677,30 @@ class CanvasScreen {
   }
 
   // Every card is the same width, so a conversation reads as one even column; only plain text and the first question differ.
-  place(el, n) { if (n.type !== 'text') n.w = this.isMaster(n) ? ((n.text || '').length > 80 ? 480 : CARD_W) : isWide(n) ? WIDE_W : REPLY_TYPES.has(n.type) ? fitW(n) : CARD_W; el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.type === 'text' && n.autoWidth !== false ? 'max-content' : n.w + 'px'; }
+  place(el, n) { if (n.type !== 'text') n.w = this.isMaster(n) ? ((n.text || '').length > 80 ? 640 : CARD_W) : isWide(n) ? WIDE_W : REPLY_TYPES.has(n.type) ? fitW(n) : CARD_W; el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.style.width = n.type === 'text' && n.autoWidth !== false ? 'max-content' : n.w + 'px'; }
 
   // Node heights come from the page; the canvas file keeps them so edges and layouts are right.
+  // Cards are wider than they were (user, 2026-12-29). Where a board's two cards sat side by side and only the new width
+  // makes them touch, the right one moves over. Cards someone laid on top of each other, and pinned ones, stay.
+  makeRoom(before) {
+    const tall = n => this.els.get(n.id)?.offsetHeight || n.h || 120, moved = [];
+    const list = this.c.nodes.filter(n => n.type !== 'text').sort((a, b) => a.x - b.x), was = new Map(list.map(n => [n.id, n.x]));
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      if (b.pinned) continue;
+      let x = b.x;
+      for (const a of list.slice(0, i)) {
+        const apart = was.get(a.id) + (before.get(a.id) || a.w) <= was.get(b.id);
+        if (apart && a.y < b.y + tall(b) && b.y < a.y + tall(a)) x = Math.max(x, a.x + a.w + 32);
+      }
+      if (x === b.x) continue;
+      b.x = Math.round(x);
+      this.place(this.els.get(b.id), b);
+      moved.push({ op: 'patchNode', id: b.id, patch: { x: b.x }, noHistory: true });
+    }
+    if (moved.length) { this.renderEdges(); this.ops(moved); }
+  }
+
   measureSoon() { cancelAnimationFrame(this.timers.measure); this.timers.measure = requestAnimationFrame(() => this.measure()); }
   measure() {
     const changed = [];
@@ -768,6 +798,8 @@ class CanvasScreen {
         const id = 'em-' + e.id, mask = mk('mask', { id, maskUnits: 'userSpaceOnUse', x: -20000, y: -20000, width: 40000, height: 40000 });
         const reveal = mk('path', { d, pathLength: 1, class: 'reveal' }); reveal.style.animationDelay = `-${Math.max(0, Math.round(age))}ms`;
         mask.append(reveal); this.edgesEl.append(mask); path.setAttribute('mask', `url(#${id})`);
+        // gone once drawn: a mask this big can fail to paint when zoomed far out, and takes its line with it
+        setTimeout(() => { path.removeAttribute('mask'); mask.remove(); }, 720 - age);
         extra.forEach(x => { x.style.animation = 'edge-fade .24s steps(3, end) backwards'; x.style.animationDelay = `${Math.max(0, 480 - age)}ms`; });
       }
       this.edgesEl.append(path, hit, ...extra);
@@ -824,7 +856,10 @@ class CanvasScreen {
     this.stage.style.backgroundSize = `${24 * v.z}px ${24 * v.z}px`;
     this.stage.style.backgroundImage = v.z < 0.5 ? 'none' : '';
     this.stage.style.backgroundPosition = `${v.x}px ${v.y}px`;
-    const graph = v.z < GRAPH_Z;
+    // The graph is something you ask for (G or the menu). Zooming out just shows the cards, smaller, as in Figma: swapping
+    // by itself piled labels over one another and cards and lines seemed to vanish (user, 2026-12-29).
+    if (v.z >= GRAPH_Z) this.graphOn = false;
+    const graph = !!this.graphOn && v.z < GRAPH_Z;
     this.el.classList.toggle('graph', graph);
     this.graphBtn.classList.toggle('on', graph);
     this.graph.setActive(graph);
@@ -861,7 +896,7 @@ class CanvasScreen {
     if (!ns.length) { this.centerOn(0, 0, 1); return; }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
-    const top = 64, foot = this.dock.offsetHeight + 40;
+    const top = 64, foot = this.dock.offsetHeight ? this.dock.offsetHeight + 96 : 80;
     const W = this.visW() - 48, H = this.stage.clientHeight - top - foot;
     const z = Math.min(1, Math.max(ZMIN, Math.min(W / (x1 - x0), H / (y1 - y0))));
     this.view.z = z;
@@ -877,9 +912,11 @@ class CanvasScreen {
       for (const n of this.c.nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
       const z = Math.max(ZMIN, Math.min(GRAPH_Z * 0.99, (this.visW() - 160) / Math.max(1, x1 - x0), (this.stage.clientHeight - 200) / Math.max(1, y1 - y0)));
       this.beforeGraph = { ...this.view };
+      this.graphOn = true;
       this.centerOn((x0 + x1) / 2, (y0 + y1) / 2, z); this.saveViewSoon(); return;
     }
-    if (this.view.z < GRAPH_Z) {
+    if (this.view.z < GRAPH_Z && this.graphOn) {
+      this.graphOn = false;
       const n = this.node(this.sel), was = this.beforeGraph; // back to where you were looking
       this.beforeGraph = null;
       if (was && was.z >= GRAPH_Z) { Object.assign(this.view, was); this.applyView(); }
@@ -887,7 +924,8 @@ class CanvasScreen {
       else this.fit(false);
     } else {
       const cx = (this.visW() / 2 - this.view.x) / this.view.z, cy = (this.stage.clientHeight / 2 - this.view.y) / this.view.z;
-      this.centerOn(cx, cy, 0.3);
+      this.graphOn = true;
+      this.centerOn(cx, cy, GRAPH_Z * 0.99);
     }
     this.saveViewSoon();
   }
@@ -1301,7 +1339,7 @@ class CanvasScreen {
       this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
       return;
     }
-    if (e.target.closest('.cv-dock, .topbar, .cv-toolbar, .cv-selbar, .side, .menu, .sheets')) return;
+    if (e.target.closest('.cv-dock, .topbar, .cv-zoom, .cv-toolbar, .cv-selbar, .side, .menu, .sheets')) return;
     // Pan calls preventDefault, which keeps focus where it was: leave the composer by hand so G, I, F work.
     if (this.titleEl?.isContentEditable) this.titleEl.blur();
     if (document.activeElement === this.input && !e.target.closest('textarea, input, [contenteditable="true"]')) this.input.blur();
@@ -1333,8 +1371,11 @@ class CanvasScreen {
       const n = this.node(nodeEl.dataset.id);
       const wasSel = this.sel === n.id;
       this.select(n.id);
-      // drag by the header (plain text: by the text itself); the body of a card is for selecting text
-      if (n.type === 'text' ? (e.detail > 1 || nodeEl.classList.contains('editing')) : (!e.target.closest('.nh') || e.target.closest('button'))) return;
+      // A card is dragged from anywhere on it (user, 2026-12-29). Once it is selected its words are for selecting; a finger
+      // drags by the head only, so it can still scroll over a card.
+      const onWords = e.target.closest('.nb') && !e.target.matches('.nb');
+      if (n.type === 'text' ? (e.detail > 1 || nodeEl.classList.contains('editing'))
+        : (e.target.closest('button, a, input, textarea, [contenteditable="true"]') || (e.pointerType === 'touch' ? !e.target.closest('.nh') : wasSel && onWords))) return;
       if (n.pinned || this.isMaster(n)) return; // pinned (and the first question) stay where they are
       this.gesture = { kind: 'node', n, el: nodeEl, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y, moved: false, wasSel };
     } else if (frameBar && !e.target.closest('.fx, [contenteditable="true"]')) {

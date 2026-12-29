@@ -230,7 +230,8 @@ The APK is a Trusted Web Activity: the same web app, full screen, run by the pho
 - While a file is carried inside a folder, the All files tile marches its dashes and says to drop it there to take it out.
 - Inside a folder the big All files title holds still (no icon motion).
 
-- **Daily review without AI** (user, 2026-12-28, from their pictures): when the AI is off or out of reach, Home's summary button reads "Daily review" and opens counts (completed, updated, created, due soon), a status ring and priority bars across every task list (`web/home-progress.js`, figures in `web/progress-model.js`). The ring covers all tasks, not the last 14 days.
+- **Sign-in says which account** (user, 2026-12-29): under the Google button, "Signs in as <last email used here>" and "Use another account" (Google's chooser). `first.js` holds the ground dark until the theme is applied, so a reload never shows light.
+- **Daily review without AI** (user, 2026-12-28, from their pictures): when the AI is off or out of reach, Home's summary button reads "Daily review" and opens (with the AI on, the written summary comes first and the same figures follow, user 2026-12-29) counts (completed, updated, created, due soon), a status ring and priority bars across every task list (`web/home-progress.js`, figures in `web/progress-model.js`). The ring covers all tasks, not the last 14 days.
 
 - 2026-12-28, user: nothing is drawn over a panel as it opens (rows of rectangles and crossing lines both removed). Canvases (boards, node map) take the wheel as in `web/canvas-input.js`; a pinch never zooms the app. Node map: wide gutters, one run per wire, a small map, signals walking the wires, zone icons, and a three-way All / Wrong / Aims switch (Flips is in the ledger).
 
@@ -253,3 +254,10 @@ The APK is a Trusted Web Activity: the same web app, full screen, run by the pho
 - 2026-12-28 (user): phone task lists size the name so one whole column sits beside it; only the edge of the next one shows, to be swiped in. The cost tile has short, squeezed ends there. The Android app gives the gesture bar the ground colour, light or dark as the phone is (needs a rebuilt APK).
 - 2026-12-29, user: links join each card at their own points and can be removed on the board (press the line). The 55-card sample moved to `web/compass/map-sample.json` and "See an example" shows it, held in memory, never saved. The screen is written up for rewording in `docs/THROUGHLINE.md`.
 - 2026-12-29, user: the small map sits top right (beside the side panel when one is open), can be minimised and resized from its lower left corner, and keeps its picture still while dragged in.
+
+## 2026-12-29: board cards and tools (user)
+
+- Cards are wider (440 to 520, long answers 880). On a board laid out before, a card the new width would run into moves right.
+- A card is dragged from anywhere on it. Once selected, its words are for selecting. A finger drags by the head.
+- Reply and Tasks are icons. Select and Text float at the foot of the board; zoom is at the top right, shut to its number.
+- Zooming out shows the cards, smaller. The graph view only opens when asked for (G or the menu).

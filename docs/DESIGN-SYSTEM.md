@@ -46,6 +46,13 @@ A list of boxes the writer adds to (fear's weaker and stronger, the habit loop, 
 - **The only one stays**, so there is somewhere to write.
 - A plus button may sit under the list to come back and add one later; it is faint while the last box is empty.
 
+## Link line
+
+To show that one thing opened from another beside it (user, 2026-12-29): `linkLine(points, colour)` from
+`web/link-line.js`, a right-angled line with a square at each end and a small block walking from a to b in 160ms
+frames. It takes the colour of what was pressed. Used by Home's daily review; where there is no room beside, open
+underneath with no line.
+
 ## Moving things (lift and drag)
 
 Every grabbable thing in the app feels the same. They all use one piece of code, `carry()` in `web/carry.js`; a new drag
