@@ -49,6 +49,7 @@ export function createFolders({ files, changed, forget, rows }) {
     const was = new Map(tiles().map(t => [keyOf(t), t.getBoundingClientRect()]));
     const flip = id || from; // the folder that travels between its place and the head of the list
     if (!still()) {
+      const back = el.querySelector('.hf-back'); if (back && !id) back.style.visibility = 'hidden';
       rows().forEach(fold);
       tiles().filter(t => keyOf(t) !== flip).forEach(fold);
       await after(QUICK.duration); // by the clock: a window nobody is looking at may never say an animation is over
@@ -60,8 +61,12 @@ export function createFolders({ files, changed, forget, rows }) {
       const start = was.get(flip);
       for (const t of tiles()) {
         const to = t.getBoundingClientRect();
-        if (keyOf(t) === flip && start) t.animate([{ transform: `translate(${start.left - to.left}px, ${start.top - to.top}px)`, width: `${start.width}px`, flex: '0 0 auto' }, { transform: 'none', width: `${to.width}px`, flex: '0 0 auto' }], STEP);
-        else reveal(t, 0);
+        if (keyOf(t) !== flip || !start) { reveal(t, 0); continue; }
+        // going out is going in played backwards: the folder keeps the head's layout while it narrows back to its place,
+        // or its picture would jump to the middle of a wide box first (user, 2026-12-29)
+        if (!id) t.classList.add('hf-here', 'hf-going');
+        t.animate([{ transform: `translate(${start.left - to.left}px, ${start.top - to.top}px)`, width: `${start.width}px`, flex: '0 0 auto' }, { transform: 'none', width: `${to.width}px`, flex: '0 0 auto' }], STEP);
+        if (!id) setTimeout(() => t.classList.remove('hf-here', 'hf-going'), STEP.duration);
       }
       rows().forEach((r, i) => reveal(r, i + 1));
     }

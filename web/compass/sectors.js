@@ -2,6 +2,7 @@
 // you want it five years out, with one step for the week. Played one part at a time; the board of squares on the right
 // fills as you rate. After the last one, the whole grid: the widest gaps and the steps. Look shared with calibrate.js.
 import { h, icon, toast } from '../ui.js';
+import { backButton } from './back.js';
 import { game, late, show, away } from '../game.js';
 import { SECTORS, written, gaps, asText } from './sectors-data.js';
 
@@ -18,7 +19,7 @@ export function createSectors(io) {
   const row = id => io.rows()[id] || {};
   let at = Math.max(0, SECTORS.findIndex(s => !written(row(s.id)))), whole = SECTORS.every(s => written(row(s.id))), turn = 0;
 
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
+  const back = late(backButton(() => io.back()));
   const title = late(h('h2.tc-title', 'Sector grid'));
   const pixels = h('div.tc-pixels', { 'aria-hidden': 'true' }, Array.from({ length: 24 }, (_, i) => h('i' + ('110011001100001100110011'[i] === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 11) * 320}ms` })));
 

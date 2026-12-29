@@ -44,6 +44,12 @@ export class ElectronDesktop {
       else if (cmd === 'minimize') win.minimize();
       else if (cmd === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize();
       else if (cmd === 'close') win.close();
+      else if (cmd === 'spell') {                        // a pick from the page's right-click menu on writing
+        const { act, word } = value || {};
+        if (act === 'replace') e.sender.replaceMisspelling(String(word));
+        else if (act === 'learn') e.sender.session.addWordToSpellCheckerDictionary(String(word));
+        else if (['cut', 'copy', 'paste', 'selectAll'].includes(act)) e.sender[act]();
+      }
       else if (cmd === 'fullscreen') e.sender.executeJavaScript('document.documentElement.requestFullscreen()', true).catch(() => {}); // Esc leaves it
     });
   }
@@ -75,6 +81,12 @@ export class ElectronDesktop {
         e.preventDefault();
         win.webContents.executeJavaScript("window.dispatchEvent(new Event('benchroom-close-tab'))").catch(() => {});
       }
+    });
+    // Right-click on writing: the page draws the menu, with the spelling fixes. Nothing typed is kept.
+    win.webContents.on('context-menu', (e, p) => {
+      if (!p.isEditable) return;
+      const { canCut, canCopy, canPaste } = p.editFlags;
+      win.webContents.send('benchroom:spell', { word: p.misspelledWord, words: p.dictionarySuggestions.slice(0, 5), canCut, canCopy, canPaste });
     });
     win.loadURL(url);
     return win;

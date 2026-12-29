@@ -10,7 +10,7 @@ globalThis.localStorage = { getItem: k => local.get(k) ?? null, setItem: (k, v) 
 const auth = await import('../web/auth.js');
 const drive = await import('../web/drive.js');
 
-const signIn = (token = 'tok') => sessionStorage.setItem('benchroom.auth', JSON.stringify({ token, expiresAt: Date.now() + 3600e3 }));
+const signIn = (token = 'tok') => localStorage.setItem('benchroom.auth', JSON.stringify({ token, expiresAt: Date.now() + 3600e3 }));
 const reply = (body, status = 200) => ({ ok: status < 400, status, statusText: String(status), json: async () => body });
 
 test('listFiles asks for the appDataFolder, follows pages, and sends the token', async () => {
@@ -71,17 +71,17 @@ test('a non-401 error becomes a DriveError with Google’s message', async () =>
   await assert.rejects(drive.readFile('x'), e => e instanceof drive.DriveError && e.status === 404 && /File not found/.test(e.message));
 });
 
-test('a 401 that cannot be renewed signs the user out', async () => {
+test('a token that cannot be renewed quietly asks for a press, and nobody is signed out', async () => {
   signIn();
-  let expired = false;
+  let expired = false, asked = 0;
   const off = auth.onChange(w => { if (w === 'expired') expired = true; });
   globalThis.fetch = async () => reply({}, 401);
-  globalThis.window = {}; // no Google script: refresh() fails, as when Google needs a click
-  globalThis.document = { head: { append: el => queueMicrotask(() => el.onerror()) }, createElement: () => ({ remove() {} }) }; // Google's script fails to load
-  await assert.rejects(drive.listFiles());
+  auth.onAsk(async () => { asked++; signIn('new'); globalThis.fetch = async () => reply({ files: [] }); });
+  assert.deepEqual(await drive.listFiles(), []); // what was waiting carries on
   off();
-  assert.equal(expired, true);
-  assert.equal(auth.isSignedIn(), false);
+  assert.equal(asked, 1);
+  assert.equal(expired, false);
+  assert.equal(auth.getToken(), 'new');
 });
 
 test('kindOf and titleOf', () => {

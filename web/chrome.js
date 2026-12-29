@@ -55,15 +55,17 @@ export function mountChrome(host) {
   // Top left, like Confluence and Jira: a button for the left panel, then the logo, which goes straight home.
   const navBtn = h('button.nav-toggle', { type: 'button', 'aria-label': 'Expand sidebar', 'aria-expanded': 'false', 'aria-controls': 'nv', on: { click: () => toggleNav() } },
     h('span.nav-ic', { html: icon('panel-open', 20) }));
-  const wordmark = h('button.bar-mark', { type: 'button', title: 'Home', 'aria-label': 'Home', on: { click: () => host.navigate('#/') } },
+  const wordmark = h('button.bar-mark', { type: 'button', title: 'Home', 'aria-label': 'Home', on: { click: () => goHome() } },
     h('span.bar-house', { 'aria-hidden': 'true', html: icon('home', 14) }),
     h('span.bar-logo', { html: logoSvg({ height: 24, fill: 'var(--ink)' }) }));
-  // The browser tab's icon says where you are (user): the kind of file you are in, red in Compass, else the app's blue.
+  // on Home already and inside a folder, Home means out of the folder (user, 2026-12-29)
+  const goHome = () => { if (/^#?\/?$/.test(location.hash) && document.querySelector('.home-folders .hf-back')) dispatchEvent(new Event('benchroom-home')); else host.navigate('#/'); };
+  // The browser tab's icon says where you are (user): the kind of file you are in, red in Compass, else the app's green.
   // Only the tab: the logo in the bar stays as it is.
   const GROUND = { workbench: '#FFAC2F', page: '#55CDDA', canvas: '#D98BC9', plan: '#57DB87' };
   const paintMark = () => {
     const compass = document.body.classList.contains('compass-open');
-    const ground = compass ? '#E5372F' : GROUND[location.hash.match(/^#\/(\w+)\//)?.[1]] || '#0267FF';
+    const ground = compass ? '#E5372F' : GROUND[location.hash.match(/^#\/(\w+)\//)?.[1]] || '#24CB71';
     const tab = document.querySelector('link[rel="icon"]');
     if (tab) tab.href = tileIcon(ground);
   };
@@ -129,6 +131,7 @@ export function mountChrome(host) {
   const hereOf = () => { if (/^#\/settings(\/|$)/.test(location.hash)) return { k: 'settings', id: 'settings' }; const m = location.hash.match(/^#\/(page|workbench|canvas|plan)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
   const saveTabs = () => localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
   const goTab = t => host.navigate(t.k === 'settings' ? '#/settings' : `#/${t.k}/${encodeURIComponent(t.id)}`);
+  const heard = new Map();                 // file id -> the name its screen last said
   const closed = [];                       // tabs you closed, newest last: Ctrl+Shift+T brings the last one back
   function closeTab(t) {
     const i = tabs.indexOf(t), here = hereOf(), wasHere = here && here.k === t.k && here.id === t.id;
@@ -140,7 +143,38 @@ export function mountChrome(host) {
     host.dropView?.(t.k, t.id); // the file's screen, kept alive in the background, goes with its tab
     if (wasHere) { const next = tabs[i] || tabs[i - 1]; next ? goTab(next) : host.navigate('#/'); }
   }
+  // moving a tab along the bar: the others step aside as it is carried, and the order is kept when it lands
+  let carrying = false;
+  function mover() {
+    let el = null;
+    const api = {
+      from: null,
+      lift(node) { el = node; api.from = el.getBoundingClientRect(); carrying = true; el.classList.add('is-placeholder'); },
+      move(x) {
+        const r = tabsEl.getBoundingClientRect();
+        if (x < r.left + 40) tabsEl.scrollLeft -= 12; else if (x > r.right - 40) tabsEl.scrollLeft += 12;
+        const others = [...tabsEl.querySelectorAll('.tab')].filter(n => n !== el);
+        const before = others.find(n => { const b = n.getBoundingClientRect(); return x < b.left + b.width / 2; }) || null;
+        const after = [...tabsEl.querySelectorAll('.tab')];
+        if (before ? after[after.indexOf(el) + 1] === before : after[after.length - 1] === el) return;
+        const first = new Map(others.map(n => [n, n.getBoundingClientRect().left]));
+        others.forEach(n => n.getAnimations().forEach(a => a.cancel()));
+        tabsEl.insertBefore(el, before);
+        for (const n of others) { const dx = first.get(n) - n.getBoundingClientRect().left; if (Math.abs(dx) > .5) n.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 240, easing: 'steps(3, end)' }); }
+        play('tick');
+      },
+      drop() {
+        if (!carrying) return;
+        carrying = false;
+        const order = [...tabsEl.querySelectorAll('.tab')].map(n => n.dataset.key);
+        tabs.sort((a, b) => order.indexOf(`${a.k}/${a.id}`) - order.indexOf(`${b.k}/${b.id}`));
+        saveTabs(); paintTabs();
+      },
+    };
+    return api;
+  }
   function paintTabs() {
+    if (carrying) return; // never redraw under the hand
     const here = hereOf(), phone = isPhone(), route = location.hash.replace(/^#\/?/, '').split('/')[0];
     const away = !here && !!route;
     screenBar.hidden = !away; tabsEl.hidden = newTabBtn.hidden = away;
@@ -167,7 +201,7 @@ export function mountChrome(host) {
           on: { click: e => { if (!e.target.closest('.tx')) goTab(t); }, auxclick: e => { if (e.button === 1) { e.preventDefault(); closeTab(t); } } } },
           h('span.tk', { title: TAG[t.k], html: icon(KIND_ICON[t.k], 14) }), h('span.tt', t.t || 'Untitled'),
           h('button.tx', { type: 'button', title: 'Close tab', 'aria-label': `Close ${t.t || 'tab'}`, html: icon('x', 12), on: { click: () => closeTab(t) } }));
-        if (t.k !== 'settings') tab.addEventListener('pointerdown', e => split?.grab(e, t, tab));
+        tab.addEventListener('pointerdown', e => split?.grab(e, t, tab, mover()));
         if (pair && t === left) return [tab, h('button.tab-link', { type: 'button', title: 'Close split screen (Ctrl+\\)', 'aria-label': 'Close split screen', on: { click: () => split.close(here) } })];
         const after = tabs[i + 1];
         return canSplit && after && t.k !== 'settings' && after.k !== 'settings' ? [tab, splitGap(t, after)] : [tab];
@@ -177,15 +211,25 @@ export function mountChrome(host) {
   function syncTabs() {
     const here = hereOf();
     if (here && !tabs.some(x => x.k === here.k && x.id === here.id)) {
-      const t = { ...here, t: here.k === 'settings' ? 'Settings' : '' }; tabs.push(t);
+      const t = { ...here, t: here.k === 'settings' ? 'Settings' : heard.get(here.id) || '' }; tabs.push(t);
       while (tabs.length > MAX_TABS) tabs.splice(tabs.findIndex(x => x !== t), 1); // the oldest goes first
       saveTabs();
     }
     paintTabs();
   }
-  function syncTabTitle() {
-    const here = hereOf(), t = here && tabs.find(x => x.k === here.k && x.id === here.id), name = document.title.replace(SUFFIX, '').trim();
-    if (t && name && name !== 'Benchroom' && t.t !== name) { t.t = name; saveTabs(); paintTabs(); }
+  // Each screen says its own file's name (screenTitle in ui.js). The window's title is one for the whole app, so a file
+  // that finished loading late used to give its name to the tab you had moved on to (user, 2026-12-29).
+  /** Names every open tab after its file as Drive has it: mends names mixed up before, and files renamed elsewhere. */
+  async function nameTabs() {
+    let files;
+    try { files = await drive.listFiles(); } catch { return; }
+    let changed = false;
+    for (const t of tabs) {
+      const f = t.k !== 'settings' && t.k !== 'plan' && files.find(x => x.id === t.id);
+      const name = f && drive.titleOf(f.name);
+      if (name && t.t !== name) { t.t = name; changed = true; }
+    }
+    if (changed) { saveTabs(); paintTabs(); }
   }
   // ---------- keyboard: move between tabs like a browser ----------
   // Ctrl+Tab / Ctrl+Shift+Tab or Ctrl+PageDown / PageUp: next / previous (Home counts as the first stop).
@@ -222,7 +266,9 @@ export function mountChrome(host) {
   addEventListener('benchroom-split', () => paintTabs());
   addEventListener('resize', () => { if (tabsEl.querySelector('.tab-gap') ? !roomForSplit() : roomForSplit() && tabs.length > 1) paintTabs(); });
   host.openTabs = () => tabs;
-  addEventListener('benchroom-tab-title', e => { const t = tabs.find(x => x.k === e.detail.k && x.id === e.detail.id); if (t && e.detail.t && t.t !== e.detail.t) { t.t = e.detail.t; saveTabs(); paintTabs(); } });
+  nameTabs();
+  // a screen says its name while it is still loading, before its tab is made: it is remembered for then
+  addEventListener('benchroom-tab-title', e => { const { k, id, t: name } = e.detail; if (name) heard.set(id, name); const t = tabs.find(x => x.k === k && x.id === id); if (t && name && t.t !== name) { t.t = name; saveTabs(); paintTabs(); } });
   host.on('file.deleted', p => { const t = tabs.find(x => x.id === p?.id); if (t) closeTab(t); });
   paintTabs();
 
@@ -231,7 +277,7 @@ export function mountChrome(host) {
 
   // ---------- title follows the screen ----------
   const titleNow = () => document.title.replace(SUFFIX, '').trim();
-  const paintTitle = () => { const t = titleNow(); titleEl.textContent = !t || t === 'Benchroom' ? 'Home' : t; syncTabTitle(); };
+  const paintTitle = () => { const t = titleNow(); titleEl.textContent = !t || t === 'Benchroom' ? 'Home' : t; };
   host.on('routed', parts => { paintTitle(); if (!parts.length) titleEl.textContent = 'Home'; });
   new MutationObserver(paintTitle).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
 

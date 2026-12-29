@@ -1,6 +1,7 @@
 // Google sign-in (Google Identity Services, loaded from Google's CDN at sign-in time) for a single user.
-// The access token lives in sessionStorage only (closing the tab signs you out of this tab); the profile
-// (name, picture) is cached there too so the sidebar can show it. Drive access is limited to the app's own
+// The access token (an hour long) is kept on this device with the profile (name, picture), so closing the app does not
+// sign you out. Where the site has its session function (functions/api/session), fresh tokens come from it without a
+// word and you stay signed in; otherwise the app asks you to continue where you are, never by throwing you out. Drive access is limited to the app's own
 // hidden appDataFolder (scope drive.appdata): the app cannot see the rest of the user's Drive.
 //
 // That is the only scope asked for. Asked together with the profile and email ones, Google shows Drive as a box to tick,
@@ -8,7 +9,7 @@
 // about.get, which this scope covers.
 
 const DRIVE = 'https://www.googleapis.com/auth/drive.appdata';
-const KEY = 'benchroom.auth';          // sessionStorage: { token, expiresAt, profile }
+const KEY = 'benchroom.auth';          // localStorage: { token, expiresAt, profile }
 const HINT = 'benchroom.loginHint';    // localStorage: last email, so the next sign-in skips the account chooser
 
 const ASK = 'benchroom.askDrive';      // localStorage: Drive wasn't allowed last time, so show Google's permission screen again
@@ -21,8 +22,8 @@ const listeners = new Set();
 export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = what => { for (const fn of [...listeners]) { try { fn(what); } catch (e) { console.error(e); } } };
 
-const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const write = s => sessionStorage.setItem(KEY, JSON.stringify(s));
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const write = s => localStorage.setItem(KEY, JSON.stringify(s));
 
 /** The access token if there is a live one, else null. */
 export function getToken() {
@@ -48,6 +49,26 @@ async function loadConfig() {
   catch { throw new AuthError('web/config.js is missing. Copy web/config.example.js to web/config.js and fill in GOOGLE_CLIENT_ID.', 'config'); }
   if (!mod.GOOGLE_CLIENT_ID || /YOUR_CLIENT_ID/.test(mod.GOOGLE_CLIENT_ID)) throw new AuthError('GOOGLE_CLIENT_ID is not set in web/config.js.', 'config');
   return (config = mod);
+}
+
+// ---------- the site's own session (stays signed in) ----------
+let server = false;
+/** A token from the site's session function, or null when signed out or there is none. Throws when offline. */
+async function fromSession() {
+  const res = await fetch('/api/session', { cache: 'no-store' });
+  if (!res.headers?.get('content-type')?.includes('application/json')) return null; // no function: the site's own page came back
+  const j = await res.json();
+  server = !!j.on;
+  if (!j.token) { if (!res.ok && server) throw new AuthError(j.error || 'Google did not answer.', 'network'); return null; }
+  write({ token: j.token, expiresAt: Date.now() + (Number(j.expiresIn) || 3600) * 1000 - 60000, profile: read().profile });
+  if (!read().profile) await loadProfile(j.token);
+  return j.token;
+}
+
+/** At start: find out whether the site keeps you signed in, and pick the session up if so. */
+export async function resume() {
+  if (isDesktop()) return;
+  try { await fromSession(); } catch { /* offline: the login page or the saved token decides */ }
 }
 
 let gsi = null;
@@ -114,24 +135,48 @@ async function loadProfile(token) {
 }
 
 /** Interactive sign-in. Must be called from a click (it opens Google's popup). `pick` asks Google which account. */
-export async function signIn({ pick = false } = {}) {
+export async function signIn({ pick = false, popup = false } = {}) {
+  if (server && !popup && !isDesktop()) {
+    const q = new URLSearchParams({ next: location.pathname + location.search.replace(/[?&]signin=\w+/, '') + location.hash });
+    if (pick) q.set('pick', '1'); else if (rememberedEmail()) q.set('hint', rememberedEmail());
+    location.assign(`/api/session/start?${q}`);
+    return new Promise(() => {}); // the page is leaving
+  }
   await request(rememberedEmail() ? '' : 'select_account', pick);
   emit('in');
   return getProfile();
 }
 
-/** Get a new token without asking again where Google allows it; throws AuthError if it needs a click. */
+/** Get a new token with nothing to see; throws AuthError if it takes a click. Google's popup is never opened from here:
+ * without a press it is blocked, and with one it flashes (user, 2026-12-29). */
 let refreshing = null;
 export function refresh() {
-  // The desktop app can't open Google's popup (see signInViaBrowser), so an ended session means signing in again.
-  if (isDesktop()) return Promise.reject(new AuthError('Your Google session ended. Sign in again.', 'desktop'));
-  return (refreshing ??= request('').finally(() => { refreshing = null; }));
+  return (refreshing ??= (async () => {
+    const token = isDesktop() ? null : await fromSession();
+    if (token) return token;
+    throw new AuthError('Your Google session ended.', 'click');
+  })().finally(() => { refreshing = null; }));
 }
+
+/** A token, however it takes: quietly if it can, else the app asks you to continue (askAgain) and waits. */
+let renewing = null, askAgain = null;
+export const onAsk = fn => { askAgain = fn; };
+export function renew() {
+  return (renewing ??= (async () => {
+    try { return await refresh(); }
+    catch (e) { if (e.code !== 'click' || !askAgain) throw e; }
+    await askAgain();
+    return getToken();
+  })().finally(() => { renewing = null; }));
+}
+
+/** The token Google turned down: don't offer it again. */
+export const dropToken = () => write({ ...read(), token: null, expiresAt: 0 });
 
 // ---------- the desktop app ----------
 // Google refuses to sign in inside an embedded window, so the desktop app opens the user's own browser on its local
 // server (?handoff=<nonce>); that page signs in with Google and posts the token back (handOff), and the app polls for it.
-export const isDesktop = () => !!window.benchroomWindow;
+export const isDesktop = () => !!globalThis.window?.benchroomWindow;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const json = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -166,12 +211,13 @@ export async function handOff(nonce) {
 }
 
 /** Called when a token stops working and cannot be renewed quietly: forget it and tell the app. */
-export function expire() { sessionStorage.removeItem(KEY); emit('expired'); }
+export function expire() { localStorage.removeItem(KEY); emit('expired'); }
 
 export async function signOut() {
   const token = getToken();
-  sessionStorage.removeItem(KEY);
+  localStorage.removeItem(KEY);
   localStorage.removeItem(HINT);
+  if (server) await fetch('/api/session/end', { method: 'POST' }).catch(() => {});
   try { if (token && window.google?.accounts?.oauth2) await new Promise(r => google.accounts.oauth2.revoke(token, r)); } catch { /* signing out locally is enough */ }
   emit('out');
 }

@@ -1,15 +1,16 @@
 {
   "name": "open-benchroom",
+  "productName": "Benchroom",
   "version": "0.3.0",
   "description": "Benchroom: a local thinking bench for the model on your own PC. Canvases, voices, journal and an Inspector that shows every step.",
   "private": true,
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
-    "start": "electron .",
+    "start": "node scripts/start.js",
 
     "demo": "node scripts/demo.js",
-    "dev": "electron .",
+    "dev": "node scripts/start.js",
     "dev:web": "node server/index.js --open",
     "app:edge": "node server/index.js --app",
     "test": "node --test \"test/*.test.js\""

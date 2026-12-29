@@ -20,6 +20,9 @@ await fs.rm(path.join(OUT, 'resources', 'default_app.asar'), { force: true });
 for (const item of ['electron', 'server', 'web', 'modules', 'scripts/hotkey-helper.ps1'])
   await fs.cp(path.join(ROOT, item), path.join(APP, item), { recursive: true, filter: f => !f.endsWith('.zip') });
 await fs.writeFile(path.join(APP, 'package.json'), JSON.stringify({ name: 'benchroom', productName: 'Benchroom', version, description, type: 'module', main: 'electron/main.js' }, null, 2) + '\n');
+// our name and icon inside the program, not Electron's
+execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'scripts', 'brand-exe.ps1'),
+  '-Source', path.join(OUT, 'Benchroom.exe'), '-Dest', path.join(OUT, 'Benchroom.exe')], { stdio: 'inherit' });
 await fs.writeFile(path.join(OUT, 'README.txt'), [
   `Benchroom ${version} (early alpha)`, '',
   'Unzip the whole folder somewhere you can write to (not Program Files), then open Benchroom.exe.',

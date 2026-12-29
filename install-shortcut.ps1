@@ -1,17 +1,14 @@
 # Adds Benchroom to the Start menu and Desktop.
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$shell = New-Object -ComObject WScript.Shell
-$targets = @(
-  (Join-Path ([Environment]::GetFolderPath('Programs')) 'Benchroom.lnk'),
-  (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Benchroom.lnk')
-)
-foreach ($t in $targets) {
-  $s = $shell.CreateShortcut($t)
-  $s.TargetPath = "$env:WINDIR\System32\wscript.exe"
-  $s.Arguments = "`"$here\OpenBenchroom.vbs`""
-  $s.WorkingDirectory = $here
-  $s.IconLocation = "$here\electron\icon.ico"
-  $s.Description = 'Benchroom — a notebook that thinks both ways'
-  $s.Save()
-  Write-Host "Created $t"
+$dist = Join-Path $here 'node_modules\electron\dist'
+if (-not (Test-Path (Join-Path $dist 'electron.exe'))) {
+  Write-Host 'Electron is not installed. Run "npm install" in this folder first.'
+  exit 1
 }
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'scripts\brand-exe.ps1')
+$exe = Join-Path $dist 'Benchroom.exe'
+if (-not (Test-Path $exe)) { $exe = Join-Path $dist 'electron.exe' }
+# The app writes the shortcuts itself: only so can they carry its Windows id (the taskbar then knows them as one).
+$run = Start-Process -FilePath $exe -ArgumentList "`"$here`"", '--install-shortcuts' -Wait -PassThru
+if ($run.ExitCode -eq 0) { Write-Host 'Benchroom is in the Start menu and on the Desktop.' }
+else { Write-Host 'The shortcuts could not be made.' }

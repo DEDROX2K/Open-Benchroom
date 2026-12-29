@@ -24,7 +24,7 @@ import { installCompass } from './compass/compass.js';
 import { applyLook } from './look.js';
 import { installTheme } from './theme.js';
 import { showBoot } from './boot.js';
-import { installSound } from './sound.js';
+import { installSound, arrive } from './sound.js';
 import { installEdgeFade } from './edge-fade.js';
 import { installNotifications } from './notify.js';
 import { renderCalendar } from './calendar.js';
@@ -44,6 +44,7 @@ import { offerFullscreen } from './immerse.js';
 import { renderLost } from './lost.js';
 import { installMoments } from './moments.js';
 import { installHaptics } from './haptics.js';
+import './spell.js';
 
 // the screens with no sequence of their own, and what each is built from, one element after another
 const PARTS = {
@@ -278,7 +279,7 @@ const writingHere = () => {
 };
 setInterval(async () => {
   const poll = active?.cleanup?.onPoll;
-  if (!poll || asking || pressing || document.hidden || !navigator.onLine || writingHere() || document.querySelector('.dlg-scrim, .menu, .is-carried')) return;
+  if (!poll || asking || pressing || !auth.isSignedIn() || document.hidden || !navigator.onLine || writingHere() || document.querySelector('.dlg-scrim, .menu, .is-carried')) return;
   asking = true;
   try { await poll(); } catch { /* offline, or signed out: the next save or visit says so */ }
   asking = false;
@@ -309,11 +310,29 @@ addEventListener('keydown', e => {
 // Signed out (or the Google session ended): show the sign-in page, never the app.
 auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
 
+// An hour's token has run out and nothing can renew it quietly: the app stays as it is, a small bar asks, and whatever
+// wanted Drive waits for the answer (user, 2026-12-29: no more throwing you out and back).
+auth.onAsk(() => new Promise(done => {
+  const go = h('button.auth-go', { type: 'button' }, 'Continue');
+  const out = h('button.auth-out', { type: 'button', on: { click: () => auth.signOut() } }, 'Sign out');
+  const bar = h('div.auth-bar', { role: 'alert' }, h('span', 'Google needs a press to carry on.'), go, out);
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    try {
+      await (auth.isDesktop() ? auth.signInViaBrowser() : auth.signIn({ popup: true }));
+      bar.remove(); done();
+    } catch (e) { go.disabled = false; toast(e.message); }
+  });
+  document.body.append(bar); arrive();
+}));
+
 (async function boot() {
   applyLook(); installTheme(); showBoot(); installFields(); installEdgeFade(); installZoom();
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installMoments(); installHaptics(); installIconLife(); renderHandoff($('#app'), handoff); return; }
+  if (!auth.isSignedIn()) await auth.resume();
+  else auth.resume(); // learns whether the site keeps you signed in, without holding the start up
   if (inPane) { installPane(host); if (!auth.isSignedIn()) return; await start(); return; }
   // The very first time on this device, the loading screen shows for two seconds, whatever there is to wait for.
   const first = !localStorage.getItem('benchroom.seen');

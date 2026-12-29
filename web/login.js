@@ -191,7 +191,8 @@ function offer(s, button) {
 export function renderLogin(root, { notice = '' } = {}) {
   const desktop = auth.isDesktop();
   const s = stage(root, NOTES), { g } = s;
-  const said = notice || (auth.askingForDrive() ? auth.DRIVE_NOTICE : '');
+  const back = new URLSearchParams(location.search).get('signin'); // how the site's sign-in ended, when it didn't
+  const said = notice || (back === 'drive' || auth.askingForDrive() ? auth.DRIVE_NOTICE : back === 'failed' ? 'Sign-in didn’t finish. Try again.' : '');
   let abort = null;
 
   const google = googleButton(g, () => signIn());
@@ -234,7 +235,7 @@ export function renderHandoff(root, nonce, { appName = 'Benchroom' } = {}) {
   async function signIn(pick = false) {
     google.disabled = true; if (other) other.disabled = true; s.remark('');
     try {
-      const wait = auth.signIn({ pick });
+      const wait = auth.signIn({ pick, popup: true }); // the hand-off needs this page to stay
       s.busy(true);
       await wait;
       await auth.handOff(nonce);

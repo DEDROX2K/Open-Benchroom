@@ -6,4 +6,7 @@ if not exist "node_modules\electron\dist\electron.exe" (
   pause
   exit /b 1
 )
-"node_modules\electron\dist\electron.exe" . %*
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\brand-exe.ps1"
+set "EXE=node_modules\electron\dist\electron.exe"
+if exist "node_modules\electron\dist\Benchroom.exe" set "EXE=node_modules\electron\dist\Benchroom.exe"
+"%EXE%" . %*

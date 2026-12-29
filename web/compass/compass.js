@@ -53,9 +53,12 @@ export function installCompass(host) {
   const nav = h('nav.cm-nav', { 'aria-label': 'Compass screens' });
   const pauseBtn = h('button.btn.sm.ghost', { type: 'button', on: { click: () => { S.data.paused = !S.data.paused; store.saveSettings(); pokeNotify(); render(); } } });
   const body = h('div.cm-body');
+  // the way back on the plain screens: to Compass home, and from there to Benchroom
+  const headBack = h('button.btn.sm.ghost', { type: 'button', on: { click: () => (atTop() ? toBenchroom() : go('home', { cycle: '' })) } }, h('span', { html: icon('chevron-left', 14) }), h('span', 'Compass home'));
+  const atTop = () => view.screen === 'home' || !!S.data.paused;
   const scroller = h('div.cm-scroll', h('div.cm-col',
     h('header.cm-head',
-      h('button.btn.sm.ghost', { type: 'button', title: 'Back to Benchroom', on: { click: () => toBenchroom() } }, h('span', { html: icon('chevron-left', 14) }), 'Back'),
+      headBack,
       h('h1', 'Compass'), status, pauseBtn),
     nav, body));
   const drawer = h('aside.cm-lib', { 'aria-label': 'Card library', hidden: true });
@@ -95,7 +98,9 @@ export function installCompass(host) {
   const saveView = () => localStorage.setItem(VIEW, JSON.stringify(view));
   const paintToggle = () => {
     const [to, pic] = open ? ['Benchroom', 'benchroom'] : ['Compass', 'compass'];
-    toggle.innerHTML = open ? logoSvg({ height: 14 }) : icon(pic, 14); // the picture says it; the name is in the hover text toggle.title = `Go to ${to}`; toggle.setAttribute('aria-label', `Go to ${to}`);
+    // in Compass the way out is said in a word, so it can be found (user, 2026-12-29); elsewhere the picture says it
+    toggle.innerHTML = open ? `${logoSvg({ height: 14 })}<span>${to}</span>` : icon(pic, 14);
+    toggle.title = `Go to ${to}`; toggle.setAttribute('aria-label', `Go to ${to}`);
   };
   const paintStatus = () => { status.textContent = S.status; };
 
@@ -763,6 +768,7 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     if (screen !== 'compare' && compare) { compare.destroy(); compare = null; }
     if (screen !== 'rehearse' && rehearsal) { rehearsal.destroy(); rehearsal = null; }
     paintStatus(); paintToggle();
+    headBack.lastChild.textContent = atTop() ? 'Benchroom' : 'Compass home';
     pauseBtn.textContent = S.data.paused ? 'Resume Compass' : 'Pause Compass';
     const TAB_ICONS = { home: 'home', timeline: 'timeline', past: 'story-past', present: 'story-present', future: 'story-future', checkin: 'calendar-check' };
     const tabs = [['home', 'Home'], ['timeline', 'Timeline'], ...STAGES.map(s => [s, STAGE_NAMES[s]]), ['checkin', 'Check-in']];

@@ -42,5 +42,8 @@
 .hf-here .hf-count { align-self: start; }
 .hf-here .hf-more { top: 50%; right: 8px; margin-top: -14px; opacity: 1; }
 
+/* on the way out: still the head's layout, cut to the width it has at each step */
+.home-folders .home-folder.hf-going { overflow: hidden; }
+
 /* a file on its way into a folder */
 .hf-flying { position: fixed; z-index: 500; pointer-events: none; }

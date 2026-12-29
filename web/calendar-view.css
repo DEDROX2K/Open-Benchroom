@@ -2,6 +2,8 @@
    blocks in their own colour. Used on the page and inside the task list's shadow root. */
 .kal { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; color: #16171F; font: 400 12px var(--mono); letter-spacing: 0; text-transform: none; text-align: left; }
 .kal [hidden] { display: none; }
+/* it is pressed and dragged, never read as text: no selecting, and no typing bar for a pointer (user, 2026-12-29) */
+.kal { user-select: none; -webkit-user-select: none; cursor: var(--cur-default, default); }
 .kal button { font: inherit; letter-spacing: 0; text-transform: none; cursor: var(--cur-pointer, pointer); }
 
 .kal-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

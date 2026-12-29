@@ -149,21 +149,32 @@ export function installSplit(host) {
     return open(here, other);
   }
 
-  /* ---------- dragging a tab down onto a side ---------- */
-  function grab(e, file, el) {
-    if (e.button !== 0 || e.target.closest('.tx') || !roomForSplit()) return;
-    const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
-    let held = null, zones = null, side = null;
+  /* ---------- carrying a tab: along the bar to move it, down onto a side to split ---------- */
+  // `bar` (chrome.js) moves the tab among the others as it is carried; below the bar, the two sides open.
+  function grab(e, file, el, bar) {
+    if (e.button !== 0 || e.target.closest('.tx')) return;
+    const x0 = e.clientX, y0 = e.clientY, id = e.pointerId, touch = e.pointerType === 'touch';
+    let held = null, zones = null, side = null, wait = 0;
+    const lift = () => {
+      held = carry({ pieces: [[el]], x: x0, y: y0 });
+      document.body.classList.add('tab-carrying'); el.setPointerCapture?.(id); play('lift');
+      bar?.lift(el);
+    };
+    // a finger swipes the bar along: it takes a tab only after resting on it
+    if (touch) wait = setTimeout(lift, 280);
+    const noScroll = ev => { if (held) ev.preventDefault(); };
+    addEventListener('touchmove', noScroll, { passive: false });
     const move = ev => {
       if (ev.pointerId !== id) return;
       if (!held) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
-        held = carry({ pieces: [[el]], x: x0, y: y0 });
-        document.body.classList.add('tab-carrying'); el.setPointerCapture?.(id); play('lift');
+        if (touch) return stop();
+        lift();
       }
       held.move(ev.clientX, ev.clientY);
-      const below = ev.clientY > el.getBoundingClientRect().bottom + 24;
-      const partner = partnerFor(file);
+      const below = ev.clientY > y0 + 56;
+      if (!below) bar?.move(ev.clientX);
+      const partner = file.k !== 'settings' && roomForSplit() ? partnerFor(file) : null;
       if (below && !zones && partner) {
         const zone = (s, label) => h(`div.split-zone.${s}`, h('i.split-zone-art', { 'aria-hidden': 'true' }, h('b'), h('b')), h('span', label));
         zones = h('div.split-zones', zone('left', 'Split left'), zone('right', 'Split right'));
@@ -172,17 +183,23 @@ export function installSplit(host) {
       side = zones ? (ev.clientX < innerWidth / 2 ? 'left' : 'right') : null;
       zones?.querySelectorAll('.split-zone').forEach(z => z.classList.toggle('on', z.classList.contains(side)));
     };
+    function stop() {
+      clearTimeout(wait);
+      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); removeEventListener('touchmove', noScroll);
+    }
     const end = ev => {
       if (ev.pointerId !== id) return;
-      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+      stop();
       if (!held) return;
       document.body.classList.remove('tab-carrying'); zones?.remove();
       // the release of a drag is not a click on the tab
       const eat = c => { c.preventDefault(); c.stopPropagation(); };
       addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60);
-      const partner = partnerFor(file);
-      if (side && partner && ev.type === 'pointerup') { held.remove(); side === 'left' ? open(file, partner, file) : open(partner, file, file); }
-      else held.drop(0, 0);
+      const partner = side ? partnerFor(file) : null;
+      if (partner && ev.type === 'pointerup') { held.remove(); bar?.drop(); side === 'left' ? open(file, partner, file) : open(partner, file, file); return; }
+      play('drop');
+      const land = el.getBoundingClientRect(), from = bar?.from || land;
+      held.drop(land.left - from.left, land.top - from.top).then(() => bar?.drop());
     };
     addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   }

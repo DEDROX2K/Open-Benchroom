@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 
 const mem = new Map();
 globalThis.sessionStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
-globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+globalThis.localStorage = sessionStorage;
 globalThis.addEventListener = () => {}; globalThis.document = { addEventListener() {}, getElementById: () => null };
-sessionStorage.setItem('benchroom.auth', JSON.stringify({ token: 't', expiresAt: Date.now() + 3600e3 }));
+localStorage.setItem('benchroom.auth', JSON.stringify({ token: 't', expiresAt: Date.now() + 3600e3 }));
 
 const { DriveStore, repairCanvas } = await import('../web/canvas/stores.js');
 const { CanvasError } = await import('../web/canvas/canvas-ops.js');

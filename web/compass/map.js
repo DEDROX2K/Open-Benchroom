@@ -3,6 +3,7 @@
 // them. A zone opens on its day; before that its questions can be read and nothing in it answered. Data: map-data.js.
 // Played with the game-feel kit (docs/GAME-FEEL.md), under the same head as Fear and Calibration.
 import { h, icon, toast, dropdown } from '../ui.js';
+import { backButton } from './back.js';
 import { clip } from '../icon-life.js';
 import { createIntro, introSeen } from './map-intro.js';
 import { ALL_ICONS } from '../icons-all.js';
@@ -89,12 +90,12 @@ export function createMap(io) {
   };
 
   // ---------- the head and the bar ----------
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
+  const back = late(backButton(() => io.back()));
   const title = late(h('h2.tc-title', io.example ? 'Example' : 'Throughline'));
   const count = late(h('p.fr-bar', { role: 'status' }));
 
   const tool = (cls, iconName, label, click, extra = {}) => h(`button.nm-tool${cls}`, { type: 'button', on: { click }, ...extra }, h('span.nm-ic', { html: icon(iconName, 14) }), label ? h('span', label) : null);
-  const zoneTabs = ZONES.map(z => h('button.nm-tab', { type: 'button', 'data-zone': z.id, html: picture(ZONE_ICONS[z.id]), on: { click: () => goZone(z.id) } }));
+  const zoneTabs = ZONES.map(z => h('button.nm-tab', { type: 'button', 'data-zone': z.id, on: { click: () => goZone(z.id) } }, h('span.nm-ic', { html: picture(ZONE_ICONS[z.id]) }), h('span', z.name)));
   const shows = FILTERS.map(f => h('button.nm-seg', { type: 'button', role: 'radio', 'data-show': f.id, on: { click: () => isolate(f.id) } },
     f.types ? h(`i.nm-dot.nm-t-${f.types[0]}`) : null, h('span', f.name)));
   const suggestBtn = tool('.nm-suggest', 'connect', 'Suggest links', () => suggest(), { 'data-ai': true });
@@ -105,17 +106,17 @@ export function createMap(io) {
   const level = h('button.nm-tool.nm-level', { type: 'button', 'aria-label': 'Back to 100%', title: 'Back to 100%', on: { click: () => fly(() => zoomAt(1 / zoom)) } });
   const fitBtn = tool('.nm-square', 'fit', '', () => fly(fit), { 'aria-label': 'Fit everything', title: 'Fit everything (Shift+1)' });
   const stepBtn = tool('.go.nm-step', 'flag', 'Choose one next step', () => (data().step ? openStep('sent') : choose()));
-  const helpBtn = tool('.nm-square', 'help', '', () => openIntro(), { 'aria-label': 'How it works', title: 'How it works' });
+  const helpBtn = tool('', 'help', 'How it works', () => openIntro());
   helpBtn.firstChild.innerHTML = picture('help');
   const skipBtn = tool('.nm-skip', 'right', 'Skip to next day', () => { io.skipDay(); paint(); refresh(); });
   const exampleBtn = tool('', 'right', io.example ? (io.mineEmpty ? 'Start mine' : 'Back to mine') : 'See an example', () => io.showExample(!io.example), { title: io.example ? 'Close the example' : 'A made-up map, filled in. Nothing in it is saved.' });
-  const corner = late(h('div.nm-corner', skipBtn, exampleBtn, helpBtn));
   const tabs = VIEWS.map(v => h('button.nm-seg', { type: 'button', role: 'tab', 'data-view': v.id, on: { click: () => setScreen(v.id) } }, h('span.nm-ic', { html: picture(v.icon) }), h('span', v.name)));
   const bar = late(h('div.nm-bar',
     h('div.nm-group.nm-segs', { role: 'tablist', 'aria-label': 'Map or timeline' }, tabs),
     h('div.nm-group', { role: 'group', 'aria-label': 'Zones' }, zoneTabs),
     h('div.nm-group.nm-segs', { role: 'radiogroup', 'aria-label': 'Which colour is shown' }, shows),
-    h('div.nm-group.nm-tools', stepBtn, suggestBtn, ledgerBtn, tidyBtn, outBtn, level, inBtn, fitBtn)));
+    h('div.nm-group.nm-tools', stepBtn, skipBtn, suggestBtn, ledgerBtn, tidyBtn, exampleBtn, helpBtn),
+    h('div.nm-group', { role: 'group', 'aria-label': 'Zoom' }, outBtn, level, inBtn, fitBtn)));
 
   // ---------- the canvas ----------
   const lines = svgEl('svg', { class: 'nm-lines', 'aria-hidden': 'true' });
@@ -176,7 +177,7 @@ export function createMap(io) {
   const banner = h('div.nm-banner', { hidden: true, role: 'status' }, h('span'), h('button.nm-tool', { type: 'button', on: { click: () => (choosing ? stopChoosing() : stopLinking()) } }, 'Cancel'));
   const timeline = h('div.nm-time', { hidden: true, 'aria-label': 'Timeline' });
   const stage = late(h('div.nm-stage', view, miniBox, timeline, panel, banner));
-  const el = h('div.tc.nm', h('header.tc-top', back, title, count, corner), bar, stage);
+  const el = h('div.tc.nm', h('header.tc-top', back, title, count), bar, stage);
 
   const nodeEls = new Map();
   function nodeEl(n) {
@@ -367,7 +368,10 @@ export function createMap(io) {
   function openIntro() {
     if (intro) return;
     closeList();
-    intro = createIntro(() => { intro.destroy(); intro = null; helpBtn.focus({ preventScroll: true }); });
+    // the head stays, so the way back is there; it says what this is, as Calibration's does
+    const chip = h('span.ci-chip', '//How it works');
+    title.append(chip);
+    intro = createIntro(() => { intro.destroy(); intro = null; chip.remove(); helpBtn.focus({ preventScroll: true }); });
     el.append(intro.el);
     intro.start();
   }
@@ -1149,7 +1153,7 @@ export function createMap(io) {
   });
 
   async function arrive() {
-    for (const part of [back, title, count, corner, bar]) { if (!alive()) return; show(part); await beat(); }
+    for (const part of [back, title, count, bar]) { if (!alive()) return; show(part); await beat(); }
     paint();
     show(stage);
     // the zones, then the nodes a few at a time, then what joins them
@@ -1176,7 +1180,7 @@ export function createMap(io) {
     },
     async leave() {
       el.style.pointerEvents = 'none'; closeList();
-      await away([['wipe', [back, title, count, corner]], ['wipe', bar], ['wipe', stage]]);
+      await away([['wipe', [back, title, count]], ['wipe', bar], ['wipe', stage]]);
     },
     destroy() {
       settle(); dropWriter(); closeList(); intro?.destroy(); birth?.destroy(); g.destroy();

@@ -5,8 +5,8 @@
   if (new URLSearchParams(location.search).has('reset')) { localStorage.clear(); sessionStorage.clear(); history.replaceState(null, '', location.pathname + location.hash); }
   // under 24 days: a longer timer overflows and fires at once
   // /?signin shows the sign-in page as a first visit would see it
-  if (new URLSearchParams(location.search).has('signin')) { sessionStorage.removeItem('benchroom.auth'); localStorage.removeItem('benchroom.loginHint'); }
-  else sessionStorage.setItem('benchroom.auth', JSON.stringify({ token: 'demo', expiresAt: Date.now() + 20 * 864e5, profile: { name: 'Sam Preview', email: 'sam@example.com' } }));
+  if (new URLSearchParams(location.search).has('signin')) { localStorage.removeItem('benchroom.auth'); localStorage.removeItem('benchroom.loginHint'); }
+  else localStorage.setItem('benchroom.auth', JSON.stringify({ token: 'demo', expiresAt: Date.now() + 20 * 864e5, profile: { name: 'Sam Preview', email: 'sam@example.com' } }));
 
   // "Continue With Google" goes straight into the sample app: this address isn't registered with Google, which would refuse.
   window.google = { accounts: { oauth2: { initTokenClient: ({ callback, scope }) => ({ requestAccessToken() {

@@ -163,7 +163,7 @@ Safety: before anything is sent, a list of English phrases is checked on the dev
 ### Google Drive (user files)
 
 - Sign-in: Google Identity Services, script loaded from `accounts.google.com/gsi/client`. One OAuth scope only: `drive.appdata`. The app cannot see the rest of the user's Drive.
-- Token: `sessionStorage` only. Profile name and picture come from Drive `about.get`.
+- Token: `localStorage`, so it lasts across restarts; the web app can also keep an encrypted sign-in cookie (`functions/api/session`, see `docs/DECISIONS.md`). Profile name and picture come from Drive `about.get`.
 - Desktop sign-in opens the default browser and hands the token back through a one-time nonce held in memory for 5 minutes.
 - API: Drive v3 over plain `fetch`, no SDK.
 - Writes to one file are queued, one at a time, in order.

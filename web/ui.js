@@ -243,3 +243,10 @@ if (typeof document !== 'undefined') {
     clearTimeout(el._wait); if (el.scrollLeft) run(el, 0); else el.classList.remove('is-sliding');
   });
 }
+
+/** A file's screen says its name: the window title only while that file is the one asked for, its tab always. */
+export function screenTitle(k, id, name) {
+  const at = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  if (at[0] === k && at[1] === id) document.title = `${name} — Benchroom`;
+  dispatchEvent(new CustomEvent('benchroom-tab-title', { detail: { k, id, t: name } }));
+}

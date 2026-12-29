@@ -2,6 +2,7 @@
 // on. No AI, no network of its own, no scores and no verdicts: numbers, dates and the words as they were written.
 // Snapshots and sums: review-data.js. Played with the game-feel kit, under the same head as Fear and the Sector grid.
 import { h, icon, dropdown } from '../ui.js';
+import { backButton } from './back.js';
 import { game, late, show, away } from '../game.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { play as sound } from '../sound.js';
@@ -30,7 +31,7 @@ export function createReview(io) {
   const line = crisisLine(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language);
   const helpline = () => h('span.rv-help', 'Not shown here. If you are thinking about hurting yourself or about not going on, please talk to a person now. ', h('b', `${line.name}: ${line.number}`));
 
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
+  const back = late(backButton(() => io.back()));
   const title = late(h('h2.tc-title', 'Review'));
   const pixels = h('div.tc-pixels', { 'aria-hidden': 'true' }, Array.from({ length: 24 }, (_, i) => h('i' + ('110011001100001100110011'[i] === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 11) * 320}ms` })));
   const main = h('div.tc-main');

@@ -1,9 +1,10 @@
 // How Throughline works, shown the first time it opens and from the ? button: six short scenes, each a small drawing
 // built a piece at a time beside a few words (docs/GAME-FEEL.md). Nothing eases; arrows and buttons move between them.
-import { h, icon } from '../ui.js';
+import { h } from '../ui.js';
 import { build, still } from '../game.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { TYPES, ZONES } from './map-data.js';
+import { ARROW } from '../target.js';
 
 const SEEN = 'benchroom.compass.map.intro';
 export const introSeen = () => { try { return !!localStorage.getItem(SEEN); } catch { return true; } };
@@ -22,7 +23,7 @@ const SCENES = [
   },
   {
     title: 'Four days, four parts',
-    text: 'One part opens each day, so nothing is rushed. Past, then Present, then Future, then the Reckoning. Skip to next day, top right, opens the next one now.',
+    text: 'One part opens each day, so nothing is rushed. Past, then Present, then Future, then the Reckoning. Skip to next day, above the map, opens the next one now.',
     art: () => ZONES.map(z => h('div.ni-day', h('small', `Day ${z.day}`), h('b', z.name), mark(z.day === 1 ? 'unlock' : 'lock'))),
   },
   {
@@ -50,13 +51,13 @@ const SCENES = [
 export function createIntro(done) {
   let at = 0;
   const stageArt = h('div.ni-art', { 'aria-hidden': 'true' });
-  const step = h('p.ni-step'), title = h('h3.ni-title'), text = h('p.ni-text');
+  // the same parts as Calibration's way in (calibrate-intro.js): the name on its strip, a card, Exit and Next
+  const step = h('p.ni-step'), title = h('div.ci-name', { role: 'heading', 'aria-level': '3' }), text = h('p.ni-text');
   const dots = h('div.ni-dots', { 'aria-hidden': 'true' }, SCENES.map(() => h('i')));
-  const button = (cls, iconName, label, run) => h(`button.nm-tool${cls}`, { type: 'button', on: { click: run } }, h('span.nm-ic', { html: icon(iconName, 14) }), h('span', label));
-  const back = button('', 'chevron-left', 'Back', () => go(at - 1));
-  const next = button('.go', 'chevron-right', 'Next', () => (at === SCENES.length - 1 ? close() : go(at + 1)));
-  const skip = button('.ni-skip', 'x', 'Close', () => close());
-  const box = h('div.ni-box', stageArt, h('div.ni-say', step, title, text, dots, h('div.ni-acts', back, next)));
+  const arrow = () => h('span.ci-arrow', { html: ARROW });
+  const back = h('button.ci-back', { type: 'button', on: { click: () => (at ? go(at - 1) : close()) } }, arrow(), h('span', 'Exit'));
+  const next = h('button.ci-go', { type: 'button', on: { click: () => (at === SCENES.length - 1 ? close() : go(at + 1)) } }, h('span', 'Next'), arrow());
+  const box = h('div.ni-box', stageArt, h('div.ni-say', title, h('div.ci-card.why', step, text, dots), h('div.ci-nav', back, next)));
   const el = h('div.ni', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'How Throughline works', on: { keydown: e => {
     if (e.key === 'ArrowRight') go(at + 1);
     else if (e.key === 'ArrowLeft') go(at - 1);
@@ -66,7 +67,7 @@ export function createIntro(done) {
       e.preventDefault(); all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
     } else return;
     e.preventDefault(); e.stopPropagation();
-  } } }, skip, box);
+  } } }, box);
 
   let timers = [];
   function go(to) {
@@ -84,8 +85,8 @@ export function createIntro(done) {
     // the drawing, a piece at a time
     build(stageArt.children, 160, 240);
     [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= at));
-    back.disabled = !at;
-    next.lastChild.textContent = at === SCENES.length - 1 ? 'Start' : 'Next';
+    back.lastChild.textContent = at ? 'Back' : 'Exit';
+    next.firstChild.textContent = at === SCENES.length - 1 ? 'Start' : 'Next';
     next.focus({ preventScroll: true });
   }
   function close() {

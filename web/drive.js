@@ -18,14 +18,11 @@ export const titleOf = name => String(name || '').replace(/\.(canvas|workbench|p
 export const isMarkdown = name => /\.md$/i.test(name || '');
 
 async function call(url, init = {}, retry = true) {
-  let token = auth.getToken();
-  if (!token) {
-    try { token = await auth.refresh(); } catch (e) { auth.expire(); throw e; }
-  }
+  const token = auth.getToken() || await auth.renew(); // waits, if it takes a press from you
   const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
   if (res.status === 401 && retry) {
-    // The token was rejected: drop it and get another one; if Google needs a click, sign out so the login page shows.
-    try { await auth.refresh(); } catch (e) { auth.expire(); throw e; }
+    // The token was rejected: drop it and get another one.
+    auth.dropToken();
     return call(url, init, false);
   }
   if (res.status === 401) { auth.expire(); throw new auth.AuthError('Your Google session ended. Sign in again.'); }

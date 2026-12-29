@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const COLOURS = ['#14D3A8', '#F8C537', '#D98BC9', '#55CDDA', '#57DB87', '#FFAC2F'];
+export const COLOURS = ['#24CB71', '#F8C537', '#D98BC9', '#55CDDA', '#57DB87', '#FFAC2F'];
 const SIZE = 64, SS = 4, SHADES = 5, DELAY = 100; // hundredths of a second
 
 // the path of web/logo.svg as polygons (M, V, H, C and Z are all it uses)

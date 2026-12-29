@@ -2,6 +2,7 @@
 // own place on the body on the right, a line joining the two. Five stops of twelve, one trait each, with a rest between;
 // then the chart. Data and scoring: traits.js.
 import { h, icon, toast } from '../ui.js';
+import { backButton } from './back.js';
 import { play as sound } from '../sound.js';
 import { game, late, show, away } from '../game.js';
 import { TARGET } from '../target.js';
@@ -19,7 +20,7 @@ export function createCalibration(io) {
   let at = 0, report = complete(answers()), writing = false, turn = 0;
   if (!report) at = Math.max(0, STATEMENTS.findIndex(s => !answers()[s.id]));
 
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
+  const back = late(backButton(() => io.back()));
   const title = late(h('h2.tc-title', 'Calibration'));
   const pixels = h('div.tc-pixels', { 'aria-hidden': 'true' }, Array.from({ length: 24 }, (_, i) => h('i' + ('110011001100001100110011'[i] === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 11) * 320}ms` })));
 

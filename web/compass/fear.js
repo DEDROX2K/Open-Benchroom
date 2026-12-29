@@ -2,6 +2,7 @@
 // then the list of them all. Changed to the user's pictures of 2026-12-27: the rating sits under the last questions.
 // Data: fear-data.js. Nothing is sent to the AI.
 import { h, icon, toast } from '../ui.js';
+import { backButton, sayBack, HOME } from './back.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { game, late, show, away } from '../game.js';
 import { play as sound } from '../sound.js';
@@ -23,7 +24,10 @@ export function createFear(io) {
   let f = null, stage = 1, seen = 1, busy = false, listing = false;
   const open = new Set(); // cards of the board showing their details
 
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: () => (!listing && liveFears(io.list()).length ? toList() : io.back()) } }));
+  const back = late(backButton(() => (toTheList() ? toList() : io.back())));
+  // back goes to the list from a fear being written; while the list has its own pill beside it, back is the way home
+  const toTheList = () => !listing && !fresh() && liveFears(io.list()).length > 0;
+  const fresh = () => stage === 1 && !f.title.trim();
   const title = late(h('h2.tc-title'));
   const bar = late(h('p.fr-bar'));
   const main = h('div.fr-main');
@@ -93,10 +97,10 @@ export function createFear(io) {
 
   /** Until something is written, the screen can still be put off; after that it is a record. */
   function head() {
-    const fresh = stage === 1 && !f.title.trim();
     title.textContent = f.done ? 'Edit Fear' : 'New Fear';
-    later.hidden = !fresh; bar.classList.toggle('before-later', !!fresh);
-    back.classList.toggle('plain', stage === 1 && !fresh);
+    sayBack(back, toTheList() ? 'Fear list' : HOME);
+    later.hidden = !fresh(); bar.classList.toggle('before-later', fresh());
+    back.classList.toggle('plain', stage === 1 && !fresh());
   }
   /** Back and on, in the corner. */
   const nav = (goBack, label, on) => h('div.fr-nav.fr-in',
@@ -250,6 +254,7 @@ export function createFear(io) {
     steps.hidden = true;
     add.hidden = cap.hidden = false;
     title.textContent = 'Your Fear List';
+    sayBack(back);
     const count = () => { const n = liveFears(io.list()).length; bar.textContent = n === 1 ? '1 fear written down' : `${n} fears written down`; };
     const lanes = STATES.map(([state]) => h('div.fr-cards', { 'data-state': state }));
 

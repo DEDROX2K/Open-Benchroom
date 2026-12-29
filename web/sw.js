@@ -1,7 +1,7 @@
 // Service worker: lets the app install on a phone and open when the connection drops.
 // Network first for this site's own files (so a new version always wins when you are online), the last good copy when offline.
 // Google (sign-in, Drive) and anything under /api are never touched or stored.
-const CACHE = 'benchroom-shell-v2';
+const CACHE = 'benchroom-shell-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

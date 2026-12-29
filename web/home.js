@@ -326,6 +326,8 @@ export async function renderHome(root, host) {
     else if (e.key.length === 1 && e.key !== ' ' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) find.focus();
   };
   addEventListener('keydown', onKey);
+  const goHome = () => folders.leave();
+  addEventListener('benchroom-home', goHome);
   const unsubscribe = onNotify(paintToday);
   paintToday();
   const cached = phone ? null : cachedBriefing();
@@ -341,7 +343,7 @@ export async function renderHome(root, host) {
   }
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && aiOn()) runBrief();
-  return () => { gone = true; offStatus.forEach(off => off?.()); review.hide(); folders.destroy(); door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
+  return () => { gone = true; offStatus.forEach(off => off?.()); review.hide(); folders.destroy(); door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); removeEventListener('benchroom-home', goHome); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
 }
 
 // a high five the first time Home opens in a sitting

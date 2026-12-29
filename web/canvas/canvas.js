@@ -1,7 +1,7 @@
 // Canvas screen: an infinite canvas of nodes, curved edges and frames, the composer, and the
 // right-side panel (Inspector). Every change goes to a store (stores.js) as ops: a Drive file for canvases made in
 // the web app, or the local server for vault canvases. Changes made elsewhere (the pipeline) are merged in.
-import { api, h, icon, markdown, menu, toast, autosize, closeMenu } from '../ui.js';
+import { api, h, icon, markdown, menu, toast, autosize, closeMenu, screenTitle } from '../ui.js';
 import { newNode } from './canvas-ops.js';
 import { arrive } from '../game.js';
 import { promptDialog, confirmDialog } from '../dialog.js';
@@ -70,7 +70,7 @@ class CanvasScreen {
     const { canvas, readOnly } = await this.store.load();
     this.c = canvas; this.readOnly = readOnly;
     this.view = { x: canvas.view?.x ?? 0, y: canvas.view?.y ?? 0, z: canvas.view?.zoom ?? 1 };
-    document.title = `${canvas.title} — Benchroom`;
+    screenTitle('canvas', this.id, canvas.title);
 
     this.stage = h('div.cv-stage');
     this.world = h('div.cv-world');
@@ -202,7 +202,7 @@ class CanvasScreen {
       h1.contentEditable = 'false';
       const t = h1.textContent.trim().slice(0, 200);
       if (!save || !t || t === this.c.title) { h1.textContent = this.c.title; return; }
-      this.c.title = t; h1.textContent = t; document.title = `${t} — Benchroom`;
+      this.c.title = t; h1.textContent = t; screenTitle('canvas', this.id, t);
       saidSaved(h1);
       await this.ops([{ op: 'patchCanvas', patch: { title: t } }]);
     };
@@ -1003,7 +1003,7 @@ class CanvasScreen {
     if (!ok) return;
     const ids = this.c.nodes.map(n => n.id);
     this.c.nodes = []; this.c.edges = []; this.sel = null; this.edgeDrawn?.clear();
-    this.c.title = 'Untitled'; this.titleEl.textContent = 'Untitled'; document.title = 'Untitled — Benchroom';
+    this.c.title = 'Untitled'; this.titleEl.textContent = 'Untitled'; screenTitle('canvas', this.id, 'Untitled');
     this.renderAll();
     await this.ops([...ids.map(id => ({ op: 'deleteNode', id })), { op: 'patchCanvas', patch: { title: 'Untitled' } }]);
     this.updateCtx(); this.input.focus();
@@ -1015,7 +1015,7 @@ class CanvasScreen {
       if (!(await this.aiReady())) return;
       const t = (await oneShot(this.host, 'Give the question below a title of two to five words that says what it is about. No quotes, no full stop, no preamble.', text.slice(0, 600))).split('\n')[0].replace(/^["'“]+|["'”.]+$/g, '').trim().slice(0, 60);
       if (!t || t.split(/\s+/).length > 9 || this.c.title !== guess || this.c.nodes.length === 0) return; // renamed, restarted or nonsense: leave it
-      this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Benchroom`;
+      this.c.title = t; this.titleEl.textContent = t; screenTitle('canvas', this.id, t);
       await this.ops([{ op: 'patchCanvas', patch: { title: t } }]);
     } catch { /* the words-based title stays */ }
   }
@@ -1038,7 +1038,7 @@ class CanvasScreen {
     if (!parent && !this.c.nodes.length && this.c.title === 'Untitled') {
       const t = suggestTitle(text) || text.replace(/\s+/g, ' ').slice(0, 60).trim();
       ops.push({ op: 'patchCanvas', patch: { title: t } });
-      this.c.title = t; this.titleEl.textContent = t; document.title = `${t} — Benchroom`;
+      this.c.title = t; this.titleEl.textContent = t; screenTitle('canvas', this.id, t);
       this.namingGuess = t; this.namingText = text;
     }
     this.c.nodes.push({ ...node, createdAt: new Date().toISOString(), tags: [], history: [] });

@@ -4,6 +4,7 @@
 // with its dates, how it felt, a picture and its line. Press a line to add one, drag along it for a stretch, drag a card
 // to move it. On a phone the panel is the whole screen. Game feel: ../game.js. Data: life-data.js.
 import { h, icon, toast, dropdown } from '../ui.js';
+import { backButton } from './back.js';
 import { play as sound } from '../sound.js';
 import { game, late, show, away } from '../game.js';
 import { ALL_ICONS } from '../icons-all.js';
@@ -33,7 +34,7 @@ export function createLife(io) {
   const when = m => (m.to == null ? monthName(m.from) : `${monthName(m.from)} – ${m.to >= end() - 1e-6 ? 'now' : monthName(m.to - MONTH)}`);
 
   // ---------- the head ----------
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
+  const back = late(backButton(() => io.back()));
   const title = late(h('h2.tc-title', 'Life Timeline'));
   const count = h('span.lt-count');
   const addButton = h('button.lt-new', { type: 'button', on: { click: () => create(0, snap(end() - 1)) } }, h('span', { html: icon('plus', 16) }), h('span', 'Add a moment'));

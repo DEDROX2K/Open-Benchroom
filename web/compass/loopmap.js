@@ -3,6 +3,7 @@
 // new one; with nothing written yet, one empty row is there to start in. Rows are lifted and dragged like everything
 // else (drag.js). Played with the game-feel kit (docs/GAME-FEEL.md), under the same head as Fear and Calibration.
 import { h, icon } from '../ui.js';
+import { backButton } from './back.js';
 import { game, late, show, away } from '../game.js';
 import { startDrag } from './drag.js';
 import { leftEmpty } from '../rows.js';
@@ -24,7 +25,7 @@ export function createLoopMap(io) {
   const g = game(), { beat, alive } = g;
   let arrived = false, blank = null, under = null; // the one empty row, only when there is one, and the row it sits under (user, 2026-12-27)
 
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
+  const back = late(backButton(() => io.back()));
   const title = late(h('h2.tc-title', 'Habit Loop'));
   const count = late(h('p.fr-bar', { role: 'status' }));
   const pixels = late(h('div.tc-pixels', { 'aria-hidden': 'true' }, Array.from({ length: 24 }, (_, i) => h('i' + ('110011001100001100110011'[i] === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 11) * 320}ms` }))));

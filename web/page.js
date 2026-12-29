@@ -8,7 +8,7 @@ import { clip } from './icon-life.js';
 import * as drive from './drive.js';
 import { suggestTitle, suggestTags } from './autotag.js';
 import * as auth from './auth.js';
-import { h, toast, icon, edgeResize, markdown } from './ui.js';
+import { h, toast, icon, edgeResize, markdown, screenTitle } from './ui.js';
 import { openFileMenu, fileItems, dotsButton } from './file-menu.js';
 import { isPhone } from './device.js';
 import { oneShot, INSTRUCTIONS } from './aichat.js';
@@ -111,7 +111,7 @@ export async function renderPage(root, host, fileId) {
   const text = pages[cur].md, data = { ...pages[cur].data };
   delete data.pages;
   let title = start.title, md = text, seen = '';
-  document.title = `${title || 'Untitled'} — Benchroom`;
+  screenTitle('page', fileId, title || 'Untitled');
 
   const status = h('span.pg-status', { role: 'status', title: 'Saved', html: savedMark('Saved') });
   const titleEl = h('textarea.doc-title', { rows: 1, value: title, placeholder: 'Untitled', 'aria-label': 'Title', spellcheck: false });
@@ -119,7 +119,7 @@ export async function renderPage(root, host, fileId) {
   const mount = h('div.doc-editor');
   const me = auth.getProfile()?.name || 'You';
   const crumb = h('b', title || 'Untitled');
-  const nameTitle = () => { const t = suggestTitle(md); if (!t) return toast('Write something first.'); titleTouched = true; title = t; titleEl.value = t; crumb.textContent = t; fitTitle(); document.title = `${t} — Benchroom`; saver.change({ title }); };
+  const nameTitle = () => { const t = suggestTitle(md); if (!t) return toast('Write something first.'); titleTouched = true; title = t; titleEl.value = t; crumb.textContent = t; fitTitle(); screenTitle('page', fileId, t); saver.change({ title }); };
   const nextWidth = () => { width = WIDTHS[(WIDTHS.findIndex(w => w[0] === width) + 1) % WIDTHS.length][0]; localStorage.setItem('benchroom.pageWidth', width); paintWidth(); margin?.layout(); suggest?.reset(); toast(`Page width: ${width}`, null, 'expand'); };
   const suggestTitleBtn = (
     h('button.tb-btn.pg-suggest', { type: 'button', title: 'Suggest title', 'data-ai': '', on: { pointerdown: e => e.preventDefault(), click: () => nameTitle() } }, h('span', { html: icon('sparkles', 14) }), h('span.vh', 'Suggest title')));
@@ -211,13 +211,13 @@ export async function renderPage(root, host, fileId) {
   const changed = () => { if (editor) { data.blocks = editor.document; data.from = stamp(md); } saver.change({ text: fileText(), title }); };
   const flush = () => {
     // An untitled document names itself from what you wrote, unless you've typed a title yourself.
-    if (!titleTouched && saver.pending() && (!title.trim() || title === 'Untitled')) { const s = suggestTitle(md); if (s) { title = s; titleEl.value = s; crumb.textContent = s; fitTitle(); document.title = `${s} — Benchroom`; saver.change({ title }); } }
+    if (!titleTouched && saver.pending() && (!title.trim() || title === 'Untitled')) { const s = suggestTitle(md); if (s) { title = s; titleEl.value = s; crumb.textContent = s; fitTitle(); screenTitle('page', fileId, s); saver.change({ title }); } }
     return saver.flush();
   };
 
   titleEl.addEventListener('input', () => {
     if (/[\r\n]/.test(titleEl.value)) titleEl.value = titleEl.value.replace(/[\r\n]+/g, ' ');
-    titleTouched = true; title = titleEl.value; crumb.textContent = title || 'Untitled'; fitTitle(); document.title = `${cleanTitle(title)} — Benchroom`; saver.change({ title });
+    titleTouched = true; title = titleEl.value; crumb.textContent = title || 'Untitled'; fitTitle(); screenTitle('page', fileId, cleanTitle(title)); saver.change({ title });
   });
   titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); editor?.focus(); } });
 

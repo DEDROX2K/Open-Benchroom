@@ -3,7 +3,7 @@
 // checklist. Tasks are dragged onto the calendar, which gives them their deadline and time. Data and rules: plan-model.js.
 import { createCalendar, createMonth } from './calendar-view.js';
 import { isPhone } from './device.js';
-import { h, icon, toast } from './ui.js';
+import { h, icon, toast, screenTitle } from './ui.js';
 import { play } from './sound.js';
 import { game, late, show } from './game.js';
 import { fileItems, dotsButton, openFileMenu } from './file-menu.js';
@@ -50,7 +50,7 @@ export async function renderPlan(root, host, fileId) {
     input.addEventListener('blur', () => { input.readOnly = true; });
     return input;
   }
-  const name = editable('input.pl-title', plan.title, 'Name of the plan', v => { plan.title = v || 'Untitled'; document.title = `${plan.title} — Benchroom`; save(); }, { maxlength: 120 });
+  const name = editable('input.pl-title', plan.title, 'Name of the plan', v => { plan.title = v || 'Untitled'; screenTitle('plan', fileId, plan.title); save(); }, { maxlength: 120 });
 
   // now: the day, the date and the time, so you know where you are
   const clock = h('time.pl-clock');
@@ -73,7 +73,7 @@ export async function renderPlan(root, host, fileId) {
   const main = h('div.pl-main');
   const el = h('div.pl', h('header.pl-top', back, name, h('div.pl-bar', clock, dots)), main);
   root.append(el);
-  document.title = `${plan.title} — Benchroom`;
+  screenTitle('plan', fileId, plan.title);
 
   // ---------- setting it up: which days, then what to call it ----------
   const span = { start: 0, count: 3 }; // the days picked on the strip
@@ -123,7 +123,7 @@ export async function renderPlan(root, host, fileId) {
     const input = h('input.pl-input', { type: 'text', maxlength: 120, 'aria-label': 'Name of the plan', value: /^Untitled/.test(plan.title) ? `${count} days off` : plan.title });
     const make = () => {
       plan.title = name.value = cleanTitle(input.value);
-      document.title = `${plan.title} — Benchroom`;
+      screenTitle('plan', fileId, plan.title);
       setUp(plan, start, count);
       play('complete'); save(); flush(); strip?.stop(); draw(true);
     };

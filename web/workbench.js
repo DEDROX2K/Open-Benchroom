@@ -9,7 +9,7 @@ import { confirmDialog } from './dialog.js';
 import { art } from './pixelart.js';
 import * as auth from './auth.js';
 import { look } from './look.js';
-import { esc, toast, menu, icon, markdown, edgeResize, vanish } from './ui.js';
+import { esc, toast, menu, icon, markdown, edgeResize, vanish, screenTitle } from './ui.js';
 import { priorityBadge } from './priority-badges.js';
 import { colorPicker } from './colorpicker.js';
 import { cleanTitle, fileName } from './files.js';
@@ -24,6 +24,8 @@ import { carry } from './carry.js';
 import { createCalendar, createMonth } from './calendar-view.js';
 import { themeSheet } from './theme.js';
 import { BLEEPS } from './bleeps.js';
+import { SHUT, BEAT, still as calm } from './game.js';
+import { leftEmpty } from './rows.js';
 import {
   PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, parseTime, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
 
@@ -57,7 +59,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     screen.innerHTML = `<div class="placeholder"><h2>Tasks not found</h2><p>${esc(msg)}</p><a href="#/">Back to home</a></div>`;
     return;
   }
-  if (!embed) document.title = `${S.title || 'Untitled'} — Benchroom`;
+  if (!embed) screenTitle('workbench', fileId, S.title || 'Untitled');
   const finished = doneSet(S); // so a task's finish time is noted when it becomes done, not for old ones
 
   const shadow = screen.attachShadow({ mode: 'open' });
@@ -194,7 +196,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     return `<div class="row row--item${sel.has(i.id) ? ' is-sel' : ''}${isDone ? ' is-done' : ''}${i.sub ? ' is-sub' : ''}" data-id="${i.id}">
     <span class="gripcell"><span class="grip" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
     <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
-    <span class="namecell"><input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
+    <span class="namecell">${g.items.indexOf(i) > 0 ? `<button class="subhint" data-act="sub" data-id="${i.id}" tabindex="-1" title="Make it a subtask (Tab)" aria-label="Make it a subtask"><i></i></button>` : ''}<input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
     <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="${isPhone() ? 'Task details' : 'Open task'}">${DESC_ICON}</button></span>
     ${S.colOrder.includes('priority') ? `<span class="lblcell col-priority">${lblBtn('priority', i)}</span>` : ''}
     ${S.colOrder.includes('status') ? `<span class="lblcell col-status">${lblBtn('status', i)}</span>` : ''}
@@ -326,6 +328,31 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     if (s.el.dataset.slide && Number(s.el.dataset.slide) !== 0) slide(s.el, 0, () => s.el.classList.remove('is-sliding'));
     else s.el.classList.remove('is-sliding');
   });
+  // Rows you add (rows.js): Enter opens the next task right underneath, and one left with no name goes again.
+  const blank = new Set();                                  // tasks opened that way and not written in yet
+  function openTask(g, at) {
+    const item = newItem('');
+    item.sub = at > 0 && !!(g.items[at - 1]?.sub || g.items[at]?.sub);
+    g.collapsed = false;
+    embed?.added?.(item);
+    g.items.splice(at, 0, item); blank.add(item.id); play('add');
+    render();
+    const input = sheet.querySelector(`input.name[data-id="${item.id}"]`);
+    if (!input) return;
+    input.focus();
+    const row = input.closest('.row--item');
+    row.scrollIntoView({ block: 'nearest' });
+    watchBlank(row, item.id);
+  }
+  function watchBlank(row, id) {
+    leftEmpty(row, () => blank.has(id) && !findItem(id).i?.name.trim(), () => {
+      for (const g of S.groups) g.items = g.items.filter(x => x.id !== id);
+      blank.delete(id); sel.delete(id);
+      const on = shadow.activeElement?.dataset;
+      render(on?.id && on.field ? `input[data-field="${on.field}"][data-id="${on.id}"]` : undefined);
+      save();
+    });
+  }
   // The add box folds back into the circle when it is left empty.
   // Leaving the box with text in it adds the task, as if Enter had been pressed.
   function commitAdd(t) {
@@ -344,6 +371,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const t = e.target;
     if (t.matches?.('input.name')) {                      // a task whose name is erased and left empty is deleted (Undo brings it back with its old name)
       const { i } = findItem(t.dataset.id);
+      if (blank.has(t.dataset.id)) { if (t.value.trim()) blank.delete(t.dataset.id); return; } // watchBlank sees to an empty one
       if (i && !t.value.trim()) {
         const removed = [];
         S.groups.forEach(gg => { const idx = gg.items.indexOf(i); if (idx >= 0) { removed.push({ gid: gg.id, idx, item: i }); gg.items.splice(idx, 1); } });
@@ -403,7 +431,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         <span class="spine"></span>
         <label class="cb"><input type="checkbox" data-act="selall" data-g="${g.id}" ${allSel ? 'checked' : ''} aria-label="Select all in group"></label>
       </div>
-      <div class="row row--colhead">${S.colOrder.map(c => `<span class="ch col-${c}" data-col="${c}" title="Drag to move the ${COL_NAMES[c]} column" aria-label="Move the ${COL_NAMES[c]} column">${icon('grip', 16)}</span>`).join('')}</div>
+      <div class="row row--colhead">${S.colOrder.map(c => `<span class="ch col-${c}" data-col="${c}" title="Drag to move the ${COL_NAMES[c]} column" aria-label="Move the ${COL_NAMES[c]} column">${icon('grip', 16)}<span class="ch__t">${c === 'name' ? 'Task' : COL_NAMES[c]}</span></span>`).join('')}</div>
       ${shown.map(i => rowHtml(g, i)).join('')}
       <div class="row row--add"><span class="addplus">${icon('plus', 16)}</span><input class="add-input" data-field="add" data-g="${g.id}" placeholder="Add here" aria-label="Add task to ${esc(g.name)}"></div>
       ${sum}`}
@@ -690,10 +718,35 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         : `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="set" data-lid="${l.id}">${stIcon(l)}${esc(l.name)}</button>`).join('')}
       <button class="chip chip--blank${i && !i[col] ? ' is-on' : ''}" style="--c:var(--blank)" data-act="set" data-lid="" aria-label="No label"></button>
     </div>
-    <div class="pop__foot"><button class="pop__btn" data-act="ledit">${icon('edit', 14)}Edit labels</button></div>`;
+    <div class="pop__foot"><button class="pop__btn" data-act="ledit">${icon('edit', 14)}Edit labels</button><button class="pop__btn" data-act="lcopy" aria-haspopup="menu" title="Bring in the labels of another task list">${icon('copy', 14)}Copy labels</button></div>`;
     wb.appendChild(el);
     place(el, anchor);
     (el.querySelector(edit ? 'input' : '.chip.is-on') || el.querySelector('button'))?.focus({ preventScroll: true });
+  }
+
+  // ---------- labels from another list ----------
+  // Its labels for this column that this list doesn't have yet (by name) are added here, with their colours and icons.
+  async function copyLabels(button) {
+    const col = pop.col, at = pop;
+    let lists;
+    try { lists = (await drive.listFiles()).filter(f => drive.kindOf(f.name) === 'workbench' && f.id !== fileId); }
+    catch (e) { toast(`Couldn’t look for your lists: ${e.message}`); return; }
+    if (pop !== at) return;
+    if (!lists.length) return toast('There is no other task list to copy from yet.');
+    const take = async f => {
+      try {
+        const theirs = normalizeWorkbench(await drive.readFile(f.id)).labels[col];
+        const have = new Set(S.labels[col].map(l => l.name.trim().toLowerCase()));
+        const fresh = theirs.filter(l => !have.has(l.name.trim().toLowerCase()) && !isBuiltin(col, l));
+        if (!fresh.length) return toast(`Nothing new: you have all of ${drive.titleOf(f.name)}’s labels.`);
+        const ids = new Set(S.labels[col].map(l => l.id));
+        S.labels[col].push(...fresh.map(l => ({ ...l, id: ids.has(l.id) ? `l_${uid()}` : l.id })));
+        save(); play('add'); toast(`Copied ${fresh.length} ${fresh.length === 1 ? 'label' : 'labels'} from ${drive.titleOf(f.name)}`);
+        const btn = sheet.querySelector(`.lbl--${col}[data-id="${at.itemId}"]`);
+        if (btn) openPop(col, at.itemId, btn);
+      } catch (e) { toast(`Couldn’t read that list: ${e.message}`); }
+    };
+    menu(button, [{ head: 'Copy labels from' }, ...lists.slice(0, 20).map(f => ({ label: drive.titleOf(f.name), icon: 'list', run: () => take(f) }))]);
   }
 
   // ---------- the + button: add or take away the optional Cost and Number columns ----------
@@ -718,7 +771,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const month = createMonth({
       month: sel ? new Date(`${sel}T00:00`) : new Date(), preview: true,
       marks: hover => ({ tag: sel, from: today, to: hover || sel }),
-      onPick: d => { change(i.id, { date: d === i.date ? null : d, start: null }); closePop(); render(); }, // the chosen day again takes it off
+      onPick: d => { change(i.id, { date: d === i.date ? null : d, start: null }); closePop(); render(); refreshDrawer(); }, // the chosen day again takes it off
     });
     const el = document.createElement('div');
     el.className = 'pop pop--date';
@@ -791,7 +844,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     wrap.className = instant ? 'drawer-wrap instant' : 'drawer-wrap';
     wrap.innerHTML = `<div class="scrim" data-act="dclose"></div>
     <aside class="drawer" role="dialog" aria-label="Task"><div class="drawer__grip" title="Drag to resize" aria-hidden="true"></div>
-      <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${lblBtn('status', i)}<button class="x" data-act="dclose" aria-label="Close">${icon('x', 14)}</button></div>
+      <div class="drawer__head"><span class="drawer__title"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" placeholder="Task name" aria-label="Task name"></span><button class="x" data-act="dclose" aria-label="Close">${icon('x', 14)}</button></div>
+      <div class="drawer__facts">${lblBtn('status', i)}<button class="drawer__date${isLate(S, i) ? ' is-late' : ''}" data-act="date" data-id="${i.id}">${icon('calendar', 14)}<span>${i.date ? fmtDate(i.date) : 'Set deadline'}</span></button></div>
       ${i.source ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the board: ${esc(i.source.title || 'source')}</a></div>` : ''}
       <div class="drawer__body"><slot name="notes"></slot></div>
     </aside>`;
@@ -1112,6 +1166,24 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   let foldRun = 0;
   const STEP = 'steps(3, end)';
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // Leaving is arriving played backwards (GAME-FEEL): what goes shrinks away in its place, then the rest close up in steps.
+  function goneBy(els) {
+    els = els.filter(Boolean);
+    if (calm() || !els.length) return render();
+    els.forEach(el => { el.style.pointerEvents = 'none'; el.animate(SHUT, { duration: BEAT * 3, fill: 'forwards' }); });
+    setTimeout(() => {
+      const key = el => el.matches('.row--item') ? `r${el.dataset.id}` : el.matches('.group') ? `g${el.dataset.g}` : null;
+      const rest = () => [...sheet.querySelectorAll('.row--item, .group')];
+      const was = new Map(rest().map(el => [key(el), el.getBoundingClientRect().top]));
+      render();
+      for (const el of rest()) {
+        const dy = was.get(key(el)) - el.getBoundingClientRect().top;
+        if (Math.abs(dy) > .5 && (el.matches('.group') || !el.closest('.group').getAnimations().length))
+          el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: BEAT * 3, easing: 'steps(3, end)' });
+      }
+    }, BEAT * 3);
+  }
+  const rowsOf = ids => ids.map(id => sheet.querySelector(`.row--item[data-id="${id}"]`));
   const groupEl = id => sheet.querySelector(`.group[data-g="${id}"]`);
   const bodyRows = el => [...el.querySelectorAll('.tbl > :not(.row--ghead)')].filter(r => r.offsetHeight);
   const headHeight = el => el.querySelector('.row--ghead').offsetHeight;
@@ -1238,6 +1310,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         break;
       }
       case 'ledit': openPop(pop.col, pop.itemId, pop.anchor, true); break;
+      case 'lcopy': copyLabels(t); break;
       case 'ldone': closePop(); render(); refreshDrawer(); break;
       case 'lnew': {
         const ls = S.labels[pop.col];
@@ -1270,18 +1343,19 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         break;
       }
       case 'sel': { t.checked ? sel.add(id) : sel.delete(id); syncSel(); break; }
+      case 'sub': { const { g: gg, i } = findItem(id); if (i) { setSub(gg, i, true); render(); play('select'); } break; }
       case 'selall': { const on = t.checked; g.items.filter(matches).forEach(i => (on ? sel.add(i.id) : sel.delete(i.id))); syncSel(); break; }
       case 'bulkclear': sel.clear(); syncSel(); break;
       case 'idel': {
         const { g: gg, i } = findItem(id); if (!i) break;
         const removed = [{ gid: gg.id, idx: gg.items.indexOf(i), item: i }];
-        gg.items = gg.items.filter(x => x !== i); sel.delete(id); save(); render(); play('delete');
+        gg.items = gg.items.filter(x => x !== i); sel.delete(id); save(); play('delete'); goneBy(rowsOf([id]));
         toast(`Deleted “${i.name || 'task'}”`, { label: 'Undo', run: () => restoreItems(removed) }); break;
       }
       case 'bulkdel': {
         const n = sel.size, removed = [];
         S.groups.forEach(gg => { gg.items.forEach((item, idx) => { if (sel.has(item.id)) removed.push({ gid: gg.id, idx, item }); }); gg.items = gg.items.filter(i => !sel.has(i.id)); });
-        sel.clear(); save(); render(); toast(`Deleted ${n} ${n === 1 ? 'task' : 'tasks'}`, { label: 'Undo', run: () => restoreItems(removed) }); break;
+        sel.clear(); save(); play('delete'); goneBy(rowsOf(removed.map(x => x.item.id))); toast(`Deleted ${n} ${n === 1 ? 'task' : 'tasks'}`, { label: 'Undo', run: () => restoreItems(removed) }); break;
       }
       case 'collapse': setFold([g], !g.collapsed); break;
       case 'addtask': { if (g.collapsed) { g.collapsed = false; save(); } render(() => addBox(g.id)); break; }
@@ -1295,7 +1369,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'gdel': {
         const run = () => {
           const at = S.groups.indexOf(g);
-          g.items.forEach(i => sel.delete(i.id)); S.groups = S.groups.filter(x => x !== g); save(); render();
+          g.items.forEach(i => sel.delete(i.id)); S.groups = S.groups.filter(x => x !== g); save(); play('delete'); goneBy([groupEl(g.id)]);
           toast(`Deleted “${g.name || 'section'}”`, { label: 'Undo', run: () => { S.groups.splice(Math.min(at, S.groups.length), 0, g); save(); render(); } });
         };
         const gEl = t.closest('.group'); // stays red while you are asked
@@ -1336,7 +1410,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     if (f === 'title') {
       S.title = t.value; save();
       const c = sheet.querySelector('.wb-crumb b'); if (c) c.textContent = `${t.value || 'Untitled'}.workbench`;
-      document.title = `${t.value || 'Untitled'} — Benchroom`;
+      screenTitle('workbench', fileId, t.value || 'Untitled');
     } else if (f === 'gname') { S.groups.find(g => g.id === t.dataset.g).name = t.value; save(); fitGroupOf(t); }
     else if (f === 'add') { const gEl = t.closest('.group'); if (gEl) gEl.style.setProperty('--add-w', px(Math.min(360, Math.max(160, textWidth(t.value || t.placeholder, t) + 44)))); }
     else if (f === 'name' || f === 'notes') {
@@ -1411,7 +1485,13 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       sheet.querySelectorAll(`.lbl--${col}`).forEach(b => { const text = b.querySelector('.lbl__t'); if (text && findItem(b.dataset.id).i?.[col] === l.id) text.textContent = l.name; });
       t.blur();
     }
-    else if (['name', 'gname', 'title'].includes(t.dataset.field)) t.blur();
+    else if (t.dataset.field === 'gname') {
+      const g = S.groups.find(x => x.id === t.dataset.g);
+      if (g) { e.preventDefault(); t.blur(); openTask(g, 0); }
+    } else if (t.matches('.name') && t.value.trim()) {
+      const { g, i } = findItem(t.dataset.id);
+      if (g) { e.preventDefault(); t.blur(); openTask(g, g.items.indexOf(i) + 1); }
+    } else if (['name', 'title'].includes(t.dataset.field)) t.blur();
   }
 
   const reposition = () => { if (pop?.anchor.isConnected) place($('.pop:not([data-closing])'), pop.anchor); placeColor(); };
@@ -1505,7 +1585,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     seenHash = now.md5Checksum || '';
     Object.assign(S, next);
     S.title = fileTitle = name;
-    document.title = `${name} — Benchroom`;
+    screenTitle('workbench', fileId, name);
     last = snap(); past.length = future.length = 0; // undoing past this would undo their work
     render();
   };

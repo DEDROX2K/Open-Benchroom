@@ -2,6 +2,7 @@
 // same traits rated on both. The overview shows each group side by side; a group opens into its sliders. Where you
 // differ is read back in Review. Traits and sums: compare-data.js. Nothing is sent to the AI.
 import { h, icon, dropdown, toast } from '../ui.js';
+import { backButton, sayBack } from './back.js';
 import { game, late, show, away } from '../game.js';
 import { play as sound } from '../sound.js';
 import { hasCrisis } from './safety.js';
@@ -15,7 +16,7 @@ export function createCompare(io) {
   const touch = () => { data().at = Date.now(); io.save(); painted = key(); };
   const key = () => JSON.stringify(data());
 
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: () => (open < 0 ? io.back() : go(-1)) } }));
+  const back = late(backButton(() => (open < 0 ? io.back() : go(-1))));
   const title = late(h('h2.tc-title', 'Comparison Trace'));
   const pixels = h('div.tc-pixels', { 'aria-hidden': 'true' }, Array.from({ length: 24 }, (_, i) => h('i' + ('110011001100001100110011'[i] === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 11) * 320}ms` })));
   const main = h('div.tc-main');
@@ -112,6 +113,7 @@ export function createCompare(io) {
   }
 
   function paint() {
+    sayBack(back, open < 0 ? undefined : 'Back');
     const them = picked(data());
     const hidden = !them.preset && (hasCrisis(them.name) || hasCrisis(them.about));
     main.replaceChildren(h('div.cx-view', open < 0 ? [pair(them), hidden ? null : overview(them)] : rows(GROUPS[open], them)));

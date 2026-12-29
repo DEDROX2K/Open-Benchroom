@@ -488,3 +488,8 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 
 /* a file being drawn again behind the one on screen (app.js, reloadView) */
 .view.is-next { position: absolute; inset: 0; visibility: hidden; }
+
+/* "Continue": the hour's Google token ran out and it takes a press (app.js) */
+.auth-bar { position: fixed; z-index: 600; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 8px 8px 8px 16px; border-radius: 4px; background: var(--bg-up); box-shadow: 0 0 0 1px var(--line); font: 400 var(--ds-fs-sm)/20px var(--mono); animation: gm-open .24s steps(3, end) backwards; }
+.auth-bar button { height: 36px; padding: 0 16px; border: 0; border-radius: 4px; background: none; color: var(--ink); font: inherit; }
+.auth-bar .auth-go { background: #14D3A8; color: #06352B; }

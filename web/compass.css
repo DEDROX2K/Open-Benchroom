@@ -8,6 +8,7 @@ body.compass-open .nv, body.compass-open .nv-scrim, body.compass-open .app-chat,
 body.compass-open.has-chrome .chrome { display: flex !important; }
 .cm-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: var(--ds-h-sm); margin-right: var(--ds-s2); padding: 0; border: 0; border-radius: var(--ds-pill); background: #D9D9D9; color: #0F0F0A; font: 400 var(--ds-fs-sm)/1 var(--mono); cursor: var(--cur-pointer, pointer); }
 .cm-toggle:hover { background: #C9C9CC; }
+body.compass-open .cm-toggle { width: auto; gap: var(--ds-s2); padding: 0 var(--ds-s3); }
 
 .cm-scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; padding: var(--ds-s6) var(--ds-s6) 64px; }
 .cm-col { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--ds-s4); }
@@ -453,6 +454,11 @@ body.compass-open .gm-stage { z-index: 2; }
 .tc button:focus-visible, .tc textarea:focus-visible { outline: 2px solid #06705A; outline-offset: 2px; }
 .tc-top { flex: none; display: flex; align-items: stretch; gap: 8px; height: 64px; }
 .tc .tc-home { width: 40px; flex: none; background: #fff; border-radius: 0 4px 4px 0; }
+/* the way back says where it goes (web/compass/back.js) */
+.tc .tc-home.said { width: auto; gap: 8px; padding: 0 16px; white-space: nowrap; }
+.tc.ls-out { position: absolute; top: 8px; left: 0; z-index: 1; height: 44px; min-height: 0; padding: 0; overflow: visible; }
+.tc.ls-out .tc-home { height: 44px; }
+body .tc.ls-out.tc { min-height: 0; }
 .tc .tc-title { flex: 1; display: flex; align-items: center; min-width: 0; margin: 0; padding: 0 32px; border-radius: 4px; background: #fff; font: 400 20px/1 var(--mono); letter-spacing: 0; text-transform: uppercase; }
 .tc-pixels { flex: none; display: grid; grid-template-columns: repeat(6, 13px); grid-auto-rows: 13px; gap: 3px; align-content: center; padding-right: 8px; }
 .tc-pixels i { border-radius: 4px; background: #fff; animation: tc-blink 3.2s steps(1, end) infinite; }
@@ -574,6 +580,7 @@ body.cm-tc .cm-side.cm-at-home .cm-col > :not(.cm-body) { display: none; }
 @media (max-width: 640px) {
   .tc { height: auto; min-height: calc(100vh - 32px); overflow: visible; gap: 8px; }
   .tc-top { height: 48px; }
+  .tc .tc-home.said { gap: 4px; padding: 0 8px; font-size: 12px; }
   .tc-pixels { grid-template-columns: repeat(3, 10px); grid-auto-rows: 10px; }
   .tc-pixels i:nth-child(6n + 4), .tc-pixels i:nth-child(6n + 5), .tc-pixels i:nth-child(6n) { display: none; }
   .tc .tc-title { padding: 0 16px; font-size: 16px; }
@@ -1085,7 +1092,7 @@ body:not(.compass-open) .ci-note { display: none; }
   .fr-bar.titled { display: flex; flex: 1; padding: 0; }
   .fr[data-stage]:not([data-stage="1"]).recording .tc-title, .fr-link, .fr-rail { display: none; }
   .tc .fr-pill { flex: 1; padding: 0 16px; font-size: 16px; }
-  .tc .fr-later { margin: 0; padding: 0 12px; font-size: 12px; }
+  .tc .fr-later { flex: 0 1 auto; min-width: 0; margin: 0 4px 0 0; padding: 0 12px; font-size: 12px; line-height: 16px; }
   .fr-later .si-arrow { display: none; }
   .fr-one { padding: 16px 48px; }
 }
@@ -1345,6 +1352,8 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 
 /* ---------- Throughline, the node map (web/compass/map.js): one canvas, four zones; shares the .tc frame. --nm is the kind's colour. ---------- */
 .tc.nm { gap: 8px; }
+.tc.nm .tc-title { text-transform: none; font-size: 24px; }
+.nm .fr-bar { margin-right: 8px; border-radius: 4px; }
 /* four families, not nine colours (user, 2026-12-29): what happened (white in dark, black in light), what it cost,
    the story told about it, and what is ahead */
 .nm-t-context, .nm-t-event, .nm-t-repeat { --nm: #0F0F0A; }
@@ -1355,18 +1364,14 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-bar:not(.gm-later), .nm-stage:not(.gm-later) { animation: gm-open .24s steps(3, end) backwards; }
 .nm-group { display: flex; gap: 4px; }
 .nm-tools { margin-left: auto; }
-.tc .nm-tab { flex: none; justify-content: center; width: var(--ds-h-md); height: var(--ds-h-md); padding: 0; background: #fff; }
+/* one button everywhere on this screen, the one the other Compass screens have: white, 36px, black when it is on */
+.tc .nm-tab, .tc .nm-seg { flex: none; height: var(--ds-h-md); padding: 0 12px; background: #fff; font-size: 14px; white-space: nowrap; }
 .tc .nm-tab.on { background: #0F0F0A; color: #fff; }
 .tc .nm-tab.locked:not(.on) { background: #DDDDDF; color: #6E6E73; }
 .tc .nm-chip { flex: none; height: var(--ds-h-sm); padding: 0 12px; background: #DDDDDF; font-size: 12px; white-space: nowrap; }
-.nm-segs { gap: 0; padding: 4px; height: var(--ds-h-md); box-sizing: border-box; border-radius: 4px; background: #fff; }
-.tc .nm-seg { flex: none; height: var(--ds-h-sm); padding: 0 12px; border-radius: 4px; background: none; font-size: 12px; white-space: nowrap; }
 .tc .nm-seg[aria-checked="true"], .tc .nm-seg[aria-selected="true"] { background: #0F0F0A; color: #fff; }
 .nm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--nm); }
 .tc .nm-seg[aria-checked="true"] .nm-dot { box-shadow: 0 0 0 2px #fff; }
-.nm-corner { flex: none; display: flex; align-items: stretch; gap: 8px; padding-right: 8px; }
-.tc .nm-corner .nm-tool { height: auto; }
-.tc .nm-corner .nm-square { width: 64px; }
 .tc .nm-square[hidden] { display: none; }
 .nm-kinds .uf-text .nm-ti { margin-right: 8px; }
 .tc .nm-when { justify-content: space-between; flex: none; width: 100%; height: var(--ds-h-md); padding: 0 12px; border: 0; border-radius: 4px; background: #EDEDEF; font: 400 14px/20px var(--mono); }
@@ -1388,12 +1393,15 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-col.none .nm-spine i { left: 18px; background: #B9B9BD; }
 
 .tc .nm-level { min-width: 64px; padding: 0 8px; }
-.tc .nm-tool { flex: none; height: var(--ds-h-md); padding: 0 12px; background: #fff; font-size: 12px; white-space: nowrap; }
+.tc .nm-tool { flex: none; height: var(--ds-h-md); padding: 0 12px; background: #fff; font-size: 14px; white-space: nowrap; }
 .tc .nm-tool[hidden] { display: none; }
 .tc .nm-dev { background: none; outline: 2px dashed #9A9A9E; outline-offset: -2px; }
 .tc .nm-square { width: var(--ds-h-md); padding: 0; }
-.tc .nm-tool:hover, .tc .nm-tool[aria-expanded="true"] { background: #0F0F0A; color: #fff; }
-.tc .nm-tool.go { background: #14D3A8; color: #06503F; }
+.tc .nm-tool:hover { background: #DDDDDF; }
+.tc .nm-tool[aria-expanded="true"] { background: #0F0F0A; color: #fff; }
+/* go is the green pill, putting a day behind you the orange one, as on the other screens */
+.tc .nm-tool.go { border-radius: var(--ds-pill); background: #14D3A8; color: #06503F; }
+.tc .nm-tool.nm-skip { border-radius: var(--ds-pill); background: #FFAC2F; color: #6B3A00; }
 .tc .nm-tool:disabled { background: #DDDDDF; color: #9A9A9E; }
 .nm-ic { display: inline-flex; }
 
@@ -1537,12 +1545,12 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-born-box { width: min(480px, 100%); box-sizing: border-box; margin: auto; }
 .nm-born .ni-text { min-height: 0; }
 .nm-born-nav { display: flex; justify-content: space-between; gap: 8px; }
-.tc .nm-born .nm-tool { background: #EDEDEF; }
-.nm-born-nav [hidden] + button { margin-left: auto; }
+.tc .nm-born-nav .nm-later { height: var(--ds-h-lg); gap: 12px; margin-left: auto; padding: 0 24px; border-radius: var(--ds-pill); background: #FFAC2F; color: #6B3A00; font-size: 16px; }
+.ni.nm-born .nm-born-box { padding: 0; background: none; text-align: center; }
 .nm-born-grid { display: grid; gap: 4px; }
 .nm-born-grid.years { grid-template-columns: repeat(5, 1fr); max-height: 320px; overflow-y: auto; }
 .nm-born-grid.months { grid-template-columns: repeat(3, 1fr); }
-.tc .nm-born .nm-cell { height: var(--ds-h-lg); flex: none; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 14px/20px var(--mono); }
+.tc .nm-born .nm-cell { height: var(--ds-h-lg); flex: none; border: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 14px/20px var(--mono); }
 .tc .nm-born .nm-cell:is(:hover, :focus-visible) { background: #14D3A8; color: #06503F; }
 .nm-links { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .nm-link { display: grid; grid-template-columns: 112px minmax(0, 1fr) 28px; align-items: center; gap: 4px; }
@@ -1559,7 +1567,7 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-said { margin: 0; font: 400 16px/24px var(--mono); }
 .nm-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .nm-panel .nm-acts .nm-tool:not(.go) { background: #EDEDEF; }
-.tc .nm-panel .nm-acts .nm-tool:not(.go):hover { background: #0F0F0A; color: #fff; }
+.tc .nm-panel .nm-acts .nm-tool:not(.go):hover { background: #DDDDDF; }
 
 .nm-banner { position: absolute; z-index: 7; left: 10px; top: 10px; right: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: fit-content; max-width: calc(100% - 20px); padding: 4px 4px 4px 16px; border-radius: 4px; background: #0F0F0A; color: #fff; font: 400 12px/16px var(--mono); }
 .nm-banner[hidden] { display: none; }
@@ -1588,13 +1596,15 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 @media (max-width: 640px) { .nm .tc-title { flex: 1; } .nm .fr-bar, .nm .tc-pixels { display: none; } }
 
 /* ---------- Throughline: how it works (web/compass/map-intro.js) ---------- */
-.ni { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 16px; overflow: auto; background: #EDEDEF; }
+/* under the head, which stays */
+.ni { position: absolute; inset: 80px 0 0; z-index: 20; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 16px; overflow: auto; background: #EDEDEF; }
 .ni-box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; width: 100%; max-width: 960px; margin: auto; }
-.tc .ni-skip { position: absolute; top: 12px; right: 12px; }
 .ni-art { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; min-height: 400px; padding: 24px; border-radius: 4px; background: #fff radial-gradient(#DDDDDF 1.5px, transparent 1.5px) 0 0 / 24px 24px; }
-.ni-say { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 24px; border-radius: 4px; background: #fff; }
+.ni-say { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
+.ni-say .ci-name { margin: 0; letter-spacing: 0; background: #14D3A8; color: #06503F; }
+.ni-say .ci-card { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; padding-bottom: 24px; border-color: #14D3A8; }
 .ni-step { margin: 0; font: 400 12px/16px var(--mono); color: #6E6E73; }
-.ni-title { margin: 0; font: 600 28px/32px var(--head); letter-spacing: 0; }
+.tc .ni-title { margin: 0; font: 400 24px/28px var(--mono); letter-spacing: 0; }
 .ni-text { margin: 0; min-height: 120px; font: 400 16px/24px var(--mono); }
 .ni-ic { flex: none; display: inline-flex; color: var(--nm, #0F0F0A); }
 .ni-card, .ni-chip, .ni-task, .ni-day { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 44px; padding: 8px 12px 8px 16px; border-radius: 0 4px 4px 0; background: linear-gradient(var(--nm, #0F0F0A), var(--nm, #0F0F0A)) left / 4px 100% no-repeat #EDEDEF; font: 400 14px/20px var(--mono); }
@@ -1617,14 +1627,16 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .ni-dots { display: flex; gap: 4px; }
 .ni-dots i { width: 12px; height: 12px; border-radius: 4px; background: #DDDDDF; }
 .ni-dots i.on { background: #14D3A8; }
-.ni-acts { display: flex; gap: 8px; }
 .ni .nm-t-event, .ni .nm-t-repeat, .ni .nm-t-context { --nm: #0F0F0A; }
 .ni .nm-t-cost { --nm: #DF2F4A; }
 .ni .nm-t-excuse, .ni .nm-t-flip { --nm: #E8A100; }
 .ni .nm-t-aim, .ni .nm-t-turn { --nm: #22B455; }
 @media (max-width: 720px) {
-  .ni { align-items: flex-start; padding: 56px 8px 8px; }
+  .ni { align-items: flex-start; padding: 8px; }
   .ni-box { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .ni-art { min-height: 0; padding: 16px; }
-  .ni-say { padding: 16px; }
+  .ni-say .ci-card { padding: 16px; }
+  .ni-say .ci-name { padding-left: 16px; font-size: 16px; }
+  .tc .ni .ci-nav button { font-size: 16px; }
 }
+@media (max-width: 640px) { .ni { top: 64px; } .tc.nm .tc-title { font-size: 16px; } .nm .tc-title .ci-chip { display: none; } }

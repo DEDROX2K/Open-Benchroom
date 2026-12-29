@@ -298,3 +298,14 @@ beside light and dark turns the fading off. Cards are set by hand-like rules: a 
 to and every other column sits lower. Settings is a tab beside your files, not a screen of its own. The General and
 Instructions buttons there are icons only.
 - 2026-12-29, user: on the Compass home the figure sits curled up until something has been finished (a fear, a loop, a moment, Calibration, a story part or a sector); after that it stands stretched out (`web/compass/body-map.js`, `figure-curled.png`, made from the user's drawing).
+- 2026-12-29 (user): the logo's ground is the green #24CB71 everywhere it has one (installed app icons, Android, desktop, website, banners, link pictures); this replaces the blue of 2026-12-28 and the #14D3A8 of the website. UI accent colours are unchanged.
+- 2026-12-29: on Windows the desktop app runs as `Benchroom.exe`, a copy of Electron's program with our icon and version strings written in by `scripts/brand-exe.ps1` (Windows' UpdateResource, no packages). `npm start`, OpenBenchroom.vbs, the shortcuts and pack-win.js all use it.
+
+## Staying signed in (user, 2026-12-29)
+
+"I just want it to login forever, or at least for a week." A page alone only gets a one-hour Google token, so:
+
+- The token is now in `localStorage` (was `sessionStorage`): closing the app no longer signs you out within the hour.
+- When it runs out the app never reloads to the login page: a small "Continue" bar asks for one press.
+- `functions/api/session/[[path]].js` (Cloudflare Pages Function) keeps Google's refresh token, encrypted, in an HttpOnly cookie and hands out hourly tokens silently. **Off until set up once:** in Cloudflare Pages add the secret `GOOGLE_CLIENT_SECRET`; in Google Cloud Console add `https://open-benchroom.pages.dev/api/session/callback` as an authorised redirect URI, and set the OAuth app to "In production" (in "Testing", Google ends the session after 7 days). The secret is never in the repo.
+- The desktop app still asks you to continue after an hour.

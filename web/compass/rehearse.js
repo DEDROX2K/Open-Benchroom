@@ -2,6 +2,7 @@
 // and as much about them as you like, in the Pages writing box), then you talk and the model on this computer answers as
 // them. The talk lives in memory only: nothing said is saved, logged or copied. Prompt and limits: rehearse-data.js.
 import { h, icon, dropdown, toast } from '../ui.js';
+import { backButton, sayBack } from './back.js';
 import { game, late, show, away } from '../game.js';
 import { play as sound } from '../sound.js';
 import { mountWriter } from '../writer.js';
@@ -21,7 +22,7 @@ export function createRehearsal(io) {
   const touch = p => { if (p) p.at = Date.now(); data().at = Date.now(); io.save(); };
 
   const line = crisisLine(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language);
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: () => (talking ? stepOut() : io.back()) } }));
+  const back = late(backButton(() => (talking ? stepOut() : io.back())));
   const title = late(h('h2.tc-title', 'Rehearsal Room'));
   const main = h('div.rh-main');
   // the head alone wears the .tc styles: inside the body they would repaint the writing box's own buttons
@@ -210,6 +211,7 @@ export function createRehearsal(io) {
 
   let shownReady = false;
   function paint() {
+    sayBack(back, talking ? 'Back' : undefined);
     shownReady = ready();
     el.classList.toggle('talking', talking);
     main.replaceChildren(h('div.rh-view', talking ? room() : setup()));

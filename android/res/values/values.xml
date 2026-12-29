@@ -2,7 +2,7 @@
 <resources>
   <color name="ground">#EDEDEF</color>
   <bool name="light_bars">true</bool>
-  <color name="icon_ground">#0267FF</color>
+  <color name="icon_ground">#24CB71</color>
   <string name="asset_statements">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://open-benchroom.pages.dev\"}}]</string>
   <style name="Start" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/ground</item>

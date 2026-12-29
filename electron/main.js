@@ -7,14 +7,19 @@ import path from 'node:path';
 import os from 'node:os';
 import { createApp, listen, startServices, stopApp, VERSION } from '../server/index.js';
 import { ElectronDesktop } from './desktop.js';
+import { APP_ID, setTaskbarDetails, installShortcuts } from './shortcuts.js';
 
 const arg = k => { const a = process.argv.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
 
 // Window data (cache, cookies) is browser state, not user data: keep it out of the vault.
 electron.setPath('userData', path.resolve(arg('profile') || path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'OpenBenchroom', 'electron')));
-electron.setAppUserModelId('OpenBenchroom');
+electron.setName('Benchroom');
+electron.setAppUserModelId(APP_ID);
+if (process.platform === 'win32') electron.on('browser-window-created', (_e, win) => setTaskbarDetails(win));
 
-if (!electron.requestSingleInstanceLock()) electron.quit();
+// install-shortcut.ps1: write the shortcuts and leave, with no window.
+if (process.argv.includes('--install-shortcuts')) electron.whenReady().then(() => electron.exit(installShortcuts() ? 0 : 1));
+else if (!electron.requestSingleInstanceLock()) electron.quit();
 else main().catch(e => { console.error(e); electron.exit(1); });
 
 async function main() {

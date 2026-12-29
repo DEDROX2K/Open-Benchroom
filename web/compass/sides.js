@@ -3,6 +3,7 @@
 // Pressing a side opens the quality with both questions, each written in the Pages writing box. No scores, and nothing is sent to the AI.
 // The pairs stand under headings that open and shut. Data: sides-data.js.
 import { h, icon, toast } from '../ui.js';
+import { backButton, sayBack } from './back.js';
 import { game, late, show, away } from '../game.js';
 import { mountWriter } from '../writer.js';
 import { play as sound } from '../sound.js';
@@ -24,7 +25,7 @@ export function createSides(io) {
   let mode = '', at = null, writers = [], writing = 0, busy = false;
   const drafts = new Map(); // added and not written in yet: kept here only, so an empty one leaves no trace
 
-  const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back', html: icon('chevron-left', 16), on: { click: () => (mode === 'write' ? toBoard() : io.back()) } }));
+  const back = late(backButton(() => (mode === 'write' ? toBoard() : io.back())));
   const title = late(h('h2.tc-title', 'Light and shadow'));
   const pixels = h('div.tc-pixels', { 'aria-hidden': 'true' }, Array.from({ length: 24 }, (_, i) => h('i' + ('110011001100001100110011'[i] === '1' ? '' : '.no'), { style: `animation-delay:${(i * 7 % 11) * 320}ms` })));
   const main = h('div.tc-main');
@@ -78,7 +79,9 @@ export function createSides(io) {
       if (alive()) board();
     } } }, 'Show me'));
     const answers = h('div.gm-answers', h('div.gm-choices', no, yes));
-    const stage = h('div.gm-stage.ls-first', strip, answers);
+    // this first screen stands in for the head, so it carries its own way back
+    const out = h('div.tc.ls-out', backButton(() => io.back()));
+    const stage = h('div.gm-stage.ls-first', out, strip, answers);
     el.replaceChildren(stage);
     (async () => {
       for (const part of [...strip.children].slice(0, 2)) { show(part); await beat(); }
@@ -171,6 +174,7 @@ export function createSides(io) {
 
   function board() {
     mode = 'board'; at = null;
+    sayBack(back);
     if (frame.parentNode !== el) el.replaceChildren(frame);
     prune();
     const pairs = livePairs(all());
@@ -198,6 +202,7 @@ export function createSides(io) {
       const p = get(id);
       if (!p) return board();
       mode = 'write'; at = { id, moment: pressed.moment };
+      sayBack(back, 'All qualities');
       dropWriter();
       const mine = writing;
       let found = false;
