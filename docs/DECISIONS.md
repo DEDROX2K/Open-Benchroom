@@ -261,3 +261,4 @@ The APK is a Trusted Web Activity: the same web app, full screen, run by the pho
 - A card is dragged from anywhere on it. Once selected, its words are for selecting. A finger drags by the head.
 - Reply and Tasks are icons. Select and Text float at the foot of the board; zoom is at the top right, shut to its number.
 - Zooming out shows the cards, smaller. The graph view only opens when asked for (G or the menu).
+- 2026-12-29, user: the website opens like a Marathon title card (black, blue block map, green frames, the head, the name decoding, small readings). No Skip button: a press anywhere goes to the page; it goes by itself after about five seconds. The "Welcome to Benchroom" figure panel is gone (`site/intro.js`).

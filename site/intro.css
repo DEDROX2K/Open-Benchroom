@@ -1,36 +1,75 @@
-/* The way in (intro.js). Until it is on the page, nothing behind it shows. */
+/* The way in (intro.js). Black from the first frame, so nothing light shows before it. */
+html.intro-boot, html.intro-boot body { background: #000 !important; }
 html.intro-boot body > :not(.in) { visibility: hidden; }
 
-.in { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #EDEDEF; }
-.in.sheet { background: #D9D9D9; }
-/* the sheet gone: the page shows while the figure draws back into it */
-.in.clear { background: transparent; pointer-events: none; }
+.in { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #000; color: #AAFF62; font-family: var(--mono); cursor: var(--cur-pointer, pointer); user-select: none; -webkit-tap-highlight-color: transparent; outline: 0; }
+.in-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.in p, .in h1 { margin: 0; }
 
-.in-card { position: absolute; background: #0217FF; z-index: 2; }
-.in-card.moving { transition: left .4s steps(6, end), top .4s steps(6, end), width .4s steps(6, end), height .4s steps(6, end); }
-.in-art, .in-art svg { display: block; width: 100%; height: 100%; }
-.in-art .p { transform-box: fill-box; transform-origin: center; }
+/* five frames, one inside the next */
+.in-frame { position: absolute; inset: var(--y) var(--x); border: 2px solid #33F26A; border-radius: 4px; }
+.in-frame.f0 { --x: 5%; --y: 9%; }
+.in-frame.f1 { --x: 12%; --y: 16%; }
+.in-frame.f2 { --x: 18%; --y: 21%; }
+.in-frame.f3 { --x: 23%; --y: 25%; }
+.in-frame.f4 { --x: 27%; --y: 28%; }
 
-/* the sheet that says welcome */
-.in-panel { position: absolute; inset: 8.6% 4.4%; overflow: hidden; background: #EDEDEF; }
-.in-green { position: absolute; z-index: 1; width: clamp(10px, 1.35vw, 17px); height: clamp(10px, 1.35vw, 17px); background: #AAFF62; }
-.in-green.c0 { left: 4.4%; top: 8.6%; }
-.in-green.c1 { right: 4.4%; top: 8.6%; }
-.in-green.c2 { left: 4.4%; bottom: 8.6%; }
-.in-green.c3 { right: 4.4%; bottom: 8.6%; }
-.in-label { position: absolute; z-index: 1; left: 50%; top: 20%; translate: -50% 0; margin: 0; padding: 4px 12px; border-radius: 4px; background: #AAFF62; color: #0F0F0A; font: 400 clamp(14px, 1.6vw, 24px)/1.35 var(--mono); white-space: nowrap; }
-.in-label i { position: absolute; width: 4px; height: 4px; background: #AAFF62; }
-.in-label .c0 { right: calc(100% + 2px); bottom: calc(100% + 2px); }
-.in-label .c1 { left: calc(100% + 2px); bottom: calc(100% + 2px); }
-.in-label .c2 { right: calc(100% + 2px); top: calc(100% + 2px); }
-.in-label .c3 { left: calc(100% + 2px); top: calc(100% + 2px); }
-.in-figure { position: absolute; left: 50%; top: 39%; width: max(61.4vw, min(100vw, 72svh)); height: auto; max-width: none; transform: translate(-50%, 0); }
+.in-middle { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 32px); text-align: center; }
+.in-head { display: grid; height: 72px; }
+.in-head span { grid-area: 1 / 1; translate: var(--from) 0; transition: translate .24s steps(3, end); }
+.in-head svg { display: block; height: 72px; width: auto; }
+.in-head.set span { translate: 0 0; }
+.in-head.whole span { clip-path: none !important; }
+.in-head.whole span + span { display: none; }
+.in-name { min-height: 1.2em; font: 400 clamp(32px, 4.4vw, 56px)/1.2 "IM Fell English", serif; letter-spacing: .04em; }
+.in-line { min-height: 16px; font-size: 12px; line-height: 16px; white-space: pre; }
 
-.in-skip { position: absolute; z-index: 3; right: 16px; bottom: 16px; height: var(--ds-h-md); padding: 0 16px; border: 0; border-radius: var(--ds-pill); background: #fff; color: #0F0F0A; }
+/* the real time, big and red */
+.in-clock { position: absolute; left: 29%; top: 31%; display: flex; flex-direction: column; color: #FF3B5C; font-size: clamp(28px, 3.6vw, 48px); line-height: 1; }
+.in-bars { position: absolute; right: 16%; top: 12%; display: grid; grid-template-columns: repeat(2, 20px); gap: 4px; }
+.in-bars i { height: 4px; background: #fff; }
+.in-dots { position: absolute; display: grid; grid-template-columns: repeat(4, 4px); gap: 8px; }
+.in-dots i { width: 4px; height: 4px; border-radius: 50%; background: #fff; animation: in-blink 1.6s steps(1, end) infinite; }
+.in-dots.d0 { left: 38%; top: 23%; }
+.in-dots.d1 { left: 66%; top: 66%; }
+.in-tag { position: absolute; display: flex; align-items: center; gap: 4px; font-size: 11px; }
+.in-tag b { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: #AAFF62; color: #000; font-size: 14px; }
+.in-tag span { display: flex; flex-direction: column; gap: 2px; }
+.in-tag i { width: 0; height: 0; border-block: 5px solid transparent; border-right: 8px solid #AAFF62; animation: in-blink .64s steps(1, end) infinite; }
+.in-tag i + i { animation-delay: .32s; }
+.in-tag em { font-style: normal; writing-mode: vertical-rl; }
+.in-tag.t0 { left: 20%; top: 17%; }
+.in-tag.t1 { right: 6%; top: 46%; }
+.in-tag.t2 { left: 14%; bottom: 14%; }
+.in-arrow { position: absolute; width: 16px; height: 4px; background: #FF3B5C; animation: in-drift 1.92s steps(6, end) infinite; }
+.in-arrow.a0 { left: 42%; top: 17%; }
+.in-arrow.a1 { left: 61%; bottom: 18%; animation-delay: .48s; }
+.in-arrow.a2 { right: 22%; bottom: 23%; animation-delay: .96s; }
+.in-code { position: absolute; left: 44%; bottom: 6%; display: flex; gap: 4px; color: #fff; font-size: 11px; }
+.in-code span { padding: 4px 2px; border: 1px solid #fff; border-radius: 4px; writing-mode: vertical-rl; }
+.in-press { position: absolute; left: 50%; bottom: 3%; translate: -50% 0; font-size: 12px; white-space: nowrap; }
+.in-press:not(.gm-later) { animation: in-blink 1.28s steps(1, end) infinite; }
 
-:root[data-theme="dark"] .in { background: #161619; }
-:root[data-theme="dark"] .in.sheet { background: #0F0F12; }
-:root[data-theme="dark"] .in.clear { background: transparent; }
-:root[data-theme="dark"] .in-panel { background: #161619; }
-:root[data-theme="dark"] .in-figure { filter: invert(.92); }
-:root[data-theme="dark"] .in-skip { background: #25252A; color: #EDEDEF; }
+/* leaving: the hole's green edge, over the page */
+.in.out { pointer-events: none; }
+.in-ring { position: fixed; z-index: 61; border: 2px solid #33F26A; border-radius: 4px; pointer-events: none; }
+
+@keyframes in-blink { 50% { opacity: 0; } }
+@keyframes in-drift { to { translate: 48px 0; } }
+
+/* a phone: the frames stay wide enough for the name, the readings move to the corners */
+@media (max-width: 640px) {
+  .in-frame.f0 { --x: 3%; --y: 13%; }
+  .in-frame.f1 { --x: 5%; --y: 19%; }
+  .in-frame.f2 { --x: 7%; --y: 24%; }
+  .in-frame.f3 { --x: 9%; --y: 28%; }
+  .in-frame.f4 { --x: 11%; --y: 31%; }
+  .in-line { font-size: 11px; }
+  .in-clock { left: 15%; top: 33%; }
+  .in-bars { right: 8%; top: 7%; }
+  .in-dots.d0 { left: 44%; top: 21%; }
+  .in-dots.d1 { left: 68%; top: 73%; }
+  .in-tag.t0 { left: 6%; top: 23%; }
+  .in-tag.t1 { right: 2%; top: 66%; }
+  .in-tag.t2 { left: 8%; bottom: 15%; }
+}

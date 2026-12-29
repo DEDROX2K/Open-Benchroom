@@ -167,10 +167,10 @@ if ('IntersectionObserver' in window) {
 }
 
 const once = make => { let open, done = false; return () => { if (done) return; done = true; open = make(); open(); }; };
-let screens, brought = false;
-openHero = once(() => { openBar(); screens = firstScreens($('#hero'), brought); return screens.open; });
+let screens;
+openHero = once(() => { openBar(); screens = firstScreens($('#hero')); return screens.open; });
 openCompass = once(() => { openBar(); return compassMap($('#compass-hero'), '#compass-look'); });
 if (document.documentElement.dataset.side === 'compass') openCompass();
-// every open sees the way in (Skip is there); a link to one screen goes straight to it
+// every open sees the way in (a press goes past it); a link to one screen goes straight to it
 if (location.hash.length > 1) { document.documentElement.classList.remove('intro-boot'); openHero(); }
-else intro(() => { brought = true; openHero(); return screens.picture; }).then(() => { if (brought) screens.settle(); else openHero(); });
+else intro(openHero).then(openHero);

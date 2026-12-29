@@ -1,110 +1,160 @@
-// The way in (user's frames, 2026-12-28): a blue picture, all there at once and held for three seconds; it draws back to
-// a tile at the top, in one quick move, while the figure comes up from below under "Welcome to Benchroom". Then the sheet
-// goes and that same figure draws back into its place on the page. Whole frames, never a glide. Styles in intro.css.
+// The way in (user, 2026-12-29, after Bungie's Marathon): black, a blue block map growing from the middle, green frames
+// opening one inside the next, the head snapping together out of slices, the name decoding, and small readings that
+// keep moving. No Skip button: a press anywhere (or about five seconds) sends it on, the middle frame opening onto the
+// page. Whole frames, never a glide. Styles in intro.css.
 import { h } from './kit/ui.js';
-import { late, show, still, BEAT } from './kit/game.js';
+import { late, still, BEAT } from './kit/game.js';
 import { play } from './kit/sound.js';
-import { arrive, leave, words, type } from './motion.js';
+import { BLEEPS } from './kit/bleeps.js';
+import { logoSvg } from './kit/logo-anim.js';
+import { arrive } from './motion.js';
 
-// the picture, on the frame's own 2000 by 1036
-const W = 2000, H = 1036;
-const LIME = '#AAFF62';
-const square = (x, y) => `<rect x="${x}" y="${y}" width="39" height="39"/>`;
-const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="8.5"/>`;
-const stripe = points => `<polygon fill="${LIME}" points="${points}"/>`;
-const ART = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
-  <g fill="${LIME}">${[[43, 43], [122, 43], [82, 82], [43, 122], [122, 122]].map(p => square(...p)).join('')}</g>
-  <path fill="#000" fill-rule="evenodd" d="M324 901V437C324 270 430 142 645 142C940 142 1035.5 300 1035.5 537V567H920.5V756H645V901ZM800.5 252.5a145 145 0 1 0 .1 0Z"/>
-  <g fill="#000"><path d="M1011 183C1010 160 1025 146 1044 146C1064 146 1078 159 1078 177C1078 200 1056 203 1055 215V224H1040V214C1040 195 1062 193 1062 176C1062 166 1055 159 1044 159C1033 159 1026 168 1026 183Z"/><rect x="1039" y="234" width="19" height="18"/></g>
-  <path fill="#FF3700" d="M1071 879a21 21 0 0 1 21-21H1153C1190 858 1220 835 1228 800L1333 188Q1342 146 1383 146H1434Q1475 146 1484 188L1587 800C1595 835 1620 858 1655 858H1705a21 21 0 0 1 0 42H1092a21 21 0 0 1-21-21Z"/>
-  ${stripe('1238,758 1560,641 1567,684 1230,806')}${stripe('1263,610 1538,511 1545,553 1255,659')}${stripe('1288,463 1516,381 1523,423 1279,511')}${stripe('1312,316 1494,250 1501,293 1304,364')}
-  <g fill="${LIME}">${[[1738, 84], [1789, 84], [1755, 101], [1772, 101], [1738, 118], [1790, 118]].map(p => dot(...p)).join('')}</g>
-  ${[1566, 1628, 1690].map(x => `<circle cx="${x}" cy="1002" r="22" fill="none" stroke="${LIME}" stroke-width="9"/>`).join('')}
-  ${[1752, 1814].map(x => `<circle cx="${x}" cy="1002" r="27" fill="${LIME}"/>`).join('')}
-</svg>`;
+const NAME = 'BENCHROOM';
+const LINES = ['A THINKING BENCH  |  FREE FOREVER', 'THE AI RUNS ON YOUR OWN PC'];
+const GLYPHS = '#%&/<>*+=?0123456789';
+const BLUE = '#0217FF';
+const STAY = 5600;     // then it goes on by itself
+const SLICES = 6;
 
-const HOLD = 3000;      // the blue picture, still
-const WELCOME = 1500;   // the welcome, read
-const SHRINK = 400;     // the picture to its tile (intro.css says the same)
+const glyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+const two = n => String(n).padStart(2, '0');
+const noise = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/** The blue map: cells inside a ragged oval, shown from the middle outwards as `reach` goes from 0 to 1. */
+function map(canvas) {
+  const ink = canvas.getContext('2d');
+  let cells = [], size = 24, reach = 0;
+  function lay() {
+    const w = innerWidth, ht = document.documentElement.clientHeight, dpr = devicePixelRatio || 1;
+    canvas.width = w * dpr; canvas.height = ht * dpr;
+    ink.setTransform(dpr, 0, 0, dpr, 0, 0);
+    size = Math.round(Math.max(14, Math.min(w, ht) / 34));
+    const cols = Math.ceil(w / size), rows = Math.ceil(ht / size);
+    cells = [];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const dx = (x + .5 - cols / 2) / (cols * .43), dy = (y + .5 - rows / 2) / (rows * .5);
+      // rough in big lumps at the edge, fine grain on top, and a few holes inside
+      const d = Math.hypot(dx, dy) + (noise(x >> 2, y >> 2) - .5) * .5 + (noise(x, y) - .5) * .12;
+      if (d < 1 && !(noise((x >> 1) + 9, (y >> 1) + 4) < .09)) cells.push({ x, y, d, on: true });
+    }
+    draw(reach);
+  }
+  function draw(to) {
+    reach = to;
+    ink.clearRect(0, 0, canvas.width, canvas.height);
+    ink.fillStyle = BLUE;
+    for (const c of cells) if (c.on && c.d <= reach) ink.fillRect(c.x * size, c.y * size, size, size);
+  }
+  /** A few cells at the edge blink out or back, so the map is never quite still. */
+  function stir() {
+    const edge = cells.filter(c => c.d > .7);
+    for (let i = 0; i < 6 && edge.length; i++) { const c = edge[Math.floor(Math.random() * edge.length)]; c.on = !c.on; }
+    draw(reach);
+  }
+  return { lay, draw, stir };
+}
 
 /**
- * Plays the whole way in over the page. `land()` puts the page under it and returns the figure's picture on that page,
- * which the figure here draws back into. Resolves when the page is the only thing left.
+ * Plays the way in over the page. `land()` builds the page under it as the middle opens. Resolves when the page is
+ * the only thing left.
  */
 export function intro(land) {
   if (still()) return Promise.resolve();
-  const greens = [0, 1, 2, 3].map(i => late(h(`i.in-green.c${i}`, { 'aria-hidden': 'true' })));
-  const card = h('div.in-card', { html: ART });
-  const hello = h('span', 'Welcome to Benchroom');
-  const label = late(h('p.in-label', hello, [0, 1, 2, 3].map(i => h(`i.c${i}`, { 'aria-hidden': 'true' }))));
-  const hellos = words(hello);
-  const figure = late(h('img.in-figure', { src: 'img/figure.png', alt: '', width: 1158, height: 1158 }));
-  const panel = late(h('div.in-panel', label, figure));
-  const skip = h('button.in-skip', { type: 'button' }, 'Skip');
-  const el = h('div.in', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Welcome to Benchroom' }, panel, greens, card, skip);
 
-  // the whole window, then a tile above the sheet
-  let small = false;
-  function place() {
-    const w = innerWidth, ht = document.documentElement.clientHeight;
-    const width = small ? Math.round(Math.max(96, Math.min(w * .087, 174))) : w;
-    const height = small ? Math.round(width * H / W) : ht;
-    Object.assign(card.style, { width: `${width}px`, height: `${height}px`, left: `${Math.round((w - width) / 2)}px`, top: `${small ? Math.max(0, Math.round(ht * .086) - height) : 0}px` });
-  }
+  const canvas = h('canvas.in-map', { 'aria-hidden': 'true' });
+  const frames = [0, 1, 2, 3, 4].map(i => late(h(`i.in-frame.f${i}`, { 'aria-hidden': 'true' })));
+  const slices = Array.from({ length: SLICES }, (_, i) => h('span', {
+    html: logoSvg({ height: 72 }),
+    style: `clip-path: inset(${i * 100 / SLICES}% 0 ${100 - (i + 1) * 100 / SLICES}% 0); --from: ${(i % 2 ? 1 : -1) * (24 + i * 8)}px`,
+  }));
+  const head = late(h('div.in-head', slices));
+  const name = h('h1.in-name', { 'aria-label': NAME });
+  const lines = LINES.map(() => h('p.in-line'));
+  const middle = h('div.in-middle', head, name, lines);
+
+  const clock = late(h('p.in-clock'));
+  const tell = () => { const d = new Date(), hour = d.getHours(); clock.replaceChildren(h('span', hour < 12 ? 'AM' : 'PM'), h('span', two(hour % 12 || 12) + two(d.getMinutes()))); };
+  tell();
+  const bars = late(h('div.in-bars', { 'aria-hidden': 'true' }, Array.from({ length: 6 }, () => h('i'))));
+  const dots = [0, 1].map(i => late(h(`div.in-dots.d${i}`, { 'aria-hidden': 'true' }, Array.from({ length: 16 }, (_, n) => h('i', { style: `animation-delay: ${(n * 5 % 16) * 160}ms` })))));
+  const tags = [0, 1, 2].map(i => late(h(`div.in-tag.t${i}`, { 'aria-hidden': 'true' }, h('b', '×'), h('span', h('i'), h('i')), h('em', 'ENTER'))));
+  const arrows = [0, 1, 2].map(i => late(h(`i.in-arrow.a${i}`, { 'aria-hidden': 'true' })));
+  const count = h('span', 'x0000');
+  const code = late(h('p.in-code', { 'aria-hidden': 'true' }, h('span', 'BR'), count, h('span', '29')));
+  const press = late(h('p.in-press', 'PRESS ANYWHERE'));
+
+  const el = h('div.in', { role: 'button', tabindex: 0, 'aria-label': 'Benchroom. Press anywhere to go in' },
+    canvas, frames, middle, clock, bars, dots, tags, arrows, code, press);
+  const ring = h('i.in-ring', { 'aria-hidden': 'true' });
+  const blue = map(canvas);
 
   const root = document.documentElement, behind = [...document.body.children].filter(n => !n.matches('script'));
   document.body.append(el);
   behind.forEach(n => { n.inert = true; });
   root.style.overflow = 'hidden';
   root.classList.remove('intro-boot');
-  place();
-  addEventListener('resize', place);
+  blue.lay();
+  addEventListener('resize', blue.lay);
+  el.focus({ preventScroll: true });
 
   return new Promise(done => {
-    let over = false;
-    const wait = ms => new Promise(r => setTimeout(r, ms));
-    function finish() {
-      if (over) return;
-      over = true;
-      removeEventListener('resize', place);
-      removeEventListener('keydown', esc);
-      el.remove();
-      behind.forEach(n => { n.inert = false; });
+    let leaving = false, ticks = 0;
+    const timers = [];
+    const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
+    const every = (ms, work) => timers.push(setInterval(work, ms));
+
+    async function go() {
+      if (leaving) return;
+      leaving = true;
+      timers.forEach(t => { clearTimeout(t); clearInterval(t); });
+      removeEventListener('keydown', key);
+      removeEventListener('resize', blue.lay);
       root.style.overflow = '';
+      behind.forEach(n => { n.inert = false; });
+      land();
+      play('expand');
+      el.classList.add('out');
+      document.body.append(ring);
+      // the middle frame opens onto the page, a frame at a time, its green edge leading
+      for (const open of [.12, .3, .55, .8, 1]) {
+        const a = (1 - open) * 50, b = 100 - a;
+        el.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${a}% ${a}%, ${b}% ${a}%, ${b}% ${b}%, ${a}% ${b}%, ${a}% ${a}%)`;
+        ring.style.inset = `${a}%`;
+        await new Promise(r => setTimeout(r, BEAT));
+      }
+      el.remove(); ring.remove();
       done();
     }
-    const esc = e => { if (e.key === 'Escape') finish(); };
-    addEventListener('keydown', esc);
-    skip.addEventListener('click', finish);
-    skip.focus({ preventScroll: true });
+    const key = e => { if (!['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { e.preventDefault(); go(); } };
+    addEventListener('keydown', key);
+    el.addEventListener('click', go);
+    el.addEventListener('wheel', go, { passive: true });
+
+    /** Letters form from left to right out of noise, one more settled each frame. */
+    async function decode(node, text, per) {
+      for (let n = 0; n <= text.length && !leaving; n += per) {
+        node.textContent = text.slice(0, n) + [...text.slice(n, n + 3)].map(c => (c === ' ' ? ' ' : glyph())).join('');
+        await wait(BEAT);
+      }
+      node.textContent = text;
+    }
 
     (async () => {
-      await wait(HOLD); if (over) return;
-      // back to a tile in one move; the figure comes up under it at the same time
-      el.classList.add('sheet');
-      show(panel);
-      greens.forEach(show);
-      card.classList.add('moving'); small = true; place(); play('expand');
-      show(figure);
-      figure.animate([{ transform: 'translate(-50%, 100%)' }, { transform: 'translate(-50%, 0)' }], { duration: SHRINK + BEAT, easing: 'steps(6, end)' });
-      await wait(SHRINK / 2); if (over) return;
-      arrive(label); await type(hellos);
-      await wait(WELCOME); if (over) return;
-
-      // the sheet goes; the figure stays, over the page, and draws back into its place there
-      const from = figure.getBoundingClientRect();
-      Object.assign(figure.style, { position: 'fixed', left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, transform: 'none' });
-      el.append(figure);
-      leave(label); greens.forEach(g => leave(g, 'grow')); leave(card);
-      behind.forEach(n => { n.inert = false; });
-      root.style.overflow = '';
-      const target = land();
-      await wait(BEAT); if (over) return;
-      leave(panel); el.classList.add('clear'); skip.remove();
-      const to = target.getBoundingClientRect(), at = r => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px` });
-      play('expand');
-      await figure.animate([at(from), at(to)], { duration: BEAT * 6, easing: 'steps(6, end)', fill: 'forwards' }).finished;
-      finish();
+      await wait(240);
+      for (let step = 1; step <= 10; step++) { blue.draw(step * .13); await wait(BEAT); }
+      every(320, blue.stir);
+      for (const frame of [...frames].reverse()) { arrive(frame); BLEEPS.born(); await wait(BEAT); }
+      arrive(head);
+      await wait(BEAT * 2);
+      head.classList.add('set'); play('expand');
+      wait(320).then(() => head.classList.add('whole'));   // one drawing again, so no seams between the slices
+      arrive(clock); arrive(bars, 'grow'); arrive(press);
+      await decode(name, NAME, 1);
+      for (const set of [[...dots, code], tags, arrows]) { set.forEach(part => arrive(part, 'grow')); await wait(BEAT * 2); }
+      for (let i = 0; i < LINES.length; i++) await decode(lines[i], LINES[i], 6);
     })();
+    every(160, () => { count.textContent = 'x' + String(++ticks % 10000).padStart(4, '0'); });
+    every(1000, tell);
+    timers.push(setTimeout(go, STAY));
   });
 }
