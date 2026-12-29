@@ -307,19 +307,6 @@ for (const size of HAND_SIZES) {
 }
 fs.writeFileSync('hands/hands.json', JSON.stringify({ hands: handArt, motions: handMoves }) + '\n');
 
-// hands.html: every hand, numbered so one can be named, moving, at the three sizes, with its frames laid out.
-const handSvg = (d, size) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="currentColor" style="overflow:visible"><path d="${d}"/></svg>`;
-const handCards = Object.entries(handArt).map(([n, d], i) => `<figure data-n="${n}"><figcaption><b>${i + 1}</b> ${n}</figcaption><div class="big">${handSvg(d, 96)}</div><div class="row">${[16, 32, 48].map(z => handSvg(d, z)).join('')}</div><div class="row frames">${(handMoves[n]?.[1] || []).map(x => handSvg(x, 32)).join('')}</div></figure>`).join('');
-fs.writeFileSync('hands.html', `<!doctype html><meta charset="utf-8"><title>Hands</title><style>
-body{margin:0;padding:24px;background:#EDEDEF;color:#0F0F0A;font:12px ui-monospace,monospace}h1{margin:0 0 4px;font-size:20px}p{margin:0 0 16px}
-main{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}figure{margin:0;padding:12px;background:#fff;border-radius:4px}
-figcaption b{display:inline-block;min-width:24px}.big{height:128px;display:flex;align-items:center;justify-content:center}.row{display:flex;gap:16px;align-items:center;justify-content:center;min-height:56px}
-.frames{border-top:1px solid #D9D9DE;color:#6E6E73}</style><h1>Hands</h1><p>Number, name, moving large, then still at 16, 32 and 48 px, then the frames of its motion. Click one to stop it.</p><main>${handCards}</main><script>
-const moves=${JSON.stringify(handMoves)},art=${JSON.stringify(handArt)};
-for(const fig of document.querySelectorAll('figure')){const n=fig.dataset.n,p=fig.querySelector('.big path'),m=moves[n];if(!m)continue;const seq=[art[n],art[n],...m[1]];let i=0,on=true;fig.onclick=()=>{on=!on;if(!on)p.setAttribute('d',art[n]);};
-setInterval(()=>{if(on)p.setAttribute('d',seq[i++%seq.length]);},Math.max(160,m[0][0]));}
-</script>\n`);
-
 // Cursors: 16x16 grids of whole square cells. The overlay script draws them on exact screen pixels, inverting what is under them.
 const cursors = parse('src/cursors.txt').map(c => {
   const [hot = '', ...about] = c.tags.split('|').map(s => s.trim()), xy = hot.split(',').map(Number);
@@ -407,8 +394,13 @@ const data = all.map(({ name, category, tags, d, grid, original }) => ({ name, c
 const made = new Set([...all.map(i => i.name), ...animNames]);
 const planned = fs.readFileSync('src/planned.txt', 'utf8').split(/\r?\n/).filter(l => l.trim() && !l.startsWith('//'))
   .map(l => { const [name, category, note = ''] = l.split('|').map(s => s.trim()); return { name, category, note }; }).filter(p => !made.has(p.name));
-const page = { icons: data, animations: animations.map(({ name, mode, about, times, frames, grid }) => ({ name, mode, about, times, frames, grid })), cursors: cursors.map(({ name, about, hot, d, grid }) => ({ name, about, hot, d, grid })), planned: planned.map(p => p.name), sizes: SIZES };
-let html = fs.readFileSync('src/preview.template.html', 'utf8').replace('/*OVERLAY*/', () => overlay).replace('/*SVG*/', () => [place, still, moving].join('\n'));
+// the AI hand's ten states, shown with the other animations
+const aiHand = Object.entries(hand.states).map(([k, v]) => ({ name: 'ai-hand-' + k, mode: v.loop.mode, about: v.loop.about, times: v.loop.times, frames: v.loop.frames, grid: 7 }));
+const shownHands = [
+  ...Object.entries(handArt).map(([name, d]) => ({ name, d, frames: handMoves[name]?.[1], times: handMoves[name]?.[0] })),
+];
+const page = { icons: data, hands: shownHands, animations: [...animations, ...aiHand].map(({ name, mode, about, times, frames, grid }) => ({ name, mode, about, times, frames, grid })), cursors: cursors.map(({ name, about, hot, d, grid }) => ({ name, about, hot, d, grid })), planned: planned.map(p => p.name), sizes: SIZES };
+let html = fs.readFileSync('src/preview.template.html', 'utf8');
 for (const [k, v] of Object.entries(page)) html = html.replace(`/*${k.toUpperCase()}*/[]`, () => JSON.stringify(v));
 fs.writeFileSync('preview.html', html);
 console.log(`ok    ${pack.length} icons, ${originals.length} originals, ${animations.length} animations, ${cursors.length} cursors, ${planned.length} planned, ${hovers.length} hover motions, ${Object.keys(hand.states).length} hand states, ${Object.keys(handArt).length} hands`);

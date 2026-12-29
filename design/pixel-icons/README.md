@@ -22,7 +22,7 @@ SVG files are in `icons/<size>/` and `animated/<size>/`. Or use the one-file com
 - `<px-hand>` is one hand for the big moments: `welcome`, `waiting`, `thinking`, `loading`, `writing`, `saved`, `done`, `sent`, `error`, `stopped`. Change `state` and it moves there without a jump.
 - Add `label="Delete"` when an icon stands alone without text.
 
-[example.html](example.html) shows all of it. [preview.html](preview.html) lists every icon.
+[example.html](example.html) shows all of it. [preview.html](preview.html) lists every icon and hand. Manager mode there marks icons to delete or change, and "Copy notes" gives the list.
 
 Cursors: load `cursors/cursors.js`. The cursor inverts whatever is under it.
 
