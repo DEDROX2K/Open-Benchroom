@@ -7,7 +7,7 @@ import { typer } from '../typer.js';
 import { addNoticeSource, pokeNotify, remindersOn } from '../notify.js';
 import * as auth from '../auth.js';
 import * as store from './store.js';
-import { aiReady, followUp, moreQuestions, rehearse } from './ai.js';
+import { aiReady, followUp, moreQuestions, rehearse, suggestLinks } from './ai.js';
 import { createRehearsal } from './rehearse.js';
 import { emptyRehearse } from './rehearse-data.js';
 import { STAGES, STAGE_NAMES, STAGE_LINES, PERIODS, PERIOD_PARTS, REQUIRED, LIBRARY, CHECKIN_REQUIRED, CHECKIN_OPTIONAL } from './questions.js';
@@ -29,6 +29,8 @@ import { createSectors } from './sectors.js';
 import { SECTORS, emptySectors } from './sectors-data.js';
 import { createLife } from './life.js';
 import { emptyTimeline } from './life-data.js';
+import { createMap } from './map.js';
+import { emptyMap } from './map-data.js';
 import { waiting } from '../loading.js';
 
 const SIDE = 'benchroom.side', VIEW = 'benchroom.compass.view', HOLD = 'benchroom.compass.hold', NAME = 'benchroom.compass.name', REMINDED = 'benchroom.compass.reminded';
@@ -68,6 +70,8 @@ export function installCompass(host) {
   document.querySelector('header.chrome .bar-mark')?.addEventListener('click', e => {
     if (!open) return;
     e.stopImmediatePropagation();
+    // already on Compass's home, the button is Settings (user, 2026-12-28)
+    if (atHome()) { close(); host.navigate('#/settings'); return; }
     endIntro(); go('home', { cycle: '' }); scroller.scrollTop = 0;
   }, true);
 
@@ -78,10 +82,17 @@ export function installCompass(host) {
     if (text === justAsked) { justAsked = ''; typer(p, t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')).finish(text); }
     return p;
   };
+  const atHome = () => open && !intro && view.screen === 'home';
+  function paintMark() {
+    const mark = document.querySelector('header.chrome .bar-mark'); if (!mark) return;
+    const settings = atHome(), name = settings ? 'Settings' : 'Home';
+    mark.querySelector('.bar-home').innerHTML = icon(settings ? 'settings' : 'home', 14);
+    mark.title = name; mark.setAttribute('aria-label', name);
+  }
   const saveView = () => localStorage.setItem(VIEW, JSON.stringify(view));
   const paintToggle = () => {
     const [to, pic] = open ? ['Benchroom', 'benchroom'] : ['Compass', 'compass'];
-    toggle.innerHTML = `${open ? logoSvg({ height: 14 }) : icon(pic, 14)}<span>${to}</span>`; toggle.title = `Go to ${to}`; toggle.setAttribute('aria-label', `Go to ${to}`);
+    toggle.innerHTML = open ? logoSvg({ height: 14 }) : icon(pic, 14); // the picture says it; the name is in the hover text toggle.title = `Go to ${to}`; toggle.setAttribute('aria-label', `Go to ${to}`);
   };
   const paintStatus = () => { status.textContent = S.status; };
 
@@ -113,7 +124,7 @@ export function installCompass(host) {
     arriving = store.load().catch(e => { started = false; throw e; }).finally(() => { arriving = null; snapshotWords(); });
     return arriving;
   }
-  const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', sides: 'Light and shadow', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
+  const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', sides: 'Light and shadow', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', map: 'Throughline', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
   const hold = screen => { if (arriving && !intro) waiting(TITLES[screen] || 'Compass', arriving, { back: () => close() }).catch(() => {}); };
   const toBenchroom = () => { // the loading screen covers the first switch back, and no other
     if (localStorage.getItem('benchroom.switched')) return close();
@@ -123,14 +134,14 @@ export function installCompass(host) {
   function close() {
     if (!open) return;
     open = false; localStorage.setItem(SIDE, 'app'); endIntro();
-    document.body.classList.remove('compass-open'); side.inert = true; document.getElementById('app').inert = false; paintToggle();
+    document.body.classList.remove('compass-open'); side.inert = true; document.getElementById('app').inert = false; paintToggle(); paintMark();
     store.flush();
   }
   // the screen on show leaves before the next one comes; a second choice made meanwhile replaces the first
   let pending = null;
   function go(screen, more = {}) {
     if (pending) { pending = [screen, more]; return; }
-    const from = open && screen !== view.screen && [home, loops, calibration, sectors, life, fear, sides, review, compare, rehearsal].find(x => x?.el.isConnected);
+    const from = open && screen !== view.screen && [home, loops, calibration, sectors, life, fear, sides, review, map, compare, rehearsal].find(x => x?.el.isConnected);
     if (!from) return enter(screen, more);
     pending = [screen, more];
     hold(screen);
@@ -572,6 +583,35 @@ export function installCompass(host) {
     rehearsal.update();
   }
 
+  // Node map (map.js): each node and link is saved by itself, and the newer copy of each wins.
+  let map = null;
+  function mapScreen() {
+    const data = () => (S.data.map ||= emptyMap());
+    if (!map) {
+      for (const n of data().nodes) for (const f of ['title', 'text', 'tag', 'alt']) seen.set(`map/${n.id}/${f}`, crisisCount(n[f] || '')); // old words don't stop you again
+      for (const l of data().links) seen.set(`map/${l.id}`, crisisCount(l.rel || ''));
+      seen.set('map/step', crisisCount(data().step?.text || ''));
+      map = createMap({
+        data, today: () => ymd(new Date()), watch, back: () => go('home'),
+        // for working on the app: the first day moves one back, so the next zone is open
+        skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`); d.setDate(d.getDate() - 1); data().started = ymd(d); store.save(); },
+        put: (kind, record) => {
+          const list = data()[kind], i = list.findIndex(x => x.id === record.id);
+          if (i < 0) list.push(record); else list[i] = record;
+          store.save();
+        },
+        aiReady: () => aiReady(host) && !S.data.paused, suggest: suggestLinks,
+        // the one next action goes to the task list, under Compass
+        sendStep: (text, notes, date) => store.addAction(text, notes, date), keepStep: step => { data().step = step; store.save(); },
+        openTasks: wbId => host.navigate(`#/workbench/${encodeURIComponent(wbId)}`),
+      });
+    }
+    // day one is the first day it is opened, once what is in Drive has been read
+    if (!data().started && !arriving) { data().started = ymd(new Date()); store.save(); }
+    if (map.el.parentNode !== body) body.replaceChildren(map.el);
+    map.update();
+  }
+
   let review = null;
   function reviewScreen() {
     review ||= createReview({
@@ -681,10 +721,11 @@ export function installCompass(host) {
     if (!open) return;
     const seq = ++renderSeq, c = shown(), top = scroller.scrollTop;
     if (view.screen === 'compare' && !calibrated(S.data.calibration)) view.screen = 'home';
-    const screen = c || ['timeline', 'loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(view.screen) ? view.screen : 'home';
-    const whole = !S.data.paused && ['home', 'loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(screen); // these take the whole side
+    const screen = c || ['timeline', 'loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(view.screen) ? view.screen : 'home';
+    const whole = !S.data.paused && ['home', 'loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(screen); // these take the whole side
     side.classList.toggle('cm-at-home', whole);
-    document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'compare', 'rehearse'].includes(screen) && !S.data.paused));
+    paintMark();
+    document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(screen) && !S.data.paused));
     if (screen !== 'loop' && loops) { loops.destroy(); loops = null; }
     if (screen !== 'calibration' && calibration) { calibration.destroy(); calibration = null; }
     if (screen !== 'fear' && fear) { fear.destroy(); fear = null; }
@@ -692,6 +733,7 @@ export function installCompass(host) {
     if (screen !== 'sectors' && sectors) { sectors.destroy(); sectors = null; }
     if (screen !== 'life' && life) { life.destroy(); life = null; }
     if (screen !== 'review' && review) { review.destroy(); review = null; }
+    if (screen !== 'map' && map) { map.destroy(); map = null; }
     if (screen !== 'compare' && compare) { compare.destroy(); compare = null; }
     if (screen !== 'rehearse' && rehearsal) { rehearsal.destroy(); rehearsal = null; }
     paintStatus(); paintToggle();
@@ -713,6 +755,7 @@ export function installCompass(host) {
     else if (screen === 'sectors') sectorsScreen();
     else if (screen === 'life') lifeScreen();
     else if (screen === 'review') reviewScreen();
+    else if (screen === 'map') mapScreen();
     else if (screen === 'compare') compareScreen();
     else if (screen === 'rehearse') rehearsalScreen();
     else if (screen === 'checkin') checkinScreen(c, seq);

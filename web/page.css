@@ -162,7 +162,7 @@ button.in-node { cursor: var(--cur-pointer, pointer); }
 .pn-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--doc-ink); }
 .pn-btn:disabled { color: var(--doc-rule); }
 .pn-body { overflow: auto; overscroll-behavior: contain; padding: 12px 16px 16px; overflow-wrap: anywhere; }
-.pn-quote { margin: 0 0 12px; padding-left: 12px; border-left: 3px solid var(--doc-rule); color: var(--doc-mute); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pn-quote { margin: 0 0 12px; padding-left: 12px; border-left: 3px solid var(--doc-rule); color: var(--doc-mute); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; border-radius: 0; }
 .pn-ai p, .pn-ai ul, .pn-ai ol { margin: 0 0 8px; }
 .pn-ai ul, .pn-ai ol { padding-left: 24px; }
 .pn-me { margin: 12px 0 8px; color: var(--doc-mute); }

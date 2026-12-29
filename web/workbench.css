@@ -288,8 +288,8 @@ button { border-radius: 4px; }
 .ch:active { cursor: var(--cur-grabbing); }
 .ch svg { width: 16px; height: 16px; pointer-events: none; }
 .ch.is-dragging { opacity: .35; }
-.ch.drop-before { opacity: 1; box-shadow: inset 3px 0 0 var(--blue, #06705A); }
-.ch.drop-after { opacity: 1; box-shadow: inset -3px 0 0 var(--blue, #06705A); }
+.ch.drop-before { opacity: 1; box-shadow: inset 3px 0 0 var(--blue, #06705A); border-radius: 0 4px 4px 0; }
+.ch.drop-after { opacity: 1; box-shadow: inset -3px 0 0 var(--blue, #06705A); border-radius: 4px 0 0 4px; }
 @media (max-width: 700px) { .row--colhead { display: none !important; } }
 .group .date.is-span { font-size: 16px; }
 .group__ai { color: var(--ink); }

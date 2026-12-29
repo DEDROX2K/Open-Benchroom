@@ -10,5 +10,5 @@
 /* under the pointer: the whole row takes the colour, and a + stands beside it (the words don't move) */
 .uf-plus { display: none; position: absolute; right: calc(100% + 8px); top: 0; align-items: center; justify-content: center; width: var(--ds-h-md); height: var(--ds-h-md); border-radius: 4px; background: var(--uf, #E03C34); color: #0F0F0A; font: 400 var(--ds-fs-xl)/1 var(--mono); }
 .uf-row[data-f="4"]:is(:hover, :focus-visible) .uf-plus { display: flex; }
-.uf-row[data-f="4"]:is(:hover, :focus-visible) .uf-text { box-shadow: inset 8px 0 0 var(--uf, #E03C34); }
+.uf-row[data-f="4"]:is(:hover, :focus-visible) .uf-text { box-shadow: inset 8px 0 0 var(--uf, #E03C34); border-radius: 0 4px 4px 0; }
 .uf-pic { display: inline-flex; }

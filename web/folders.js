@@ -30,10 +30,12 @@ export function createFolders({ files, changed, forget, rows }) {
   const current = () => all().find(f => f.id === inside) || null;
   const membersOf = id => (files() || []).filter(f => !isFolder(f) && f.appProperties?.folder === id);
 
-  // Going in or out is movement, never a disappearing and reappearing (user, 2026-12-28): the folder opens and slides
-  // to stand over its files, what was there slides away, and the new files slide up. Coming out, it slides back.
-  const STEP = { duration: 240, easing: 'steps(3, end)' };
-  const slide = (node, from, to, more = {}) => node.animate([{ transform: from }, { transform: to }], { ...STEP, ...more });
+  // Going in or out (user, 2026-12-28): the folder opens and slides to stand over its files. Nothing else moves
+  // sideways: what was there folds up quickly, and what comes is revealed from the top down.
+  const STEP = { duration: 240, easing: 'steps(3, end)' }, QUICK = { duration: 160, easing: 'steps(2, end)' };
+  const SHUT = 'translateY(-12px) scaleY(0)';
+  const fold = node => { node.style.transformOrigin = 'top'; return node.animate([{ transform: 'none' }, { transform: SHUT }], { ...QUICK, fill: 'forwards' }); };
+  const reveal = (node, i) => { node.style.transformOrigin = 'top'; node.animate([{ transform: SHUT }, { transform: 'none' }], { ...QUICK, delay: Math.min(i, 9) * 40, fill: 'backwards' }); };
   const tiles = () => [...el.querySelectorAll('.home-folder[data-id], .hf-back')];
   const keyOf = node => node.dataset.id || 'back';
   const after = ms => new Promise(done => setTimeout(done, ms));
@@ -47,9 +49,9 @@ export function createFolders({ files, changed, forget, rows }) {
     const was = new Map(tiles().map(t => [keyOf(t), t.getBoundingClientRect()]));
     const flip = id || from; // the folder that travels between its place and the head of the list
     if (!still()) {
-      [...rows().map(r => slide(r, 'none', 'translateX(-110vw)', { fill: 'forwards' })),
-        ...tiles().filter(t => keyOf(t) !== flip).map(t => slide(t, 'none', 'translateY(-16px) scale(0)', { fill: 'forwards' }))];
-      await after(STEP.duration); // by the clock: a window nobody is looking at may never say an animation is over
+      rows().forEach(fold);
+      tiles().filter(t => keyOf(t) !== flip).forEach(fold);
+      await after(QUICK.duration); // by the clock: a window nobody is looking at may never say an animation is over
     }
     if (gone) return;
     inside = id; sessionStorage.setItem(SEEN, id);
@@ -59,10 +61,9 @@ export function createFolders({ files, changed, forget, rows }) {
       for (const t of tiles()) {
         const to = t.getBoundingClientRect();
         if (keyOf(t) === flip && start) t.animate([{ transform: `translate(${start.left - to.left}px, ${start.top - to.top}px)`, width: `${start.width}px`, flex: '0 0 auto' }, { transform: 'none', width: `${to.width}px`, flex: '0 0 auto' }], STEP);
-        else if (start) slide(t, `translate(${start.left - to.left}px, ${start.top - to.top}px)`, 'none'); // out from behind the one you left
-        else slide(t, 'translateX(-32px)', 'none');
+        else reveal(t, 0);
       }
-      rows().forEach((r, i) => slide(r, `translateY(${id ? 64 : -64}px)`, 'none', { delay: Math.min(i, 8) * 20, fill: 'backwards' }));
+      rows().forEach((r, i) => reveal(r, i + 1));
     }
     const left = from && !id && el.querySelector(`[data-id="${from}"]`);
     if (left?.draw) { left.busy = true; frames(left.querySelector('.hf-art'), [3, 2, 1, 0].map(open => left.draw({ open })), 80).then(() => { left.busy = false; }); }
@@ -73,7 +74,7 @@ export function createFolders({ files, changed, forget, rows }) {
   function tile(f) {
     const count = membersOf(f.id).length, on = f.id === inside;
     const art = h('span.hf-art');
-    const draw = (o = {}) => folderSvg({ colour: colourOf(f), icon: iconPath(f), count, open: on ? 2 : 0, ...o });
+    const draw = (o = {}) => folderSvg({ colour: colourOf(f), icon: iconPath(f), count, open: on ? 3 : 0, ...o });
     art.innerHTML = draw();
     const open = h('button.hf-open', { type: 'button', 'aria-label': `${nameOf(f)}, ${count} ${count === 1 ? 'file' : 'files'}`, on: { click: () => enter(on ? '' : f.id) } },
       art, h('span.hf-name', nameOf(f)), h('span.hf-count', on ? `${count} ${count === 1 ? 'file' : 'files'}` : String(count)));
@@ -85,8 +86,8 @@ export function createFolders({ files, changed, forget, rows }) {
     ]));
     const node = h('div.home-folder' + (on ? '.on.hf-here' : ''), { 'data-id': f.id, 'data-drop': f.id, style: `--hf:${colourHex(f)}` }, open, more);
     node.draw = draw;
-    node.addEventListener('pointerenter', () => { if (!on && !node.busy) frames(art, [draw({ open: 1 }), draw({ open: 2 })], 80); });
-    node.addEventListener('pointerleave', () => { if (!on && !node.busy) frames(art, [draw({ open: 1 }), draw()]); });
+    node.addEventListener('pointerenter', () => { if (!on && !node.busy) frames(art, [1, 2, 3].map(open => draw({ open })), 80); });
+    node.addEventListener('pointerleave', () => { if (!on && !node.busy) frames(art, [2, 1, 0].map(open => draw({ open }))); });
     if (born.delete(f.id)) {
       node.busy = true;
       frames(art, [.2, .4, .6, .8, 1].map(build => draw({ build, open: 0 })).concat(draw({ open: 2 }), draw({ open: 1 }), draw()), 40).then(() => { node.busy = false; });
@@ -111,7 +112,7 @@ export function createFolders({ files, changed, forget, rows }) {
       sheet.remove();
     }
     play('drop');
-    await frames(art, [d({ open: 3, drop: 16 }), d({ open: 3, drop: 12 }), d({ open: 3, drop: 8 }), d({ open: 3, drop: 4 }), d({ open: 3 }), d({ open: 2 }), d({ open: 1, squash: 1 }), d({ open: 0 })], 40);
+    await frames(art, [d({ open: 3, drop: 8 }), d({ open: 3, drop: 6 }), d({ open: 3, drop: 4 }), d({ open: 3, drop: 2 }), d({ open: 3 }), d({ open: 2 }), d({ open: 1, squash: 1 }), d({ open: 0 })], 40);
     node.busy = false;
   }
 
@@ -120,7 +121,7 @@ export function createFolders({ files, changed, forget, rows }) {
     const here = current();
     const list = here ? [here] : all();
     el.hidden = !list.length && !draft;
-    const back = here ? h('button.hf-back', { type: 'button', 'data-drop': '', on: { click: () => enter('') } }, h('span', { html: icon('back', 14) }), 'All files') : null;
+    const back = here ? h('button.hf-back', { type: 'button', 'data-drop': '', on: { click: () => enter('') } }, h('span.hf-back-ic', { html: icon('back', 14) }), h('span.hf-back-words', 'All files')) : null;
     el.replaceChildren(...[back, ...list.map(tile), here ? null : draft].filter(Boolean));
     // icons outside the app's own set need the pack
     if (!pack && list.some(f => f.appProperties?.icon && !appIconPath(f.appProperties.icon))) loadPack().then(() => { if (!gone) paint(); });
@@ -258,6 +259,13 @@ export function createFolders({ files, changed, forget, rows }) {
     if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest('.home-act, input')) return;
     const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
     let held = null, over = null;
+    // inside a folder, the way out says so while a file is in the hand
+    const waiting = on => {
+      const back = el.querySelector('.hf-back'); if (!back) return;
+      back.classList.toggle('march', on);
+      back.querySelector('.hf-back-ic').classList.toggle('march-beckon', on);
+      back.querySelector('.hf-back-words').textContent = on ? 'Drop here to take it out' : 'All files';
+    };
     const target = (x, y) => [...el.querySelectorAll('[data-drop]')].find(t => { const r = t.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }) || null;
     const hover = t => {
       if (t === over) return;
@@ -280,7 +288,7 @@ export function createFolders({ files, changed, forget, rows }) {
       if (!held) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
         if (!el.querySelector('[data-drop]')) return;
-        held = carry({ pieces: [[row]], x: x0, y: y0 }); row.classList.add('is-carried'); play('lift');
+        held = carry({ pieces: [[row]], x: x0, y: y0 }); row.classList.add('is-carried'); play('lift'); waiting(true);
         last = ev; raf = requestAnimationFrame(roll);
       }
       last = ev;
@@ -292,6 +300,7 @@ export function createFolders({ files, changed, forget, rows }) {
       removeEventListener('pointermove', moved); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
       cancelAnimationFrame(raf);
       if (!held) return;
+      waiting(false);
       const eat = c => { c.preventDefault(); c.stopPropagation(); };
       addEventListener('click', eat, true); setTimeout(() => removeEventListener('click', eat, true), 60);
       const to = ev.type === 'pointerup' && over ? over.dataset.drop : null;

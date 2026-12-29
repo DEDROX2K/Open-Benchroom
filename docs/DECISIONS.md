@@ -209,6 +209,45 @@ The APK is a Trusted Web Activity: the same web app, full screen, run by the pho
 - 2026-12-28 (user): the top bar's AI button says AI on / AI off (the full model name for 3 seconds as it comes on); its panel turns the model on, now or whenever the app opens. So the hosted web app may now also call /api/model/start and /api/model/unload on the relay.
 - 2026-12-28 (user): split screen has no button in the bar: it shows between two tabs under the pointer, and the joint between two split tabs takes them apart.
 - 2026-12-28 (user): Compass explains good and bad as **Light and shadow** (`web/compass/sides.js`): no good or bad traits, two sides of one quality, each with a real moment (Light where it helped, Shadow where it cost). Past, present and future stay apart as the biography. Starting pairs cannot be renamed or removed; the person adds their own and names both sides. No scores or AI. Light stays white and Shadow black in dark mode too (set on the element, not by a dark rule). Saved in `Compass.compass` as `sides`.
+- 2026-12-28 (user, built overnight from their node view plan): **Node map** (`web/compass/map.js`, data `map-data.js`), opened from under the home figure. Past, Present, Future and Reckoning on one canvas; kinds are only for what went wrong or is missing. The person makes every link (drag from a node's dot, or "Link to another"); the local model may suggest some, dashed, kept in memory until accepted. A zone opens on its own day, counted from the first time the map is opened (days 1 to 4); before that its questions read and its answers don't. The last point was still open in the plan: chosen here, `ZONES[].day` in `map-data.js` changes it. Their own drawing of it was not used; it wears the app's look. Saved in `Compass.compass` as `map`. `npm run demo` at `/?reset&map` shows it filled with invented examples.
+
+## 2026-12-28: board, tabs and Compass bar (user)
+
+- Colour strips are sharp rectangles: square corners on the side that carries one, everywhere.
+- A board has no writing box until you reply to a card. An empty board keeps it (there is nowhere else to begin); Enter
+  with nothing chosen opens it for a new question.
+- The board's tools sit next to Back. The name is on the tab; rename from the board menu.
+- Trackpad and wheel work as in Figma (two fingers or wheel move, pinch or Ctrl + wheel zoom, a mouse drag on empty
+  board selects; Space or middle drag moves). This replaces "up and down zooms" of 2026-12-27. Touch still drags to move.
+- Between two tabs, pointing at the gap shows a faint connector line; a click joins them. No icon buttons on either.
+- On Compass's home the house in the bar is Settings. The Compass / Benchroom button is its picture only.
+
+## 2026-12-28: folders (user, second pass)
+
+- A folder flips open: a whole back cover, the front swinging down and out, papers standing up. Never a gap.
+- Going in or out, nothing slides sideways: what was there folds up, what comes is revealed from the top down.
+- File marks keep their own look inside a folder (no folder colour on them).
+- While a file is carried inside a folder, the All files tile marches its dashes and says to drop it there to take it out.
+- Inside a folder the big All files title holds still (no icon motion).
+
+- **Daily review without AI** (user, 2026-12-28, from their pictures): when the AI is off or out of reach, Home's summary button reads "Daily review" and opens counts (completed, updated, created, due soon), a status ring and priority bars across every task list (`web/home-progress.js`, figures in `web/progress-model.js`). The ring covers all tasks, not the last 14 days.
+
+- 2026-12-28, user: nothing is drawn over a panel as it opens (rows of rectangles and crossing lines both removed). Canvases (boards, node map) take the wheel as in `web/canvas-input.js`; a pinch never zooms the app. Node map: wide gutters, one run per wire, a small map, signals walking the wires, zone icons, and a three-way All / Wrong / Aims switch (Flips is in the ledger).
+
+## 2026-12-28: marching dashes, mailbox (user)
+
+- Pointing at a delete button in tasks shows marching dashes round what it would take, not a red highlight.
+- The big All files title folds away while you are inside a folder.
+- A pixel mailbox for notifications was tried and set aside for now: the bell and eye stay (its art is kept in folder-art.js).
+
+- 2026-12-28, user: the node map stays inside a frame and snaps back (never off into empty space, never further out than the whole map); a wire and its signal are the colour of the card it goes to; the blank bar over Compass screens keeps the light and dark button.
+- 2026-12-29, user: the node map's cards are in four colour families (what happened, cost, the story told, what is ahead). Once something is written in the Reckoning, the map ends on one action: pick a card, write one next step and a day, sent to the "Compass" section of Tasks. "Walk the chain" on a card steps through everything wired to it, one card at a time (event, cost, excuse, then what repeats), with the map following.
+
+## 2026-12-29: the AI computer lives on the website (user)
+
+- Tried in the AI button's hover panel and taken out again: the idea is liked, the drawing is not there yet. The app's
+  panel is as before. The computer stays on the website, in "Try it" (`site/computer.js`).
+- 2026-12-29, user: the node map is called **Throughline**. It has an icon per kind, branches step in, the colours can be shown one at a time, "Skip to next day" is on every screen (top right, for everyone, not only from source), "When" is picked from a list, a Timeline view shows the same cards by when, and an animated intro (`web/compass/map-intro.js`) explains it the first time and from the ? button.
 - 2026-12-28 (user): Light and shadow has 28 more built-in pairs under seven headings, after the first four. Headings open and shut; only the first starts open, plus any with a moment in it. The user's "what to write about" line shows when a shadow side is opened. Their words are kept as written.
 - 2026-12-28 (user): in Light and shadow, pressing either side opens both on one page (side by side; one under the other on a phone), with the cursor in the side pressed. This replaces one question at a time on this screen.
 - 2026-12-28 (user): phone task lists size the name so one whole column sits beside it; only the edge of the next one shows, to be swiped in. The cost tile has short, squeezed ends there. The Android app gives the gesture bar the ground colour, light or dark as the phone is (needs a rebuilt APK).

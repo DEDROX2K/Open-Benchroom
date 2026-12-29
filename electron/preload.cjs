@@ -7,7 +7,11 @@ contextBridge.exposeInMainWorld('benchroomWindow', {
   maximize: () => ipcRenderer.send('benchroom:window', 'maximize'),
   close: () => ipcRenderer.send('benchroom:window', 'close'),
   getZoom: () => webFrame.getZoomFactor(),
-  setZoom: z => webFrame.setZoomFactor(Math.min(3, Math.max(0.5, Number(z) || 1))),
+  setZoom: z => {
+    const to = Math.min(3, Math.max(0.5, Number(z) || 1));
+    webFrame.setZoomFactor(to); // at once, so the page can read it back
+    ipcRenderer.send('benchroom:window', 'zoom', to); // and kept for next time
+  },
   fullscreen: () => ipcRenderer.send('benchroom:window', 'fullscreen'),
   onMaximized: fn => ipcRenderer.on('benchroom:maximized', (_e, on) => fn(!!on)),
 });

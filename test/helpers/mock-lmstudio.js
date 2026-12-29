@@ -19,7 +19,8 @@ export function startMockLm({ port = 0, model = 'qwen3.5-9b-uncensored', context
         if (state.delayMs || step?.delayMs) await new Promise(r => setTimeout(r, step?.delayMs ?? state.delayMs));
         if (step?.status && step.status !== 200) { res.writeHead(step.status, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: step.error || 'Model is loading' })); }
         const last = [...(body.messages || [])].reverse().find(m => m.role === 'user')?.content || '';
-        const content = step?.content ?? `A first thought on **${last.slice(0, 60)}**:\n\n- What changes if it works\n- What it costs you\n- The smallest next step`;
+        const pairs = /numbered notes/.test(body.messages?.[0]?.content || '') ? '1 - 7: same hiding\n3 - 24: same stall\n2 - 9: same silence' : null; // Node map suggestions
+        const content = step?.content ?? pairs ?? `A first thought on **${last.slice(0, 60)}**:\n\n- What changes if it works\n- What it costs you\n- The smallest next step`;
         if (body.stream) { // a few words at a time, the way LM Studio streams
           res.writeHead(200, { 'Content-Type': 'text/event-stream' });
           for (const word of content.match(/\S+\s*/g) || []) {

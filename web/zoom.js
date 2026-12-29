@@ -4,6 +4,7 @@
 // A phone or touch tablet is zoomed through the viewport, so the layout itself gets narrower or wider and nothing is
 // measured wrong. In a computer's web browser the browser zooms (a page can't) and says so itself.
 import { h, icon, vanish } from './ui.js';
+import { guardAppZoom } from './canvas-input.js';
 
 const STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 const TOUCH_STEPS = [0.8, 0.9, 1, 1.1, 1.25, 1.5];
@@ -40,6 +41,7 @@ export function changeZoom(dir) {
 }
 
 export function installZoom() {
+  guardAppZoom(); // no pinch ever zooms the app; Ctrl +, - and 0 still do
   const api = desktop();
   if (!api) {
     if (!touch() || window !== window.top) return;

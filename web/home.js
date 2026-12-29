@@ -11,6 +11,8 @@ import { build, still, BEAT } from './game.js';
 import { createDay } from './home-day.js';
 import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
 import { createBriefView, bornButton } from './home-brief.js';
+import { createProgress } from './home-progress.js';
+import { aiState } from './ai-button.js';
 import { typer } from './typer.js';
 import { AiThread } from './aichat.js';
 import { isPhone, noAi } from './device.js';
@@ -66,8 +68,10 @@ export async function renderHome(root, host) {
   const paint = bits => cells.forEach((c, i) => c.classList.toggle('on', bits[i] === '1'));
   const PICTURES = ['010101010', '010111010', '101010101', '000010000'];
   paint(PICTURES[0]);
-  const sumText = h('span', 'Summarize my day');
-  const sumBtn = noAi() ? null : h('button.home-sum', { type: 'button', 'data-ai': '', on: { click: () => runBrief() } },
+  // with no model to write it, the same button opens the day in figures (home-progress.js)
+  const aiOn = () => !noAi() && aiState(host) === 'on';
+  const sumText = h('span', aiOn() ? 'Summarize my day' : 'Daily review');
+  const sumBtn = h('button.home-sum', { type: 'button', on: { click: () => runBrief() } },
     h('span.hm-glyph', { 'aria-hidden': 'true' }, cells), sumText, h('span.hm-bits', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
   let stepping = null;
   const working = on => {
@@ -110,9 +114,14 @@ export async function renderHome(root, host) {
     briefNote.textContent = `Updated ${clock(new Date(b.at))}`;
     ready(true); sumText.textContent = 'Summarize again';
   };
+  const review = createProgress({ files: () => files, open: id => open(id, 'workbench') });
+  const relabel = () => { if (!briefCtl && !brief.isOpen && sumText.textContent !== 'Show summary') sumText.textContent = review.isOpen ? 'Hide review' : aiOn() ? (lastBrief ? 'Summarize again' : 'Summarize my day') : 'Daily review'; };
+  const offStatus = [host.on('status', relabel), host.on('relay', relabel)];
   async function runBrief() {
     if (briefCtl) return;
     if (!brief.isOpen && lastBrief && sumText.textContent === 'Show summary') { brief.show(); sumText.textContent = 'Summarize again'; return; }
+    if (review.isOpen) { review.hide(); relabel(); return; }
+    if (!aiOn()) { brief.hide(); review.show(); sumText.textContent = 'Hide review'; return; }
     briefCtl = new AbortController();
     chatThread = null; chatLog.replaceChildren();
     ready(false); briefNote.textContent = '';
@@ -123,7 +132,7 @@ export async function renderHome(root, host) {
       await brief.finish(unfence(b.text));
       keep(b); play('success');
     } catch (e) {
-      if (!briefCtl?.signal.aborted) { brief.fail(`Couldn’t make it: ${e.message}`); againBtn.hidden = false; sumText.textContent = 'Summarize my day'; }
+      if (!briefCtl?.signal.aborted) { brief.fail(`Couldn’t make it: ${e.message}`); againBtn.hidden = false; sumText.textContent = 'Summarize my day'; review.show(); }
     } finally { briefCtl = null; working(false); }
   }
 
@@ -213,7 +222,7 @@ export async function renderHome(root, host) {
     paintAdd();
     folders.paint();
     const inside = folders.inside;
-    list.classList.toggle('in-folder', !!inside); list.style.setProperty('--hf', folders.colour); // the folder's colour stays on its files
+    all.classList.toggle('is-away', !!inside); // in a folder this is not all your files, so it folds away
     // a kind, the star or a search looks everywhere; otherwise what is in a folder is only there
     const here = f => (inside ? f.appProperties?.folder === inside : !!(off.size || favOnly || q) || !f.appProperties?.folder || !(files || []).some(x => x.id === f.appProperties.folder));
     starred.classList.toggle('on', favOnly); starred.setAttribute('aria-pressed', String(favOnly));
@@ -262,7 +271,7 @@ export async function renderHome(root, host) {
 
   async function load() {
     paintFiles();
-    try { files = await drive.listFiles(); if (await seedStarter(files).catch(() => false)) files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); door.fill(files).catch(() => {}); }
+    try { files = await drive.listFiles(); if (await seedStarter(files).catch(() => false)) files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); review.refresh(); door.fill(files).catch(() => {}); }
     catch (e) {
       if (e instanceof auth.AuthError) return;
       synced.textContent = 'Not synced';
@@ -283,10 +292,10 @@ export async function renderHome(root, host) {
   const door = createDoor(() => host.navigate('#/quotes'));
 
   // ---------- put it together ----------
-  const summary = sec('home-day', h('div.home-bar', line, sumBtn), brief.el);
+  const summary = sec('home-day', h('div.home-bar', line, sumBtn), brief.el, review.el);
   // they come in ten seconds after the app was opened (user); their room is kept, so nothing moves when they do
   const wait = 10000 - performance.now();
-  if (wait > 0) { summary.classList.add('home-wait'); setTimeout(() => { summary.classList.remove('home-wait'); if (summary.isConnected) build([line, sumBtn].filter(Boolean)); }, wait); }
+  if (wait > 0) { summary.classList.add('home-wait'); setTimeout(() => { summary.classList.remove('home-wait'); if (summary.isConnected) build([line, sumBtn]); }, wait); }
   const main = h('div.home-main', h('div.home-col', summary), band,
     h('div.home-col', sec('home-files', filesBar, folders.el, list)));
   const page = h('div.screen.tk-page.home-page', head, h('div.home-body', day.el, main), door.el);
@@ -327,8 +336,8 @@ export async function renderHome(root, host) {
     peekTimes(rowsAt + (Math.min(list.children.length, 24) + 4) * BEAT);
   }
   scanAll().catch(() => {});
-  if (!cached && briefingAuto() && files && !noAi()) runBrief();
-  return () => { gone = true; folders.destroy(); door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
+  if (!cached && briefingAuto() && files && aiOn()) runBrief();
+  return () => { gone = true; offStatus.forEach(off => off?.()); review.hide(); folders.destroy(); door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
 }
 
 // a high five the first time Home opens in a sitting

@@ -21,7 +21,7 @@ export const show = el => el.classList.remove('gm-later');
 const frame = clipPath => ({ clipPath, easing: 'step-end' });
 const DOT = 'inset(50% 50% 50% 50% round 4px)', LINE = 'inset(46% -200px 46% -200px round 4px)', FULL = 'inset(-200px -200px -200px -200px round 4px)';
 export const OPEN = [frame(DOT), frame(LINE), frame(FULL), frame(FULL)];
-const SHUT = [frame(FULL), frame(LINE), frame(DOT), frame(DOT)];
+export const SHUT = [frame(FULL), frame(LINE), frame(DOT), frame(DOT)];
 const AWAY = {
   wipe: SHUT,
   roll: SHUT,

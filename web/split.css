@@ -28,18 +28,17 @@ html.in-pane .cd-fab, html.in-pane .immerse { display: none !important; }
 /* the two tabs of a split sit together, filled, with a line from one to the other; the one in hand is white */
 .chrome .bar-tabs .tab.pair { background: #DEDEE2; color: #16171F; }
 .chrome .bar-tabs .tab.pair.on { background: #fff; }
-/* the joint: a line from one tab to the other; pointing at it offers to take them apart */
+/* the joint: a line from one tab to the other; pointing at it fades the line, a click takes them apart */
 .chrome .tab-link { position: relative; flex: none; align-self: center; width: 24px; height: 28px; margin: 0 -4px; padding: 0; border: 0; background: none; -webkit-app-region: no-drag; cursor: var(--cur-pointer, pointer); }
 .tab-link::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: #14D3A8; }
 .tab-link::after { content: ''; position: absolute; left: 0; top: 11px; width: 6px; height: 6px; background: #14D3A8; box-shadow: 18px 0 0 #14D3A8; }
-.tab-link span { position: relative; z-index: 1; display: none; width: 20px; height: 20px; margin: 0 auto; place-items: center; border-radius: 4px; background: #0F0F0A; color: #fff; }
-.tab-link:hover span, .tab-link:focus-visible span { display: grid; }
-/* between two tabs that are not joined: shows itself only under the pointer */
+.tab-link:hover, .tab-link:focus-visible { opacity: .4; }
+/* between two tabs that are not joined: under the pointer, the same line, faint; a click joins them */
 .chrome .tab-gap { position: relative; z-index: 2; flex: none; align-self: center; width: 0; height: 28px; margin: 0 -2px; }
 .tab-split { position: absolute; left: -6px; top: 0; width: 12px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: none; color: transparent; -webkit-app-region: no-drag; cursor: var(--cur-pointer, pointer); }
-.tab-split svg { opacity: 0; }
-.tab-split:hover, .tab-split:focus-visible { left: -14px; width: 28px; background: #14D3A8; color: #06352B; }
-.tab-split:hover svg, .tab-split:focus-visible svg { opacity: 1; }
+.tab-split:hover, .tab-split:focus-visible { left: -12px; width: 24px; opacity: .4; }
+.tab-split:hover::before, .tab-split:focus-visible::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: #14D3A8; }
+.tab-split:hover::after, .tab-split:focus-visible::after { content: ''; position: absolute; left: 0; top: 11px; width: 6px; height: 6px; background: #14D3A8; box-shadow: 18px 0 0 #14D3A8; }
 body.tab-carrying .tab-gap { display: none; }
 
 /* unsplitting: where each half went */

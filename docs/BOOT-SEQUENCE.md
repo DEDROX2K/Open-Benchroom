@@ -54,8 +54,9 @@ there for any other reply that should write itself.
 
 ## Opening a window
 
-Anything that opens (menu, panel, calendar) uses `bootIn()` / `bootOut()` from `web/opening.js`: two lines cross it, upright
-rectangles grow until it is covered, and they shrink away with the screen underneath. A menu lies **over** the page, slim
+Anything that opens (menu, panel, calendar) uses `bootIn()` / `bootOut()` from `web/opening.js`: it expands into place from its middle, in its own
+colour, and leaves the same way. **Nothing is drawn over it** (user, 2026-12-28: no rows of upright rectangles, no
+crossing lines with squares; they flash in people's eyes). A menu lies **over** the page, slim
 and upright, on a solid ground with a 2px edge; it never pushes the page down.
 
 ## Which shape

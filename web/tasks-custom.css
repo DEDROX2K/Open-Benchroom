@@ -265,9 +265,7 @@
 }
 .wb-root.is-embed .row-del { display: none; }
 .wb-root.is-embed .group .scroll { margin: -2px; padding: 2px; }
-.group .row--item.is-doomed { border-radius: 4px; background: rgba(196, 38, 46, .14); outline: 2px solid #C4262E; }
-.group .row--item.is-doomed > :not(.row-del) { opacity: .45; }
-.group.is-doomed, .group.is-asking { border-radius: 4px; background: rgba(196, 38, 46, .1); outline: 2px solid #C4262E; outline-offset: 6px; }
-.group:is(.is-doomed, .is-asking) .row > :not(.group__bar) { opacity: .45; }
-.group:is(.is-doomed, .is-asking) .group__bar > :not(.group__del) { opacity: .45; }
+/* what a delete would take gets the marching dashes (.march, ds.css); no red wash, nothing dimmed (user, 2026-12-28) */
+.group.march { position: relative; --march-out: -8px; }
+.row-del .march-beckon, .group__del .march-beckon { color: #C4262E; --nudge: translateY(-4px); }
 .group .numwrap:focus-within .numin { background: none !important; } /* one box, not a grey one inside the tile */

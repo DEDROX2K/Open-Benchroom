@@ -1,12 +1,19 @@
 // Desktop glue for the Electron shell. Same interface as server/core/desktop.js (the Edge fallback),
 // so modules call api.desktop.openWindow / startHotkey / helperCommand without knowing which one runs.
-import { BrowserWindow, globalShortcut, ipcMain, shell } from 'electron';
+import { app as electron, BrowserWindow, globalShortcut, ipcMain, shell } from 'electron';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ICON = path.join(HERE, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const PRELOAD = path.join(HERE, 'preload.cjs');
+
+// The zoom is ours to remember, in the window data: what Chromium keeps for an address can come back after a reset,
+// so every page is put at the saved size as it loads (100% until you choose).
+const zoomFile = () => path.join(electron.getPath('userData'), 'zoom.json');
+const inRange = z => Math.min(3, Math.max(0.5, Number(z) || 1));
+const savedZoom = () => { try { return inRange(JSON.parse(fs.readFileSync(zoomFile(), 'utf8')).zoom); } catch { return 1; } };
 
 const LOCAL = /^(127\.0\.0\.1|localhost)$/;
 const isLocal = url => { try { return LOCAL.test(new URL(url).hostname); } catch { return false; } };
@@ -27,10 +34,14 @@ export class ElectronDesktop {
   constructor({ logger }) {
     this.logger = logger; this.accelerator = null; this.hotkeyState = null; this.lastFocused = null;
     // The window buttons the page draws (no native title bar).
-    ipcMain.on('benchroom:window', (e, cmd) => {
+    ipcMain.on('benchroom:window', (e, cmd, value) => {
       const win = BrowserWindow.fromWebContents(e.sender);
       if (!win || !isLocal(e.senderFrame?.url || '')) return;
-      if (cmd === 'minimize') win.minimize();
+      if (cmd === 'zoom') {
+        e.sender.setZoomFactor(inRange(value));
+        try { fs.writeFileSync(zoomFile(), JSON.stringify({ zoom: inRange(value) })); } catch (err) { this.logger.log('Zoom not saved:', err.message); }
+      }
+      else if (cmd === 'minimize') win.minimize();
       else if (cmd === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize();
       else if (cmd === 'close') win.close();
       else if (cmd === 'fullscreen') e.sender.executeJavaScript('document.documentElement.requestFullscreen()', true).catch(() => {}); // Esc leaves it
@@ -47,6 +58,7 @@ export class ElectronDesktop {
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true, preload: PRELOAD },
     });
     win.once('ready-to-show', () => win.show());
+    win.webContents.on('dom-ready', () => win.webContents.setZoomFactor(savedZoom()));
     win.on('focus', () => { this.lastFocused = win; });
     const sendMax = () => { if (!win.isDestroyed()) win.webContents.send('benchroom:maximized', win.isMaximized()); };
     win.on('maximize', sendMax); win.on('unmaximize', sendMax); win.webContents.on('did-finish-load', sendMax);

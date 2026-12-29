@@ -325,7 +325,7 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 .cp-voices { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 8px 10px 0; }
 .cp-voices .chip { height: 24px; padding: 0 8px; border: 0; background: none; color: var(--paper-2); font: 12px var(--sans); text-transform: none; }
 .cp-voices .chip.on { background: var(--hot); color: var(--on-hot); }
-.cp-quote { margin: 8px 10px 0; padding: 6px 8px; border-left: 3px solid var(--hot); background: rgba(6, 112, 90,.07); font: 12px/1.4 var(--sans); display: flex; gap: 8px; }
+.cp-quote { margin: 8px 10px 0; padding: 6px 8px; border-left: 3px solid var(--hot); background: rgba(6, 112, 90,.07); font: 12px/1.4 var(--sans); display: flex; gap: 8px; border-radius: 0; }
 .cp-quote .cp-q { flex: 1; } .cp-quote button { border: 0; background: none; color: var(--paper-2); font: 12px var(--sans); }
 .cp-log { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .cp-hint { color: var(--paper-2); font: 12px/1.5 var(--sans); text-transform: none; }
@@ -393,7 +393,7 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 :root { --tabs-h: 0px; }
 .bar-tabs { position: static; flex: 0 1 auto; min-width: 0; height: auto; align-self: stretch; z-index: auto; margin-left: 4px; background: none; border: 0; }
 .chrome .tab { padding: 0 6px 0 14px; border-right: 0; border-left: 1px solid var(--line); max-width: 200px; }
-.chrome .tab.on { box-shadow: inset 0 -3px 0 var(--hot); background: var(--bg-up); }
+.chrome .tab.on { box-shadow: inset 0 -3px 0 var(--hot); background: var(--bg-up); border-radius: 0; }
 .chrome .tab.temp { padding-right: 14px; cursor: var(--cur-default); }
 .tab-new { -webkit-app-region: no-drag; flex: none; align-self: stretch; width: 40px; display: grid; place-items: center; border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink-2); }
 .tab-new:hover { background: var(--hover); color: var(--ink); }

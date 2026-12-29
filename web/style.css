@@ -128,7 +128,7 @@ textarea.field { resize: vertical; line-height: 20px; }
 /* ---------- title bar: logo block, tabs, tools, window buttons ---------- */
 .chrome {
   position: fixed; top: 0; left: 0; right: 0; z-index: 70; display: flex; align-items: center; gap: 4px; height: var(--chrome-h);
-  border-top: 4px solid var(--brand); background: var(--chrome); user-select: none; -webkit-app-region: drag;
+  border-top: 4px solid var(--brand); background: var(--chrome); user-select: none; -webkit-app-region: drag; border-radius: 0;
 }
 .chrome button, .ch-tab { -webkit-app-region: no-drag; }
 .ch-logo { display: flex; align-items: center; justify-content: center; align-self: stretch; width: 88px; flex: none; margin-right: 2px; padding: 0; border: 0; background: var(--brand); }
@@ -317,7 +317,7 @@ button.list-row:hover { background: var(--hover); }
 .stage .detail h5 { margin: 10px 0 4px; font-family: var(--sans); font-size: 11px; font-weight: 500; color: var(--ink-3); }
 .json { margin: 0; padding: 8px 10px; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); font-family: var(--mono); font-size: 11px; line-height: 17px; white-space: pre-wrap; word-break: break-word; color: var(--ink-2); }
 .warnline { color: var(--warn); font-size: 12px; margin: 2px 0; }
-.errbox { margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 7%, var(--card)); color: var(--bad); font-size: 12px; }
+.errbox { margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 7%, var(--card)); color: var(--bad); font-size: 12px; border-radius: 0; }
 .pausebox { margin: 0 0 12px; padding: 12px; border: 1px solid var(--brand); border-radius: var(--r-md); background: var(--card); }
 .pausebox textarea { font-family: var(--sans); font-size: 11px; min-height: 220px; }
 
@@ -334,7 +334,7 @@ button.list-row:hover { background: var(--hover); }
 .strip button.today:not(.on) { border-color: var(--brand); }
 .jday { font-family: var(--sans); font-size: 11px; color: var(--ink-3); }
 .jmain h1 { margin: 8px 0 12px; font-size: 24px; line-height: 1.3; }
-.jprompt { margin: 4px 0 14px; padding: 8px 12px; border-left: 3px solid var(--brand); background: var(--card); font-size: 14px; color: var(--ink-2); }
+.jprompt { margin: 4px 0 14px; padding: 8px 12px; border-left: 3px solid var(--brand); background: var(--card); font-size: 14px; color: var(--ink-2); border-radius: 0; }
 .jtext { width: 100%; min-height: 60vh; padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--r-lg); outline: 0; resize: vertical; background: var(--card); font-size: 16px; line-height: 27px; }
 .jtext:focus { border-color: var(--line-2); }
 .jsave { margin-top: 8px; font-family: var(--sans); font-size: 11px; color: var(--ink-3); min-height: 16px; }
@@ -407,7 +407,7 @@ body.quick-open .qpanel { transform: none; }
 .qm-text pre { margin: 6px 0 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--panel); border: 1px solid var(--line); overflow: auto; }
 .qm-text pre code { padding: 0; background: none; color: var(--ink); }
 .qm-text h2, .qm-text h3, .qm-text h4, .qm-text h5 { margin: 4px 0 6px; font-size: 14px; font-weight: 600; }
-.qm.err { border-left: 3px solid var(--bad); color: var(--bad); }
+.qm.err { border-left: 3px solid var(--bad); color: var(--bad); border-radius: 0; }
 @keyframes qp-in { from { opacity: 0; transform: translateY(4px); } }
 
 .qp-comp { flex: none; padding: 8px 14px 14px; }
@@ -467,7 +467,7 @@ input.rename { width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 
 }
 
 /* ===== Figma shell: logo + blue line = Home, grey tabs, window squares, icon rail, centred card on an empty canvas ===== */
-.chrome { height: var(--chrome-h); border-top-width: 7px; background: var(--bg); }
+.chrome { height: var(--chrome-h); border-top-width: 7px; background: var(--bg); border-radius: 0; }
 .ch-logo { width: 106px; margin-right: 4px; }
 .ch-tab { height: 42px; border-radius: 4px; padding: 0 12px 0 16px; background: var(--tab); color: #000; font-family: var(--sans); font-size: 16px; font-weight: 700; }
 .ch-tab:not(.on) { background: color-mix(in srgb, var(--tab) 100%, #fff 45%); background: #e6e6e6; }

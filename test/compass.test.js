@@ -5,6 +5,7 @@ import { scores, STATEMENTS } from '../web/compass/traits.js';
 import { blankFear, liveFears, draftFear, reached, pickBody, column, moveFear } from '../web/compass/fear-data.js';
 import { STARTERS, GROUPS as SIDE_GROUPS, livePairs, blankPair, isEmpty, hasMoment, posAfter, preview } from '../web/compass/sides-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
+import { SEEDS, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, INDENT, NODE_W, NODE_H } from '../web/compass/map-data.js';
 import { liveMoments, rangeFor, dateLabel } from '../web/compass/life-data.js';
 import { hasCrisis, crisisCount, crisisLine } from '../web/compass/safety.js';
 
@@ -158,6 +159,88 @@ test('light and shadow: each pair merges by its newer copy, and a removed one st
 test('light and shadow: a moment is shown as plain words', () => {
   assert.equal(preview('## A day\n\n- I **kept** going, [again](https://x.test)\n\n![pic](drive:1)'), 'A day I kept going, again');
   assert.equal(preview(''), '');
+});
+
+const node = (id, zone, type, more = {}) => ({ id, zone, type, title: id, text: '', tag: '', at: 1, made: 1, ...more });
+
+test('node map: no kind is for what went well, and every question fits its zone', () => {
+  assert.ok(!Object.values(TYPES).some(t => /success|win|good$/i.test(t.name)));
+  for (const s of SEEDS) assert.ok(typesFor(s.zone).includes(s.type), s.id);
+});
+
+test('node map: a zone opens on its day and stays open', () => {
+  assert.equal(dayOf('', '2027-01-09'), 1);
+  assert.equal(dayOf('2027-01-04', '2027-01-04'), 1);
+  assert.equal(dayOf('2027-01-04', '2027-01-06'), 3);
+  assert.equal(dayOf('2027-01-04', '2027-03-01'), 4);
+  assert.equal(dayOf('2027-01-04', '2027-01-01'), 1);
+  assert.deepEqual(ZONES.map(z => isOpen(z.id, 2)), [true, true, false, false]);
+});
+
+test('node map: the newer copy wins, a removed node takes its links, and the first day stays the first', () => {
+  const a = { started: '2027-01-05', nodes: [node('a', 'p', 'event'), node('b', 'p', 'cost')], links: [{ id: linkId('b', 'a'), a: 'a', b: 'b', rel: 'caused', at: 1 }] };
+  const b = { started: '2027-01-04', nodes: [{ id: 'b', gone: true, at: 2 }], links: [] };
+  const m = mergeMap(a, b);
+  assert.equal(m.started, '2027-01-04');
+  assert.equal(liveLinks(m).length, 0);
+  assert.equal(mergeData({ ...emptyData(), map: a }, { ...emptyData(), map: b }).map.nodes.length, 2);
+  assert.equal(mergeData(emptyData(), { ...emptyData(), map: undefined }).map.nodes.length, 0);
+});
+
+test('node map: links are worded from what they join; flips and clusters are counted across zones', () => {
+  const nodes = [node('e', 'p', 'event'), node('f', 't', 'flip'), node('x', 'p', 'excuse', { tag: 'Later' }), node('y', 'f', 'excuse', { tag: 'later ' }), node('aim', 'f', 'aim')];
+  const links = [{ a: 'f', b: 'e' }, { a: 'e', b: 'x' }];
+  assert.equal(relFor(nodes[0], nodes[2]), 'excused by');
+  assert.equal(relFor(nodes[0], nodes[1]), 'retold as');
+  assert.deepEqual(flips(nodes, links).map(([a, b]) => [a.id, b.id]), [['e', 'f']]);
+  assert.deepEqual(clusters(nodes).map(([t, list]) => [t, list.length]), [['later', 2]]);
+  assert.deepEqual([...shownBy('ahead', nodes, links)], ['aim']);
+  assert.equal(shownBy('all', nodes, links).size, 5);
+});
+
+test('node map: nothing is laid on anything else, and a moved node stays put', () => {
+  const nodes = Array.from({ length: 30 }, (_, i) => node('n' + i, ZONES[i % 4].id, i % 3 ? 'excuse' : 'event', { made: i }));
+  const links = [{ a: 'n0', b: 'n4' }, { a: 'n0', b: 'n8' }, { a: 'n1', b: 'n2' }];
+  const { at } = layout(nodes, links);
+  const boxes = [...at.values()];
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= NODE_W || Math.abs(a.y - b.y) >= NODE_H);
+  assert.equal(at.get('n4').x, at.get('n0').x + INDENT); // a cost or excuse steps in under what it hangs off
+  assert.ok(at.get('n4').y > at.get('n0').y);
+  assert.deepEqual(layout([{ ...nodes[0], x: 500, y: 600 }], []).at.get('n0'), { x: 500, y: 600 });
+  assert.match(route(at.get('n0'), at.get('n4')).d, /^M/);
+});
+
+test('node map: suggestions are read loosely, and never repeat or invent a pair', () => {
+  const reply = '<think>1-2: no</think>\n1. 1 - 2: same deflection\n- 3 and 4: "same stall."\n2-1: again\n5 - 9: unknown\n2 - 2: itself\nSome talk about 1.';
+  assert.deepEqual(parsePairs(reply, 4), [{ a: 0, b: 1, rel: 'same deflection' }, { a: 2, b: 3, rel: 'same stall' }]);
+  assert.deepEqual(parsePairs('1 - 2: same', 4, [[2, 1]]), []);
+  const [, user] = suggestMessages('voice', [node('a', 'p', 'event'), node('b', 't', 'excuse')], [[1, 2]]);
+  assert.match(user.content, /^1\. \[Past, Event\] a:/);
+  assert.match(user.content, /Already joined: 1 - 2/);
+});
+
+test('node map: the newer next step wins when two copies meet', () => {
+  const step = at => ({ id: 'a', text: 't' + at, date: '2027-01-09', at });
+  assert.equal(mergeMap({ step: step(1) }, { step: step(2) }).step.text, 't2');
+  assert.equal(mergeMap({ step: step(3) }, {}).step.text, 't3');
+  assert.equal(mergeMap({}, {}).step, null);
+});
+
+test('node map: a chain is told event, cost, excuse, then what repeats, starting from the picked card', () => {
+  const n = (id, type, made) => ({ id, zone: 'p', type, made });
+  const nodes = [n('r', 'repeat', 1), n('x', 'excuse', 2), n('e1', 'event', 3), n('c', 'cost', 4), n('e2', 'event', 5), n('alone', 'event', 6)];
+  const links = [['e1', 'x'], ['e1', 'c'], ['e1', 'r'], ['e2', 'r']].map(([a, b]) => ({ a, b }));
+  assert.deepEqual(chain('e1', nodes, links), ['e1', 'c', 'x', 'e2', 'r']);
+  assert.deepEqual(chain('e2', nodes, links), ['e2', 'e1', 'c', 'x', 'r']);
+  assert.deepEqual(chain('alone', nodes, links), ['alone']);
+});
+
+test('node map: when a card was is read from the choice, or from older words', () => {
+  assert.equal(periodOf({ zone: 'p', when: 'Teens, 13 to 17' }), 'Teens, 13 to 17');
+  assert.equal(periodOf({ zone: 'p', when: 'age 9-22' }), 'Childhood, 0 to 12');
+  assert.equal(periodOf({ zone: 't', when: 'last 2 years' }), 'Past few years');
+  assert.equal(periodOf({ zone: 'f', when: '' }), 'Some day');
+  for (const zone of ZONES) assert.ok(PERIODS.includes(periodOf({ zone: zone.id })));
 });
 
 test('light and shadow: every built-in pair has its own id and both names, under a heading', () => {

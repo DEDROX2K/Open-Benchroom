@@ -52,38 +52,41 @@ function paths(g, keep, move) {
 const svg = (w, h, cell, body, cls) => `<svg class="${cls}" width="${w * cell}" height="${h * cell}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${body}</svg>`;
 
 /* ---------- the folder ---------- */
-const W = 38, H = 33;
-/** Flat, seen straight on, traced cell for cell from the user's picture (2026-12-28): the front with its stepped tab,
- *  the edge of each paper down its right, the back cover's edge last, one strip of floor along the bottom.
- *  count 0..3: papers in it, one a file. open 0..3: the front tilts towards you and the papers come out a little. build 0..1: how much of it
- *  exists. fall 0..4: coming apart. drop: the front paper is on its way in, this many cells above its place. squash: the
- *  front's one bounce. */
+const W = 40, H = 33;
+/** Closed it is the user's picture (2026-12-28): the front with its stepped tab, the edge of each paper down its
+ *  right, the back cover's edge last. Behind them the back cover is whole, so opening never shows a gap: the front swings
+ *  down and leans out towards you (to the left: the folder faces that way, its depth goes off to the right), the inside comes into view and the papers stand up out of it.
+ *  count 0..3: papers in it, one a file. open 0..3: how far the front has swung. build 0..1: how much of it exists.
+ *  fall 0..4: coming apart. drop: the front paper is on its way in, this many cells above its place. squash: the front's
+ *  one bounce. */
 export function folderSvg({ colour = 'yellow', icon = null, count = 0, open = 0, build = 1, fall = 0, drop = null, squash = 0, cell = 2 } = {}) {
   const c = FOLDER_COLOURS[colour] || FOLDER_COLOURS.yellow;
   const g = canvas(W, H);
-  const n = Math.max(0, Math.min(3, count));
-  const x0 = 3 + (3 - n), y0 = 8;      // thin ones stay in the middle of their box
+  const n = Math.max(0, Math.min(3, count)), o = Math.max(0, Math.min(3, open));
+  const x0 = 5 + (3 - n), y0 = 8;      // thin ones stay in the middle of their box; the room on the left is for the front to swing into
   const edge = x0 + 23 + n * 2;        // the back cover's edge, one paper further right for each file
-  const at = (cells, colour_) => cells.map(([x, y]) => [x0 + x, y0 + y, colour_]);
+  const lower = [0, 1, 2, 3][o], lean = [0, .04, .08, .12][o], rise = [0, 1, 2, 3][o]; // it only needs to open a little (user)
 
-  // the back cover: its edge on the right, and the bit of its tab that shows behind the front's
-  const back = rect(edge, y0 + 7 + n, edge, y0 + 22, c.b)
-    .concat(at([[11, 1], [12, 1], [13, 1], [14, 1], [12, 2], [13, 2], [14, 2], [15, 2]], c.b));
+  // the back cover, whole, its tab a step behind the front's; it starts in from the front's left edge, so it never peeks out there
+  const back = [];
+  for (let x = x0 + 3; x <= edge; x++) {
+    const d = x - x0, top = d <= 14 ? 1 : d === 15 ? 2 : d === 16 ? 3 : d < edge - x0 ? 4 : 5;
+    for (let y = y0 + top; y <= y0 + 22; y++) back.push([x, y, x === edge ? c.b : y === y0 + top ? c.y : c.o]);
+  }
   g.layer(back);
-  for (const [x, y] of [[10, 0], [16, 1], [17, 2]]) g.put(x0 + x, y0 + y, INK); // the picture's heavier corners
-  // the papers, furthest first; tilted, they slide up out of it
-  const rise = [0, 3, 5, 6][open] || 0;
+  // the papers, furthest first; with the folder open they stand up out of it, each a step higher than the one in front
   for (let i = n - 1; i >= 0; i--) {
     // one on its way in is the front sheet itself, coming straight down into its own place: it never crosses another
-    const above = i === 0 && drop ? drop : 0;
-    g.layer(rect(x0 + 9, y0 + 6 + i - Math.max(0, rise - i) - above, x0 + 23 + i * 2, y0 + 21 - above, PAPER));
+    const above = i === 0 && drop ? Math.min(drop, 8) : 0, up = Math.max(0, rise - i) + above;
+    g.layer(rect(x0 + 5, y0 + 6 + i - up, x0 + 23 + i * 2, y0 + 21 - above, (x, y) => (o && (y - (y0 + 6 + i - up)) % 4 === 2 && x > x0 + 8 && x < x0 + 20 + i * 2 ? SHADE : PAPER)));
   }
-  // the front: tilted, each row leans a little further out than the one under it. Only the front, so the papers stay crisp
-  const tilt = y => Math.round((Math.max(0, y0 + 22 - y) * Math.min(open, 3)) / 22);
-  const top = x => (x <= 9 ? 1 : x === 10 ? 2 : x === 11 ? 3 : x <= 18 ? 4 : x - 14); // its top edge, down from the tab
+  // the front: hinged along the floor, its top comes down and each row leans further out than the one under it
+  const top = x => (x <= 9 ? 1 : x === 10 ? 2 : x === 11 ? 3 : x <= 18 ? 4 : x - 14); // its closed top edge, down from the tab
+  const at = x => 22 - Math.round(((22 - top(x)) * (21 - lower)) / 21) + squash;
+  const shift = y => -Math.round((y0 + 22 - y) * lean); // towards you, never into the folder
   const front = [];
   for (let x = 1; x <= 21; x++) {
-    for (let y = top(x) + squash; y <= 22; y++) front.push([x0 + x - tilt(y0 + y), y0 + y, y === top(x) + squash || x === 21 ? c.h : x === 1 ? c.o : c.y]);
+    for (let y = at(x); y <= 22; y++) front.push([x0 + x + shift(y0 + y), y0 + y, y === at(x) || x === 21 ? c.h : x === 1 ? c.o : c.y]);
   }
   g.layer(front);
   for (let x = x0 + 1; x <= edge; x++) { g.put(x, y0 + 22, c.o); g.put(x, y0 + 23, INK); } // the floor, unbroken
@@ -91,7 +94,10 @@ export function folderSvg({ colour = 'yellow', icon = null, count = 0, open = 0,
   const keep = build < 1 ? (x, y) => (H - y) + noise(x, y) <= build * (H + 6) : fall ? (x, y) => noise(x >> 2, y >> 2) >= fall * 2 - 2 : null;
   const move = fall ? (x, y) => [((x >> 2) - 4) * Math.floor(fall / 2), Math.floor((fall * fall * (1 + noise(x >> 2, y >> 2))) / 5)] : null;
   let body = paths(g, keep, move);
-  if (icon && build >= 1 && !fall) body += `<path transform="translate(${x0 + 4 - tilt(y0 + 14)} ${y0 + 7 + squash})" fill="${c.b}" d="${icon}"/>`;
+  if (icon && build >= 1 && !fall) { // the picture on the front leans and foreshortens with it
+    const y = y0 + 7 + Math.round(lower * .75) + squash, mid = y0 + 14 + Math.round(lower / 2);
+    body += `<path transform="translate(${x0 + 4 + shift(mid)} ${y}) skewX(${Math.round(Math.atan(lean) * 180 / Math.PI)}) scale(1 ${(1 - lower / 18).toFixed(2)})" fill="${c.b}" d="${icon}"/>`;
+  }
   return svg(W, H, cell, body, 'px-folder');
 }
 
@@ -126,13 +132,28 @@ export function fileSvg({ kind = 'page', fold = 0, build = 1, shred = 0, cell = 
 
 /* ---------- playing frames: whole pictures, one after another ---------- */
 const playing = new WeakMap();
-/** frames: strings of SVG. The last one stays. Resolves when it is done; a newer play on the same box wins. */
+/** frames: strings of SVG. The last one stays. Resolves when it is done; a newer play on the same box wins, and the one
+ *  it cuts off resolves too, so nothing that was waiting for it is left waiting. */
 export function frames(box, list, ms = 80) {
-  clearTimeout(playing.get(box));
+  const old = playing.get(box);
+  if (old) { clearTimeout(old.timer); old.done(); playing.delete(box); }
   if (still()) { box.innerHTML = list[list.length - 1]; return Promise.resolve(); }
   return new Promise(done => {
     let n = 0;
-    const step = () => { box.innerHTML = list[n]; if (++n < list.length) playing.set(box, setTimeout(step, ms)); else playing.set(box, setTimeout(done, ms)); };
+    const step = () => { box.innerHTML = list[n]; playing.set(box, { done, timer: setTimeout(++n < list.length ? step : () => { playing.delete(box); done(); }, ms) }); };
     step();
   });
+}
+
+/* ---------- the mailbox: the bar's notifications. flag 0 down, 1 on its way, 2 up ---------- */
+export function mailboxSvg({ flag = 0, cell = 2 } = {}) {
+  const g = canvas(15, 14);
+  // the post, then the box with its rounded top and its darker door end
+  g.layer(rect(5, 10, 6, 12, '#A85A28'));
+  g.layer(rect(3, 3, 8, 3, '#C4F4F9').concat(rect(2, 4, 9, 4, '#55CDDA'), rect(1, 5, 10, 9, (x) => (x <= 3 ? '#2F97A8' : '#55CDDA'))));
+  const red = '#F0645C', pole = '#C23A33';
+  if (flag >= 2) g.layer(rect(11, 1, 11, 7, pole).concat(rect(12, 1, 13, 3, red)));
+  else if (flag === 1) g.layer([[9, 7, pole], [10, 6, pole], [11, 5, pole], [12, 4, pole]].concat(rect(12, 2, 13, 3, red)));
+  else g.layer(rect(7, 7, 10, 7, pole).concat(rect(11, 7, 13, 9, red)));
+  return svg(15, 14, cell, paths(g), 'px-mail');
 }

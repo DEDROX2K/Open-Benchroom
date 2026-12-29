@@ -9,6 +9,7 @@ import { oneShot } from '../aichat.js';
 import { topbar } from '../settings.js';
 import { GraphView, GRAPH_Z } from './graph.js';
 import { Minimap } from './minimap.js';
+import { wheelMove } from '../canvas-input.js';
 import { look, shapeSvg, hl, trace } from '../shapes.js';
 import { ServerStore, DriveStore } from './stores.js';
 import { radialSpot, linkPoints, HUB } from './layout.js';
@@ -81,7 +82,7 @@ class CanvasScreen {
     const graphEl = h('canvas.cv-graph');
     this.stage.append(this.world, graphEl);
 
-    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildToolbar(), this.buildComposer(), this.buildSelBar()); // the writing box stays put; the board moves under it
+    this.el = h('div.cv', this.stage, this.buildTopbar(), this.buildComposer(), this.buildSelBar()); // the writing box stays put; the board moves under it
     const mm = h('canvas.minimap');
     if (this.store.kind === 'drive' && this.host.state.serverless && !this.host.state.relay) this.el.append(h('div.cv-banner', 'AI isn’t connected. Open the Benchroom app on this computer (with LM Studio running) and it will connect when you send a message. Writing and arranging still work.'));
     if (!readOnly) { // the pages of this board, bottom right
@@ -218,8 +219,9 @@ class CanvasScreen {
     this.graphBtn = h('button.icon-btn', { title: 'Graph view (G)', html: icon('graph'), on: { click: () => this.toggleGraph() } });
     this.sideBtn = h('button.icon-btn', { title: 'Context and inspector', html: icon('inspector'), on: { click: () => this.toggleSide() } });
     const back = h('button.cv-back', { type: 'button', title: 'Home', 'aria-label': 'Home', html: icon('home', 16), on: { click: () => this.host.navigate('#/') } });
+    // the tools sit next to the back button; the name is already on the tab, so it shows here only while it is being renamed
     return topbar(this.host,
-      h('div.tb-left', back, h1,
+      h('div.tb-left', back, this.buildToolbar(), h1,
         this.readOnly ? h('span.chip.readonly-badge', { title: 'Made by a newer version of Benchroom' }, 'read-only') : null,
         this.c.private ? h('span.chip', { title: 'Private board', html: icon('lock', 13) + '<span>private</span>' }) : null,
         this.modeChip),
@@ -237,6 +239,7 @@ class CanvasScreen {
     openFileMenu(anchor, [
       { head: `${asked} ${asked === 1 ? 'question' : 'questions'} · ${answers} ${answers === 1 ? 'answer' : 'answers'}` },
       { label: 'Find on board (Ctrl+F)', icon: 'search', run: () => this.finder.open() },
+      !this.readOnly && { label: 'Rename', icon: 'edit', run: () => setTimeout(() => this.titleEl.click(), 0) },
       this.sideEl && !isPhone() && { label: 'Context and inspector (I)', icon: 'inspector', run: () => this.toggleSide() },
       !this.readOnly && { label: 'Add text (N)', icon: 'textbox', run: () => this.addNote() },
       '-', { head: 'View' },
@@ -304,7 +307,7 @@ class CanvasScreen {
     this.input.addEventListener('input', () => { this.growInput(); this.slashMenu(); this.meter?.update(); });
     this.input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send({ inspect: e.ctrlKey || e.metaKey }); }
-      if (e.key === 'Escape') { e.stopPropagation(); this.input.blur(); }
+      if (e.key === 'Escape') { e.stopPropagation(); this.closeReply(); }
     });
     this.topRow = h('div.dock-who');
     this.pill = h('button.dock-pill', { type: 'button', title: 'Model', on: { click: () => this.host.navigate(this.host.state.serverless ? '#/settings' : '#/model') } });
@@ -346,7 +349,7 @@ class CanvasScreen {
     if (n) {
       const who = n.voiceName || n.lensName || WHO[n.type] || 'You', v = voiceByName(who), lk = this.look(n);
       kids.push(h('span.dock-reply', { html: icon('reply', 14) + '<span>Replying to</span>' }),
-        chip(who, v?.color || lk.color, v?.font, v?.shape || lk.shape, () => this.newThought()));
+        chip(who, v?.color || lk.color, v?.font, v?.shape || lk.shape, () => this.closeReply()));
     }
     const replyingName = n ? (n.voiceName || n.lensName || WHO[n.type] || 'You') : null;
     for (const v of this.active.filter(x => x.name !== replyingName)) kids.push(chip(v.name, v.color, v.font, v.shape, () => { this.active = this.active.filter(x => x !== v); this.renderTop(); this.input.focus(); }));
@@ -356,12 +359,16 @@ class CanvasScreen {
     if (this.excerpt) kids.push(h('div.dock-quote', h('span', `“${this.excerpt.length > 160 ? this.excerpt.slice(0, 160) + '…' : this.excerpt}”`),
       h('button', { type: 'button', title: 'Reply without the quote', 'aria-label': 'Remove the quote', html: icon('x', 14), on: { click: () => { this.excerpt = ''; this.renderTop(); this.input.focus(); } } })));
     this.topRow.replaceChildren(...kids);
+    this.el?.classList.toggle('replying', !!this.replying);
   }
+
+  /** The writing box is only there while you are replying (an empty board keeps it, or there is nowhere to begin). */
+  closeReply() { this.replying = false; this.excerpt = ''; this.input.blur(); this.renderTop(); }
 
   /** Where a new, unanswering thought goes: round the middle of what is on screen (layout.js keeps cards apart). */
   hubBox() { const r = this.stage.getBoundingClientRect(), c = this.toWorld(r.left + this.visW() / 2, r.top + this.stage.clientHeight / 2); return { x: c.x - HUB.w / 2, y: c.y - 100, w: HUB.w, h: HUB.h }; }
   /** After sending, or when several cards are picked: put the writing box back to plain. */
-  hideHub() { this.excerpt = ''; this.lenTouched = false; this.input.blur(); }
+  hideHub() { this.excerpt = ''; this.lenTouched = false; this.replying = false; this.input.blur(); this.el?.classList.remove('replying'); }
   showSelActions({ text, rect, host }) {
     this.hideSelActions();
     const nodeEl = host.closest('.node');
@@ -382,12 +389,12 @@ class CanvasScreen {
   replyTo(n, excerpt = '') {
     if (!n || this.readOnly) return;
     this.excerpt = excerpt.trim().slice(0, 600);
-    this.select(n.id); this.renderTop(); this.input.focus();
+    this.select(n.id); this.replying = true; this.renderTop(); this.input.focus();
     this.ensureVisible(n);
   }
   newThought() {
     if (this.readOnly) return;
-    this.excerpt = ''; this.select(null); this.renderTop(); this.input.focus();
+    this.excerpt = ''; this.select(null); this.replying = true; this.renderTop(); this.input.focus();
   }
   // Pan the canvas just enough that node `n` is fully on screen (used for the question you just sent and its answer).
   ensureVisible(n) {
@@ -395,7 +402,7 @@ class CanvasScreen {
     const el = this.els.get(n.id), h = el?.offsetHeight || n.h || 120, z = this.view.z, s = this.stage;
     const top = this.view.y + n.y * z, bot = top + h * z, left = this.view.x + n.x * z, right = left + n.w * z;
     let dy = 0, dx = 0;
-    const floor = s.clientHeight - (this.dock.offsetHeight || 160) - 40; // the writing box lies over the foot of the board
+    const floor = s.clientHeight - this.dock.offsetHeight - 40; // the writing box lies over the foot of the board
     if (bot > floor) dy = floor - bot;
     if (top + dy < 90) dy = 90 - top;
     if (right > this.visW() - 20) dx = this.visW() - 20 - right;
@@ -854,7 +861,7 @@ class CanvasScreen {
     if (!ns.length) { this.centerOn(0, 0, 1); return; }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + (n.h || 120)); }
-    const top = 112, foot = (this.dock.offsetHeight || 160) + 40;
+    const top = 64, foot = this.dock.offsetHeight + 40;
     const W = this.visW() - 48, H = this.stage.clientHeight - top - foot;
     const z = Math.min(1, Math.max(ZMIN, Math.min(W / (x1 - x0), H / (y1 - y0))));
     this.view.z = z;
@@ -904,6 +911,7 @@ class CanvasScreen {
     this.setMulti([]);
     const prev = this.sel;
     this.sel = id;
+    if (id !== prev) this.replying = false;
     if (prev) this.els.get(prev)?.classList.remove('selected');
     if (id) this.els.get(id)?.classList.add('selected');
     for (const k of new Set([prev, id])) { const t = k && this.node(k); if (t?.type === 'text') this.renderNode(t); } // text shows its handles and toolbar only while selected
@@ -1208,21 +1216,17 @@ class CanvasScreen {
   // ---------- input ----------
   bindInput() {
     const st = this.stage;
-    st.addEventListener('wheel', e => {
+    // as on every canvas (canvas-input.js): a trackpad as in Figma, a mouse wheel zooms
+    this.el.addEventListener('wheel', e => {
+      const zoom = e.ctrlKey || e.metaKey, move = wheelMove(e);
+      if (!zoom && e.target.closest?.('.side, .cv-find, .sel-actions')) return;
       // Over a box that scrolls (the chat box, a note you are editing): the wheel scrolls that box, not the canvas.
       const sc = e.target.closest?.('textarea, .writer, .ctx-body, .side');
-      if (sc && !(e.ctrlKey || e.metaKey) && sc.scrollHeight > sc.clientHeight + 1 && ((e.deltaY < 0 && sc.scrollTop > 0) || (e.deltaY > 0 && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1))) return;
+      if (sc && !zoom && sc.scrollHeight > sc.clientHeight + 1 && ((e.deltaY < 0 && sc.scrollTop > 0) || (e.deltaY > 0 && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1))) return;
       e.preventDefault(); this.stopFly();
       const r = st.getBoundingClientRect();
-      // up and down zooms (user, 2026-12-27); Shift or a sideways swipe moves along, and dragging moves the board
-      if (!e.shiftKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
-        // Mouse wheel notches (big, whole numbers) zoom in small steps; a trackpad pinch sends many tiny ones.
-        const d = e.deltaMode ? e.deltaY * 33 : e.deltaY, notch = Math.abs(d) >= 40;
-        const f = notch ? Math.pow(1.08, -Math.sign(d) * Math.min(3, Math.abs(d) / 100)) : Math.exp(-Math.max(-12, Math.min(12, d)) * 0.006);
-        this.zoomAt(f, e.clientX - r.left, e.clientY - r.top); return;
-      }
-      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX, dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
-      this.view.x -= dx; this.view.y -= dy; this.applyView(); this.saveViewSoon();
+      if (move.zoom) return this.zoomAt(move.zoom, e.clientX - r.left, e.clientY - r.top);
+      this.view.x -= move.dx; this.view.y -= move.dy; this.applyView(); this.saveViewSoon();
     }, { passive: false });
 
     st.addEventListener('pointerdown', e => { this.stopFly(); this.pointerDown(e); });
@@ -1278,7 +1282,7 @@ class CanvasScreen {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.multi.size && !this.readOnly) { e.preventDefault(); this.deleteMulti(); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel && !this.readOnly) { if (this.isMaster(this.node(this.sel))) this.restart(); else this.remove([this.sel]); }
       else if (e.key === 'Enter') { e.preventDefault(); this.sel ? this.replyTo(this.node(this.sel)) : this.newThought(); }
-      else if (e.key === 'Escape') { if (this.picking) this.setPicking(false); else if (this.multi.size) this.pickMulti([]); else { this.clearTextSelection(); this.select(null); } }
+      else if (e.key === 'Escape') { if (this.picking) this.setPicking(false); else if (this.multi.size) this.pickMulti([]); else if (this.replying) this.closeReply(); else { this.clearTextSelection(); this.select(null); } }
     };
     addEventListener('keydown', key); addEventListener('keyup', key);
     this.offs.push(() => { removeEventListener('keydown', key); removeEventListener('keyup', key); });
@@ -1305,14 +1309,16 @@ class CanvasScreen {
     if (ae?.matches?.('textarea.edit') && !e.target.closest('textarea.edit')) ae.blur();
     const nodeEl = e.target.closest('.node'), frameBar = e.target.closest('.fbar'), resize = e.target.closest('.fresize');
     // Ctrl (or the Select tool): a tap adds or removes a card, a drag draws a rectangle
-    if (e.button === 0 && (e.ctrlKey || e.metaKey || this.picking) && !this.space && !this.hand && !e.target.closest('.node.editing, button')) {
+    const empty = !nodeEl && !frameBar && !resize;
+    if (e.button === 0 && (e.ctrlKey || e.metaKey || this.picking || (empty && e.pointerType === 'mouse')) && !this.space && !this.hand && !e.target.closest('.node.editing, button')) {
       e.preventDefault();
+      if (empty) this.clearTextSelection();
       const r = this.stage.getBoundingClientRect(), add = e.shiftKey || this.picking;
       this.gesture = { kind: 'marquee', sx: e.clientX, sy: e.clientY, moved: false, add, base: add ? [...this.multi, ...(this.sel ? [this.sel] : [])] : [], clickId: nodeEl?.dataset.id || null, box: h('div.cv-marquee'), r };
       this.stage.append(this.gesture.box); this.stage.setPointerCapture(e.pointerId);
       return;
     }
-    const pan = e.button === 1 || (e.button === 0 && (this.space || this.hand || (!nodeEl && !frameBar && !resize)));
+    const pan = e.button === 1 || (e.button === 0 && (this.space || this.hand || empty));
     if (pan) {
       e.preventDefault();
       // the pan gesture stops the browser's own click-to-deselect, so clearing a text selection (and its Ask/Reply bar) is done here
@@ -1392,7 +1398,7 @@ class CanvasScreen {
         const cur = new Set([...this.multi, ...(this.sel ? [this.sel] : [])]);
         cur.has(g.clickId) ? cur.delete(g.clickId) : cur.add(g.clickId);
         this.pickMulti([...cur]);
-      } else if (!g.moved && !g.add) this.pickMulti([]);
+      } else if (!g.moved && !g.add) { this.pickMulti([]); this.select(null); }
       if (this.multi.size === 1 && !this.picking) { const only = [...this.multi][0]; this.select(only); } // one card is the ordinary selection
       return;
     }

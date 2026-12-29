@@ -63,7 +63,10 @@ export function createHome(on) {
   // Review sits under the figure. It only opens when pressed: nothing asks you to.
   const review = late(h('button.cmh-review', { type: 'button', on: { click: () => on.open('review') } },
     h('span.cmh-ic', { html: picture('clock') }), h('b', 'Review'), h('small', 'Your own words and ratings, then and now.')));
-  map.el.after(sides, review);
+  // Throughline, the map of it all, sits above both.
+  const nodeMap = late(h('button.cmh-review.cmh-map', { type: 'button', on: { click: () => on.open('map') } },
+    h('span.cmh-ic', { html: picture('mind-map') }), h('b', 'Throughline'), h('small', 'What happened, what it cost and what comes next, linked on one map and a timeline.')));
+  map.el.after(nodeMap, sides, review);
   const link = (label, iconName, click, cls = '') => h(`button.cmh-link${cls}`, { type: 'button', on: { click } }, h('span.cmh-ic', { html: icon(iconName, 16) }), h('span', label));
 
   /** The parts that follow the data: the story, the check-in and the links under everything. */
@@ -88,7 +91,7 @@ export function createHome(on) {
   }
 
   let run = 0, undo = null;
-  const around = () => [sides, review, ...el.querySelectorAll('.cmh-group h3'), foot];
+  const around = () => [nodeMap, sides, review, ...el.querySelectorAll('.cmh-group h3'), foot];
   /** On a narrow screen the rest is below the fold: each part arrives as it is scrolled to, twice as quick. */
   let watch = null;
   const stopWatching = () => { watch?.disconnect(); watch = null; };

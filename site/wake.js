@@ -1,7 +1,9 @@
 // Try it: load a model the way the app's Settings → AI and model does. The drawing is the app's own
-// (kit/model-stage.js); only the run is pretend. Nothing is downloaded and nothing on your computer is touched.
+// (kit/model-stage.js), next to the
+// website's little computer (computer.js); only the run is pretend. Nothing is downloaded and nothing on your computer is touched.
 import { h } from './kit/ui.js';
 import { createModelStage } from './kit/model-stage.js';
+import { createComputer } from './computer.js';
 
 const MODELS = [['gemma-4-e4b', 'Gemma 4 E4B', '5 GB'], ['qwen3.5-9b', 'Qwen 3.5 9B', '6 GB'], ['llama-4-8b', 'Llama 4 8B', '5 GB']];
 const FRESH = key => [['Start LM Studio’s server'], [`Load ${key}`], ['Check it answers']];
@@ -12,8 +14,9 @@ export function buildWake(root) {
 
   const picks = MODELS.map(([, name, size], i) => h('button.pill', { type: 'button', role: 'radio', on: { click: () => { picked = i; paint(); } } }, `${name} · ${size}`));
   const go = h('button.pill.go', { type: 'button', on: { click: () => (job ? stop() : run(loaded === picked ? 'unload' : 'load')) } });
+  const pc = createComputer({ onPower: () => (job ? stop() : run(loaded < 0 ? 'load' : 'unload')) });
   const steps = h('div'), log = h('pre.ms-log');
-  const el = h('div.ms-sec', h('div.wake-bar', h('div.wake-picks', { role: 'radiogroup', 'aria-label': 'Model' }, picks), go), stage.el,
+  const el = h('div.ms-sec', h('div.wake-bar', h('div.wake-picks', { role: 'radiogroup', 'aria-label': 'Model' }, picks), go), h('div.wake-screens', pc.el, stage.el),
     h('div.ms-job', h('div.ms-steps', steps), log));
   root.append(el);
 
@@ -26,6 +29,8 @@ export function buildWake(root) {
     log.textContent = lines.join('\n');
     log.scrollTop = log.scrollHeight;
     el.toggleAttribute('data-quiet', !job && loaded < 0);
+    const state = job && job.kind !== 'unload' ? 'starting' : loaded >= 0 ? 'ready' : 'off';
+    pc.set({ state, model: loaded >= 0 ? MODELS[loaded][0] : '' });
   }
 
   function show(ms = 0) {

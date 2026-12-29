@@ -1,7 +1,7 @@
 /* The full-screen offer (immerse.js): a red frame, a band with the question, and a field of squares. Green once taken. */
 .immerse { --im: #E03C34; --im-square: #B4B4B4; --w: min(640px, 100vw - 72px);
   position: fixed; inset: 0; z-index: 90; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) var(--w) minmax(0, 1fr);
-  grid-template-rows: 1fr 44px 176px 1fr; row-gap: 8px; border-left: 12px solid var(--im); border-right: 12px solid var(--im); background: rgba(237, 237, 239, .9); -webkit-app-region: no-drag; }
+  grid-template-rows: 1fr 44px 176px 1fr; row-gap: 8px; border-left: 12px solid var(--im); border-right: 12px solid var(--im); background: rgba(237, 237, 239, .9); -webkit-app-region: no-drag; border-radius: 0; }
 .immerse.is-on { --im: #58DA86; --im-square: #fff; }
 .im-band { grid-area: 2 / 1 / 3 / -1; background: #E3E3E6; }
 .im-head { grid-area: 2 / 2; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 16px; border-radius: 4px; background: #B4B4B4; color: #0F0F0A; font: 400 16px var(--mono); }
@@ -22,7 +22,7 @@
 .im-squares { grid-area: 3 / 3; min-width: 0; margin-left: 16px; overflow: hidden; display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, 29px); grid-auto-columns: 29px; gap: 8px; align-content: space-between; }
 .im-squares i { border-radius: 4px; background: var(--im-square); }
 @media (max-width: 700px) {
-  .immerse { --w: calc(100vw - 72px); border-left-width: 8px; border-right-width: 8px; }
+  .immerse { --w: calc(100vw - 72px); border-left-width: 8px; border-right-width: 8px; border-radius: 0; }
   .im-squares { margin-left: 8px; }
   .im-go { gap: 8px; height: 44px; padding: 0 12px; font-size: 16px; }
   .im-no { width: 44px; height: 44px; }
