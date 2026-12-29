@@ -1407,6 +1407,11 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-lines path { stroke: var(--nm); stroke-width: 2; }
 .nm-lines rect { fill: var(--nm); }
 .nm-lines .flip path { stroke-width: 4; }
+.nm-lines path.hit, .nm-lines .flip path.hit, .nm-lines .hot path.hit, .nm-lines g.lit path.hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.nm-lines g:is(:hover, .cut) { opacity: 1; }
+.nm-lines g:is(:hover, .cut) path:not(.pulse, .hit) { stroke-width: 6; }
+.nm-rel:not(.ai) { pointer-events: auto; cursor: pointer; }
+.tc .nm-cut { position: absolute; z-index: 4; display: inline-flex; align-items: center; gap: 8px; width: max-content; height: var(--ds-h-md); padding: 0 12px; transform: translate(-50%, -50%); border: 2px solid #DF2F4A; border-radius: 4px; background: #fff; color: #DF2F4A; font: 600 12px/16px var(--mono); pointer-events: auto; }
 .nm-lines .ai path { stroke-dasharray: 8 6; }
 .nm-lines path.ghost { stroke: #0F0F0A; stroke-dasharray: 4 4; }
 .nm-lines .hot path { stroke-width: 4; }

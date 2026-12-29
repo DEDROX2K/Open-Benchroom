@@ -236,14 +236,40 @@ export function lanes(links, at) {
   return out;
 }
 
+const sides = (a, b) => (Math.abs(a.x - b.x) < NODE_W ? [-1, -1] : a.x < b.x ? [1, -1] : [-1, 1]); // -1 left side, 1 right
+/**
+ * Where each wire joins its two cards: every wire on a side of a card gets its own place down that side (user,
+ * 2026-12-29: not all at one point, so one can be told from another and removed), ordered by where it goes, so they
+ * don't cross on the way out. Returns Map id -> [offset at a, offset at b], from the middle of the side.
+ */
+export function ports(links, at) {
+  const on = new Map(), out = new Map();
+  for (const l of links) {
+    const a = at.get(l.a), b = at.get(l.b);
+    if (!a || !b) continue;
+    out.set(l.id, [0, 0]);
+    sides(a, b).forEach((side, end) => {
+      const key = `${end ? l.b : l.a}:${side}`, far = end ? a : b;
+      if (!on.has(key)) on.set(key, []);
+      on.get(key).push({ id: l.id, end, y: far.y, x: far.x });
+    });
+  }
+  for (const list of on.values()) {
+    list.sort((m, n) => m.y - n.y || m.x - n.x);
+    const step = Math.min(24, (NODE_H - 40) / Math.max(1, list.length - 1));
+    list.forEach((p, i) => { out.get(p.id)[p.end] = Math.round((i - (list.length - 1) / 2) * step); });
+  }
+  return out;
+}
+
 const SPREAD = [0, 1, -1, 2, -2, 3, -3];
 /**
  * A line between two nodes, wired like the body map: straight runs and 45-degree corners, out of the nodes' sides so it
  * runs in the gutters. { d, mid: {x, y}, ends: [{ x, y, out }] }, `out` being the way (-1 or 1) each end faces. `lane`
  * is its run in the gutter (lanes()).
  */
-export function route(a, b, lane = 0) {
-  const y1 = a.y + NODE_H / 2, y2 = b.y + NODE_H / 2;
+export function route(a, b, lane = 0, [da, db] = [0, 0]) {
+  const y1 = a.y + NODE_H / 2 + da, y2 = b.y + NODE_H / 2 + db;
   if (Math.abs(a.x - b.x) < NODE_W) { // one above the other: round by the side
     const x = Math.min(a.x, b.x) - 32 - (lane % 4) * 20, c = Math.min(12, Math.abs(y2 - y1) / 2), down = Math.sign(y2 - y1) || 1;
     return {
@@ -252,7 +278,7 @@ export function route(a, b, lane = 0) {
     };
   }
   const [l, r] = a.x < b.x ? [a, b] : [b, a];
-  const x1 = l.x + NODE_W, x2 = r.x, ly = l.y + NODE_H / 2, ry = r.y + NODE_H / 2, gap = x2 - x1;
+  const x1 = l.x + NODE_W, x2 = r.x, ly = l === a ? y1 : y2, ry = l === a ? y2 : y1, gap = x2 - x1;
   const x = x1 + Math.max(Math.min(20, gap / 2), Math.min(gap - 20, Math.min(gap / 2, 96) + SPREAD[lane % SPREAD.length] * 20));
   const c = Math.min(16, Math.abs(ry - ly) / 2), down = Math.sign(ry - ly);
   const d = down ? `M${x1} ${ly}H${x - c}L${x} ${ly + down * c}V${ry - down * c}L${x + c} ${ry}H${x2}` : `M${x1} ${ly}H${x2}`;
