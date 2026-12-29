@@ -76,7 +76,25 @@ export function periodOf(n) {
   return BY_ZONE[n?.zone] || 'Now';
 }
 
-export const emptyMap = () => ({ started: '', nodes: [], links: [], spots: [], step: null }); // step: the one next action the map ends on
+// ---------- your own years ----------
+/** The ages a question is about, where it says: its card starts with those years once the birth year is known. */
+export const AGES = {
+  P01: [0, 12], P02: [0, 12], P03: [0, 12], P04: [0, 9], P07: [6, 17], P08: [6, 17], P12: [6, 17], P13: [6, 17],
+  P33: [6, 17], P34: [6, 22], P35: [6, 22], P37: [0, 17], P38: [16, 18],
+};
+/** "2005 to 2009 · age 7 to 11" for a card: the years, and how old you were, or are not yet. */
+export function whenText(born, from, to, today = '') {
+  const span = (a, b) => (a === b ? `${a}` : `${a}–${b}`);
+  const now = Number(today.slice(0, 4)) || Infinity;
+  return from > now ? span(from, to) : `${span(from, to)} · age ${span(from - born.y, to - born.y)}`;
+}
+/** The years a card's words name: [first, last], or null. */
+export function yearsOf(text) {
+  const m = /\b((?:19|20)\d\d)(?:\s*[–-]\s*((?:19|20)\d\d))?\b/.exec(String(text || ''));
+  return m ? [Number(m[1]), Number(m[2] || m[1])] : null;
+}
+
+export const emptyMap = () => ({ started: '', nodes: [], links: [], spots: [], born: null, step: null }); // step: the one next action the map ends on
 
 const newest = (a = [], b = []) => {
   const map = new Map(a.map(r => [r.id, r]));
@@ -87,7 +105,7 @@ const newest = (a = [], b = []) => {
 export function mergeMap(a = emptyMap(), b = emptyMap()) {
   const starts = [a.started, b.started].filter(Boolean).sort();
   const step = [a.step, b.step].filter(Boolean).sort((x, y) => y.at - x.at)[0] || null;
-  return { started: starts[0] || '', nodes: newest(a.nodes, b.nodes), links: newest(a.links, b.links), spots: newest(a.spots, b.spots), step };
+  return { started: starts[0] || '', nodes: newest(a.nodes, b.nodes), links: newest(a.links, b.links), spots: newest(a.spots, b.spots), born: [a.born, b.born].filter(Boolean).sort((x, y) => y.at - x.at)[0] || null, step };
 }
 
 export const liveNodes = map => (map?.nodes || []).filter(n => !n.gone);
@@ -183,7 +201,7 @@ export const repeats = (nodes, links) => nodes.filter(n => n.type === 'repeat').
 // ---------- where everything stands ----------
 export const NODE_W = 272, NODE_H = 152;
 // wide gutters and tall gaps (user, 2026-12-28): each wire gets its own run, and the cards have room
-const GAP = 64, INNER = 144, EDGE = 96, TOP = 112, COLS = 4;
+const GAP = 120, INNER = 208, EDGE = 96, TOP = 112, COLS = 4;
 export const ZONE_W = EDGE * 2 + NODE_W * COLS + INNER * (COLS - 1);
 const hash = s => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
@@ -235,7 +253,7 @@ export function layout(items, links) {
       for (const c of cells) {
         const n = byId.get(c.id), col = c.col + best, row = c.row + top, h = hash(n.ask || n.id);
         used[col] = Math.max(used[col], row + 1);
-        const p = { x: z * ZONE_W + EDGE + col * (NODE_W + INNER) + (h % 49) - 24, y: TOP + row * (NODE_H + GAP) + ((h >>> 8) % 41) };
+        const p = { x: z * ZONE_W + EDGE + col * (NODE_W + INNER) + (h % 81) - 40, y: TOP + row * (NODE_H + GAP) + ((h >>> 8) % 73) };
         at.set(c.id, p);
         height = Math.max(height, p.y + NODE_H);
       }
@@ -293,6 +311,17 @@ export function ports(links, at) {
     list.forEach((p, i) => { out.get(p.id)[p.end] = Math.round((i - (list.length - 1) / 2) * step); });
   }
   return out;
+}
+
+/** How long a wire of route() is, worked out from its own words: asking the page, a wire at a time, was slow. */
+export function pathLength(d) {
+  let x = 0, y = 0, long = 0;
+  for (const [, c, a, b] of d.matchAll(/([MHVL])(-?[\d.]+)(?: (-?[\d.]+))?/g)) {
+    const nx = c === 'V' ? x : Number(a), ny = c === 'H' ? y : Number(c === 'V' ? a : b);
+    if (c !== 'M') long += Math.hypot(nx - x, ny - y);
+    x = nx; y = ny;
+  }
+  return long;
 }
 
 const SPREAD = [0, 1, -1, 2, -2, 3, -3];

@@ -5,7 +5,7 @@ import { scores, STATEMENTS } from '../web/compass/traits.js';
 import { blankFear, liveFears, draftFear, reached, pickBody, column, moveFear } from '../web/compass/fear-data.js';
 import { STARTERS, GROUPS as SIDE_GROUPS, livePairs, blankPair, isEmpty, hasMoment, posAfter, preview } from '../web/compass/sides-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
-import { SEEDS, NET, netOf, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, ports, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, NODE_W, NODE_H } from '../web/compass/map-data.js';
+import { SEEDS, NET, netOf, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, ports, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, whenText, yearsOf, pathLength, AGES, NODE_W, NODE_H } from '../web/compass/map-data.js';
 import { liveMoments, rangeFor, dateLabel } from '../web/compass/life-data.js';
 import { hasCrisis, crisisCount, crisisLine } from '../web/compass/safety.js';
 
@@ -242,6 +242,17 @@ test('node map: when a card was is read from the choice, or from older words', (
   assert.equal(periodOf({ zone: 't', when: 'last 2 years' }), 'Past few years');
   assert.equal(periodOf({ zone: 'f', when: '' }), 'Some day');
   for (const zone of ZONES) assert.ok(PERIODS.includes(periodOf({ zone: zone.id })));
+});
+
+test('node map: your own years are written from the birth year and read back, and a wire knows its length', () => {
+  const born = { y: 1996, m: 3 };
+  assert.equal(whenText(born, 1996, 2008, '2026-12-29'), '1996–2008 · age 0–12');
+  assert.equal(whenText(born, 2030, 2030, '2026-12-29'), '2030');
+  assert.deepEqual(yearsOf('2003–2007 · age 7–11'), [2003, 2007]);
+  assert.equal(yearsOf('Teens, 13 to 17'), null);
+  assert.equal(periodOf({ zone: 'p', when: '2003–2007 · age 7–11' }), 'Childhood, 0 to 12');
+  assert.ok(Object.keys(AGES).every(id => SEEDS.some(s => s.id === id)));
+  assert.equal(pathLength('M0 0H10L13 4V14'), 25);
 });
 
 test('light and shadow: every built-in pair has its own id and both names, under a heading', () => {

@@ -14,18 +14,21 @@ import { unfold, unfoldRow } from '../unfold.js';
 import { mountWriter } from '../writer.js';
 import { play as sound } from '../sound.js';
 import { preview } from './sides-data.js';
+import { createBirth, yearStrip } from './map-life.js';
 import { hasCrisis } from './safety.js';
 import {
   ZONES, TYPES, SEEDS, WAS, netOf, FILTERS, NODE_W, NODE_H, ZONE_W, zoneOf, typesFor, emptyMap, liveNodes, liveLinks, linkId, dayOf, isOpen,
-  isFlip, relFor, linksOf, otherEnd, shownBy, tagOf, clusters, flips, repeats, layout, lanes, ports, route, chain, PERIODS, periodOf,
+  AGES, whenText, pathLength, isFlip, relFor, linksOf, otherEnd, shownBy, tagOf, clusters, flips, repeats, layout, lanes, ports, route, chain, PERIODS, periodOf,
 } from './map-data.js';
 
 const ZMAX = 2, GIVE = 0.35; // how far in; how much it gives when dragged past
-const SPACE = 240; // bare ground past each side of the map before it pulls back
+const SPACE = 640; // bare ground past each side of the map before it pulls back
 const PACE = 0.6; // how much of a wheel or two-finger move is taken here: at full speed the cards flew past (user, 2026-12-29)
 const MM = 'benchroom.compass.map.mini', MM_MIN = [176, 96], MM_MAX = [440, 320]; // the small map: kept size, and its limits
 const ZONE_ICONS = { p: 'undo-history', t: 'clock', f: 'rocket', r: 'reckoning' };
 const FRAME = 160; // one frame of a moving signal: about six a second
+const SNAP = 16; // a carried card goes from dot to half-dot
+const BORN_SKIP = 'benchroom.compass.map.born.skip';
 // from the whole icon set; data-i lets the icon move when its button is pointed at
 const picture = name => `<svg class="ic px14" data-i="${name}" viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>`;
 const typeIcon = type => h('span.nm-ti', { html: picture((TYPES[type] || TYPES.event).icon) });
@@ -60,6 +63,7 @@ export function createMap(io) {
   let cut = ''; // the link pressed on the board, offering to be removed
   let walk = null; // { ids, at }: a chain being walked, one card at a time
   let choosing = false, stepFor = '', stepDraft = { id: '', text: '', date: '' };
+  let birth = null, drawn = null; // the birth question; what the small map last showed
   let writer = null, writing = 0, place = new Map(), list = null, fresh = '';
 
   // ---------- what there is ----------
@@ -78,6 +82,11 @@ export function createMap(io) {
   const ordered = all => [...all, ...seedsLeft(all).map(s => ({ ...s, ...spot(s.id), ask: s.id, seed: true }))]
     .sort((a, b) => seedIndex(a.ask) - seedIndex(b.ask) || (a.made || 0) - (b.made || 0));
   const question = n => SEED.get(n.ask)?.ask || WAS[n.ask] || TYPES[n.type]?.ask || '';
+
+  const yearsFor = id => {
+    const born = !io.example && data().born, ages = AGES[id];
+    return born && ages ? whenText(born, born.y + ages[0], born.y + ages[1], io.today()) : '';
+  };
 
   // ---------- the head and the bar ----------
   const back = late(h('button.tc-home', { type: 'button', 'aria-label': 'Back to Compass', html: icon('chevron-left', 16), on: { click: () => io.back() } }));
@@ -125,7 +134,7 @@ export function createMap(io) {
   const miniButton = (cls, iconName, label, shut) => h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label, html: icon(iconName, 14), on: { click: () => foldMini(shut) } });
   const shutBtn = miniButton('nm-mini-x', 'minus', 'Minimise the small map', true);
   const openBtn = miniButton('nm-mini-open', 'maximize', 'Show the small map', false);
-  openBtn.replaceChildren(h('span.nm-ic', { html: picture('mind-map') }), h('span', 'Map'));
+  openBtn.replaceChildren(h('span.nm-ic', { html: picture('minimap') }), h('span', 'Map'));
   const grip = h('div.nm-mini-grip', { title: 'Drag to resize', 'aria-hidden': 'true' });
   const miniBox = h('div.nm-mini', h('div.nm-mini-head', h('span', 'Map'), shutBtn), mini, grip, openBtn);
   function sizeMini() {
@@ -203,7 +212,7 @@ export function createMap(io) {
       node.style.left = `${p.x}px`; node.style.top = `${p.y}px`;
       const step = data().step;
       const code = n.seed ? n.id : SEED.has(n.ask) ? n.ask : '';
-      const kind = [code, type.name, step?.id === n.id ? `next step, ${dayText(step.date)}` : n.when].filter(Boolean).join(' · ');
+      const kind = [code, type.name, step?.id === n.id ? `next step, ${dayText(step.date)}` : n.seed ? yearsFor(n.id) : n.when].filter(Boolean).join(' · ');
       // a question keeps its words on the card until something is written under it
       const head = n.seed || blank(n) && SEED.has(n.ask) ? question(n) : titleOf(n);
       node.classList.toggle('asking', !n.seed && head === question(n));
@@ -218,6 +227,7 @@ export function createMap(io) {
     for (const [id, node] of nodeEls) if (!have.has(id)) { node.remove(); nodeEls.delete(id); }
     const rest = web.filter(l => !joined.some(j => j.id === l.id) && !proposals.some(p => linkId(p.a, p.b) === l.id));
     drawLines(joined, byId, shown, rest);
+    drawn = { items, shown };
     drawMini(items, shown);
     if (screen === 'time') drawTime(all, shown);
     tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.view === screen)));
@@ -277,6 +287,20 @@ export function createMap(io) {
   // a wheel goes along the line
   timeline.addEventListener('wheel', e => { if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { const col = e.target.closest('.nm-col'); if (col && col.scrollHeight > col.clientHeight) return; e.preventDefault(); timeline.scrollLeft += e.deltaY; } }, { passive: false });
 
+  // ---------- when you were born: asked once, before anything ----------
+  function askBirth(then) {
+    if (birth) return;
+    closeList();
+    birth = createBirth({ today: io.today(), done: born => {
+      birth.destroy(); birth = null;
+      if (born) { io.setBorn({ ...born, at: Date.now() }); sound('success'); }
+      else try { localStorage.setItem(BORN_SKIP, '1'); } catch { /* it is asked again */ }
+      paint(); refresh(); then?.();
+    } });
+    el.append(birth.el);
+    birth.start();
+  }
+
   // ---------- what it is ----------
   function openIntro() {
     if (intro) return;
@@ -297,7 +321,8 @@ export function createMap(io) {
       const { d, mid, ends } = route(a, b, lane.get(l.id), port.get(l.id));
       const hot = walk ? walk.ids.includes(l.a) && walk.ids.includes(l.b) : !!sel && (l.a === sel || l.b === sel);
       const tone = kind === 'flip' ? 'flip' : byId.get(l.b).type;
-      const wire = svgEl('g', { 'data-a': l.a, 'data-b': l.b, class: `nm-t-${tone} ${kind}${hot ? ' hot' : ''}${sel && !hot ? ' far' : ''}${cut === l.id ? ' cut' : ''}` });
+      const long = byId.get(l.a).zone !== byId.get(l.b).zone; // across days: faint until it is wanted
+      const wire = svgEl('g', { 'data-a': l.a, 'data-b': l.b, class: `nm-t-${tone} ${kind}${long ? ' long' : ''}${hot ? ' hot' : ''}${sel && !hot ? ' far' : ''}${cut === l.id ? ' cut' : ''}` });
       const path = svgEl('path', { d });
       wire.of = { l, lane: lane.get(l.id), port: port.get(l.id) };
       wire.append(path, ...ends.map(e => svgEl('rect', { x: e.out > 0 ? e.x : e.x - 12, y: e.y - 6, width: 12, height: 12 })));
@@ -308,10 +333,10 @@ export function createMap(io) {
       if (yours) { const hit = svgEl('path', { d, class: 'hit' }); hit.addEventListener('click', () => offerCut(l.id)); wire.append(hit); }
       lines.append(wire);
       if (cut === l.id) rels.append(h('button.nm-cut', { type: 'button', 'data-sound': 'none', style: { left: `${mid.x}px`, top: `${mid.y}px` }, on: { click: () => { cut = ''; unlink(l); } } }, h('span.nm-ic', { html: icon('x', 14) }), h('span', 'Remove link')));
-      if (kind !== 'ai' && !still() && !(sel && !hot)) signal(wire, d, l.id, a.x - b.x >= NODE_W);
+      if (kind !== 'ai' && !still() && !(sel && !hot) && (!long || hot)) signal(wire, d, l.id, a.x - b.x >= NODE_W);
       // a day not yet open keeps its words to itself
       const readable = kind === 'net' || isOpen(byId.get(l.a).zone, day()) && isOpen(byId.get(l.b).zone, day());
-      if (l.rel && readable && cut !== l.id) rels.append(wire.label = h(`span.nm-rel.${kind}${hot ? '.hot' : ''}${sel && !hot ? '.far' : ''}`, { style: { left: `${mid.x}px`, top: `${mid.y}px` }, on: { click: () => yours && offerCut(l.id) } }, l.rel));
+      if (l.rel && readable && cut !== l.id) rels.append(wire.label = h(`span.nm-rel.${kind}${long ? '.long' : ''}${hot ? '.hot' : ''}${sel && !hot ? '.far' : ''}`, { style: { left: `${mid.x}px`, top: `${mid.y}px` }, on: { click: () => yours && offerCut(l.id) } }, l.rel));
     };
     for (const l of joined) draw(l, isFlip(l, byId) ? 'flip' : 'you');
     for (const l of web) draw(l, 'net');
@@ -329,11 +354,27 @@ export function createMap(io) {
     }
   }
 
+  /**
+   * A card put down changes nothing but where it is, so nothing is drawn again but its own wires' walking blocks and the
+   * small map: drawing the whole board here made the app stick (user, 2026-12-29).
+   */
+  function settled(wires) {
+    for (const wire of wires) {
+      const pulse = wire.querySelector('.pulse');
+      if (!pulse) continue;
+      pulse.remove();
+      signal(wire, wire.querySelector('path').getAttribute('d'), wire.of.l.id, wire.back);
+    }
+    if (drawn) drawMini(drawn.items, drawn.shown);
+    tidyBtn.hidden = false;
+  }
+
   /** A block that walks a wire from end to end, a whole step at a time; each wire starts at its own place. */
   function signal(wire, d, id, back) {
     const path = svgEl('path', { d, class: 'pulse' });
     wire.append(path);
-    const long = Math.ceil(path.getTotalLength()), steps = Math.max(6, Math.round(long / 32)), time = steps * FRAME;
+    wire.back = back;
+    const long = Math.ceil(pathLength(d)), steps = Math.max(6, Math.round(long / 32)), time = steps * FRAME;
     path.style.strokeDasharray = `16 ${long + 16}`;
     const way = [{ strokeDashoffset: 16 }, { strokeDashoffset: -long }];
     path.animate(back ? way.reverse() : way, { duration: time, easing: `steps(${steps}, end)`, iterations: Infinity, delay: -((Math.floor(performance.now() / FRAME) + hashOf(id)) % steps) * FRAME });
@@ -357,7 +398,7 @@ export function createMap(io) {
   const least = () => Math.min(0.75, (view.clientWidth - 32) / world.width, (view.clientHeight - 32) / world.height);
   // where it may rest: any side of the map may be brought well inside the view. `extra` is what a panel covers.
   function held(to, size, room, extra) {
-    const space = Math.min(SPACE, room / 3), far = room - size - extra - space;
+    const space = Math.min(SPACE, room * 0.7), far = room - size - extra - space;
     return Math.max(Math.min(far, space), Math.min(Math.max(far, space), to));
   }
   function covered() {
@@ -469,7 +510,7 @@ export function createMap(io) {
 
   function add(zone, type, ask = '') {
     closeList();
-    const n = { id: newId(), zone, type, when: '', title: '', text: '', tag: SEED.get(ask)?.tag || '', alt: '', ask, made: Date.now(), at: Date.now(), ...spot(ask) };
+    const n = { id: newId(), zone, type, when: yearsFor(ask), title: '', text: '', tag: SEED.get(ask)?.tag || '', alt: '', ask, made: Date.now(), at: Date.now(), ...spot(ask) };
     settle();
     drafts.set(n.id, n);
     sound('add');
@@ -559,7 +600,7 @@ export function createMap(io) {
     }
     const seed = SEED.get(id);
     if (seed) {
-      if (!isOpen(seed.zone, day())) return toast(`That opens on day ${zoneOf(seed.zone).day}`);
+      if (!isOpen(seed.zone, day())) { if (zoom < readable()) into(nodeEls.get(id)); return toast(`That opens on day ${zoneOf(seed.zone).day}`); }
       return add(seed.zone, seed.type, seed.id);
     }
     pick(id);
@@ -646,7 +687,7 @@ export function createMap(io) {
     if (!mine.length) return null;
     return h('div.nm-links', h('h4', 'Where it leads'), mine.map(l => {
       const id = otherEnd(l, n.id), card = get(id), written = card && !blank(card);
-      const go = h('button.nm-next', { type: 'button', on: { click: () => (card ? pick(id, { show: true }) : press(id)) } },
+      const go = h(`button.nm-next.nm-t-${card?.type || SEED.get(id).type}`, { type: 'button', on: { click: () => (card ? pick(id, { show: true }) : press(id)) } },
         h('small', `${l.rel} · ${SEED.get(card ? card.ask : id)?.id || ''}`), h('span', written ? titleOf(card) : card ? question(card) : SEED.get(id).ask));
       if (!written || !open || blank(get(n.id)) || !isOpen(card.zone, day())) return go;
       return h('div.nm-pair', go, h('button.nm-tool', { type: 'button', 'data-sound': 'none', on: { click: () => { connect(l.a, l.b, l.rel); paint(); refresh(); } } }, 'Link'));
@@ -671,6 +712,14 @@ export function createMap(io) {
       input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); writer?.focus(); } });
       return input;
     };
+    const born = !io.example && data().born;
+    const whenBtn = born ? h('button.nm-input.nm-when-btn', { type: 'button', 'aria-expanded': 'false', on: { click: () => {
+      const open_ = whenBtn.nextElementSibling?.classList.contains('nm-strip');
+      whenBtn.setAttribute('aria-expanded', String(!open_));
+      if (open_) return whenBtn.nextElementSibling.remove();
+      const strip = yearStrip({ born, today: io.today(), value: get(id)?.when, onPick: v => { change(id, 'when', v); whenBtn.firstChild.textContent = v; } });
+      whenBtn.after(strip); bootIn(strip);
+    } } }, h('span', n.when || 'When was it?'), h('span', { html: icon('chevron-down', 14) })) : null;
     const name = line('title', 'Name of this node', 'Name it in a few words', 80);
     const box = h('div.nm-write');
     // the why comes after the first answer, not before it
@@ -687,7 +736,8 @@ export function createMap(io) {
     const zonesIn = same ? [...new Set(same[1].map(x => zoneOf(x.zone).name))] : [];
     const there = showPanel([
       tag, name,
-      dropdown({ options: PERIODS.map(p => ({ value: p, label: p })), value: n.when ? periodOf(n) : '', placeholder: 'When was it?', title: 'When', className: '.nm-when', onChange: v => change(id, 'when', v) }),
+      whenBtn || dropdown({ options: PERIODS.map(p => ({ value: p, label: p })), value: n.when ? periodOf(n) : '', placeholder: 'When was it?', title: 'When', className: '.nm-when', onChange: v => change(id, 'when', v) }),
+      born || io.example ? null : h('button.nm-jump', { type: 'button', on: { click: () => askBirth() } }, 'Add your birth date to pick real years'),
       ask, box, why,
       n.type === 'turn' || n.alt ? h('div.nm-field', h('span', 'The other move'), line('alt', 'The other move you could have made', seed?.alt ? `${seed.alt[0].toUpperCase()}${seed.alt.slice(1)}` : 'What you could have done instead', 200)) : null,
       tagBox,
@@ -920,7 +970,7 @@ export function createMap(io) {
     const move = ev => {
       const dx = (ev.clientX - start.x) / zoom, dy = (ev.clientY - start.y) / zoom;
       if (!moving) {
-        if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
+        if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 10) return; // less is a press whose hand shook
         moving = true; node.dataset.moved = '1'; sound('lift');
         node.classList.add(port ? 'from' : 'held');
         if (port) lines.append(ghost = svgEl('path', { class: 'ghost' }));
@@ -938,7 +988,10 @@ export function createMap(io) {
         over = hit && hit !== node && !hit.classList.contains('seed') ? hit : null;
         over?.classList.add('to');
       } else {
-        to = { x: Math.max(0, Math.round(from.x + dx)), y: Math.max(72, Math.round(from.y + dy)) };
+        const next = { x: Math.max(0, Math.round((from.x + dx) / SNAP) * SNAP), y: Math.max(72, Math.round((from.y + dy) / SNAP) * SNAP) };
+        if (to && next.x === to.x && next.y === to.y) return;
+        if (to) sound('type', { gain: 0.4 }); // a faint tick at each place it snaps to
+        to = next;
         frame ||= requestAnimationFrame(follow);
       }
     };
@@ -949,7 +1002,7 @@ export function createMap(io) {
       if (frame) follow();
       if (!moving) { if (port) node.dataset.moved = '1'; return; }
       node.classList.remove('from', 'held');
-      if (port) { if (ev.type === 'pointerup' && over && connect(id, over.dataset.id)) pick(id); }
+      if (port) { if (ev.type === 'pointerup' && over && connect(id, over.dataset.id)) pick(id); paint(); }
       else if (to) {
         sound('drop');
         const asked = seed ? id : SEED.has(n.ask) ? n.ask : '';
@@ -958,8 +1011,8 @@ export function createMap(io) {
           const next = { ...get(id), x: to.x, y: to.y, at: Date.now() };
           if (drafts.has(id)) drafts.set(id, next); else io.put('nodes', next);
         }
+        settled(mine);
       }
-      paint();
     };
     node.addEventListener('pointermove', move); node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
   }
@@ -1027,7 +1080,9 @@ export function createMap(io) {
     await beat(14);
     lines.classList.remove('wait'); rels.classList.remove('wait');
     if (alive()) g.showOff(el);
-    if (alive() && !introSeen()) openIntro();
+    if (!alive()) return;
+    const then = () => { if (!introSeen()) openIntro(); };
+    if (!io.example && !data().born && !localStorage.getItem(BORN_SKIP)) askBirth(then); else then();
   }
 
   return {
@@ -1044,7 +1099,7 @@ export function createMap(io) {
       await away([['wipe', [back, title, count, corner]], ['wipe', bar], ['wipe', stage]]);
     },
     destroy() {
-      settle(); dropWriter(); closeList(); intro?.destroy(); g.destroy();
+      settle(); dropWriter(); closeList(); intro?.destroy(); birth?.destroy(); g.destroy();
       removeEventListener('pointerdown', outside, true);
       removeEventListener('keydown', spaced); removeEventListener('keyup', spaced);
       resized.disconnect();

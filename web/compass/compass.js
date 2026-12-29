@@ -625,7 +625,7 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
         },
         aiReady: () => !example && aiReady(host) && !S.data.paused, suggest: suggestLinks,
         // the one next action goes to the task list, under Compass
-        sendStep: (text, notes, date) => store.addAction(text, notes, date), keepStep: step => { data().step = step; save(); },
+        sendStep: (text, notes, date) => store.addAction(text, notes, date), keepStep: step => { data().step = step; save(); }, setBorn: born => { data().born = born; save(); },
         openTasks: wbId => host.navigate(`#/workbench/${encodeURIComponent(wbId)}`),
       });
     }
