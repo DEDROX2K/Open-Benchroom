@@ -139,7 +139,7 @@ export function installSplit(host) {
   function partnerFor(f) {
     const here = hereOf();
     if (here && keyOf(here) !== keyOf(f)) return here;
-    return recent.find(r => keyOf(r) !== keyOf(f)) || host.openTabs?.().find(r => keyOf(r) !== keyOf(f)) || null;
+    return recent.find(r => keyOf(r) !== keyOf(f)) || host.openTabs?.().find(r => r.k !== 'settings' && keyOf(r) !== keyOf(f)) || null;
   }
   function toggle() {
     const here = hereOf();

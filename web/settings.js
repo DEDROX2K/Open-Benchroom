@@ -19,6 +19,7 @@ import { KINDS, instruction, isChanged, setInstruction } from './instructions.js
 import { modelSection } from './model.js';
 import { screenHead, arrive } from './game.js';
 
+const BARE = ['general', 'instructions'];
 const TAB_ICONS = { general: 'settings', ai: 'model', instructions: 'prompt', look: 'palette', memory: 'memory', computer: 'folder' };
 const TABS = [['general', 'General'], ['ai', 'AI and model'], ['instructions', 'Instructions'], ['look', 'Look and sound'], ['memory', 'Memory and prompts'], ['computer', 'This computer']];
 
@@ -159,7 +160,9 @@ export async function renderSettings(root, host, wanted) {
 
   // ---------- the page ----------
   const find = h('input.tk-input', { placeholder: isPhone() ? 'Find' : 'Find a setting', 'aria-label': 'Find a setting', autocomplete: 'off', spellcheck: false });
-  const tabBtns = tabs.map(([id, label]) => h('button.set-tab', { type: 'button', 'data-tab': id, on: { click: () => { tab = id; find.value = q = ''; history.replaceState(null, '', `#/settings/${id}`); paint(); arrive(page); } } }, h('span.set-pic', { html: icon(TAB_ICONS[id], 14) }), label));
+  const tabBtns = tabs.map(([id, label]) => h('button.set-tab', { type: 'button', 'data-tab': id, on: { click: () => { tab = id; find.value = q = ''; history.replaceState(null, '', `#/settings/${id}`); paint(); arrive(page); } } }, h('span.set-pic', { html: icon(TAB_ICONS[id], 14) }), BARE.includes(id) ? null : label));
+  // the gear and the prompt say it alone (user)
+  for (const [i, [id, label]] of tabs.entries()) if (BARE.includes(id)) { tabBtns[i].classList.add('bare'); tabBtns[i].title = label; tabBtns[i].setAttribute('aria-label', label); }
   const none = h('p.tk-empty', 'No setting matches.');
   const head = screenHead('Settings', find);
   head.firstChild.replaceWith(h('button.gh-back', { type: 'button', title: 'Back to Home', 'aria-label': 'Back to Home', html: icon('chevron-left', 14), on: { click: () => { location.hash = '#/'; } } }));

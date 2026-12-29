@@ -106,11 +106,11 @@ export function mountChrome(host) {
   bell.addEventListener('click', () => { sessionStorage.setItem('benchroom.seen', String(waiting())); bell.classList.remove('blink'); openPanel(); if (panel) arrive(); });
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
-  const SCREEN_ICON = { settings: 'settings', calendar: 'calendar', quotes: 'quote' }, OWN_HEAD = ['settings', 'quotes'];
+  const SCREEN_ICON = { calendar: 'calendar', quotes: 'quote' }, OWN_HEAD = ['quotes'];
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
   tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
-  // Settings, Calendar, Quotes and the like are not files: instead of the tabs they get their own bar, with a way out
+  // Calendar, Quotes and the like are not files: instead of the tabs they get their own bar, with a way out
   let lastPlace = '#/';                    // Home or the file you were on: where Close goes back to
   const screenIcon = h('span.tk'), screenName = h('span.tt');
   const closeScreen = () => host.navigate(lastPlace);
@@ -122,13 +122,13 @@ export function mountChrome(host) {
   document.body.prepend(bar);
 
   // ---------- tabs: every file you open stays in a row under the bar, so you can jump between them ----------
-  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Page', workbench: 'Tasks', canvas: 'Board', plan: 'Plan' }, KIND_ICON = { plan: 'calendar', page: 'file', workbench: 'list', canvas: 'canvas' };
+  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Page', workbench: 'Tasks', canvas: 'Board', plan: 'Plan', settings: 'Settings' }, KIND_ICON = { settings: 'settings', plan: 'calendar', page: 'file', workbench: 'list', canvas: 'canvas' };
   let tabs = [];
   try { tabs = (JSON.parse(localStorage.getItem(TABS_KEY)) || []).filter(t => t && TAG[t.k] && t.id); } catch { tabs = []; }
 
-  const hereOf = () => { const m = location.hash.match(/^#\/(page|workbench|canvas|plan)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
+  const hereOf = () => { if (/^#\/settings(\/|$)/.test(location.hash)) return { k: 'settings', id: 'settings' }; const m = location.hash.match(/^#\/(page|workbench|canvas|plan)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
   const saveTabs = () => localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
-  const goTab = t => host.navigate(`#/${t.k}/${encodeURIComponent(t.id)}`);
+  const goTab = t => host.navigate(t.k === 'settings' ? '#/settings' : `#/${t.k}/${encodeURIComponent(t.id)}`);
   const closed = [];                       // tabs you closed, newest last: Ctrl+Shift+T brings the last one back
   function closeTab(t) {
     const i = tabs.indexOf(t), here = hereOf(), wasHere = here && here.k === t.k && here.id === t.id;
@@ -167,17 +167,17 @@ export function mountChrome(host) {
           on: { click: e => { if (!e.target.closest('.tx')) goTab(t); }, auxclick: e => { if (e.button === 1) { e.preventDefault(); closeTab(t); } } } },
           h('span.tk', { title: TAG[t.k], html: icon(KIND_ICON[t.k], 14) }), h('span.tt', t.t || 'Untitled'),
           h('button.tx', { type: 'button', title: 'Close tab', 'aria-label': `Close ${t.t || 'tab'}`, html: icon('x', 12), on: { click: () => closeTab(t) } }));
-        tab.addEventListener('pointerdown', e => split?.grab(e, t, tab));
+        if (t.k !== 'settings') tab.addEventListener('pointerdown', e => split?.grab(e, t, tab));
         if (pair && t === left) return [tab, h('button.tab-link', { type: 'button', title: 'Close split screen (Ctrl+\\)', 'aria-label': 'Close split screen', on: { click: () => split.close(here) } })];
         const after = tabs[i + 1];
-        return canSplit && after ? [tab, splitGap(t, after)] : [tab];
+        return canSplit && after && t.k !== 'settings' && after.k !== 'settings' ? [tab, splitGap(t, after)] : [tab];
       }));
     tabsEl.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function syncTabs() {
     const here = hereOf();
     if (here && !tabs.some(x => x.k === here.k && x.id === here.id)) {
-      const t = { ...here, t: '' }; tabs.push(t);
+      const t = { ...here, t: here.k === 'settings' ? 'Settings' : '' }; tabs.push(t);
       while (tabs.length > MAX_TABS) tabs.splice(tabs.findIndex(x => x !== t), 1); // the oldest goes first
       saveTabs();
     }

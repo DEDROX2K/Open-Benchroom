@@ -1,5 +1,6 @@
 // The question net (user, 2026-12-29): the cards the map is covered in before anything is written, and how one leads to
-// the next. The source, word for word, is docs/THROUGHLINE-NET.md. A question becomes a node once it is answered.
+// the next. Made from docs/THROUGHLINE-NET.md by scripts/throughline-net.js: edit that file, not this one. A question
+// becomes a node once it is answered.
 export const SEEDS = [
   { id: 'P01', zone: 'p', type: 'context', ask: 'Who ran the house when you were small, and what was never allowed to be said there?' },
   { id: 'P02', zone: 'p', type: 'context', ask: 'What did you learn was dangerous to say out loud at home?', why: 'what happened the last time someone said it?' },

@@ -94,6 +94,23 @@ export function yearsOf(text) {
   return m ? [Number(m[1]), Number(m[2] || m[1])] : null;
 }
 
+const FROM_AGE = { 'Childhood, 0 to 12': 0, 'Teens, 13 to 17': 13, 'Age 18 to 24': 18, 'Age 25 to 34': 25, 'Age 35 and over': 35 };
+/** The year a card stands at on the timeline, from whatever it says about when; null when nothing does. */
+export function yearOn(n, born, today) {
+  const now = Number(today.slice(0, 4)), said = String(n.when || '');
+  const years = yearsOf(said);
+  if (years) return years[0];
+  const age = /age\s*(\d+)/i.exec(said);
+  const period = said && periodOf(n);
+  if (born && age && !(period in FROM_AGE && said === period)) return born.y + Number(age[1]);
+  if (born && period in FROM_AGE) return born.y + FROM_AGE[period];
+  if (period === 'Past few years') return now - 3;
+  if (period === 'In one to three years') return now + 1;
+  if (['This year', 'Now', 'This week', 'Next three months', 'Later this year'].includes(period)) return now;
+  if (!said && (n.zone === 't' || n.zone === 'r')) return now;
+  return null;
+}
+
 export const emptyMap = () => ({ started: '', nodes: [], links: [], spots: [], born: null, step: null }); // step: the one next action the map ends on
 
 const newest = (a = [], b = []) => {
@@ -213,6 +230,7 @@ const hash = s => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >
  * questions, in the order they were made.
  */
 export function layout(items, links) {
+  const STEP = 72;
   const at = new Map();
   let height = TOP;
   ZONES.forEach((zone, z) => {
@@ -234,12 +252,15 @@ export function layout(items, links) {
         kids.set(id, near.get(id).filter(other => !seen.has(other) && seen.add(other)));
         queue.push(...kids.get(id));
       }
-      // rows within the web: a card level with the first it leads to; past the last column, on downwards
+      // rows within the web: a card stands halfway down what it leads to; past the last column, on downwards
       const cells = [];
       const place = (id, col, row) => {
-        cells.push({ id, col, row });
-        let next = col === COLS - 1 ? row + 1 : row;
-        for (const kid of kids.get(id)) next = place(kid, Math.min(col + 1, COLS - 1), next);
+        const cell = { id, col, row };
+        cells.push(cell);
+        const last = col === COLS - 1, rows = [];
+        let next = last ? row + 1 : row;
+        for (const kid of kids.get(id)) { rows.push(cells.length); next = place(kid, Math.min(col + 1, COLS - 1), next); }
+        if (rows.length && !last) cell.row = (cells[rows[0]].row + cells[rows.at(-1)].row) / 2;
         return Math.max(next, row + 1);
       };
       place(root.id, 0, 0);
@@ -253,7 +274,8 @@ export function layout(items, links) {
       for (const c of cells) {
         const n = byId.get(c.id), col = c.col + best, row = c.row + top, h = hash(n.ask || n.id);
         used[col] = Math.max(used[col], row + 1);
-        const p = { x: z * ZONE_W + EDGE + col * (NODE_W + INNER) + (h % 81) - 40, y: TOP + row * (NODE_H + GAP) + ((h >>> 8) % 73) };
+        // every other column sits a step lower, so a run of cards zigzags; each is nudged a little, the same every time
+        const p = { x: z * ZONE_W + EDGE + col * (NODE_W + INNER) + (h % 49) - 24, y: TOP + Math.round(row * (NODE_H + GAP)) + (col % 2) * STEP + ((h >>> 8) % 25) };
         at.set(c.id, p);
         height = Math.max(height, p.y + NODE_H);
       }

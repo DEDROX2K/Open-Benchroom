@@ -283,3 +283,17 @@ questions then show their years, and "When was it?" is a strip of every year of 
 (`web/compass/map-life.js`). The days are dots, hatching, squares and solid; cost cards are tinted red, ahead is a
 brighter green, context has a stepped corner. A carried card snaps to a fine grid with a faint tick. Wires from one
 day to another stay faint, with no walking block, until a card of theirs is picked or pointed at.
+
+## 2026-12-29: Throughline: one ground, no corner, a timeline of years (user)
+
+Replaces parts of the entry above: the four days share the dotted ground again, and context cards have no stepped
+corner. Cost and ahead cards are tinted, strongly enough to show in light mode. The Timeline is every year from birth,
+each card at its own year and looking as it does on the map. Without a birth year it stays by period. Showing one
+colour shrinks the others away and builds them back.
+
+## 2026-12-29: fading days; settings is a tab (user)
+
+Throughline fades the days the mouse is not in (big day names behind them were tried and removed); the eye
+beside light and dark turns the fading off. Cards are set by hand-like rules: a card stands halfway down what it leads
+to and every other column sits lower. Settings is a tab beside your files, not a screen of its own. The General and
+Instructions buttons there are icons only.

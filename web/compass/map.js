@@ -18,7 +18,7 @@ import { createBirth, yearStrip } from './map-life.js';
 import { hasCrisis } from './safety.js';
 import {
   ZONES, TYPES, SEEDS, WAS, netOf, FILTERS, NODE_W, NODE_H, ZONE_W, zoneOf, typesFor, emptyMap, liveNodes, liveLinks, linkId, dayOf, isOpen,
-  AGES, whenText, pathLength, isFlip, relFor, linksOf, otherEnd, shownBy, tagOf, clusters, flips, repeats, layout, lanes, ports, route, chain, PERIODS, periodOf,
+  AGES, yearOn, whenText, pathLength, isFlip, relFor, linksOf, otherEnd, shownBy, tagOf, clusters, flips, repeats, layout, lanes, ports, route, chain, PERIODS, periodOf,
 } from './map-data.js';
 
 const ZMAX = 2, GIVE = 0.35; // how far in; how much it gives when dragged past
@@ -95,7 +95,7 @@ export function createMap(io) {
 
   const tool = (cls, iconName, label, click, extra = {}) => h(`button.nm-tool${cls}`, { type: 'button', on: { click }, ...extra }, h('span.nm-ic', { html: icon(iconName, 14) }), label ? h('span', label) : null);
   const zoneTabs = ZONES.map(z => h('button.nm-tab', { type: 'button', 'data-zone': z.id, html: picture(ZONE_ICONS[z.id]), on: { click: () => goZone(z.id) } }));
-  const shows = FILTERS.map(f => h('button.nm-seg', { type: 'button', role: 'radio', 'data-show': f.id, on: { click: () => { filter = f.id; closeList(); paint(); if (screen === 'map') seek(); } } },
+  const shows = FILTERS.map(f => h('button.nm-seg', { type: 'button', role: 'radio', 'data-show': f.id, on: { click: () => isolate(f.id) } },
     f.types ? h(`i.nm-dot.nm-t-${f.types[0]}`) : null, h('span', f.name)));
   const suggestBtn = tool('.nm-suggest', 'connect', 'Suggest links', () => suggest(), { 'data-ai': true });
   const ledgerBtn = tool('', 'list', 'Ledger', () => (ledger ? closePanel() : openLedger()), { 'aria-expanded': 'false' });
@@ -123,6 +123,20 @@ export function createMap(io) {
   const adds = ZONES.map(z => h('button.nm-add', { type: 'button', 'data-zone': z.id, 'data-sound': 'none', 'aria-haspopup': 'menu', 'aria-expanded': 'false', on: { click: e => openList(z.id, e.currentTarget) } }, h('span', { html: icon('plus', 14) }), h('span', 'Add')));
   const zones = ZONES.map((z, i) => h(`section.nm-zone`, { 'data-zone': z.id, style: { left: `${i * ZONE_W}px`, width: `${ZONE_W}px` } },
     h('header', h('h3', z.name), h('small'), adds[i])));
+  // the days the mouse is not in step back; the button by light and dark turns that off
+  const FOCUS = 'benchroom.compass.map.focus';
+  let dimming = localStorage.getItem(FOCUS) !== 'off', over = null;
+  const focusBtn = h('button.icon-btn.nm-focus-btn', { type: 'button', html: icon('eye', 14), on: { click: () => {
+    dimming = !dimming;
+    try { localStorage.setItem(FOCUS, dimming ? 'on' : 'off'); } catch { /* next time it is as it started */ }
+    sayFocus(); shade();
+  } } });
+  function sayFocus() {
+    const label = dimming ? 'Stop fading the other days' : 'Fade the days the mouse is not in';
+    focusBtn.title = label; focusBtn.setAttribute('aria-label', label); focusBtn.setAttribute('aria-pressed', String(dimming));
+  }
+  sayFocus();
+  document.querySelector('.chrome .theme-btn')?.before(focusBtn);
   const canvas = h('div.nm-canvas', zones, lines, rels);
   const view = h('div.nm-view', canvas);
   const mini = svgEl('svg', { class: 'nm-mm', role: 'img', 'aria-label': 'Small map: press or drag to move there' });
@@ -182,6 +196,28 @@ export function createMap(io) {
     return node;
   }
 
+  /** A card's colour, kind and words. */
+  function dress(node, n, today) {
+    const open = isOpen(n.zone, today), type = TYPES[n.type] || TYPES.event;
+    node.className = `nm-node nm-t-${n.type}`;
+    node.classList.toggle('seed', !!n.seed);
+    node.classList.toggle('locked', !open);
+    node.classList.toggle('sel', n.id === sel || n.id === stepFor);
+    const step = data().step;
+    const code = n.seed ? n.id : SEED.has(n.ask) ? n.ask : '';
+    const kind = [code, type.name, step?.id === n.id ? `next step, ${dayText(step.date)}` : String((n.seed ? yearsFor(n.id) : n.when) || '').split(' · age')[0]].filter(Boolean).join(' · ');
+    // a question keeps its words on the card until something is written under it
+    const head = n.seed || blank(n) && SEED.has(n.ask) ? question(n) : titleOf(n);
+    node.classList.toggle('asking', !n.seed && head === question(n));
+    const text = n.seed ? '' : !open ? `Opens on day ${zoneOf(n.zone).day}` : preview(n.text) || (n.alt ? `Other move: ${n.alt}` : '');
+    const [mark, words] = node.children[0].children;
+    if (mark.dataset.type !== n.type) { mark.dataset.type = n.type; mark.innerHTML = picture(type.icon); }
+    words.textContent = kind;
+    node.children[1].textContent = head;
+    node.children[2].textContent = text;
+    node.setAttribute('aria-label', `${zoneOf(n.zone).name}, ${kind}: ${head}`);
+  }
+
   function paint() {
     if (!alive()) return;
     const all = nodes(), joined = links(all), today = day(), items = ordered(all), byId = new Map(items.map(n => [n.id, n]));
@@ -200,35 +236,20 @@ export function createMap(io) {
     const have = new Set();
     for (const n of items) {
       have.add(n.id);
-      const node = nodeEl(n), p = at.get(n.id), open = isOpen(n.zone, today), type = TYPES[n.type] || TYPES.event;
-      node.className = `nm-node nm-t-${n.type}`;
-      node.classList.toggle('seed', !!n.seed);
-      node.classList.toggle('locked', !open);
-      node.classList.toggle('sel', n.id === sel || n.id === stepFor);
+      const node = nodeEl(n), p = at.get(n.id);
+      dress(node, n, today);
       node.classList.toggle('far', walk ? !walk.ids.includes(n.id) : !!picked && !near.has(n.id) && !(cluster && tagOf(n) === cluster));
       node.classList.toggle('same', !!cluster && tagOf(n) === cluster);
       node.classList.toggle('from', n.id === linking);
       node.classList.toggle('out', !shown.has(n.id));
       node.style.left = `${p.x}px`; node.style.top = `${p.y}px`;
-      const step = data().step;
-      const code = n.seed ? n.id : SEED.has(n.ask) ? n.ask : '';
-      const kind = [code, type.name, step?.id === n.id ? `next step, ${dayText(step.date)}` : String((n.seed ? yearsFor(n.id) : n.when) || '').split(' · age')[0]].filter(Boolean).join(' · ');
-      // a question keeps its words on the card until something is written under it
-      const head = n.seed || blank(n) && SEED.has(n.ask) ? question(n) : titleOf(n);
-      node.classList.toggle('asking', !n.seed && head === question(n));
-      const text = n.seed ? '' : !open ? `Opens on day ${zoneOf(n.zone).day}` : preview(n.text) || (n.alt ? `Other move: ${n.alt}` : '');
-      const [mark, words] = node.children[0].children;
-      if (mark.dataset.type !== n.type) { mark.dataset.type = n.type; mark.innerHTML = picture(type.icon); }
-      words.textContent = kind;
-      node.children[1].textContent = head;
-      node.children[2].textContent = text;
-      node.setAttribute('aria-label', `${zoneOf(n.zone).name}, ${kind}: ${head}`);
     }
     for (const [id, node] of nodeEls) if (!have.has(id)) { node.remove(); nodeEls.delete(id); }
     const rest = web.filter(l => !joined.some(j => j.id === l.id) && !proposals.some(p => linkId(p.a, p.b) === l.id));
     drawLines(joined, byId, shown, rest);
     drawn = { items, shown };
     drawMini(items, shown);
+    shade();
     if (screen === 'time') drawTime(all, shown);
     tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.view === screen)));
     apply();
@@ -259,6 +280,24 @@ export function createMap(io) {
     for (const b of [outBtn, level, inBtn, fitBtn]) b.hidden = screen !== 'map';
   }
 
+  let turn = 0;
+  async function isolate(id) {
+    closeList();
+    if (id === filter) return;
+    filter = id;
+    const mine = ++turn, showing = () => [...nodeEls.values()].filter(c => !c.classList.contains('out'));
+    if (screen !== 'map') { paint(); return build(timeline.querySelectorAll('.nm-node')); }
+    const was = new Set(showing()), stay = shownBy(filter, ordered(nodes()));
+    shows.forEach(b => b.setAttribute('aria-checked', String(b.dataset.show === filter)));
+    lines.classList.add('wait'); rels.classList.add('wait');
+    const back = await away([['shrink', [...was].filter(c => !stay.has(c.dataset.id))]]);
+    if (!alive() || mine !== turn) return back();
+    paint(); back(); seek();
+    build(showing().filter(c => !was.has(c)));
+    await beat(3);
+    if (mine === turn) { lines.classList.remove('wait'); rels.classList.remove('wait'); }
+  }
+
   // ---------- the same cards, by when ----------
   function setScreen(next) {
     if (screen === next) return;
@@ -268,19 +307,42 @@ export function createMap(io) {
     miniBox.hidden = screen !== 'map';
     timeline.hidden = screen !== 'time';
     paint();
-    if (screen === 'time') build(timeline.querySelectorAll('.nm-col'));
+    if (screen === 'time') {
+      // it opens where the first thing you wrote is
+      const start = timeline.querySelector('.nm-col:not(.none)');
+      if (start) timeline.scrollLeft += start.getBoundingClientRect().left - timeline.getBoundingClientRect().left - 14;
+      build(timeline.querySelectorAll('.nm-col'));
+    }
   }
+  function timeCard(n) {
+    const node = h('button.nm-node', { type: 'button', on: { click: () => pick(n.id) } }, h('span.nm-kind', h('span.nm-ti'), h('span')), h('b.nm-title'), h('small.nm-text'));
+    node.dataset.id = n.id;
+    dress(node, n, day());
+    return node;
+  }
+  /** Your years, from the one you were born in, each card standing at its own. Without a birth year, by period. */
   function drawTime(all, shown) {
-    const read = all.filter(n => !blank(n) && isOpen(n.zone, day()) && shown.has(n.id));
-    const at = timeline.scrollLeft;
-    const cols = PERIODS.map(p => [p, read.filter(n => periodOf(n) === p)]).filter(([, list_]) => list_.length);
-    timeline.replaceChildren(...(cols.length ? cols.map(([p, list_]) => h('section.nm-col',
-      h('header', h('h3', p), h('small', String(list_.length))),
-      h('div.nm-spine', h('i')),
-      list_.sort((a, b) => ZONES.findIndex(z => z.id === a.zone) - ZONES.findIndex(z => z.id === b.zone) || (a.made || 0) - (b.made || 0)).map(n =>
-        h(`button.nm-when-card.nm-t-${n.type}${n.id === sel ? '.sel' : ''}`, { type: 'button', on: { click: () => pick(n.id) } },
-          h('span.nm-kind', typeIcon(n.type), h('span', (TYPES[n.type] || TYPES.event).name)),
-          h('b.nm-title', titleOf(n)), h('small.nm-text', preview(n.text)))))) : [h('p.nm-quiet', 'Nothing written yet that this shows.')]));
+    const read = all.filter(n => !blank(n) && isOpen(n.zone, day()) && shown.has(n.id)).sort((a, b) => (a.made || 0) - (b.made || 0));
+    const at = timeline.scrollLeft, born = data().born, now = Number(io.today().slice(0, 4));
+    const column = (cls, head, small, cards) => h(`section.nm-col${cls}`, h('header', h('h3', head), h('small', small)), h('div.nm-spine', h('i')), cards.map(timeCard));
+    let cols;
+    if (born) {
+      const by = new Map();
+      for (const n of read) { const y = yearOn(n, born, io.today()); by.set(y, [...(by.get(y) || []), n]); }
+      const years = [...by.keys()].filter(y => y !== null);
+      const first = Math.min(born.y, ...years), last = Math.max(now + 1, ...years);
+      cols = Array.from({ length: last - first + 1 }, (_, i) => first + i).map(y => {
+        const list_ = by.get(y) || [], age = y - born.y;
+        return list_.length ? column('.year', String(y), age < 0 || y > now ? '' : `age ${age}`, list_)
+          : column('.year.none', `’${String(y).slice(2)}`, y > now ? '' : String(age), []);
+      });
+      if (by.has(null)) cols.push(column('.year', 'No year yet', String(by.get(null).length), by.get(null)));
+    } else {
+      cols = PERIODS.map(p => [p, read.filter(n => periodOf(n) === p)]).filter(([, list_]) => list_.length).map(([p, list_]) => column('.year', p, String(list_.length), list_));
+      if (!io.example) cols.unshift(h('button.nm-tool.go', { type: 'button', on: { click: () => askBirth() } }, 'Add your birth date to see it by year'));
+      else if (!cols.length) cols = [h('p.nm-quiet', 'Nothing written yet that this shows.')];
+    }
+    timeline.replaceChildren(...cols);
     timeline.scrollLeft = at;
     timeline.classList.toggle('beside', !panel.hidden && !!(sel || ledger || stepFor));
   }
@@ -444,6 +506,24 @@ export function createMap(io) {
     glide(from);
   }
   /** Move the camera by `go`, and show the way there. */
+  function shade() {
+    const day_ = dimming ? over : null, days = new Map((drawn?.items || []).map(n => [n.id, n.zone])), away_ = id => day_ !== null && days.get(id) !== day_;
+    zones.forEach(z => z.classList.toggle('off', day_ !== null && z.dataset.zone !== day_));
+    for (const [id, node] of nodeEls) node.classList.toggle('off', away_(id));
+    for (const wire of lines.querySelectorAll('g')) {
+      const off = away_(wire.dataset.a) && away_(wire.dataset.b);
+      wire.classList.toggle('off', off); wire.label?.classList.toggle('off', off);
+    }
+  }
+  function lookAt(e) {
+    if (e.pointerType !== 'mouse' || e.buttons) return; // a carried card keeps the day it came from
+    const x = (e.clientX - view.getBoundingClientRect().left - pan.x) / zoom;
+    const z = e.type === 'pointerleave' ? null : ZONES[Math.floor(x / ZONE_W)]?.id ?? null;
+    if (z !== over) { over = z; shade(); }
+  }
+  view.addEventListener('pointermove', lookAt);
+  view.addEventListener('pointerleave', lookAt);
+
   function fly(go) { const from = canvas.style.transform; go(); glide(from); }
   function glide(from) {
     if (!still() && from !== canvas.style.transform) canvas.animate([{ transform: from }, { transform: canvas.style.transform }], { duration: BEAT * 3, easing: 'steps(3, end)' });
@@ -610,7 +690,7 @@ export function createMap(io) {
     if (sel !== id) { settle(); sel = id; }
     ledger = false; paint(); openNode(id);
     const node = nodeEls.get(id);
-    if (node) (bring || zoom < readable() ? into(node) : clear(node));
+    if (node && screen === 'map') (bring || zoom < readable() ? into(node) : clear(node));
   }
   /** Move until a node is in the middle of what the panel leaves free, coming in close enough to read it. */
   const readable = () => (matchMedia('(max-width: 640px)').matches ? 0.5 : 0.75);
@@ -1103,6 +1183,7 @@ export function createMap(io) {
       removeEventListener('pointerdown', outside, true);
       removeEventListener('keydown', spaced); removeEventListener('keyup', spaced);
       resized.disconnect();
+      focusBtn.remove();
       el.remove();
     },
   };

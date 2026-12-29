@@ -595,7 +595,7 @@ export function installCompass(host) {
       fetching = true;
       try {
         const { nodes, links } = await (await fetch(new URL('./map-sample.json', import.meta.url))).json();
-        next = { ...emptyMap(), started: '2020-01-01', nodes, links };
+        next = { ...emptyMap(), started: '2020-01-01', born: { y: 1998, m: 6, at: 0 }, nodes, links };
       } catch { toast('The example could not be loaded'); }
       fetching = false;
       if (!next) return view.screen === 'map' && !map ? mapScreen() : undefined;
