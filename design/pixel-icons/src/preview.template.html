@@ -81,6 +81,7 @@ try{notes=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(notes))}catch{}};
 for(const id in notes){const n=notes[id];if(!byId.has(id)){delete notes[id];continue} // deleted since
   if(n.chg!==undefined&&recent.has(id)&&n.round!==ROUND){delete n.chg;if(!Object.keys(n).some(k=>k!=='round'))delete notes[id]}} // answered by this round
+  keep();
 let big=false,manage=false,editing=null,shown=[];
 const svg=i=>{const z=i.g*(i.g===16?2:4)*(big?2:1);return `<svg width="${z}" height="${z}" viewBox="0 0 ${i.g} ${i.g}"><path d="${i.d}"/></svg>`};
 const cats=[...new Set(items.map(i=>i.cat))];
