@@ -21,7 +21,7 @@ import {
 
 const ZMAX = 2, GIVE = 0.35; // how far in; how much it gives when dragged past
 const MM = 'benchroom.compass.map.mini', MM_MIN = [176, 96], MM_MAX = [440, 320]; // the small map: kept size, and its limits
-const ZONE_ICONS = { p: 'undo-history', t: 'clock', f: 'rocket', r: 'flag' };
+const ZONE_ICONS = { p: 'undo-history', t: 'clock', f: 'rocket', r: 'reckoning' };
 const FRAME = 160; // one frame of a moving signal: about six a second
 // from the whole icon set; data-i lets the icon move when its button is pointed at
 const picture = name => `<svg class="ic px14" data-i="${name}" viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>`;
@@ -78,7 +78,7 @@ export function createMap(io) {
   const zoneTabs = ZONES.map(z => h('button.nm-tab', { type: 'button', 'data-zone': z.id, html: picture(ZONE_ICONS[z.id]), on: { click: () => goZone(z.id) } }));
   const shows = FILTERS.map(f => h('button.nm-seg', { type: 'button', role: 'radio', 'data-show': f.id, on: { click: () => { filter = f.id; closeList(); paint(); if (screen === 'map') seek(); } } },
     f.types ? h(`i.nm-dot.nm-t-${f.types[0]}`) : null, h('span', f.name)));
-  const suggestBtn = tool('.nm-suggest', 'sparkles', 'Suggest links', () => suggest(), { 'data-ai': true });
+  const suggestBtn = tool('.nm-suggest', 'connect', 'Suggest links', () => suggest(), { 'data-ai': true });
   const ledgerBtn = tool('', 'list', 'Ledger', () => (ledger ? closePanel() : openLedger()), { 'aria-expanded': 'false' });
   const tidyBtn = tool('', 'grid', 'Tidy', () => tidy());
   const outBtn = tool('.nm-square', 'minus', '', () => zoomAt(1 / 1.25), { 'aria-label': 'Smaller', title: 'Smaller' });
