@@ -36,7 +36,7 @@ import { installFields } from './fields.js';
 import { setupInstall } from './install.js';
 import { isPhone, inPane } from './device.js';
 import { installZoom } from './zoom.js';
-import { waiting, passing } from './loading.js';
+import { waiting, passing, arrivedAt } from './loading.js';
 import { installSplit } from './split.js';
 import { installPane, leavesPane } from './pane.js';
 import { build } from './game.js';
@@ -262,7 +262,8 @@ async function route() {
   if (!isFile && !failed) buildIn(box, parts[0], 0);
   host.emit('routed', parts);
 }
-addEventListener('hashchange', route);
+// A new file's loading screen goes up at the press (loading.js `opening`) and comes down once its screen is here.
+addEventListener('hashchange', () => route().finally(arrivedAt));
 
 /* ---------- live: the same file open somewhere else (user, 2026-12-28) ---------- */
 // Drive can't tell us, so the file on screen is asked about every few seconds. Never while you are writing here, and

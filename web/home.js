@@ -21,6 +21,7 @@ import { seedStarter } from './starter.js';
 import { createFolders } from './folders.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
+import { opening } from './loading.js';
 import { dueNow, onNotify, forgetWorkbench, scanAll } from './notify.js';
 import { loadCalendar } from './calendar-store.js';
 import { occurrences } from './calendar-model.js';
@@ -35,8 +36,9 @@ export async function renderHome(root, host) {
 
   const open = (id, kind) => host.navigate(`#/${kind}/${encodeURIComponent(id)}`);
   const make = kind => async () => {
+    const failed = opening(document.querySelector('#app'));
     try { const f = await createNew(kind); if (folders.inside) await drive.setProps(f.id, { folder: folders.inside }); toast(`New ${KINDS[kind].label.toLowerCase()} created`); finished(); open(f.id, kind); }
-    catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
+    catch (e) { failed(); if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
   };
   const btn = (label, run, cls = '', pic) => h(`button.btn.sm${cls}`, { type: 'button', on: { click: run } }, pic ? h('span.home-pic', { html: icon(pic, 14) }) : null, label);
   const sec = (cls, ...kids) => h(`section.${cls}`, ...kids);

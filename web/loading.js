@@ -21,22 +21,46 @@ let up = false; // one at a time
 
 /**
  * The small one, for moving between files (user, 2026-12-28, their picture): the head, the cone, three dots, "Loading"
- * and a bar, in the middle of the page. The bar across the top stays where it is. Covers `root` while `work` runs.
+ * and a bar, in the middle of the page. The bar across the top stays where it is. There is only ever one: it goes when
+ * everyone who asked for it has let it go.
  */
-export async function passing(root, work, { least = 480 } = {}) {
-  const el = h('div.ld-lite', { role: 'status', 'aria-label': 'Loading' },
-    h('div.ld-lite-art', { 'aria-hidden': 'true' }, h('span', { html: loaderHead(92) }), h('span', { html: cone.replaceAll('ld-cone', 'ld-lite-cone') }), h('b', h('i'), h('i'), h('i'))),
-    h('p', 'Loading'), h('i.ld-lite-bar'));
-  root.append(el);
-  sound('progress');
-  const since = performance.now();
-  try { return await work(); }
-  finally {
-    await sleep(Math.max(0, least - (performance.now() - since)));
-    el.classList.add('out');
-    sleep(240).then(() => el.remove());
+let lite = null;
+function cover(root) {
+  if (!lite) {
+    const el = h('div.ld-lite', { role: 'status', 'aria-label': 'Loading' },
+      h('div.ld-lite-art', { 'aria-hidden': 'true' }, h('span', { html: loaderHead(92) }), h('span', { html: cone.replaceAll('ld-cone', 'ld-lite-cone') }), h('b', h('i'), h('i'), h('i'))),
+      h('p', 'Loading'), h('i.ld-lite-bar'));
+    root.append(el);
+    sound('progress');
+    lite = { el, since: performance.now(), holds: 0 };
   }
+  const mine = lite;
+  mine.holds++;
+  return async (least = 480) => {
+    await sleep(Math.max(0, least - (performance.now() - mine.since)));
+    if (--mine.holds) return;
+    if (lite === mine) lite = null;
+    mine.el.classList.add('out');
+    sleep(240).then(() => mine.el.remove());
+  };
 }
+
+/** Covers `root` while `work` runs. */
+export async function passing(root, work, { least = 480 } = {}) {
+  const done = cover(root);
+  try { return await work(); }
+  finally { await done(least); }
+}
+
+// Making a file (user, 2026-12-29: the loading screen hits at the press, not once Drive has answered). The screen goes up
+// at once and stays until the router says the new file has arrived.
+let coming = null;
+export function opening(root) {
+  arrivedAt();
+  const done = coming = cover(root);
+  return () => { if (coming === done) arrivedAt(); }; // it could not be made: take the screen down
+}
+export function arrivedAt() { const done = coming; coming = null; done?.(); }
 
 /**
  * Wait for `work` (a promise, or a function to run once the screen is covered) behind the loading screen, under `name`.

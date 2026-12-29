@@ -7,6 +7,7 @@ import { h, toast, vanish } from './ui.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew } from './files.js';
+import { opening } from './loading.js';
 import { mountMascot } from './mascot.js';
 import { dueCount, recentNotices, onNotify, scanAll, extraNotices, cleared, dueShown, clearNotices } from './notify.js';
 import { icon } from './ui.js';
@@ -427,11 +428,12 @@ export function mountChrome(host) {
   let cmd = null;
   const closeCmd = () => { vanish(cmd); cmd = null; };
   async function make(kind) {
+    const failed = opening(document.querySelector('#app'));
     try {
       if (kind === 'canvas') { await host.newCanvas({ mode: 'free' }); return; }
       const f = await createNew(kind); play('add'); finished();
       host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`);
-    } catch (e) { if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
+    } catch (e) { failed(); if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
   }
   function baseItems() {
     const go = hash => () => host.navigate(hash);
