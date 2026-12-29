@@ -63,7 +63,7 @@ export function createSectors(io) {
     ta.value = row(s.id)[p.text] || ''; ta.dataset.field = p.text;
     ta.addEventListener('input', () => io.change(s.id, p.text, ta.value));
     const out = h('b');
-    const squares = h('div.sg-rate', { role: 'group', 'aria-label': `${p.label}, 1 to 10` }, Array.from({ length: 10 }, (_, i) => h('button', { type: 'button', 'aria-label': `${p.label}: ${i + 1} of 10`, on: { click: () => { io.change(s.id, p.rate, i + 1); paintRates(); paintBoard(); } } })));
+    const squares = h('div.sg-rate', { role: 'group', 'aria-label': `${p.label}, 1 to 10` }, Array.from({ length: 10 }, (_, i) => h('button', { type: 'button', 'data-sound': 'progress', 'aria-label': `${p.label}: ${i + 1} of 10`, on: { click: () => { io.change(s.id, p.rate, i + 1); paintRates(); paintBoard(); } } })));
     squares.dataset.rate = p.rate;
     return h(`div.sg-side.sg-${p.text}`, h('h4', p.head), ta, h('p.sg-label', h('span', p.label), out), squares);
   }

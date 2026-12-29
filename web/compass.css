@@ -1031,6 +1031,8 @@ body:not(.compass-open) .ci-note { display: none; }
 .fr { position: relative; }
 .fr.recording .fr-main { display: flex; flex-direction: column; }
 .fr.recording .fr-main > * { flex: none; margin-block: auto; }
+/* on touch it hangs from the top: centred, it jumped up and down as the keyboard came and went (user, 2026-12-29) */
+@media (pointer: coarse), (max-width: 700px) { .fr.recording .fr-main > * { margin-block: 0 auto; } }
 .fr-way:empty, .fr-way[hidden] { display: none; }
 /* the body question stands past a ruled line with pixels at its ends */
 .fr-side:not(:empty) { position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }

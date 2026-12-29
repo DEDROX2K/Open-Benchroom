@@ -1,6 +1,6 @@
 // Interface sounds, made live with Web Audio by tonette (MIT; the engine is vendored in web/vendor/tonette, see
 // scripts/vendor-tonette.js). No audio files. On by default; the switch is at the bottom of the left panel and in Settings.
-// Every sound is kept subtle: tuned down, the top cut off, and quiet (soften below).
+// The sounds are the pack's own; the app only sets how loud.
 // tonette hears presses on its own (buttons, checkboxes, radios, tabs, menus, dialogs, sliders). What only the code knows,
 // like whether a save worked or something was deleted, is played with play().
 import * as tonette from './vendor/tonette/index.js';
@@ -11,26 +11,30 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 let state = { on: true, volume: 0.6, ...read() };
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
-const PITCH = 0.6;    // about nine semitones down
-const FLOOR = 220;    // Hz: lower than this is lost on small speakers
-const CUT = 1600;     // Hz: nothing above this is let through
-const soften = s => ({
-  ...s,
-  volume: Math.min(1, (s.volume ?? 0.6) * 1.7),
-  pitch: Math.max(Math.round((s.pitch ?? 440) * PITCH), Math.min(s.pitch ?? 440, FLOOR)),
-  clickTone: Math.min((s.clickTone ?? 3000) * 0.5, 1200),
-  click: (s.click ?? 0) * 0.6,
-  material: ['glass', 'metal', 'steel'].includes(s.material) ? 'wood' : s.material,   // no bright ringing
-  metal: (s.metal ?? 0) * 0.4,
-  drive: 0, echo: 0, room: Math.min(s.room ?? 0, 0.08),
-  attack: Math.max(s.attack ?? 1, 3),
-  filter: 'lowpass', cutoff: s.filter === 'lowpass' ? Math.min(s.cutoff ?? CUT, CUT) : CUT, resonance: 0, sweep: 0,
-  real: 'none',
-});
-export const SOUNDS = Object.fromEntries(Object.entries(tonette.sounds).map(([name, s]) => [name, soften(s)]));
-tonette.setSounds(SOUNDS);
+// The pack's own sounds, used as they are (user, 2026-12-29); only the whole app is turned down.
+const LEVEL = 0.5;
+const PACK = tonette.sounds;
+export const SOUNDS = { ...PACK, done: PACK.complete, pick: PACK.select };
 
-const apply = () => { tonette.setVolume(state.volume); tonette.setMuted(!state.on); };
+// Arriving somewhere: six quick steps, each a little higher (the one sound of our own, the user's favourite).
+const step = (pitch, decay) => ({ ...PACK.expand, pitch, decay, volume: 0.25, cutoff: 1100, attack: 14, click: 0, room: 0 });
+const ARRIVAL = [[220, 120, 0], [262, 120, 100], [294, 120, 200], [330, 120, 340], [392, 120, 440], [440, 320, 560]];
+let arrived = 0, introduced = false;
+const audible = () => state.on && (navigator.userActivation?.hasBeenActive ?? true); // a browser is silent until the first press
+export function arrive() {
+  tonette.claim(); // instead of the press that led here
+  if (!audible() || performance.now() - arrived < 1200) return;
+  arrived = performance.now();
+  for (const [pitch, decay, at] of ARRIVAL) setTimeout(() => { try { tonette.play(step(pitch, decay)); } catch { /* the browser may refuse audio */ } }, at);
+}
+/** Home arriving, once a session, at the first time it can be heard. */
+export function intro() {
+  if (introduced || !audible()) return;
+  introduced = true;
+  arrive();
+}
+
+const apply = () => { tonette.setVolume(state.volume * LEVEL); tonette.setMuted(!state.on); };
 apply();
 const listeners = new Set();
 export const onSoundChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };

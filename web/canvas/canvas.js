@@ -1412,6 +1412,7 @@ class CanvasScreen {
       return;
     }
     if (!g.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+    if (!g.moved && (g.kind === 'node' || g.kind === 'frame')) play('lift');
     g.moved = true;
     const z = this.view.z;
     if (g.kind === 'pan') { this.view.x = g.vx + dx; this.view.y = g.vy + dy; this.applyView(); }
@@ -1445,6 +1446,7 @@ class CanvasScreen {
     }
     if (g.kind === 'pan') { if (g.moved) this.saveViewSoon(); else if (!e.target.closest('.node, .frame')) this.select(null); return; }
     if (!g.moved) { if (g.kind === 'node' && g.n.type === 'text' && g.wasSel && !e.target.closest('.qt-h, .qt-barwrap')) this.edit(g.n); return; } // a click on text that was already selected types into it
+    if (g.kind === 'node' || g.kind === 'frame') play('drop');
     if (g.kind === 'node') {
       g.el.classList.remove('dragging');
       const fr = this.frameAt(g.n);

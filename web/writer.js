@@ -21,12 +21,14 @@ const load = () => ready ||= Promise.all([import('./vendor/blocknote/blocknote.j
 /**
  * Put a writing box into `el`. Resolves with { get value, focus(), destroy() }. onChange(markdown) fires on your edits only.
  * toolbar: false leaves out the bar of buttons, for a box too small to carry it (a card on a board).
+ * simple: true keeps only the text buttons (a task's description); everything else is still under "/".
  */
-export async function mountWriter(el, { value = '', placeholder = 'Start writing. / for blocks', onChange, toolbar = true, previews = false } = {}) {
+export async function mountWriter(el, { value = '', placeholder = 'Start writing. / for blocks', onChange, toolbar = true, simple = false, previews = false } = {}) {
   const lib = await load();
   const tools = h('div.pg-tools.bn-root.bn-container.bn-mantine', { 'data-color-scheme': 'light', 'data-mantine-color-scheme': 'light' });
   const mount = h('div.doc-editor');
   el.classList.add('writer');
+  el.classList.toggle('is-simple', simple);
   el.replaceChildren(...(toolbar ? [tools] : []), mount);
 
   const urls = new Map(); // Drive file id -> object URL

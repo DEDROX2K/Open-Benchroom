@@ -44,7 +44,7 @@ export function createFolders({ files, changed, forget, rows }) {
     if (moving || id === inside) return;
     moving = true;
     const from = inside, node = id && el.querySelector(`[data-id="${id}"]`);
-    play('expand'); closePicker();
+    play(id ? 'refresh' : 'expand'); closePicker(); // opening a folder rustles
     if (node?.draw) await frames(node.querySelector('.hf-art'), [1, 2, 3].map(open => node.draw({ open })), 40);
     const was = new Map(tiles().map(t => [keyOf(t), t.getBoundingClientRect()]));
     const flip = id || from; // the folder that travels between its place and the head of the list
@@ -102,6 +102,7 @@ export function createFolders({ files, changed, forget, rows }) {
     const n = membersOf(id).length, count = Math.min(3, Math.max(0, n - 1)); // as it was before this one
     node.busy = true;
     art.innerHTML = d({ count, open: 3 });
+    play('swipe'); // paper sliding in; the drop below is it landing
     if (from && !still()) {
       const to = art.getBoundingClientRect(), sheet = h('div.hf-flying', { 'aria-hidden': 'true', html: fileSvg({ kind, cell: 2 }) });
       sheet.style.left = `${from.x - 20}px`; sheet.style.top = `${from.y - 25}px`;

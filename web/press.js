@@ -5,7 +5,7 @@
 import { still } from './game.js';
 
 const PRESSABLE = 'button:not(:disabled), a[href], summary, [role="button"], [role="menuitem"], [role="tab"], [role="switch"]';
-const OWN = 'input, textarea, select, label, canvas, [contenteditable="true"]'; // a touch here is never handed to a button
+const OWN = 'input, textarea, select, label, canvas, .namecell, [contenteditable="true"]'; // a touch here is never handed to a button
 const REACH = 44;   // the smallest a touch area is
 const FRAME = 80;
 const BIG = r => r.width > 480 || r.height > 160;

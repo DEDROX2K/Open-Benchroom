@@ -28,7 +28,7 @@ export function pageSheets(opts) {
   // nothing blips (user, 2026-12-28): the open sheet and what it shows are born again; a deleted one shuts first
   const surface = () => [...(opts.surface?.() || [])];
   const arrive = () => build([el.querySelector('.sheets-page.on'), ...surface()].filter(Boolean));
-  const turn = async i => { if (leaving) return; await opts.pick(i); arrive(); }; // a board turns its page in its own time
+  const turn = async i => { if (leaving) return; play('shutter'); await opts.pick(i); arrive(); }; // a board turns its page in its own time
   async function drop() {
     if (leaving) return;
     leaving = true; play('delete');
@@ -42,7 +42,7 @@ export function pageSheets(opts) {
   const spread = () => {
     const n = opts.count(), at = opts.current();
     const thumbs = Array.from({ length: n }, (_, i) => h(`button.sheets-page${i === at ? '.on' : ''}`, { type: 'button', title: `${NTH[i]} page`, 'aria-label': `${NTH[i]} page`, 'aria-current': i === at ? 'page' : null, html: SHEET, on: { click: () => { if (i !== opts.current()) turn(i); } } }));
-    if (n < MAX_SHEETS) thumbs.push(h('button.sheets-page.new', { type: 'button', title: 'New page', 'aria-label': 'New page', html: NEW, on: { click: async () => { play('add'); await opts.add(); arrive(); } } }));
+    if (n < MAX_SHEETS) thumbs.push(h('button.sheets-page.new', { type: 'button', title: 'New page', 'aria-label': 'New page', html: NEW, on: { click: async () => { play('shutter'); await opts.add(); arrive(); } } }));
     const arrow = (dir, to, label) => h(`button.sheets-${dir}`, { type: 'button', title: label, 'aria-label': label, disabled: to < 0 || to >= n, html: ARROW[dir], on: { click: () => turn(to) } });
     return [h('div.sheets-row', thumbs), h('div.sheets-bar',
       arrow('left', at - 1, 'Page before'),
@@ -56,7 +56,7 @@ export function pageSheets(opts) {
     el.replaceChildren(...(open ? spread() : [stack()]));
   }
   function show() {
-    open = true; paint(); play('open');
+    open = true; paint(); play('swipe'); // the pile slides apart
     build([...el.querySelectorAll('.sheets-page'), el.querySelector('.sheets-bar')]);
   }
   async function hide() {

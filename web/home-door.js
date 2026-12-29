@@ -3,10 +3,9 @@
 // again and says how many you have, under a barcode. Every step is in home-fun.css, by data-s.
 import { h, icon as pic } from './ui.js';
 import { still } from './game.js';
-import { play } from './sound.js';
+import { arrive } from './sound.js';
 import * as drive from './drive.js';
 import { normalizeQuotes, QUOTES_FILE } from './quotes-model.js';
-import { BLEEPS } from './bleeps.js';
 
 const WAIT = 2000, HOLD = 3000; // how long it waits before opening, and how long it stays open
 const BARCODE = '<svg viewBox="0 0 419 31" width="210" height="16" preserveAspectRatio="none" fill="currentColor" aria-hidden="true"><path d="M0 15h11V31h-11zM17 15h4V31h-4zM23 15h6V31h-6zM32 15h6V31h-6zM44 15h4V31h-4zM55 15h2V31h-2zM59 15h4V31h-4zM67 15h2V31h-2zM72 15h6V31h-6zM80 15h4V31h-4zM88 15h5V31h-5zM95 15h10V31h-10zM109 0h5V31h-5zM116 0h6V31h-6zM124 0h2V31h-2zM131 0h2V31h-2zM135 0h6V31h-6zM143 0h4V31h-4zM152 0h10V31h-10zM164 0h4V31h-4zM173 0h4V31h-4zM179 0h6V31h-6zM187 0h2V31h-2zM194 0h4V31h-4zM200 0h2V31h-2zM208 0h5V31h-5zM219 0h6V31h-6zM227 0h15V31h-15zM244 0h7V31h-7zM253 0h4V31h-4zM261 0h4V31h-4zM267 0h7V31h-7zM276 0h15V31h-15zM293 0h6V31h-6zM305 0h5V31h-5zM316 0h2V31h-2zM320 0h4V31h-4zM328 0h3V31h-3zM333 0h6V31h-6zM341 0h4V31h-4zM350 0h4V31h-4zM356 0h10V31h-10zM371 0h4V31h-4zM377 0h6V31h-6zM385 0h2V31h-2zM390 0h29V31h-29z"/></svg>';
@@ -28,12 +27,12 @@ export function createDoor(onOpen) {
   };
   const rest = () => { clearTimeout(timer); set('rest'); };
   if (still()) rest();
-  else timer = setTimeout(() => { if (!el.isConnected) return; play('expand'); set('open'); timer = setTimeout(rest, HOLD); }, WAIT);
+  else timer = setTimeout(() => { if (!el.isConnected) return; set('open'); timer = setTimeout(rest, HOLD); }, WAIT);
 
-  const point = () => { clearTimeout(timer); play('expand'); set('hover'); };
+  const point = () => { clearTimeout(timer); set('hover'); }; // silent: it opens by itself and under a passing pointer
   el.dataset.ownHover = '1';
   el.addEventListener('pointerenter', point);
-  el.addEventListener('click', () => BLEEPS.quote());
+  el.addEventListener('click', () => arrive());
   el.addEventListener('pointerleave', rest);
   el.addEventListener('focus', () => { if (el.matches(':focus-visible')) point(); });
   el.addEventListener('blur', rest);

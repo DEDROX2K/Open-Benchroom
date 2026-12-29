@@ -189,7 +189,7 @@ export function createFear(io) {
     } } }, h('span', f.done ? 'Save fear' : 'Register fear'), ic('sparkles')));
     const boxes = CHAIN.map((q, i) => write('input', `chain${i}`, f.chain[i], v => { f.chain[i] = v; paint(); }, { type: 'text', placeholder: q, 'aria-label': q, maxlength: 300, autocomplete: 'off' }));
     const arrows = [1, 2].map(() => h('span.fr-arrow', { 'aria-hidden': 'true', html: `<svg class="ic" viewBox="0 0 14 14" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS['arrow-down']}"/></svg>` }));
-    const levels = HEAT.map((color, i) => h('button.fr-level', { type: 'button', style: `--heat:${color}`, 'aria-label': `Fear level ${i + 1} of 5`, on: { click: () => { f.heat = i + 1; keep('heat'); paint(); } } }, String(i + 1)));
+    const levels = HEAT.map((color, i) => h('button.fr-level', { type: 'button', style: `--heat:${color}`, 'aria-label': `Fear level ${i + 1} of 5`, 'data-sound': 'none', on: { click: () => { f.heat = i + 1; sound('dialog', { transpose: i * 2 }); keep('heat'); paint(); } } }, String(i + 1)));
     // each box waits, faint, until the one above it has something in it
     function paint() {
       boxes.forEach((b, i) => { const on = i === 0 || !!f.chain[i - 1].trim() || !!f.chain[i].trim(); b.disabled = !on; b.classList.toggle('faint', !on); if (i) arrows[i - 1].classList.toggle('faint', !on); });
@@ -238,7 +238,7 @@ export function createFear(io) {
       const x = liveFears(io.list()).find(f => f.id === id);
       const was = x && stateOf(x);
       for (const changed of moveFear(io.list(), id, state, index)) io.save(changed, 'state');
-      if (state === 'resolved' && was !== state) sound('done');
+      if (state === 'resolved' && was !== state) sound('achievement');
       paint();
       if (keyboard) el.querySelector(`[data-id="${id}"] .fr-grip`)?.focus();
     }

@@ -52,7 +52,7 @@ export function createLoopMap(io) {
   }
 
   function flower(node) {
-    const badge = h('button.lm-level', { type: 'button', on: { click: () => { const n = (Number(node.dataset.level) + 1) % (LEVELS + 1); level(node, n); io.change(node.dataset.id, 'level', n); } } },
+    const badge = h('button.lm-level', { type: 'button', 'data-sound': 'progress', on: { click: () => { const n = (Number(node.dataset.level) + 1) % (LEVELS + 1); level(node, n); io.change(node.dataset.id, 'level', n); } } },
       h('span', { html: FLOWER }), h('b'));
     return badge;
   }

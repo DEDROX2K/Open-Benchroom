@@ -21,6 +21,7 @@ import {
 } from './map-data.js';
 
 const ZMAX = 2, GIVE = 0.35; // how far in; how much it gives when dragged past
+const SPACE = 240; // bare ground past each side of the map before it pulls back
 const PACE = 0.6; // how much of a wheel or two-finger move is taken here: at full speed the cards flew past (user, 2026-12-29)
 const MM = 'benchroom.compass.map.mini', MM_MIN = [176, 96], MM_MAX = [440, 320]; // the small map: kept size, and its limits
 const ZONE_ICONS = { p: 'undo-history', t: 'clock', f: 'rocket', r: 'reckoning' };
@@ -51,7 +52,7 @@ export function createMap(io) {
   let sel = null, ledger = false, filter = 'all', linking = null, proposals = [], busy = false, started = false;
   const stored = Number(localStorage.getItem(ZOOM));
   let zoom = stored > 0 && stored <= ZMAX ? stored : (matchMedia('(max-width: 640px)').matches ? 0.5 : 0.75);
-  let pan = { x: 0, y: 0 }, world = { width: 1, height: 1 };
+  let pan = { x: 0, y: 0 }, world = { width: 1, height: 1 }, placed = false;
   // the end of the map: choosing the card, then writing for it ('sent' once it is in Tasks)
   let screen = 'map', intro = null; // the canvas, or the same cards laid out by when
   let cut = ''; // the link pressed on the board, offering to be removed
@@ -327,8 +328,11 @@ export function createMap(io) {
   // ---------- the camera ----------
   // no further out than the whole map at once
   const least = () => Math.min(0.75, (view.clientWidth - 32) / world.width, (view.clientHeight - 32) / world.height);
-  // where it may rest: filling the view, or in the middle when it is smaller. `extra` is what a panel covers.
-  const held = (to, size, room, extra) => (size + extra <= room ? (room - extra - size) / 2 : Math.max(room - size - extra, Math.min(0, to)));
+  // where it may rest: any side of the map may be brought well inside the view. `extra` is what a panel covers.
+  function held(to, size, room, extra) {
+    const space = Math.min(SPACE, room / 3), far = room - size - extra - space;
+    return Math.max(Math.min(far, space), Math.min(Math.max(far, space), to));
+  }
   function covered() {
     if (panel.hidden || (!sel && !ledger && !stepFor)) return { x: 0, y: 0 };
     return matchMedia('(max-width: 640px)').matches ? { x: 0, y: panel.offsetHeight } : { x: panel.offsetWidth + 16, y: 0 };
@@ -337,6 +341,11 @@ export function createMap(io) {
   function apply(give = false) {
     const w = view.clientWidth, ht = view.clientHeight;
     if (!w || world.width <= 1) return; // nothing laid out yet: clamping now would shove the first view aside
+    if (!placed) { // at the first look, a map smaller than the view starts in the middle
+      placed = true;
+      if (world.width * zoom < w) pan.x = (w - world.width * zoom) / 2;
+      if (world.height * zoom < ht) pan.y = (ht - world.height * zoom) / 2;
+    }
     const under = covered();
     miniBox.style.right = under.x ? `${under.x + 8}px` : ''; // it steps aside for the panel
     // a map wider than the view can be pulled a little further, out from under the small map

@@ -11,7 +11,7 @@ const TICK = 12;
 const PATTERNS = {
   born: 8, tap: TICK,
   lift: 18, drop: 18, expand: 16,
-  success: [12, 70, 12], complete: [12, 70, 12], add: [12, 70, 12], receive: [12, 70, 12],
+  success: [12, 70, 12], done: [12, 70, 12], complete: [12, 70, 12], add: [12, 70, 12], receive: [12, 70, 12],
   delete: 28, failure: [20, 60, 28], error: [20, 60, 20], warning: [20, 60, 20],
 };
 const SILENT = new Set(['type', 'word', 'hover']); // the keyboard has its own, and these come too often

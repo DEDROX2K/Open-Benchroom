@@ -81,12 +81,9 @@
   .group .tbl { --cols: 0px 36px calc(100vw - 180px) 32px var(--wcols, var(--w-status) var(--w-priority) var(--w-date)); }
   .group .row--item > .open { display: flex; grid-column: 4; grid-row: 1; align-items: center; justify-content: center; }
   .group .row--item > .open button { opacity: 1; width: 32px; height: 36px; background: #FAFAFA; }
-  .group .row--item > .open button.has { color: var(--blue, #06705A); }
+  .group .row--item > .open button.has { color: var(--ink); }
   .drawer__head { padding-left: 16px; }
   .drawer__head .x { width: 36px; height: 36px; }
-  .drawer__props { padding: 12px 16px; }
-  .drawer .prop { min-height: 44px; grid-template-columns: 104px 1fr; }
-  .drawer .prop .lbl, .drawer .prop .date { height: 36px; }
 }
 
 /* the badge stands on its own in the task drawer too */
@@ -201,19 +198,23 @@
   .group .lbl--status > svg, .group .lbl--status > i, .group .lbl--status > .ic { display: none; }
   .group .lbl { overflow: hidden; white-space: nowrap; }
   /* the floating bar: quick find, filter, collapse */
-  .wb-dock { display: flex; gap: 8px; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; }
-  .wb-dock__find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 3px; box-sizing: border-box; border: 1px solid #D8D8DD; border-radius: 4px; background: #fff; box-shadow: none; }
-  .wb-dock__ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 4px; background: #06705A; color: #fff; }
+  /* built like the calculator: a grey panel, a white display to type in, square keys (user, 2026-12-29) */
+  .wb-dock { display: flex; gap: 6px; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; padding: 8px; border-radius: 4px; background: #D9D9D9; transition: translate .24s steps(3, end), visibility .24s steps(3, end); }
+  .wb-dock.is-away { translate: 0 calc(100% + 24px + env(safe-area-inset-bottom)); visibility: hidden; }
+  .wb-dock__find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px; box-sizing: border-box; border: 0; border-radius: 4px; background: #fff; box-shadow: none; }
+  .wb-dock__ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: #6E6E73; }
   .wb-dock__find input { flex: 1; min-width: 0; height: 28px; padding: 0; border: 0; background: none; color: #0F0F0A; font: 400 16px var(--mono); outline: 0; }
   .wb-dock__find input::placeholder { color: #6E6E73; opacity: 1; }
   .wb-dock__find input::-webkit-search-cancel-button { -webkit-appearance: none; }
-  .wb-dock__find:focus-within { border-color: #06705A; }
+  .wb-dock__find:focus-within { outline: 2px solid #06705A; outline-offset: -2px; }
   .wb-dock svg { width: 14px; height: 14px; }
-  .wb-dock__btn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid #D8D8DD; border-radius: 4px; background: #fff; color: #0F0F0A; box-shadow: none; }
+  .wb-dock__btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: #F0F0F0; color: #161616; box-shadow: none; }
+  .wb-dock__btn:active { translate: 0 2px; }
+  .wb-dock__btn[data-act="addgroup"] { background: #FDAB3D; }
   .wb-dock__btn[hidden] { display: none; }
-  .wb-dock__btn.has-on { background: #06705A; border-color: #06705A; color: #fff; }
-  .wb-head .flt-pop { top: auto; bottom: calc(56px + env(safe-area-inset-bottom)); max-height: 60vh; overflow: auto; }
-  .bulk { bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .wb-dock__btn.has-on { background: #06705A; color: #fff; }
+  .wb-head .flt-pop { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); max-height: 60vh; overflow: auto; }
+  .bulk { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .add-group { margin-top: 0; }
   .add-group__plus { width: 24px; height: 24px; }
   .add-group__txt { height: 24px; padding: 0 12px; font-size: 12px; }
@@ -269,3 +270,22 @@
 .group.march { position: relative; --march-out: -8px; }
 .row-del .march-beckon, .group__del .march-beckon { color: #C4262E; --nudge: translateY(-4px); }
 .group .numwrap:focus-within .numin { background: none !important; } /* one box, not a grey one inside the tile */
+
+/* a task's details (user, 2026-12-29): no box, faint until something is written there, then full */
+.group .row--item > .open, .group .row--item:hover > .open { background: none; box-shadow: none; }
+.group .row--item > .open button, .group .row--item:hover > .open button { border: 0; background: none; box-shadow: none; color: var(--ink); opacity: .18; }
+.group .row--item > .open button.has, .group .row--item:hover > .open button.has { opacity: .65; }
+.group .row--item > .open button:focus-visible, .group .row--item > .open button.has:focus-visible { opacity: 1; }
+.group .row--item > .open button.has::after { display: none; }
+.open .desc-ic { display: block; width: 16px; height: 9px; }
+.open button .desc-some, .open button.has .desc-none { display: none; }
+.open button.has .desc-some { display: inline; }
+/* a mouse finds it on the row it is over; a finger can't hover, so there it always shows (user, 2026-12-29) */
+@media (hover: hover) {
+  .group .row--item:not(:hover) > .open button:not(:focus-visible) { opacity: 0; }
+}
+/* on touch a name takes the finger only while it is being written */
+@media (pointer: coarse) {
+  .group .row--item > .namecell { cursor: text; user-select: none; -webkit-touch-callout: none; }
+  .group .row--item input.name:not(:focus) { pointer-events: none; }
+}

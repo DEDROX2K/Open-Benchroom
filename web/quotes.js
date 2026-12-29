@@ -1,7 +1,7 @@
 // #/quotes: cards of quotes you write up (user's design, 2026-12-27). Click a card to write in it; who said it goes on
 // the line underneath. A card left empty goes away. Data: quotes-model.js.
 import { h, icon, toast, markdown } from './ui.js';
-import { play } from './sound.js';
+import { play, arrive } from './sound.js';
 import { screenHead, build, away } from './game.js';
 import { mountWriter } from './writer.js';
 import * as drive from './drive.js';
@@ -9,6 +9,7 @@ import * as auth from './auth.js';
 import { QUOTES_FILE, normalizeQuotes, isEmpty } from './quotes-model.js';
 
 export async function renderQuotes(root) {
+  arrive();
   const file = (await drive.listFiles()).find(f => f.name === QUOTES_FILE);
   let id = file?.id || null;
   const data = normalizeQuotes(id ? await drive.readFile(id) : null);
@@ -97,7 +98,7 @@ export async function renderQuotes(root) {
     data.quotes.unshift(q);
     const el = card(q);
     grid.prepend(el);
-    paintCount(); play('add');
+    paintCount(); arrive();
     build([el]);
     edit(q, el);
   }

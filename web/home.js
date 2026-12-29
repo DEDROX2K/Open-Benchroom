@@ -1,7 +1,7 @@
 // Home (user's design, 2026-12-26): today and tomorrow down the left; on the right the day's summary,
 // then every file, newest first.
 // Type to filter; ↑/↓ move between rows, Enter opens, F2 renames, Delete removes (after a confirm).
-import { play } from './sound.js';
+import { play, intro } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, ago, toast, markdown, icon, menu } from './ui.js';
 import { createMake } from './home-make.js';
@@ -309,6 +309,7 @@ export async function renderHome(root, host) {
   // the screen builds up one piece at a time; the rows take their turn once the files are here
   const began = performance.now(), top = [settingsBtn, head.querySelector('.home-title'), squares, createBtn, ...day.el.children, summary];
   const bandAt = top.length * BEAT, under = [...band.querySelectorAll(':scope > :not(.home-chips), .home-tab'), filesBar.querySelector('.home-line2')];
+  intro();
   build(top);
   build(under, bandAt);
   build([door.el], bandAt + under.length * BEAT);

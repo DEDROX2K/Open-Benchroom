@@ -12,7 +12,6 @@ import { look } from './look.js';
 import { esc, toast, menu, icon, markdown, edgeResize, vanish } from './ui.js';
 import { priorityBadge } from './priority-badges.js';
 import { colorPicker } from './colorpicker.js';
-import { COLORS } from './calendar-model.js';
 import { cleanTitle, fileName } from './files.js';
 import { openFileMenu, fileItems } from './file-menu.js';
 import { download } from './page-tools.js';
@@ -27,6 +26,10 @@ import { themeSheet } from './theme.js';
 import { BLEEPS } from './bleeps.js';
 import {
   PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, parseTime, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
+
+// a task's description, the user's own drawing (2026-12-29): slim lines while there is none, heavier once written
+const lines = (cls, y, h) => `<g class="${cls}">${y.map((v, n) => `<rect y="${v}" width="${n < 2 ? 16 : 10.5}" height="${h}"/>`).join('')}</g>`;
+const DESC_ICON = `<svg class="desc-ic" viewBox="0 0 16 9" width="16" height="9" fill="currentColor" aria-hidden="true">${lines('desc-none', [.5, 3.9, 7.3], 1.2)}${lines('desc-some', [0, 3.5, 7], 2)}</svg>`;
 
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
@@ -192,7 +195,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     <span class="gripcell"><span class="grip" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
     <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
     <span class="namecell"><input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
-    <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="${isPhone() ? 'Task details' : 'Open task'}">${icon(isPhone() ? 'info' : 'file', 14)}</button></span>
+    <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="${isPhone() ? 'Task details' : 'Open task'}">${DESC_ICON}</button></span>
     ${S.colOrder.includes('priority') ? `<span class="lblcell col-priority">${lblBtn('priority', i)}</span>` : ''}
     ${S.colOrder.includes('status') ? `<span class="lblcell col-status">${lblBtn('status', i)}</span>` : ''}
     ${S.colOrder.includes('date') ? `<span class="datecell col-date">
@@ -308,6 +311,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     return { el, host, over: Math.max(0, Math.ceil(el.matches('input') ? el.scrollWidth - el.clientWidth : el.scrollWidth - host.clientWidth)) };
   };
   shadow.addEventListener('mouseover', e => {
+    if (matchMedia('(hover: none)').matches) return; // a finger is not a pointer resting there: the text stays put
     const s = slideFor(e); if (!s || s.host.contains(e.relatedTarget) || (s.el.matches('input') && shadow.activeElement === s.el)) return;
     clearTimeout(s.el._wait);
     s.el._wait = setTimeout(() => {                       // a short pause, so sweeping the pointer across rows doesn't set everything moving
@@ -787,26 +791,11 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     wrap.className = instant ? 'drawer-wrap instant' : 'drawer-wrap';
     wrap.innerHTML = `<div class="scrim" data-act="dclose"></div>
     <aside class="drawer" role="dialog" aria-label="Task"><div class="drawer__grip" title="Drag to resize" aria-hidden="true"></div>
-      <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name"><button class="x" data-act="dclose" aria-label="Close">${icon('x', 14)}</button></div>
-      <div class="drawer__props">
-        <div class="prop"><span class="prop__k">${icon('droplet', 16)}Status</span>${lblBtn('status', i)}</div>
-        <div class="prop"><span class="prop__k">${icon('flag', 16)}Priority</span>${lblBtn('priority', i)}</div>
-        <div class="prop"><span class="prop__k">${icon('calendar', 16)}Deadline</span><button class="date${i.date ? '' : ' is-empty'}${isLate(S, i) ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Deadline">${i.date ? fmtDate(i.date) : 'Choose'}</button></div>
-        <div class="prop"><span class="prop__k">${icon('clock', 16)}Time</span><input class="timein" data-field="time" data-id="${i.id}" value="${esc(i.time || '')}" placeholder="--:--" autocomplete="off" aria-label="Deadline time" size="5"></div>
-        <div class="prop"><span class="prop__k">${icon('palette', 16)}Colour</span><button type="button" class="tcolor" aria-label="Pick a colour" title="Pick a colour" aria-expanded="false" style="background:${i.color || '#00C875'}"></button></div>
-      </div>
+      <div class="drawer__head"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${lblBtn('status', i)}<button class="x" data-act="dclose" aria-label="Close">${icon('x', 14)}</button></div>
       ${i.source ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the board: ${esc(i.source.title || 'source')}</a></div>` : ''}
       <div class="drawer__body"><slot name="notes"></slot></div>
     </aside>`;
     wb.appendChild(wrap);
-    // the colour its block wears on a calendar, picked as a calendar block's is
-    const swatch = wrap.querySelector('.tcolor');
-    swatch.addEventListener('click', () => {
-      const open = wrap.querySelector('.drawer__props > .clrp');
-      if (open) open.remove();
-      else wrap.querySelector('.drawer__props').append(colorPicker({ value: i.color || '#00C875', presets: COLORS.filter(c => c !== '#06705A'), onCommit: hex => { i.color = hex; swatch.style.background = hex; touch(i); save(); } }).el);
-      swatch.setAttribute('aria-expanded', String(!open));
-    });
     const dr = wrap.querySelector('.drawer'), saved = Number(localStorage.getItem(DRAWER_KEY));
     if (saved) dr.style.width = `min(${saved}px, 100%)`;
     wrap.querySelector('.drawer__grip').addEventListener('pointerdown', e => {
@@ -824,7 +813,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     screen.append(el);
     const gone_ = () => drawerId !== i.id || !el.isConnected;
     try {
-      const ed = await mountWriter(el, { value: i.notes, placeholder: 'Notes, links, next steps. / for blocks', previews: true, onChange: md => {
+      const ed = await mountWriter(el, { value: i.notes, placeholder: 'Notes, links, next steps. / for blocks', previews: true, simple: true, onChange: md => {
         i.notes = md; touch(i); save();
         sheet.querySelector(`[data-act="open"][data-id="${i.id}"]`)?.classList.toggle('has', !!md.trim());
       } });
@@ -1464,7 +1453,34 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const roomWatch = embed && new ResizeObserver(() => root.querySelectorAll('.group').forEach(fitGroupOf));
   roomWatch?.observe(root);
 
+  // on touch an unfocused name takes no finger of its own (tasks-custom.css), so a swipe moves the table, never the words
+  shadow.addEventListener('click', e => {
+    const input = e.target.closest?.('.namecell')?.querySelector('input.name');
+    if (!input || e.target === input || !matchMedia('(pointer: coarse)').matches) return;
+    input.focus(); input.setSelectionRange(input.value.length, input.value.length);
+  });
+  shadow.addEventListener('focusout', e => { if (e.target.matches?.('input.name')) e.target.scrollLeft = 0; });
+
+  // a phone's bar shows for three seconds, then keeps out of the way until the screen is tapped (user, 2026-12-29)
+  let dockWait = 0;
+  const WRITING = 'input.name, input.add-input, input.group__name, input.wb-title, textarea';
+  function awayDock() {
+    if (query || fltOpen || dock.contains(shadow.activeElement)) { dockWait = setTimeout(awayDock, 3000); return; }
+    dock.classList.add('is-away');
+  }
+  function peekDock() {
+    clearTimeout(dockWait);
+    if (shadow.activeElement?.matches?.(WRITING)) { dock.classList.add('is-away'); return; } // never over what is being written
+    dock.classList.remove('is-away');
+    dockWait = setTimeout(awayDock, 3000);
+  }
+  const onTap = () => setTimeout(peekDock); // once the tap has put the focus where it goes
+  document.addEventListener('click', onTap, true);
+  shadow.addEventListener('focusin', onTap);
+  peekDock();
+
   const cleanup = () => {
+    clearTimeout(dockWait); document.removeEventListener('click', onTap, true);
     roomWatch?.disconnect();
     notesEd?.destroy(); notesEd = null;
     document.removeEventListener('click', onDocClick);

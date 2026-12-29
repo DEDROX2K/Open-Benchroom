@@ -46,6 +46,17 @@ A list of boxes the writer adds to (fear's weaker and stronger, the habit loop, 
 - **The only one stays**, so there is somewhere to write.
 - A plus button may sit under the list to come back and add one later; it is faint while the last box is empty.
 
+## Phone task list
+
+A task's details button is three lines with no box (the user's drawing): slim and barely there until something is written,
+then heavier and darker. With a mouse it shows only on the row under the pointer; on touch it always shows. On
+touch a task name takes the finger only while it is being written, so a swipe moves the table, never the words. The
+bottom bar is built like the calculator (grey panel, white display, square keys); it shows for 3 seconds, then hides
+until the screen is tapped, and stays away while something else is being written.
+
+A task's description window carries the name, the status and close, then the text buttons only (type, bold to code,
+alignment, indent); no other fields, and everything else is under "/".
+
 ## Link line
 
 To show that one thing opened from another beside it (user, 2026-12-29): `linkLine(points, colour)` from
@@ -112,8 +123,13 @@ One module, `web/sound.js` (tonette). A new feature is not finished until its mo
 
 - **By themselves:** buttons, links, checkboxes, radios, `role="switch"`, sliders (`input[type=range]` or `role="slider"`, higher towards the end), tabs, options, menus (`role="menu"`), dialogs (`role="dialog"` with `aria-modal`), expanders (`aria-expanded`). Use the right element or role and there is nothing to write.
 - **From the code, `play(name)`:** `add`, `delete`, `undo`, `complete`, `success`, `failure`, `error`, `warning`, `info`, `copy`, `like`, `send`, `receive`, `notify`, `record`, `stop`, `lift`, `drop`. A `toast()` picks one from its words; pass the third argument when it can't (an error message).
-- **One action, one sound**, played when the result is known. None on hover, scroll or page load.
-- **Subtle:** every sound goes through `soften` (lower, nothing above 1.6 kHz, quiet). Don't add one around it.
+- **One action, one sound**, played when the result is known. None on hover, scroll or page load, and nothing that repeats.
+- **The pack's sounds, as they are** (user, 2026-12-29): no reshaping, the app only turns them down (`LEVEL` in
+  `web/sound.js`). The one sound of our own is `arrive()` (six rising steps: Home once a session, Compass,
+  notifications, quotes, a new quote). What happens by itself or often (pointer, appearing, loops) is silent.
+  `/sound-bench.html` plays every sound.
+- **Materials** (user, 2026-12-29): files, folders and pages are paper (`swipe`, `shutter`, `refresh`); things you move
+  knock like wood (`lift`, `drop`); Compass is low, slow and mostly quiet; only finishing something chimes.
 - `data-sound="name"` gives one element another sound, `data-sound="none"` silences it.
 
 **Vibration** (phones): `web/haptics.js`. Anything played with `play()`, every press and every arriving element is felt too; it has its own switch in Settings. A new sound name that should feel stronger than a tick goes in its `PATTERNS`. Keep them short.

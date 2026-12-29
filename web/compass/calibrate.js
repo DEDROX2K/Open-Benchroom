@@ -2,6 +2,7 @@
 // own place on the body on the right, a line joining the two. Five stops of twelve, one trait each, with a rest between;
 // then the chart. Data and scoring: traits.js.
 import { h, icon, toast } from '../ui.js';
+import { play as sound } from '../sound.js';
 import { game, late, show, away } from '../game.js';
 import { TARGET } from '../target.js';
 import { calibrationIntro } from './calibrate-intro.js';
@@ -82,7 +83,7 @@ export function createCalibration(io) {
     if (at < STATEMENTS.length - 1) return goTo(at + 1);
     const open = STATEMENTS.findIndex(s => !answers()[s.id]);
     if (open >= 0) return goTo(open);
-    report = true; swap(chart);
+    report = true; sound('complete'); swap(chart);
   }
 
   // Auto skip: a rating moves on by itself, after long enough to see it land. Remembered for next time.
@@ -157,7 +158,7 @@ export function createCalibration(io) {
       h('div.tc-head', h('h3', `${TRAITS[s.trait].name} //`), h('span', { 'aria-label': `Statement ${at + 1} of ${STATEMENTS.length}` }, `${at + 1} / ${STATEMENTS.length}`)),
       h('div.tc-prog', { 'aria-hidden': 'true' }, Array.from({ length: PER_TRAIT }, () => h('i'))),
       h('div.tc-row', h('i.tc-flag'), h('div.tc-card', text), h('i.tc-star')),
-      h('div.tc-scale', { role: 'group', 'aria-label': 'How well this fits you, 1 to 7', on: { pointerover: e => near(e), focusin: e => near(e), pointerleave: e => near(e, true), focusout: e => near(e, true) } }, SCALE.map((label, i) => h('button.tc-n', { type: 'button', title: label, 'aria-label': `${i + 1}, ${label}`, 'aria-pressed': 'false', on: { click: () => pick(i + 1) } }, String(i + 1)))),
+      h('div.tc-scale', { role: 'group', 'aria-label': 'How well this fits you, 1 to 7', on: { pointerover: e => near(e), focusin: e => near(e), pointerleave: e => near(e, true), focusout: e => near(e, true) } }, SCALE.map((label, i) => h('button.tc-n', { type: 'button', 'data-sound': 'progress', title: label, 'aria-label': `${i + 1}, ${label}`, 'aria-pressed': 'false', on: { click: () => pick(i + 1) } }, String(i + 1)))),
       h('div.tc-ends', h('span', '1// Strongly disagree'), h('span', '7// Strongly agree')),
       h('div.tc-why')));
     note(s);

@@ -1,7 +1,7 @@
 // The shell: one thin bar (wordmark = home, current screen's title, a status stamp, MENU) and the command menu
 // The logo opens the blue left panel: Home, new files, open files, recent files, Settings. Window buttons only appear in the desktop app, which has no native title bar.
 import { themeButton } from './theme.js';
-import { play } from './sound.js';
+import { play, arrive } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, toast, vanish } from './ui.js';
 import * as drive from './drive.js';
@@ -103,7 +103,7 @@ export function mountChrome(host) {
     document.body.append(panel); paint();
     setTimeout(() => addEventListener('pointerdown', function away(e) { if (!panel || panel.contains(e.target) || bell.contains(e.target) || e.composedPath().some(n => n.dataset?.bell)) { if (panel) addEventListener('pointerdown', away, { once: true }); return; } closePanel(); }, { once: true }), 0);
   }
-  bell.addEventListener('click', () => { sessionStorage.setItem('benchroom.seen', String(waiting())); bell.classList.remove('blink'); openPanel(); });
+  bell.addEventListener('click', () => { sessionStorage.setItem('benchroom.seen', String(waiting())); bell.classList.remove('blink'); openPanel(); if (panel) arrive(); });
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
   const SCREEN_ICON = { settings: 'settings', calendar: 'calendar', quotes: 'quote' }, OWN_HEAD = ['settings', 'quotes'];
