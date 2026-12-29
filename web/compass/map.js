@@ -20,6 +20,7 @@ import {
 } from './map-data.js';
 
 const ZMAX = 2, GIVE = 0.35; // how far in; how much it gives when dragged past
+const PACE = 0.6; // how much of a wheel or two-finger move is taken here: at full speed the cards flew past (user, 2026-12-29)
 const MM = 'benchroom.compass.map.mini', MM_MIN = [176, 96], MM_MAX = [440, 320]; // the small map: kept size, and its limits
 const ZONE_ICONS = { p: 'undo-history', t: 'clock', f: 'rocket', r: 'reckoning' };
 const FRAME = 160; // one frame of a moving signal: about six a second
@@ -89,7 +90,7 @@ export function createMap(io) {
   const helpBtn = tool('.nm-square', 'help', '', () => openIntro(), { 'aria-label': 'How it works', title: 'How it works' });
   helpBtn.firstChild.innerHTML = picture('help');
   const skipBtn = tool('.nm-skip', 'right', 'Skip to next day', () => { io.skipDay(); paint(); refresh(); });
-  const exampleBtn = tool('', 'right', io.example ? 'Back to mine' : 'See an example', () => io.showExample(!io.example), { title: io.example ? 'Close the example' : 'A made-up map, filled in. Nothing in it is saved.' });
+  const exampleBtn = tool('', 'right', io.example ? (io.mineEmpty ? 'Start mine' : 'Back to mine') : 'See an example', () => io.showExample(!io.example), { title: io.example ? 'Close the example' : 'A made-up map, filled in. Nothing in it is saved.' });
   const corner = late(h('div.nm-corner', skipBtn, exampleBtn, helpBtn));
   const tabs = VIEWS.map(v => h('button.nm-seg', { type: 'button', role: 'tab', 'data-view': v.id, on: { click: () => setScreen(v.id) } }, h('span.nm-ic', { html: picture(v.icon) }), h('span', v.name)));
   const bar = late(h('div.nm-bar',
@@ -798,10 +799,16 @@ export function createMap(io) {
   view.addEventListener('wheel', e => {
     e.preventDefault();
     const move = wheelMove(e), r = view.getBoundingClientRect();
-    if (move.zoom) return zoomAt(move.zoom, e.clientX - r.left, e.clientY - r.top);
+    if (move.zoom) return zoomAt(move.zoom ** PACE, e.clientX - r.left, e.clientY - r.top);
     closeList();
-    moveTo(pan.x - move.dx, pan.y - move.dy);
+    // a trackpad sends many small moves; they are added up and taken once a screen frame, so it glides evenly
+    wheeled.x += move.dx * PACE; wheeled.y += move.dy * PACE;
+    wheeled.frame ||= requestAnimationFrame(() => {
+      const { x, y } = wheeled; wheeled = { x: 0, y: 0, frame: 0 };
+      moveTo(pan.x - x, pan.y - y);
+    });
   }, { passive: false });
+  let wheeled = { x: 0, y: 0, frame: 0 };
   // Dragging in the small map: its picture holds still under the pointer, the frame is carried from where it was
   // taken hold of, and the canvas follows once a screen frame.
   let steering = null;

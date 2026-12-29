@@ -12,7 +12,7 @@ next step with a date, which goes to Tasks.
 
 ## To see it filled in
 
-Compass → Throughline → **See an example** (top right). It is a made-up map of 55 cards and 28 links. Try anything
+Compass → Throughline → **See an example** (top right). While you have written nothing, Throughline opens on it, and **Start mine** takes you to your own. It is a made-up map of 55 cards and 28 links. Try anything
 in it: nothing is saved. **Back to mine** closes it.
 
 ## The screen
