@@ -3,13 +3,13 @@
 
 export const PALETTE = ['#fdab3d', '#e2445c', '#00c875', '#579bfc', '#a25ddc', '#ff642e', '#037f4c', '#66ccff', '#ff158a', '#784bd1', '#7f5347', '#333333'];
 export const GROUP_COLORS = ['#ff642e', '#579bfc', '#a25ddc', '#00c875', '#fdab3d', '#e2445c', '#66ccff', '#7f5347'];
-export const COLS = { status: 'Status', priority: 'Priority' };
-export const COL_ORDER = ['name', 'status', 'priority', 'date'];     // 'name' is the task names (the cards); every column, that one too, can be moved
+export const COLS = { status: 'Status', label: 'Label', priority: 'Priority' };
+export const COL_ORDER = ['name', 'status', 'label', 'priority', 'date'];     // 'name' is the task names (the cards); every column, that one too, can be moved
 export const EXTRA_COLS = ['cost', 'number'];           // optional columns, switched on in the columns menu
 export const COMPUTED_COLS = ['progress'];            // worked out from the tasks themselves, never typed
 export const TIME_COL = 'time';                       // the deadline's time of day, "14:30"
 export const ALL_COLS = [...COL_ORDER, TIME_COL, ...EXTRA_COLS, ...COMPUTED_COLS];
-export const COL_NAMES = { status: 'Status', priority: 'Priority', date: 'Deadline', time: 'Time', cost: 'Cost', number: 'Number', progress: 'Progress', name: 'Cards' };
+export const COL_NAMES = { status: 'Status', label: 'Label', priority: 'Priority', date: 'Deadline', time: 'Time', cost: 'Cost', number: 'Number', progress: 'Progress', name: 'Cards' };
 export const parseNum = v => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Number(String(v).replace(/[^0-9.+-]/g, '')); return Number.isFinite(n) ? n : null; };
 export const fmtNum = v => (v == null ? '' : v.toLocaleString(undefined, { maximumFractionDigits: 2 }));
 
@@ -35,13 +35,14 @@ export const defaultLabels = () => ({
     { id: 'st_done', name: 'Done', color: '#00c875' },
     { id: 'st_half', name: '50% done', color: '#8df28c' },
   ],
+  label: [],   // your own words for a task (user, 2026-12-30)
   priority: [
     ...BUILTIN_PRIORITY.map(l => ({ ...l })),
   ],
 });
 
 export const newGroup = (n = 0) => ({ id: uid(), name: n ? 'New group' : 'Group 1', color: GROUP_COLORS[n % GROUP_COLORS.length], collapsed: false, items: [] });
-export const newItem = name => ({ id: uid(), name, sub: false, status: null, priority: null, date: null, start: null, cost: null, number: null, notes: '', createdAt: iso(), updatedAt: iso() });
+export const newItem = name => ({ id: uid(), name, sub: false, status: null, label: null, priority: null, date: null, start: null, cost: null, number: null, notes: '', createdAt: iso(), updatedAt: iso() });
 
 const str = (v, d = '') => (typeof v === 'string' ? v : d);
 const hex = (v, d) => (/^#[0-9a-f]{3,8}$/i.test(v) ? v : d);
@@ -59,9 +60,9 @@ const when = v => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : i
 /** Field by field: bad or missing values become safe defaults, label ids that no longer exist become null, unknown fields are dropped. */
 export function normalizeWorkbench(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
-  const labels = { status: [], priority: [] };
+  const labels = { status: [], label: [], priority: [] };
   const fallback = defaultLabels();
-  for (const col of ['status', 'priority']) {
+  for (const col of ['status', 'label', 'priority']) {
     const src = Array.isArray(r.labels?.[col]) ? r.labels[col] : fallback[col];
     const seen = new Set();
     for (const l of src) {
@@ -85,7 +86,7 @@ export function normalizeWorkbench(raw) {
     ...(onPage(g) ? { page: onPage(g) } : {}), id: str(g.id) || uid(), name: str(g.name, 'Group'), color: hex(g.color, GROUP_COLORS[n % GROUP_COLORS.length]), collapsed: !!g.collapsed,
     items: (Array.isArray(g.items) ? g.items : []).filter(i => i && typeof i === 'object').map(i => ({
       id: str(i.id) || uid(), name: str(i.name), sub: !!i.sub,
-      status: has('status', i.status) ? i.status : null, priority: has('priority', i.priority) ? i.priority : null,
+      status: has('status', i.status) ? i.status : null, label: has('label', i.label) ? i.label : null, priority: has('priority', i.priority) ? i.priority : null,
       date: day(i.date), ...(parseTime(i.time) ? { time: parseTime(i.time) } : {}), ...(/^#[0-9a-f]{6}$/i.test(i.color) ? { color: i.color } : {}), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
       ...(typeof i.doneAt === 'string' && i.doneAt ? { doneAt: i.doneAt } : {}), // when it was finished (absent for tasks done before this was recorded)
       ...(i.source && typeof i.source === 'object' && str(i.source.canvasId) ? { source: { canvasId: str(i.source.canvasId), nodeId: str(i.source.nodeId), title: str(i.source.title) } } : {}),
@@ -94,8 +95,10 @@ export function normalizeWorkbench(raw) {
   for (const g of groups) if (g.items[0]) g.items[0].sub = false;   // a subtask needs a task above it
   const known = Array.isArray(r.colOrder) ? [...new Set(r.colOrder.filter(c => ALL_COLS.includes(c)))] : [];
   const order = Array.isArray(r.colOrder) ? known : COL_ORDER.slice();
+  // lists saved before there was a Label column get it once, after Status; taken away later, it stays away
+  if (Array.isArray(r.colOrder) && !r.labelSet && !order.includes('label')) order.splice(order.indexOf('status') + 1 || order.length, 0, 'label');
   if (!order.includes('name')) order.unshift('name');             // files saved before the names could move: the names come first, as they did   // any column can be hidden; a file with no list shows the default three
-  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups, ...(pages > 1 ? { pages } : {}), ...(pageNames.some(Boolean) ? { pageNames } : {}), statusSet: 2 };
+  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups, ...(pages > 1 ? { pages } : {}), ...(pageNames.some(Boolean) ? { pageNames } : {}), statusSet: 2, labelSet: true };
 }
 
 /** Subtasks sit right under their task in the same list (`sub: true`). How far along a task is: its subtasks done, or itself done when it has none. */
@@ -143,7 +146,7 @@ export function fmtSpan(start, end) {
 export function toCsv(S) {
   const cell = v => { let t = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t]/.test(t)) t = `'${t}`; return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const name = (col, id) => S.labels[col].find(l => l.id === id)?.name || '';
-  const rows = [['Section', 'Task', 'Status', 'Priority', 'Deadline', 'Cost', 'Number', 'Notes'],
-    ...S.groups.flatMap(g => g.items.map(i => [g.name, i.name, name('status', i.status), name('priority', i.priority), i.date, i.cost, i.number, i.notes]))];
+  const rows = [['Section', 'Task', 'Status', 'Label', 'Priority', 'Deadline', 'Cost', 'Number', 'Notes'],
+    ...S.groups.flatMap(g => g.items.map(i => [g.name, i.name, name('status', i.status), name('label', i.label), name('priority', i.priority), i.date, i.cost, i.number, i.notes]))];
   return rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }

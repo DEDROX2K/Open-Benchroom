@@ -275,6 +275,7 @@ button { border-radius: 4px; }
 @media (min-width: 701px) {
   .group .tbl { --w-status: 268px; --w-priority: 126px; --w-date: 152px; --cols: 62px minmax(220px, 1fr) 44px var(--wcols, var(--w-status) var(--w-priority) var(--w-date)); }
   .group .tbl .row > .col-status { grid-column: var(--c-status); }
+  .group .tbl .row > .col-label { grid-column: var(--c-label); }
   .group .tbl .row > .col-priority { grid-column: var(--c-priority); }
   .group .tbl .row > .col-date { grid-column: var(--c-date); }
 }
@@ -357,6 +358,7 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 .group .row--colhead { min-height: 16px !important; margin: 0 !important; }
 .ch { height: 16px; }
 .group .tbl .row > .col-status { grid-column: var(--c-status); }
+.group .tbl .row > .col-label { grid-column: var(--c-label); }
 .group .tbl .row > .col-priority { grid-column: var(--c-priority); }
 .group .tbl .row > .col-date { grid-column: var(--c-date); }
 
@@ -481,6 +483,7 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
   .group .row--item > .namecell { grid-column: 3; grid-row: 1; }
   .group .row--item > .open { display: none; }
   .group .tbl .row--item > .col-status { grid-column: var(--c-status); grid-row: 1; }
+  .group .tbl .row--item > .col-label { grid-column: var(--c-label); grid-row: 1; }
   .group .tbl .row--item > .col-priority { grid-column: var(--c-priority); grid-row: 1; }
   .group .tbl .row--item > .col-date { grid-column: var(--c-date); grid-row: 1; }
   .group .row--item > .col-status { scroll-snap-align: start; }
@@ -871,6 +874,7 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
   .group .tbl { --cols: 46px 39px var(--wcols-all, var(--dw-name, 240px) 28px var(--w-status) var(--w-priority) var(--w-date)); }
   .group .tbl .row > .col-name { grid-column: var(--d-name, 3); }
   .group .tbl .row > .col-status { grid-column: var(--d-status, 5); }
+  .group .tbl .row > .col-label { grid-column: var(--d-label, 6); }
   .group .tbl .row > .col-priority { grid-column: var(--d-priority, 6); }
   .group .tbl .row > .col-date { grid-column: var(--d-date, 7); }
   .group .tbl .row > .col-cost { grid-column: var(--d-cost, 8); }

@@ -12,5 +12,5 @@ test('tasks become a spreadsheet, and text is never run as a formula', () => {
   const g = newGroup(0);
   g.items.push({ ...newItem('=SUM(A1), "x"'), status: 'st_done', cost: -5 });
   const rows = toCsv({ labels: defaultLabels(), groups: [g] }).split('\r\n');
-  assert.equal(rows[1], 'Group 1,"\'=SUM(A1), ""x""",Done,,,-5,,');
+  assert.equal(rows[1], 'Group 1,"\'=SUM(A1), ""x""",Done,,,,-5,,');
 });

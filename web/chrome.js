@@ -7,6 +7,7 @@ import { h, toast, vanish } from './ui.js';
 import * as drive from './drive.js';
 import * as auth from './auth.js';
 import { KINDS, createNew } from './files.js';
+import { takeIn } from './folders.js';
 import { opening } from './loading.js';
 import { mountMascot } from './mascot.js';
 import { dueCount, recentNotices, onNotify, scanAll, extraNotices, cleared, dueShown, clearNotices } from './notify.js';
@@ -113,7 +114,8 @@ export function mountChrome(host) {
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
   tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
-  // Calendar, Quotes and the like are not files: instead of the tabs they get their own bar, with a way out
+  // Screens that are not files (Settings, Notes, Quotes, Calendar, Journal) are tabs like any other (user, 2026-12-30).
+  // A phone, which has no row of tabs to spare, and an address that leads nowhere keep a bar of their own, with a way out.
   let lastPlace = '#/';                    // Home or the file you were on: where Close goes back to
   const screenIcon = h('span.tk'), screenName = h('span.tt');
   const closeScreen = () => host.navigate(lastPlace);
@@ -125,13 +127,14 @@ export function mountChrome(host) {
   document.body.prepend(bar);
 
   // ---------- tabs: every file you open stays in a row under the bar, so you can jump between them ----------
-  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Page', workbench: 'Tasks', canvas: 'Board', plan: 'Plan', settings: 'Settings' }, KIND_ICON = { settings: 'settings', plan: 'calendar', page: 'file', workbench: 'list', canvas: 'canvas' };
+  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Page', workbench: 'Tasks', canvas: 'Board', plan: 'Plan', settings: 'Settings', calendar: 'Calendar', notes: 'Notes', quotes: 'Quotes', journal: 'Journal' }, KIND_ICON = { settings: 'settings', calendar: 'calendar', notes: 'quick-note', quotes: 'quote', journal: 'journal', plan: 'calendar', page: 'file', workbench: 'list', canvas: 'canvas' };
   let tabs = [];
   try { tabs = (JSON.parse(localStorage.getItem(TABS_KEY)) || []).filter(t => t && TAG[t.k] && t.id); } catch { tabs = []; }
 
-  const hereOf = () => { if (/^#\/settings(\/|$)/.test(location.hash)) return { k: 'settings', id: 'settings' }; const m = location.hash.match(/^#\/(page|workbench|canvas|plan)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
+  const isFileKind = k => k === 'page' || k === 'workbench' || k === 'canvas' || k === 'plan';
+  const hereOf = () => { const sc = location.hash.match(/^#\/(settings|calendar|notes|quotes|journal)(?=[/?]|$)/); if (sc) return { k: sc[1], id: sc[1] }; const m = location.hash.match(/^#\/(page|workbench|canvas|plan)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
   const saveTabs = () => localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
-  const goTab = t => host.navigate(t.k === 'settings' ? '#/settings' : `#/${t.k}/${encodeURIComponent(t.id)}`);
+  const goTab = t => host.navigate(!isFileKind(t.k) ? `#/${t.k}` : `#/${t.k}/${encodeURIComponent(t.id)}`);
   const heard = new Map();                 // file id -> the name its screen last said
   const closed = [];                       // tabs you closed, newest last: Ctrl+Shift+T brings the last one back
   function closeTab(t) {
@@ -177,7 +180,8 @@ export function mountChrome(host) {
   function paintTabs() {
     if (carrying) return; // never redraw under the hand
     const here = hereOf(), phone = isPhone(), route = location.hash.replace(/^#\/?/, '').split('/')[0];
-    const away = !here && !!route;
+    const barred = !!here && phone && !isFileKind(here.k) && here.k !== 'settings';
+    const away = barred || (!here && !!route);
     screenBar.hidden = !away; tabsEl.hidden = newTabBtn.hidden = away;
     if (away) {
       screenName.textContent = SCREEN_ICON[route] || host.screens.has(route) ? (route[0].toUpperCase() + route.slice(1)).replace(/-/g, ' ') : 'Not found';
@@ -205,14 +209,14 @@ export function mountChrome(host) {
         tab.addEventListener('pointerdown', e => split?.grab(e, t, tab, mover()));
         if (pair && t === left) return [tab, h('button.tab-link', { type: 'button', title: 'Close split screen (Ctrl+\\)', 'aria-label': 'Close split screen', on: { click: () => split.close(here) } })];
         const after = tabs[i + 1];
-        return canSplit && after && t.k !== 'settings' && after.k !== 'settings' ? [tab, splitGap(t, after)] : [tab];
+        return canSplit && after && isFileKind(t.k) && isFileKind(after.k) ? [tab, splitGap(t, after)] : [tab];
       }));
     tabsEl.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function syncTabs() {
     const here = hereOf();
-    if (here && !tabs.some(x => x.k === here.k && x.id === here.id)) {
-      const t = { ...here, t: here.k === 'settings' ? 'Settings' : heard.get(here.id) || '' }; tabs.push(t);
+    if (here && !(isPhone() && !isFileKind(here.k) && here.k !== 'settings') && !tabs.some(x => x.k === here.k && x.id === here.id)) {
+      const t = { ...here, t: isFileKind(here.k) ? heard.get(here.id) || '' : TAG[here.k] }; tabs.push(t);
       while (tabs.length > MAX_TABS) tabs.splice(tabs.findIndex(x => x !== t), 1); // the oldest goes first
       saveTabs();
     }
@@ -226,7 +230,7 @@ export function mountChrome(host) {
     try { files = await drive.listFiles(); } catch { return; }
     let changed = false;
     for (const t of tabs) {
-      const f = t.k !== 'settings' && t.k !== 'plan' && files.find(x => x.id === t.id);
+      const f = isFileKind(t.k) && t.k !== 'plan' && files.find(x => x.id === t.id);
       const name = f && drive.titleOf(f.name);
       if (name && t.t !== name) { t.t = name; changed = true; }
     }
@@ -428,12 +432,15 @@ export function mountChrome(host) {
   let cmd = null;
   const closeCmd = () => { vanish(cmd); cmd = null; };
   async function make(kind) {
-    const failed = opening(document.querySelector('#app'));
+    const take = takeIn?.(); // Home with a folder open: the file goes in there, and is seen going
+    let failed = take ? null : opening(document.querySelector('#app'));
     try {
-      if (kind === 'canvas') { await host.newCanvas({ mode: 'free' }); return; }
-      const f = await createNew(kind); play('add'); finished();
+      if (kind === 'canvas' && !take) { await host.newCanvas({ mode: 'free' }); return; }
+      const f = take ? await take(kind, createNew(kind)) : await createNew(kind); play('add');
+      if (take) failed = opening(document.querySelector('#app'));
+      finished();
       host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`);
-    } catch (e) { failed(); if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
+    } catch (e) { failed?.(); if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
   }
   function baseItems() {
     const go = hash => () => host.navigate(hash);

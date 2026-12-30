@@ -21,6 +21,9 @@ let pack = null; // the whole icon pack, fetched the first time it is needed
 const loadPack = async () => (pack ||= (await import('./icons-all.js')).ALL_ICONS);
 const iconPath = f => { const n = f.appProperties?.icon; return n ? pack?.[n] || appIconPath(n) : null; };
 
+/** While Home has a folder open: files a new file in it, with its animation. Null otherwise. */
+export let takeIn = null;
+
 /** files(): every file listed. changed(): something moved, draw the lists again. rows(): the file rows drawn now. */
 export function createFolders({ files, changed, forget, rows }) {
   const el = h('div.home-folders', { hidden: true });
@@ -100,11 +103,12 @@ export function createFolders({ files, changed, forget, rows }) {
     return node;
   }
   /** The file flies from where it was to the mouth of the folder, then slides in as its front paper. */
-  async function swallow(id, from, kind) {
+  async function swallow(id, from, kind, n = membersOf(id).length) {
     const node = el.querySelector(`[data-id="${id}"]`);
     if (!node?.draw) return;
     const art = node.querySelector('.hf-art'), d = node.draw;
-    const n = membersOf(id).length, count = Math.min(3, Math.max(0, n - 1)); // as it was before this one
+    const count = Math.min(3, Math.max(0, n - 1)), now = Math.min(3, n); // as it was before this one, and with it
+    node.scrollIntoView({ block: 'nearest' });
     node.busy = true;
     art.innerHTML = d({ count, open: 3 });
     play('swipe'); // paper sliding in; the drop below is it landing
@@ -118,8 +122,22 @@ export function createFolders({ files, changed, forget, rows }) {
       sheet.remove();
     }
     play('drop');
-    await frames(art, [d({ open: 3, drop: 8 }), d({ open: 3, drop: 6 }), d({ open: 3, drop: 4 }), d({ open: 3, drop: 2 }), d({ open: 3 }), d({ open: 2 }), d({ open: 1, squash: 1 }), d({ open: 0 })], 40);
+    // the folder you are in stays open: it dips with the paper and opens again; any other shuts over it
+    const rest = id === inside ? [d({ count: now, open: 2 }), d({ count: now, open: 3 })] : [d({ count: now, open: 0 })];
+    await frames(art, [...[8, 6, 4, 2].map(drop => d({ count: now, open: 3, drop })), d({ count: now, open: 3 }), d({ count: now, open: 2 }), d({ count: now, open: 1, squash: 1 }), ...rest], 40);
+    const words = node.querySelector('.hf-count');
+    if (words) words.textContent = id === inside ? `${n} ${n === 1 ? 'file' : 'files'}` : String(n);
     node.busy = false;
+  }
+
+  /** A file being made while a folder is open: it flies in and drops in while it is written. Resolves to the file. */
+  async function take(kind, made, from) {
+    const id = inside, anim = swallow(id, from || { x: innerWidth / 2, y: 40 }, kind, membersOf(id).length + 1);
+    try {
+      const [f] = await Promise.all([made.then(async f => { await drive.setProps(f.id, { folder: id }); return f; }), anim]);
+      await after(still() ? 0 : 240); // a moment to see it there before it opens
+      return f;
+    } catch (e) { paint(); throw e; }
   }
 
   function paint() {
@@ -319,12 +337,14 @@ export function createFolders({ files, changed, forget, rows }) {
   }
 
   return {
-    el, paint, create, moveMenu, grab,
+    el, paint, take,
+    // offered to the other ways of making a file (the command menu, the tab bar) while this Home is up
+    open() { takeIn = () => (current() ? take : null); }, create, moveMenu, grab,
     get inside() { return current() ? inside : ''; },
     /** The colour of the folder you are in, or ''. */
     get colour() { return current() ? colourHex(current()) : ''; },
     leave: () => enter(''),
     built(id) { born.add(id); },
-    destroy() { gone = true; closePicker(); },
+    destroy() { gone = true; takeIn = null; closePicker(); },
   };
 }

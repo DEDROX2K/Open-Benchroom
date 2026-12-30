@@ -139,7 +139,7 @@ export function installSplit(host) {
   function partnerFor(f) {
     const here = hereOf();
     if (here && keyOf(here) !== keyOf(f)) return here;
-    return recent.find(r => keyOf(r) !== keyOf(f)) || host.openTabs?.().find(r => r.k !== 'settings' && keyOf(r) !== keyOf(f)) || null;
+    return recent.find(r => keyOf(r) !== keyOf(f)) || host.openTabs?.().find(r => /^(page|workbench|canvas|plan)$/.test(r.k) && keyOf(r) !== keyOf(f)) || null;
   }
   function toggle() {
     const here = hereOf();
@@ -174,7 +174,7 @@ export function installSplit(host) {
       held.move(ev.clientX, ev.clientY);
       const below = ev.clientY > y0 + 56;
       if (!below) bar?.move(ev.clientX);
-      const partner = file.k !== 'settings' && roomForSplit() ? partnerFor(file) : null;
+      const partner = /^(page|workbench|canvas|plan)$/.test(file.k) && roomForSplit() ? partnerFor(file) : null;
       if (below && !zones && partner) {
         const zone = (s, label) => h(`div.split-zone.${s}`, h('i.split-zone-art', { 'aria-hidden': 'true' }, h('b'), h('b')), h('span', label));
         zones = h('div.split-zones', zone('left', 'Split left'), zone('right', 'Split right'));

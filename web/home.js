@@ -37,10 +37,20 @@ export async function renderHome(root, host) {
   const off = new Set(); // the kinds switched off: every filter is on to begin with (user)
 
   const open = (id, kind) => host.navigate(`#/${kind}/${encodeURIComponent(id)}`);
-  const make = kind => async () => {
-    const failed = opening(document.querySelector('#app'));
-    try { const f = await createNew(kind); if (folders.inside) await drive.setProps(f.id, { folder: folders.inside }); toast(`New ${KINDS[kind].label.toLowerCase()} created`); finished(); open(f.id, kind); }
-    catch (e) { failed(); if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
+  let filing = false; // one at a time while a file is on its way into the folder
+  const make = kind => async from => {
+    if (filing) return;
+    const into = folders.inside;
+    // in a folder the file is seen going in first, so nothing covers the screen until it has
+    let failed = into ? null : opening(document.querySelector('#app'));
+    try {
+      filing = !!into;
+      const r = (from?.currentTarget || createBtn).getBoundingClientRect();
+      const f = into ? await folders.take(kind, createNew(kind), { x: r.left + r.width / 2, y: r.top + r.height / 2 }) : await createNew(kind);
+      if (into) { if (gone) return; failed = opening(document.querySelector('#app')); }
+      toast(`New ${KINDS[kind].label.toLowerCase()} created`); finished(); open(f.id, kind);
+    } catch (e) { failed?.(); if (!(e instanceof auth.AuthError)) toast(`Couldn’t create it: ${e.message}`); }
+    finally { filing = false; }
   };
   const btn = (label, run, cls = '', pic) => h(`button.btn.sm${cls}`, { type: 'button', on: { click: run } }, pic ? h('span.home-pic', { html: icon(pic, 14) }) : null, label);
   const sec = (cls, ...kids) => h(`section.${cls}`, ...kids);
@@ -190,6 +200,7 @@ export async function renderHome(root, host) {
 
   const synced = h('span.home-meta', 'Syncing…');
   const folders = createFolders({ files: () => files, changed: () => paintFiles(), forget: id => { files = files.filter(x => x.id !== id); }, rows: () => [...list.children] });
+  folders.open();
   let oldest = false;
   const pickFilter = e => {
     const tick = (label, on) => (on ? `${label}  ✓` : label);
@@ -244,7 +255,7 @@ export async function renderHome(root, host) {
   const all = h('button.home-all', { type: 'button', on: { click: () => { off.clear(); favOnly = false; find.value = q = ''; paintToday(); paintFiles(); folders.leave(); } } },
     h('span.home-coin', { 'aria-hidden': 'true', html: clip('loading-coin', { size: 21, loop: true }) }), 'All files');
   // with one kind picked, a way to make one more of it (user, 2026-12-27)
-  const addKind = h('button.home-add', { type: 'button', hidden: true, on: { click: () => make(addKind.dataset.kind)() } });
+  const addKind = h('button.home-add', { type: 'button', hidden: true, on: { click: e => make(addKind.dataset.kind)(e) } });
   const paintAdd = () => {
     const on = chips.filter(c => !c.hidden).map(c => c.dataset.kind).filter(k => !off.has(k)), kind = !favOnly && on.length === 1 ? on[0] : '';
     addKind.hidden = !kind;

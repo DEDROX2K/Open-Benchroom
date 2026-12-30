@@ -336,3 +336,17 @@ at once, with no leaving animation.
 - 2026-12-30 (user asked for it to be thought through and finished): **Feeling Ladder** (`web/compass/feelings.js`, words `feelings-data.js`), from Say what it is. You stand on "okay" and climb a rung an answer: which way it leans (good, not good, mixed, flat), the family, then the exact word, "Close enough" or your own. At the top: strength 1 to 5, what set it off, what it wants you to do, all optional. The ladder grows upwards so nothing answered moves; pressing another word lower down changes the branch. The list shows the words reached and how many different ones; no scores, no streaks, no reminders, no AI. A half-made climb is picked up again. Saved in `Compass.compass` (`feelings`); the written fields pass the crisis check.
 - 2026-12-30 (user asked for it to be ideated and built): **Energy Ledger** (`web/compass/energy.js`): one day at a time, Drained beside Restored, each entry a few words and one to three squares (never pre-rated). Fourteen days along the top (seven on a phone), past days can be filled in, earlier entries can be pressed in again, and what was written on two or more of the last 30 days is listed as "Comes back". No score, advice or AI. Kept in `Compass.compass` (`energy`). The design is Claude's and open to change.
 - 2026-12-30 (user, after a tester): Throughline. The Past lost its childhood and school questions (40 to 19; answered ones keep their words through WAS). Remove takes the question off too, with undo and redo. No name field: the question is the heading. Links read as sentences ("A led to B"). Intro (three scenes) and birth question come before the board is shown. Toolbar: colours, Ledger, Tidy, example and help are under More; the small map starts folded. "My answers" lists done and not done with when. Several flows (data.flows) with a home page; a new flow has all four days open. The cards themselves are unchanged.
+
+## 2026-12-30: task labels, and wide tables (user)
+
+- Tasks have a Label column: your own words, one per task, round at both ends. Lists saved before get it once, after Status.
+- A table wider than its room keeps the tick and name at the left while the columns slide. A tablet takes narrower columns.
+- 2026-12-30 (user): `/motion-bench.html` keeps the approved animations by code (focus F1, F2, F4, F5, F6; transitions T1 opened by F5's rectangles, T4, T5; typing Y2 and its family, a word landing as a block) beside the app's own components; where each goes is written in `web/motion-bench.js`. Invented generic retro components are design slop: never make them, use the app's own.
+
+## 2026-12-30: making a file inside a folder (user)
+
+- With a folder open on Home, a new file goes into it, from any way of making one. It flies into the folder, then opens.
+
+## 2026-12-30: screens are tabs (user)
+
+- On desktop and tablet, Settings, Notes, Quotes, Calendar and Journal are tabs in the top bar, closed like any other. A phone keeps its own bar with Close.

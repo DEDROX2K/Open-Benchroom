@@ -191,7 +191,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const matches = i => {
     if (embed?.filter && !embed.filter(i)) return false;
     if (query && !`${i.name}\n${i.notes}`.toLowerCase().includes(query.toLowerCase())) return false;
-    for (const col of ['status', 'priority']) {
+    for (const col of ['status', 'label', 'priority']) {
       const on = [...flt].filter(k => k.startsWith(`${col}:`)).map(k => k.slice(col.length + 1));
       if (on.length && !on.includes(i[col] || 'none')) return false;
     }
@@ -199,7 +199,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   };
 
   // ---------- render ----------
-  const COL_ICON = { status: 'droplet', priority: 'flag', date: 'calendar', time: 'clock', cost: 'cost', number: 'hash', progress: 'progress' };
+  const COL_ICON = { status: 'droplet', label: 'tag', priority: 'flag', date: 'calendar', time: 'clock', cost: 'cost', number: 'hash', progress: 'progress' };
   const lum = hex => { const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 1; const n = parseInt(m[1], 16); const [r, g, b] = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
   const hex6 = c => { const m = /^#([0-9a-f]{3})$/i.exec(c || ''); return m ? '#' + [...m[1]].map(x => x + x).join('') : (/^#[0-9a-f]{6}/i.test(c || '') ? c.slice(0, 7) : '#579bfc'); };
   let badgeIn = null;      // { id, col }: the task whose priority was just set, so its badge turns in
@@ -229,6 +229,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="${isPhone() ? 'Task details' : 'Open task'}">${DESC_ICON}</button></span>
     ${S.colOrder.includes('priority') ? `<span class="lblcell col-priority">${lblBtn('priority', i)}</span>` : ''}
     ${S.colOrder.includes('status') ? `<span class="lblcell col-status">${lblBtn('status', i)}</span>` : ''}
+    ${S.colOrder.includes('label') ? `<span class="lblcell col-label">${lblBtn('label', i)}</span>` : ''}
     ${S.colOrder.includes('date') ? `<span class="datecell col-date">
       <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Deadline">${i.date ? fmtDate(i.date) : 'Set date'}</button>
       ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date">${icon('x', 14)}</button>` : ''}
@@ -241,6 +242,16 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const progLabel = p => (p.parent ? `${p.n}/${p.of}` : `${p.pct}%`);
   const progInner = (g, i) => { const p = progressOf(g.items, g.items.indexOf(i), doneId(S)); return `<span class="prog${p.pct === 100 ? ' is-full' : ''}"><i style="width:${p.pct}%"></i></span><b>${progLabel(p)}</b>`; };
   const progCell = (g, i) => `<span class="progcell col-progress" data-id="${i.id}" title="${(() => { const p = progressOf(g.items, g.items.indexOf(i), doneId(S)); return p.parent ? `${p.n} of ${p.of} subtasks done` : (p.pct ? 'Done' : 'Not done'); })()}">${progInner(g, i)}</span>`;
+  // A table wider than its room keeps the names (and ticks) at the left while the other columns slide under them, so a
+  // swipe to the far end never leaves rows with nothing to say which is which.
+  const slideWatch = new ResizeObserver(() => sheet.querySelectorAll('.group .scroll').forEach(sc => {
+    sc.classList.toggle('is-wide', sc.scrollWidth - sc.clientWidth > 2 && (S.colOrder[0] === 'name' || isPhone()));
+    sc.style.setProperty('--view', `${sc.clientWidth}px`);
+  }));
+  function watchWidth() {
+    slideWatch.disconnect();
+    sheet.querySelectorAll('.group .scroll').forEach(sc => { slideWatch.observe(sc); if (sc.firstElementChild) slideWatch.observe(sc.firstElementChild); });
+  }
   // after a task moves in or out of a parent, or its status changes: refresh the progress cells and the section's bar without redrawing
   function repaintProgress(g) {
     const gEl = sheet.querySelector(`.group[data-g="${g.id}"]`); if (!gEl) return;
@@ -300,13 +311,19 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     return probe.getBoundingClientRect().width;
   }
   function calcDims() {
-    const d = { '--dw-name': 360, '--w-status': 180, '--w-priority': 126, '--w-date': 152 };
+    const d = { '--dw-name': 360, '--w-status': 180, '--w-label': 160, '--w-priority': 126, '--w-date': 152 };
     for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = c === 'progress' ? 136 : c === 'cost' ? 124 : 112;
     if (S.colOrder.includes('time')) d['--w-time'] = 84;
-    if (embed) Object.assign(d, { '--w-status': 104, '--w-priority': 56, '--w-date': 84, '--w-time': 56 });
+    if (embed) Object.assign(d, { '--w-status': 104, '--w-label': 96, '--w-priority': 56, '--w-date': 84, '--w-time': 56 });
     // the whole table: handle, checkbox, name, open button, the chosen columns and the 8px gaps between them; the same folded or open
     const chosen = S.colOrder.filter(c => c !== 'name'), cols = chosen.reduce((n, c) => n + d[`--w-${c}`], 0);   // the name has its own place in the sum
-    const fixed = (embed ? 0 : 46) + 39 + 28 + cols + 8 * (3 + chosen.length);
+    let fixed = (embed ? 0 : 46) + 39 + 28 + cols + 8 * (3 + chosen.length);
+    // a narrower screen (a tablet) takes narrower columns and a shorter name; what still doesn't fit slides under the names
+    const room = root.clientWidth - 128;   // less the grip gutter and the page's own margins
+    if (!embed && fixed + d['--dw-name'] > room) {
+      for (const [k, w] of [['--w-status', 164], ['--w-label', 112], ['--w-priority', 96], ['--w-date', 120]]) if (chosen.includes(k.slice(4))) { fixed -= d[k] - w; d[k] = w; }
+      d['--dw-name'] = Math.max(240, Math.min(360, room - fixed));
+    }
     // inside another file the name takes whatever room is left, so the table is as wide as its side
     if (embed) d['--dw-name'] = Math.max(188, root.clientWidth - 24 - fixed);
     d['--tbl-w'] = fixed + d['--dw-name'];
@@ -506,9 +523,9 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const seenVals = new Map();
   function wave() {
     for (const g of S.groups) for (const i of g.items) {
-      const now = [i.status, i.priority, i.date], was = seenVals.get(i.id);
+      const now = [i.status, i.priority, i.date, i.label], was = seenVals.get(i.id);
       seenVals.set(i.id, now);
-      const changed = was && ['status', 'priority', 'date'].filter((_, n) => (was[n] || '') !== (now[n] || ''));
+      const changed = was && ['status', 'priority', 'date', 'label'].filter((_, n) => (was[n] || '') !== (now[n] || ''));
       if (!changed?.length) continue;
       const row = sheet.querySelector(`.row--item[data-id="${i.id}"]`);
       if (!row) continue;
@@ -536,6 +553,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     paintDock();
     fitSections();
     easeSummaries();
+    watchWidth();
     renderBulk();
     if (justAdded) {
       const r = sheet.querySelector(`.row--item[data-id="${justAdded}"]`); justAdded = null;
@@ -673,7 +691,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     if (!sel.size) { had?.remove(); return; }
     const first = allItems().find(i => sel.has(i.id)); if (!first) { had?.remove(); return; }
     const has = c => S.colOrder.includes(c), fid = first.id;
-    const actions = `${['status', 'priority'].filter(has).map(c => `<button data-act="pick" data-col="${c}" data-id="${fid}">${COL_NAMES[c]}</button>`).join('')}${has('date') ? `<button data-act="date" data-id="${fid}">${COL_NAMES.date}</button>` : ''}${['cost', 'number'].filter(has).map(c => `<input class="bulk__num" data-bulk="${c}" data-id="${fid}" inputmode="decimal" autocomplete="off" placeholder="${COL_NAMES[c]}" aria-label="${COL_NAMES[c]} for the selected tasks">`).join('')}<button class="danger" data-act="bulkdel">Delete</button><button data-act="bulkclear" aria-label="Clear selection">${icon('x', 14)}</button>`;
+    const actions = `${['status', 'label', 'priority'].filter(has).map(c => `<button data-act="pick" data-col="${c}" data-id="${fid}">${COL_NAMES[c]}</button>`).join('')}${has('date') ? `<button data-act="date" data-id="${fid}">${COL_NAMES.date}</button>` : ''}${['cost', 'number'].filter(has).map(c => `<input class="bulk__num" data-bulk="${c}" data-id="${fid}" inputmode="decimal" autocomplete="off" placeholder="${COL_NAMES[c]}" aria-label="${COL_NAMES[c]} for the selected tasks">`).join('')}<button class="danger" data-act="bulkdel">Delete</button><button data-act="bulkclear" aria-label="Clear selection">${icon('x', 14)}</button>`;
     const b = had || document.createElement('div');
     if (!had) { b.className = 'bulk'; b.innerHTML = '<b></b><span class="bulk__acts"></span>'; wb.appendChild(b); }
     b.firstChild.textContent = `${sel.size} selected`;
@@ -738,6 +756,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   function openPop(col, itemId, anchor, edit = false, fresh = null) {
     const again = !!$('.pop:not([data-closing])');
     closeColor(); $('.pop:not([data-closing])')?.remove();
+    if (!S.labels[col].length) edit = true;   // nothing to pick from yet: straight to writing one
     pop = { col, itemId, edit, anchor, fresh };
     $$('.lbl.is-open').forEach(e => e.classList.remove('is-open'));
     anchor.classList.add('is-open');
@@ -760,7 +779,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     <div class="pop__list">
       ${ls.map(l => isBuiltin(col, l)
         ? `<button class="chip chip--pb pb-host${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color}" data-act="set" data-lid="${l.id}"><span class="chip__pb">${badgeOf(l)}</span>${esc(l.name)}</button>`
-        : `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="set" data-lid="${l.id}">${stIcon(l)}${esc(l.name)}</button>`).join('')}
+        : `<button class="chip chip--${col}${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="set" data-lid="${l.id}">${stIcon(l)}${esc(l.name)}</button>`).join('')}
       <button class="chip chip--blank${i && !i[col] ? ' is-on' : ''}" style="--c:var(--blank)" data-act="set" data-lid="" aria-label="No label"></button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ledit">${icon('edit', 14)}Edit labels</button><button class="pop__btn" data-act="lcopy" aria-haspopup="menu" title="Bring in labels from another task list">${icon('copy', 14)}Copy labels</button></div>`;
@@ -944,7 +963,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     wrap.innerHTML = `<div class="scrim" data-act="dclose"></div>
     <aside class="drawer" role="dialog" aria-label="Task"><div class="drawer__grip" title="Drag to resize" aria-hidden="true"></div>
       <div class="drawer__head"><span class="drawer__title"><input class="drawer__name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" placeholder="Task name" aria-label="Task name"></span><button class="x" data-act="dclose" aria-label="Close">${icon('x', 14)}</button></div>
-      <div class="drawer__facts">${lblBtn('status', i)}<button class="drawer__date${isLate(S, i) ? ' is-late' : ''}" data-act="date" data-id="${i.id}">${icon('calendar', 14)}<span>${i.date ? fmtDate(i.date) : 'Set deadline'}</span></button></div>
+      <div class="drawer__facts">${lblBtn('status', i)}${lblBtn('label', i)}<button class="drawer__date${isLate(S, i) ? ' is-late' : ''}" data-act="date" data-id="${i.id}">${icon('calendar', 14)}<span>${i.date ? fmtDate(i.date) : 'Set deadline'}</span></button></div>
       ${i.source ? `<div class="drawer__src"><a href="#/canvas/${encodeURIComponent(i.source.canvasId)}">Open the board: ${esc(i.source.title || 'source')}</a></div>` : ''}
       <div class="drawer__body"><slot name="notes"></slot></div>
     </aside>`;
@@ -1045,7 +1064,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       ${findOpen ? `<input class="wb-find" data-field="find" value="${esc(query)}" placeholder="Find a task" aria-label="Find a task">` : ''}
       <div class="flt">
         <button class="tbtn flt-btn${flt.size ? ' has-on' : ''}" data-act="fltmenu" title="Filter" aria-haspopup="true" aria-expanded="${fltOpen}">${icon('filter', 14)}<span class="vh">Filter</span>${flt.size ? `<span>${flt.size}</span>` : ''}${icon('chevron-down', 14)}</button>
-        ${fltOpen ? `<div class="flt-pop" role="dialog" aria-label="Filter tasks">${chips('status')}${chips('priority')}${flt.size ? '<button class="flt-clear" data-act="fltclear">Clear filters</button>' : ''}</div>` : ''}
+        ${fltOpen ? `<div class="flt-pop" role="dialog" aria-label="Filter tasks">${chips('status')}${S.labels.label.length ? chips('label') : ''}${chips('priority')}${flt.size ? '<button class="flt-clear" data-act="fltclear">Clear filters</button>' : ''}</div>` : ''}
       </div>
       <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" title="List" class="${view === 'list' ? 'on' : ''}">${icon('list', 16)}<span class="vh">List</span></button><button data-act="view" data-v="cal" title="Calendar" class="${view === 'cal' ? 'on' : ''}">${icon('calendar', 16)}<span class="vh">Calendar</span></button></div>
       <button class="tbtn wb-bell" data-act="bell" data-bell="1" aria-label="Notifications" aria-haspopup="dialog" title="Notifications">${icon('bell', 16)}${dueCount() ? `<i class="wb-bell__n">${dueCount() > 9 ? '9+' : dueCount()}</i>` : ''}</button>
@@ -1422,6 +1441,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         const ls = S.labels[pop.col];
         const nl = { id: `l_${uid()}`, name: 'New label', color: PALETTE[(ls.length * 5) % PALETTE.length] };
         ls.push(nl);
+        const mine = findItem(pop.itemId).i;   // a label written from a task with none is that task's
+        if (pop.col === 'label' && mine && !mine.label) { change(mine.id, { label: nl.id }); render(); pop.anchor = sheet.querySelector(`.lbl--label[data-id="${mine.id}"]`) || pop.anchor; }
         save(); openPop(pop.col, pop.itemId, pop.anchor, true);
         const ins = $$('.pop input'); ins[ins.length - 1]?.select(); break;
       }
@@ -1638,8 +1659,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   embed?.ready?.({ render: () => render(), flush });
 
   // the room a table inside another file has changes with that file's own handle
-  const roomWatch = embed && new ResizeObserver(() => root.querySelectorAll('.group').forEach(fitGroupOf));
-  roomWatch?.observe(root);
+  const roomWatch = new ResizeObserver(() => root.querySelectorAll('.group').forEach(fitGroupOf));
+  roomWatch.observe(root);
 
   // on touch an unfocused name takes no finger of its own (tasks-custom.css), so a swipe moves the table, never the words
   shadow.addEventListener('click', e => {
