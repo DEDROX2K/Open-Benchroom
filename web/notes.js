@@ -4,7 +4,6 @@
 import { h, icon, toast } from './ui.js';
 import { play } from './sound.js';
 import { build } from './game.js';
-import { buzz } from './haptics.js';
 import { mountWriter } from './writer.js';
 import { wheelMove } from './canvas-input.js';
 import { loadNotes, saveNotes, flushNotes } from './notes-store.js';
@@ -15,13 +14,11 @@ import { PALETTE } from './workbench-model.js';
 import { createGlobe } from './notes-globe.js';
 import { drawCard } from './notes-card.js';
 
-// the wall moves STEP pixels at a time and settles in BEATS; it ticks only every TICK pixels, so it is felt, not rattled
-const STEP = 12, TICK = 48, TICK_MS = 90, BEATS = 5, BEAT_MS = 250;
-const gently = p => 1 - (1 - Math.ceil(p * BEATS) / BEATS) ** 2; // long steps first, short ones as it arrives
+const GLIDE_MS = 320; // coming to rest on a card, and going to another view
+const gently = p => 1 - (1 - p) ** 3; // fast, then slowing all the way in
 // Three views it snaps between (user, 2026-12-30): close up (flat), a step out (a slight curve), far out (the ball).
 const LEVELS = [1, 0.8, 0.62], BENDS = [0, 0.07, 0.15];
 const FRAME = 160, ROOMY = 48; // ROOMY: the space between cards on a computer, for the wires
-const snap = v => Math.round(v / STEP) * STEP;
 const when = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const id = () => `q_${crypto.randomUUID()}`;
 
@@ -138,16 +135,9 @@ export async function renderNotes(root, host, fresh) {
   // the little block walks a whole step at a time, as Throughline's does
   const walking = still ? 0 : setInterval(() => { if (!frame && !document.hidden && wires.length) paintWires(); }, FRAME);
 
-  // While it moves it is drawn a step at a time, each with a tick and a touch, as a card carried in Throughline is
-  // (user, 2026-12-30). At rest it is drawn exactly where it is.
-  let at = '', ticked = 0;
   function paint() {
     const { halfW, halfH } = halves(), R = ballFor(halfW, halfH) || 1, reach = R * (1 + 0.75 * k);
-    const moving = held || vx || vy || pushed > performance.now(), x = moving ? snap(panX) : panX, y = moving ? snap(panY) : panY;
-    const here = `${Math.round(x / TICK)},${Math.round(y / TICK)}`;
-    if (at && here !== at && (moving || click) && performance.now() - ticked > TICK_MS) { ticked = performance.now(); play('type', { gain: 0.25 }); buzz('born'); }
-    at = here;
-    const list = tiles(shape, x, y, zoom, Math.min(reach, halfW * (1 + k)), Math.min(reach, halfH * (1 + k)));
+    const list = tiles(shape, panX, panY, zoom, Math.min(reach, halfW * (1 + k)), Math.min(reach, halfH * (1 + k)));
     for (const t of list) t.texture = cards[t.i].texture;
     shown = list;
     if (globe) { globe.draw(list, { halfW, halfH, R, k, back }); return paintWires(); }
@@ -204,13 +194,13 @@ export async function renderNotes(root, host, fresh) {
         clamp();
         if (Math.hypot(vx, vy) < 260) settle();
       }
-      if (click) { // home in a few steps, each shorter than the last
-        const done = still ? 1 : Math.min(1, (now - click.t) / BEAT_MS), at = gently(done);
+      if (click) { // it glides home and slows, as smoothly as the push that sent it
+        const done = still ? 1 : Math.min(1, (now - click.t) / GLIDE_MS), at = gently(done);
         panX = click.x + (click.toX - click.x) * at; panY = click.y + (click.toY - click.y) * at;
         if (done >= 1) { click = null; play('drop'); }
       }
       if (goal !== null) { // to the other view the same way, the curve with it
-        const done = still ? 1 : Math.min(1, (now - step0.t) / BEAT_MS), part = gently(done);
+        const done = still ? 1 : Math.min(1, (now - step0.t) / GLIDE_MS), part = gently(done);
         zoomTo(step0.from + (goal - step0.from) * part, step0.px, step0.py);
         k = still ? 0 : step0.bent + (BENDS[level] - step0.bent) * part;
         if (done >= 1) { goal = null; play('drop'); }

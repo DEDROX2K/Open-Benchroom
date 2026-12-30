@@ -312,14 +312,13 @@ Instructions buttons there are icons only.
 - 2026-12-29 (user): Home's day panel is put away for now (home-day.js is kept); its place bottom left is a quick note button. Quick notes live in one Drive file (`Quick notes.json`) and show as a wall of cards at `#/notes` that is pushed, zoomed and bends into a ball while moving.
 - 2026-12-29 (user): the quick notes wall is a globe drawn with WebGL2 (no library): cards curve through a lens, it coasts after a push, clicks onto the nearest card (Throughline's sounds), goes round for ever from 8 notes up and is a bigger ball on wide screens. It is an exception to stepped motion.
 
-## 2026-12-30: Quick notes get colours, and move in steps (user)
+## 2026-12-30: Quick notes get colours (user)
 
-A note can be given any colour (ink turns black or white to suit). The wall moves like a card carried in Throughline: a
-snap at a time with a tick and a light vibration, then three steps home; the zoom is stepped too. This replaces the
-smooth coasting of 2026-12-29. Node dots and wires between notes were tried the same day and removed: they did not work well.
+A note can be given any colour (ink turns black or white to suit). The wall was tried moving in steps, like a card
+carried in Throughline, then in finer ones: both looked jittery, so it moves smoothly (pan, coming to rest, changing
+view), with a sound and a touch when it lands and no ticks on the way. This is an exception to stepped motion.
 
 ## 2026-12-30: Quick notes have three views, and nodes again on a computer (user)
 
 The wall snaps between close up (flat), a step out (a slight curve, 0.07 of a full ball) and far out (0.15). Moving it
-does not curve it. The same day the steps were softened (24px to 12px, five steps that shorten as they arrive instead of
-three, a quieter tick every 48px): the first were too jittery. Node dots and wires are back, on a computer only, and a card's handle shows only under the mouse.
+does not curve it. Node dots and wires are back, on a computer only, and a card's handle shows only under the mouse.
