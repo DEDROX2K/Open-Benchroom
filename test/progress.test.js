@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { progress, scale } from '../web/progress-model.js';
+import { progress, shares } from '../web/progress-model.js';
 
 test('the week is counted from the times a task really has', () => {
   const now = new Date('2026-12-28T12:00:00');
@@ -19,7 +19,10 @@ test('the week is counted from the times a task really has', () => {
   assert.equal(p.unranked, 2);
 });
 
-test('the bar chart has a round top', () => {
-  assert.deepEqual(scale(503), { top: 600, lines: [0, 200, 400, 600] });
-  assert.deepEqual(scale(0).lines, [0, 1]);
+test('the squares are shared out by size, and no label is left without one', () => {
+  assert.deepEqual(shares([5, 3, 1, 1], 100), [50, 30, 10, 10]);
+  const many = shares([500, 1, 1, 0], 100);
+  assert.equal(many.reduce((a, b) => a + b), 100);
+  assert.deepEqual(many.slice(1), [1, 1, 0]);
+  assert.deepEqual(shares([0, 0], 100), [0, 0]);
 });

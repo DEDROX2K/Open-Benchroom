@@ -9,6 +9,7 @@ export const SECTORS = [
   { id: 'o', name: 'Home & surroundings', color: '#2FD1B5', ask: 'What does the space you spend your time in say about your week?', now: 'Clutter, light, noise, the corner you avoid…', ideal: 'A place you want to come back to, and the corners that work for you…' },
   { id: 'x', name: 'Mind & meaning', color: '#8B36D4', ask: 'What are you building toward, and does it feel like your own?', now: 'Learning, rest, curiosity, what you’re working toward…', ideal: 'What you’d spend real time on, and keep doing even if nobody noticed…' },
 ];
+export const SHORT = { h: 'Body', w: 'Work', m: 'Money', l: 'Love', f: 'Family', c: 'Friends', o: 'Home', x: 'Mind' };
 export const emptySectors = () => ({ rows: {}, at: 0 });
 export const written = r => !!(r?.now?.trim() && r?.ideal?.trim());
 /** The parts with the most distance between now and wanted, widest first. */

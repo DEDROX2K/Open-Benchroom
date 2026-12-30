@@ -38,10 +38,13 @@ export function progress(files, now = new Date()) {
   return { total, cards, status: [...status.values()].sort((a, b) => place(a) - place(b) || b.tasks.length - a.tasks.length), priority, unranked };
 }
 
-/** A round top for the bar chart and the lines under it. */
-export function scale(most) {
-  const rough = Math.max(1, most) / 4, pow = 10 ** Math.floor(Math.log10(rough));
-  const step = Math.max(1, [1, 2, 5, 10].map(m => m * pow).find(s => s >= rough));
-  const top = Math.ceil(Math.max(1, most) / step) * step;
-  return { top, lines: Array.from({ length: top / step + 1 }, (_, i) => i * step) };
+/** `squares` shared out between counts by size, every count that is more than nothing getting at least one. */
+export function shares(counts, squares) {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return counts.map(() => 0);
+  const exact = counts.map(n => n * squares / total), part = exact.map((x, i) => (counts[i] ? Math.max(1, Math.floor(x)) : 0));
+  let spare = squares - part.reduce((a, b) => a + b, 0);
+  for (const i of exact.map((x, i) => i).sort((a, b) => (exact[b] % 1) - (exact[a] % 1))) if (spare > 0 && counts[i]) { part[i]++; spare--; }
+  while (spare < 0 && Math.max(...part) > 1) { part[part.indexOf(Math.max(...part))]--; spare++; }
+  return part;
 }

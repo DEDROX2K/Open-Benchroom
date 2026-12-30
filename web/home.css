@@ -81,7 +81,8 @@
 .home-tab.mini .home-word i { visibility: hidden; }
 .home-tab.mini .home-mark { display: flex; }
 .home-tab[hidden] { display: none; }
-.home-tab.on { border-radius: 4px; background: var(--kind); color: #0F0F0A; }
+/* the fallback colour tells theme.js this is a coloured fill, so the ink stays dark in dark mode too (user, 2026-12-30) */
+.home-tab.on { border-radius: 4px; background: var(--kind, #00C875); color: #161619; }
 /* the row of kinds is one set of switches: round at its two ends, on or off */
 .home-chips > .home-tab { border-radius: 4px; }
 .home-chips > .home-tab.first { border-radius: calc(var(--ds-h-sm) / 2) 4px 4px calc(var(--ds-h-sm) / 2); }

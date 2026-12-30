@@ -322,3 +322,10 @@ view), with a sound and a touch when it lands and no ticks on the way. This is a
 
 The wall snaps between close up (flat), a step out (a slight curve, 0.07 of a full ball) and far out (0.15). Moving it
 does not curve it. Node dots and wires are back, on a computer only, and a card's handle shows only under the mouse.
+
+## 2026-12-30: Status overview and Sector grid redone (user)
+
+The day in figures is our own design, not a dashboard copy: one card of a fixed height (week counts, a hundred squares
+shared between the labels, label chips and a task list that scroll inside), so any number of labels fits. The Sector
+grid names all eight parts with their two scores down the side (two rows of four on a phone), and pressing one switches
+at once, with no leaving animation.
