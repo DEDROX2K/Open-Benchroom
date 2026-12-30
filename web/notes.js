@@ -8,15 +8,18 @@ import { buzz } from './haptics.js';
 import { mountWriter } from './writer.js';
 import { wheelMove } from './canvas-input.js';
 import { loadNotes, saveNotes, flushNotes } from './notes-store.js';
-import { stack, tiles, unlens, ballFor, inkOn, isColour, WIDE, GAP } from './notes-model.js';
+import { stack, tiles, lens, unlens, ballFor, wireRoute, inkOn, isColour, WIDE, GAP } from './notes-model.js';
+import { isPhone } from './device.js';
 import { colorPicker } from './colorpicker.js';
 import { PALETTE } from './workbench-model.js';
 import { createGlobe } from './notes-globe.js';
 import { drawCard } from './notes-card.js';
 
-const NEAR = 1, FAR = 0.62, STEP = 24, BEATS = 3, BEAT_MS = 180; // the wall moves STEP pixels at a time, and settles in three
+const STEP = 24, BEATS = 3, BEAT_MS = 180; // the wall moves STEP pixels at a time, and settles in three
+// Three views it snaps between (user, 2026-12-30): close up (flat), a step out (a slight curve), far out (the ball).
+const LEVELS = [1, 0.8, 0.62], BENDS = [0, 0.07, 0.15];
+const FRAME = 160, ROOMY = 48; // ROOMY: the space between cards on a computer, for the wires
 const snap = v => Math.round(v / STEP) * STEP;
-const BEND = 0.3; // how much of a full ball it ever curves (user, 2026-12-30: 70% less)
 const when = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const id = () => `q_${crypto.randomUUID()}`;
 
@@ -29,25 +32,108 @@ export async function renderNotes(root, host, fresh) {
   const keys = h('div.vh');
   const probe = h('div.nt-probe', { 'aria-hidden': 'true' }, h('span'), h('h2'));
   const add = h('button.nt-tool.nt-new', { type: 'button', title: 'New note', 'aria-label': 'New note', html: icon('plus', 14), on: { click: () => write() } });
-  const zoomBtn = h('button.nt-tool', { type: 'button', on: { click: () => { goal = zoom > (NEAR + FAR) / 2 ? FAR : NEAR; paintZoom(); run(); } } });
-  const wall = h('div.nt-wall', { 'aria-label': 'Your quick notes' }, canvas, empty, keys);
+  const zoomBtn = h('button.nt-tool', { type: 'button', on: { click: () => setLevel((level + 1) % LEVELS.length) } });
+  // the wires run behind the cards, as Throughline's do, so no words are ever crossed out; dots and ends sit on top
+  const behind = h('canvas.nt-wires', { 'aria-hidden': 'true' }), over = h('canvas.nt-wires', { 'aria-hidden': 'true' });
+  const back2 = behind.getContext('2d'), front = over.getContext('2d');
+  const wall = h('div.nt-wall', { 'aria-label': 'Your quick notes' }, behind, canvas, over, empty, keys);
   const page = h('div.screen.nt-screen', probe, wall, h('div.nt-bar', { role: 'toolbar', 'aria-label': 'Notes' }, add, zoomBtn));
   root.append(page);
 
   const globe = createGlobe(canvas), flat = globe ? null : canvas.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let cards = [], shape = stack([]), look = null, back = [0, 0, 0];
-  let panX = 0, panY = 0, vx = 0, vy = 0, zoom = NEAR, goal = NEAR, k = 0, frame = 0, last = 0, pushed = 0, sheet = null, placed = false;
+  let panX = 0, panY = 0, vx = 0, vy = 0, zoom = 1, goal = null, level = 0, base = 1, k = 0, frame = 0, last = 0, pushed = 0, sheet = null, placed = false;
   let held = false, click = null, wheeled = 0; // click: the short, hard settle onto a card
 
   const halves = () => ({ halfW: wall.clientWidth / 2, halfH: wall.clientHeight / 2 });
-  /** How round it should be now: a globe while moving, a gentle one from far off, flat close up and at rest. */
-  const roundness = () => (still ? 0 : Math.max(Math.min(1, Math.hypot(vx, vy) / 500), held || pushed > performance.now() ? 1 : 0, zoom < (NEAR + FAR) / 2 ? 0.55 : 0));
+  // ---------- node dots and wires, as in Throughline (user, 2026-12-30) ----------
+  let shown = [], wires = [], linking = null, hover = null; // hover: the card under the mouse, the only one with a handle
+  // a computer's only (user, 2026-12-30): it takes a mouse
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+  const dotsOn = () => mouse.matches && !isPhone() && wall.clientWidth >= 700;
+  const hovered = () => hover && shown.find(t => t.i === hover.i && Math.abs(t.x - hover.x) < 1 && Math.abs(t.y - hover.y) < 1);
+  /** A flat point (from the middle of the screen) as the ball shows it, from the canvas's own corner. */
+  const onBall = (x, y) => {
+    const { halfW, halfH } = halves(), [px, py] = lens(x, y, ballFor(halfW, halfH) || 1, globe ? k : 0);
+    return [px + halfW, py + halfH];
+  };
+  const dotOf = t => onBall(t.x + t.w, t.y + t.h / 2);
+  function paintWires() {
+    const { halfW, halfH } = halves(), d = over.width / (halfW * 2 || 1), tile = new Map();
+    for (const p of [back2, front]) { p.setTransform(d, 0, 0, d, 0, 0); p.clearRect(0, 0, halfW * 2, halfH * 2); }
+    for (const t of shown) { const key = cards[t.i].note.id; if (!tile.has(key)) tile.set(key, []); tile.get(key).push(t); }
+    wires = [];
+    if (!dotsOn()) return;
+    const walk = still ? null : Math.floor(performance.now() / FRAME);
+    for (const [from, mine] of tile) {
+      const note = cards[mine[0].i].note, colour = isColour(note.color) ? note.color : look.ink;
+      for (const to of note.links || []) {
+        const theirs = tile.get(to);
+        if (!theirs) continue;
+        for (const a of mine) {
+          const far = t => Math.hypot(t.x - a.x, t.y - a.y), b = theirs.reduce((best, t) => (far(t) < far(best) ? t : best));
+          const corners = wireRoute(a, b, shape.gap * zoom), points = [];
+          corners.slice(1).forEach(([x2, y2], n) => { // cut into short pieces, so it bends with the ball
+            const [x1, y1] = corners[n], parts = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 16));
+            for (let p = n ? 1 : 0; p <= parts; p++) points.push(onBall(x1 + (x2 - x1) * p / parts, y1 + (y2 - y1) * p / parts));
+          });
+          line(back2, points, colour, 4);
+          if (walk !== null) { back2.setLineDash([14, 74]); back2.lineDashOffset = -(walk % 11) * 8; line(back2, points, colour, 10); back2.setLineDash([]); }
+          front.fillStyle = colour; // a square at each end, just outside its card
+          for (const [[x, y], [nx]] of [[points[0], points[1]], [points.at(-1), points.at(-2)]]) front.fillRect(nx >= x ? x : x - 12, y - 6, 12, 12);
+          wires.push({ points, note, to });
+        }
+      }
+    }
+    if (linking?.at) {
+      const [x, y] = dotOf(linking.tile), [tx, ty] = linking.at, mx = (x + tx) / 2;
+      front.setLineDash([4, 4]); line(front, [[x, y], [mx, y], [mx, ty], [tx, ty]], look.ink, 4); front.setLineDash([]);
+    }
+    const handle = linking?.tile || hovered();
+    if (!handle) return;
+    front.lineWidth = 2; front.strokeStyle = look.ink; front.fillStyle = look.back;
+    const [dx, dy] = dotOf(handle); front.beginPath(); front.arc(dx, dy, 7, 0, Math.PI * 2); front.fill(); front.stroke();
+  }
+  function line(pen, points, colour, width) {
+    pen.strokeStyle = colour; pen.lineWidth = width; pen.beginPath();
+    points.forEach(([x, y], n) => (n ? pen.lineTo(x, y) : pen.moveTo(x, y)));
+    pen.stroke();
+  }
+  const inWall = e => { const box = wall.getBoundingClientRect(); return [e.clientX - box.x, e.clientY - box.y]; };
+  const dotAt = e => { const [x, y] = inWall(e); const t = dotsOn() && hovered(); if (!t) return null; const [dx, dy] = dotOf(t); return Math.hypot(dx - x, dy - y) <= 14 ? t : null; };
+  const wireAt = e => {
+    const [x, y] = inWall(e);
+    if (under(e.clientX, e.clientY)) return null; // the card is in front of it
+    return wires.find(w => w.points.slice(1).some(([x2, y2], n) => {
+      const [x1, y1] = w.points[n], dx = x2 - x1, dy = y2 - y1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(x - x1 - t * dx, y - y1 - t * dy) <= 7;
+    }));
+  };
+  const changed = note => { note.updated = Date.now(); saveNotes(); paintWires(); };
+  function link(from, to) {
+    if (!to || to === from || from.links?.includes(to.id) || to.links?.includes(from.id)) return;
+    from.links = [...(from.links || []), to.id]; play('add'); changed(from);
+  }
+  function unlink({ note, to }) {
+    note.links = note.links.filter(x => x !== to); changed(note);
+    toast('Link removed', { label: 'Undo', run: () => { note.links = [...(note.links || []), to]; changed(note); } }, 'delete');
+  }
+  /** The card under the mouse, its handle's reach included. */
+  function point(e) {
+    const { halfW, halfH } = halves(), [x, y] = inWall(e);
+    const p = e.target === canvas && unlens(x - halfW, y - halfH, ballFor(halfW, halfH), globe ? k : 0);
+    const t = p && shown.find(t => p[0] >= t.x && p[0] <= t.x + t.w + 16 && p[1] >= t.y && p[1] <= t.y + t.h);
+    if ((t?.i) === hover?.i && t?.x === hover?.x && t?.y === hover?.y) return;
+    hover = t ? { i: t.i, x: t.x, y: t.y } : null;
+    paintWires();
+  }
+  // the little block walks a whole step at a time, as Throughline's does
+  const walking = still ? 0 : setInterval(() => { if (!frame && !document.hidden && wires.length) paintWires(); }, FRAME);
 
   // While it moves it is drawn a step at a time, each with a tick and a touch, as a card carried in Throughline is
   // (user, 2026-12-30). At rest it is drawn exactly where it is.
   let at = '';
-  const bend = () => BEND * Math.round(k * BEATS) / BEATS; // in thirds, like everything else here
   function paint() {
     const { halfW, halfH } = halves(), R = ballFor(halfW, halfH) || 1, reach = R * (1 + 0.75 * k);
     const moving = held || vx || vy || pushed > performance.now(), x = moving ? snap(panX) : panX, y = moving ? snap(panY) : panY;
@@ -56,10 +142,12 @@ export async function renderNotes(root, host, fresh) {
     at = here;
     const list = tiles(shape, x, y, zoom, Math.min(reach, halfW * (1 + k)), Math.min(reach, halfH * (1 + k)));
     for (const t of list) t.texture = cards[t.i].texture;
-    if (globe) return globe.draw(list, { halfW, halfH, R, k: bend(), back });
+    shown = list;
+    if (globe) { globe.draw(list, { halfW, halfH, R, k, back }); return paintWires(); }
     const d = canvas.width / (halfW * 2 || 1); // no WebGL: the same wall, flat
     flat.setTransform(d, 0, 0, d, halfW * d, halfH * d); flat.clearRect(-halfW, -halfH, halfW * 2, halfH * 2);
     for (const t of list) flat.drawImage(t.texture, t.x, t.y, t.w, t.h);
+    paintWires();
   }
   const clamp = () => { // a wall that doesn't go round keeps some of itself in the middle
     if (shape.endless) return;
@@ -85,11 +173,19 @@ export async function renderNotes(root, host, fresh) {
     run();
   }
   function zoomTo(to, px = 0, py = 0) { // (px, py): the point that stays put, from the middle of the screen
-    const next = Math.max(0.4, Math.min(1.5, to));
+    const next = Math.max(0.2, Math.min(1.5, to));
     panX = px - (px - panX) * next / zoom; panY = py - (py - panY) * next / zoom; zoom = next;
     clamp();
   }
-  /** Frames run only while something is still on its way: coasting, zooming, rounding or flattening. */
+  /** To another of the three views, keeping (px, py) under the fingers or the pointer. */
+  function setLevel(n, px = 0, py = 0) {
+    const to = Math.max(0, Math.min(LEVELS.length - 1, n));
+    if (to === level) return;
+    level = to; click = null; vx = vy = 0; goal = base * LEVELS[to]; hover = null;
+    step0 = { from: zoom, bent: k, t: performance.now(), px, py };
+    paintZoom(); run();
+  }
+  /** Frames run only while something is still on its way: coasting, settling or changing view. */
   let step0 = null;
   function run() {
     if (frame) return;
@@ -106,23 +202,19 @@ export async function renderNotes(root, host, fresh) {
         panX = click.x + (click.toX - click.x) * at; panY = click.y + (click.toY - click.y) * at;
         if (done >= 1) { click = null; play('drop'); }
       }
-      if (goal === null) step0 = null;
-      if (goal !== null) { // to the other view in three steps too
-        if (step0?.to !== goal) step0 = { from: zoom, to: goal, t: now };
-        const done = still ? 1 : Math.min(1, (now - step0.t) / BEAT_MS);
-        zoomTo(step0.from + (step0.to - step0.from) * Math.ceil(done * BEATS) / BEATS);
-        if (done >= 1) { if (step0.from !== step0.to) play('drop'); goal = null; step0 = null; }
+      if (goal !== null) { // to the other view in three steps, the curve with it
+        const done = still ? 1 : Math.min(1, (now - step0.t) / BEAT_MS), part = Math.ceil(done * BEATS) / BEATS;
+        zoomTo(step0.from + (goal - step0.from) * part, step0.px, step0.py);
+        k = still ? 0 : step0.bent + (BENDS[level] - step0.bent) * part;
+        if (done >= 1) { goal = null; play('drop'); }
       }
-      const want = roundness();
-      k += (want - k) * (1 - Math.exp(-dt * 8));
-      if (Math.abs(want - k) < 0.002) k = want;
       paint();
-      frame = vx || vy || click || goal !== null || k !== want || pushed > now ? requestAnimationFrame(step) : 0;
+      frame = vx || vy || click || goal !== null || pushed > now ? requestAnimationFrame(step) : 0;
     };
     frame = requestAnimationFrame(step);
   }
   function paintZoom() {
-    const near = (goal ?? zoom) > (NEAR + FAR) / 2, label = near ? 'See more notes' : 'Read them closer';
+    const near = level < LEVELS.length - 1, label = near ? 'See more notes' : 'Read them closer';
     zoomBtn.title = label; zoomBtn.setAttribute('aria-label', label);
     zoomBtn.innerHTML = icon(near ? 'grid' : 'search', 14);
   }
@@ -135,7 +227,7 @@ export async function renderNotes(root, host, fresh) {
   }
   const size = () => {
     const d = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(wall.clientWidth * d); canvas.height = Math.round(wall.clientHeight * d);
+    canvas.width = over.width = behind.width = Math.round(wall.clientWidth * d); canvas.height = over.height = behind.height = Math.round(wall.clientHeight * d);
   };
   function lay() {
     const list = live();
@@ -147,11 +239,11 @@ export async function renderNotes(root, host, fresh) {
       const { canvas: picture, height } = drawCard(note, when(note.updated), look, sharp);
       return { note, height, texture: globe ? globe.card(picture) : picture };
     });
-    shape = stack(cards.map(c => c.height));
+    shape = stack(cards.map(c => c.height), dotsOn() ? ROOMY : GAP);
     keys.replaceChildren(...list.map((note, i) => h('button.nt-face', { type: 'button', on: { click: () => write(note), focus: () => show(i) } }, note.text.slice(0, 200))));
     if (!placed && wall.clientHeight) { // two across on a phone
       placed = true;
-      if (wall.clientWidth < 2 * WIDE + GAP * 3) { zoom = goal = (wall.clientWidth - GAP * 3) / (2 * WIDE + GAP); paintZoom(); }
+      if (wall.clientWidth < 2 * WIDE + GAP * 3) { base = zoom = (wall.clientWidth - GAP * 3) / (2 * WIDE + GAP); }
     }
     size(); clamp(); paint(); run();
   }
@@ -159,36 +251,44 @@ export async function renderNotes(root, host, fresh) {
   function show(i) {
     const c = shape.cols.findIndex(col => col.items.some(x => x.i === i)), it = shape.cols[c]?.items.find(x => x.i === i);
     if (!it) return;
-    panX = (shape.w / 2 - c * (WIDE + GAP) - WIDE / 2) * zoom;
+    panX = (shape.w / 2 - c * (WIDE + shape.gap) - WIDE / 2) * zoom;
     panY = ((shape.endless ? shape.cols[c].period : shape.h) / 2 - it.y - it.h / 2) * zoom;
     vx = vy = 0; paint();
   }
   /** The note under a point of the screen, seen back through the lens. */
   function under(x, y) {
     const box = wall.getBoundingClientRect(), { halfW, halfH } = halves(), R = ballFor(halfW, halfH);
-    const p = unlens(x - box.x - halfW, y - box.y - halfH, R, globe ? bend() : 0);
+    const p = unlens(x - box.x - halfW, y - box.y - halfH, R, globe ? k : 0);
     const t = p && tiles(shape, panX, panY, zoom, halfW * 2, halfH * 2).find(t => p[0] >= t.x && p[0] <= t.x + t.w && p[1] >= t.y && p[1] <= t.y + t.h);
     return t && cards[t.i].note;
   }
 
   // ---------- pushing it about ----------
   const pointers = new Map();
-  let start = null, dragged = false, caught = false, pinch = 0, trail = [];
+  let start = null, dragged = false, caught = false, pinch = 0, trail = [], rolled = 1, rolledAt = 0;
   wall.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
+    const dot = dotAt(e);
+    if (dot) { vx = vy = 0; click = null; linking = { tile: dot, note: cards[dot.i].note, at: null }; play('lift'); return; }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     caught = Math.hypot(vx, vy) > 60; // a press on a coasting wall stops it, and opens nothing
     vx = vy = 0; click = null; held = false; dragged = false; pinch = 0;
     start = { x: e.clientX, y: e.clientY, panX, panY }; trail = [];
   });
   const onMove = e => {
+    if (linking) { linking.at = inWall(e); return paintWires(); }
     const p = pointers.get(e.pointerId);
-    if (!p) return;
+    if (!p) {
+      if (e.pointerType === 'mouse' && dotsOn() && !frame) { point(e); wall.style.cursor = e.target === canvas && (dotAt(e) || wireAt(e)) ? 'var(--cur-pointer, pointer)' : ''; }
+      return;
+    }
     p.x = e.clientX; p.y = e.clientY;
     if (pointers.size > 1) { // two fingers: pinch
       const [a, b] = [...pointers.values()], far = Math.hypot(a.x - b.x, a.y - b.y), box = wall.getBoundingClientRect();
-      if (pinch) { goal = null; zoomTo(zoom * far / pinch, (a.x + b.x) / 2 - box.x - box.width / 2, (a.y + b.y) / 2 - box.y - box.height / 2); paintZoom(); }
-      pinch = far; dragged = true; run();
+      // the fingers have to travel a fair way for each view, and then it snaps there
+      if (!pinch) pinch = far;
+      else if (far / pinch > 1.25 || far / pinch < 0.8) { setLevel(level + (far > pinch ? -1 : 1), (a.x + b.x) / 2 - box.x - box.width / 2, (a.y + b.y) / 2 - box.y - box.height / 2); pinch = far; }
+      dragged = true;
       return;
     }
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
@@ -200,6 +300,11 @@ export async function renderNotes(root, host, fresh) {
     run();
   };
   const onUp = e => {
+    if (linking) {
+      const { note } = linking; linking = null;
+      if (e.type === 'pointerup') link(note, under(e.clientX, e.clientY));
+      return paintWires();
+    }
     if (!pointers.delete(e.pointerId) || pointers.size) return;
     wall.classList.remove('is-held');
     const a = trail[0], b = trail.at(-1);
@@ -209,17 +314,23 @@ export async function renderNotes(root, host, fresh) {
     held = false;
     if ((dragged && !vx && !vy) || (caught && !dragged)) settle(); // let go at a standstill, or caught mid-glide
     if (!dragged && !caught && e.type === 'pointerup' && e.target === canvas) {
-      const note = under(e.clientX, e.clientY);
-      if (note) write(note);
+      const wire = wireAt(e), note = !wire && under(e.clientX, e.clientY);
+      if (wire) unlink(wire); else if (note) write(note);
     }
     run();
   };
+  wall.addEventListener('pointerleave', () => { if (hover && !linking) { hover = null; paintWires(); } });
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
   wall.addEventListener('wheel', e => {
     e.preventDefault();
     const move = wheelMove(e), box = wall.getBoundingClientRect();
-    vx = vy = 0; goal = null;
-    if (move.zoom) { zoomTo(zoom * move.zoom, e.clientX - box.x - box.width / 2, e.clientY - box.y - box.height / 2); paintZoom(); }
+    vx = vy = 0; hover = null;
+    if (move.zoom) { // one view at a time, however fast the wheel is turned
+      const now = performance.now();
+      if (now - rolledAt > 250) rolled = 1;
+      rolledAt = now; rolled *= move.zoom;
+      if (goal === null && Math.abs(Math.log(rolled)) > Math.log(1.1)) { setLevel(level + (rolled > 1 ? -1 : 1), e.clientX - box.x - box.width / 2, e.clientY - box.y - box.height / 2); rolled = 1; }
+    }
     else {
       click = null; panX -= move.dx; panY -= move.dy; clamp(); pushed = performance.now() + 160;
       clearTimeout(wheeled); wheeled = setTimeout(settle, 170);
@@ -297,7 +408,7 @@ export async function renderNotes(root, host, fresh) {
   if (fresh === 'new') write();
 
   return () => {
-    sheet?.close(); flushNotes(); sized.disconnect(); themed.disconnect(); cancelAnimationFrame(frame); clearTimeout(wheeled);
+    sheet?.close(); flushNotes(); sized.disconnect(); themed.disconnect(); cancelAnimationFrame(frame); clearTimeout(wheeled); clearInterval(walking);
     removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp);
   };
 }

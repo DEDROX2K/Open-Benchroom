@@ -317,3 +317,8 @@ Instructions buttons there are icons only.
 A note can be given any colour (ink turns black or white to suit). The wall moves like a card carried in Throughline: a
 snap at a time with a tick and a light vibration, then three steps home; the zoom is stepped too. This replaces the
 smooth coasting of 2026-12-29. Node dots and wires between notes were tried the same day and removed: they did not work well.
+
+## 2026-12-30: Quick notes have three views, and nodes again on a computer (user)
+
+The wall snaps between close up (flat), a step out (a slight curve, 0.07 of a full ball) and far out (0.15). Moving it
+does not curve it. Node dots and wires are back, on a computer only, and a card's handle shows only under the mouse.
