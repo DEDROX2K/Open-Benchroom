@@ -1,0 +1,330 @@
+// The motion bench (/motion-bench.html): the animations the user picked (2026-12-30), and the app's own components, each
+// under a code, so "F1 goes on the task you just added" says exactly what to build. When the user places one, write
+// where in PLACED; when it is built into the app, say so there too. Codes are never reused or renumbered.
+import './press.js';
+import { h, icon, toast, menu, dropdown } from './ui.js';
+import { installTheme, theme, setTheme } from './theme.js';
+import { installSound, play as sound } from './sound.js';
+import { installMoments } from './moments.js';
+import { installIconLife } from './icon-life.js';
+import { confirmDialog } from './dialog.js';
+import { unfoldRow, unfold } from './unfold.js';
+import { createMonth } from './calendar-view.js';
+import { priorityBadge, LEVEL_NAMES } from './priority-badges.js';
+import { colorPicker } from './colorpicker.js';
+import { folderSvg, fileSvg } from './folder-art.js';
+import { game, screenHead } from './game.js';
+import { passing } from './loading.js';
+import { typer } from './typer.js';
+import { installTooltips } from './tooltip.js';
+import { mailboxSvg, frames } from './folder-art.js';
+import { micro } from './motion-bench-micro.js';
+
+// code -> where it goes in the app
+const PLACED = {};
+
+// code -> the sound it makes when you replay it, one a press (web/sound.js; hear them all on /sound-bench.html).
+// The app's components sound by themselves, as they do in the app.
+const IDEA = {};
+const SOUND = {
+  F1: 'select', F2: 'tick', F4: 'check', F5: 'expand', F6: 'drop',
+  T1: 'expand', T4: 'shutter', T5: 'swipe',
+  Y2: 'receive', Y7: 'receive', Y8: 'receive', Y9: 'receive', Y10: 'receive', Y11: 'receive', Y12: 'receive', Y13: 'receive', Y14: 'receive', Y15: 'receive',
+  A9: 'expand', A18: 'notify',
+};
+
+applyOnce();
+function applyOnce() { installTheme(); installSound({ on() {} }); installMoments(); installIconLife(); installTooltips(); }
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let MS = 80;
+
+/* Every demo is a list of whole frames: frame(i) for i = 0..n-1. Nothing is tweened. */
+function run(st, n, frame, every = 1) {
+  clearTimeout(st.t);
+  if (calm) return frame(n - 1);
+  let i = 0;
+  (function step() { frame(i); if (++i < n) st.t = setTimeout(step, MS * every); })();
+}
+const box = (st, css) => { const d = h('div.mb-abs', { style: css }); st.append(d); return d; };
+const rect = (el, x, y, w, ht) => Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${ht}px` });
+const at = (st, el) => { const a = el.getBoundingClientRect(), b = st.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }; };
+const mid = (st, ...kids) => { const m = h('div.mb-mid', ...kids); st.append(m); return m; };
+
+/* ---------- focus ---------- */
+const tiles = st => st.append(h('div.mb-mid', h('div', { style: 'display:grid;grid-template-columns:repeat(3,64px);gap:12px' }, Array.from({ length: 6 }, () => h('div.mb-tile')))));
+const spot = st => at(st, st.querySelectorAll('.mb-tile')[4]);
+/** Zoom rectangles from one box to another: three outlines chasing each other, the last one stays on the target. */
+function zoom(st, outlines, from, to, done) {
+  run(st, 8, i => {
+    outlines.forEach((e, k) => {
+      const p = (i - k) / 5;
+      e.style.visibility = p < 0 || p > 1 ? 'hidden' : 'visible';
+      const mix = (a, b) => a + (b - a) * p;
+      rect(e, mix(from.x, to.x), mix(from.y, to.y), mix(from.w, to.w), mix(from.h, to.h));
+    });
+    if (i === 7) { outlines[0].style.visibility = 'visible'; rect(outlines[0], to.x, to.y, to.w, to.h); done?.(); }
+  });
+}
+const outlines = st => [0, 1, 2].map(() => box(st, 'border:2px solid var(--mb-ink);border-radius:4px;z-index:3;visibility:hidden'));
+
+const FOCUS = [
+  ['F1', 'Corner brackets close in', st => {
+    tiles(st);
+    const c = [0, 1, 2, 3].map(k => box(st, `width:12px;height:12px;border:0 solid var(--mb-ink);border-width:${k < 2 ? 3 : 0}px ${k % 2 ? 3 : 0}px ${k > 1 ? 3 : 0}px ${k % 2 ? 0 : 3}px`));
+    return () => { const s = spot(st); run(st, 5, i => { const g = [48, 30, 16, 4, 6][i]; c.forEach((e, k) => { e.style.left = `${k % 2 ? s.x + s.w + g - 12 : s.x - g}px`; e.style.top = `${k > 1 ? s.y + s.h + g - 12 : s.y - g}px`; }); }); };
+  }],
+  ['F2', 'Marching ants', st => {
+    tiles(st); const e = box(st, '');
+    return () => {
+      const s = spot(st); rect(e, s.x - 6, s.y - 6, s.w + 12, s.h + 12);
+      run(st, 24, i => {
+        const o = i * 4 % 16, dash = d => `repeating-linear-gradient(${d}deg,var(--mb-ink) 0 8px,transparent 8px 16px)`;
+        e.style.background = `${dash(90)} ${o}px top/200% 2px no-repeat,${dash(90)} ${-o}px bottom/200% 2px no-repeat,${dash(0)} left ${-o}px/2px 200% no-repeat,${dash(0)} right ${o}px/2px 200% no-repeat`;
+      }, 2);
+    };
+  }],
+  ['F4', 'Crosshair finds it', st => {
+    tiles(st);
+    const x = box(st, 'top:0;bottom:0;width:2px;background:#E03C34'), y = box(st, 'left:0;right:0;height:2px;background:#E03C34'), o = box(st, 'border:2px solid #E03C34;border-radius:4px');
+    return () => { const s = spot(st), cx = s.x + s.w / 2, cy = s.y + s.h / 2; run(st, 7, i => { const p = [0, .3, .55, .75, .9, 1, 1][i]; x.style.left = `${cx * p}px`; y.style.top = `${cy * p}px`; o.style.visibility = i > 4 ? 'visible' : 'hidden'; rect(o, s.x - 4, s.y - 4, s.w + 8, s.h + 8); }); };
+  }],
+  ['F5', 'Zoom rectangles', st => {
+    tiles(st); const r = outlines(st);
+    return () => { const s = spot(st); zoom(st, r, { x: 4, y: 4, w: st.clientWidth - 8, h: st.clientHeight - 8 }, { x: s.x - 4, y: s.y - 4, w: s.w + 8, h: s.h + 8 }); };
+  }],
+  ['F6', 'Pixel arrow knocks', st => {
+    tiles(st);
+    const e = box(st, 'width:32px;height:28px;color:var(--mb-ink)');
+    e.innerHTML = '<svg width="32" height="28" viewBox="0 0 8 7" shape-rendering="crispEdges" fill="currentColor"><path d="M3 0h1v2h4v3H4v2H3V6H2V5H1V4H0V3h1V2h1V1h1z"/></svg>';
+    return () => { const s = spot(st); run(st, 7, i => { e.style.left = `${s.x + s.w + [44, 28, 8, 18, 8, 18, 10][i]}px`; e.style.top = `${s.y + 8}px`; }, 2); };
+  }],
+];
+
+/* ---------- transitions: one press goes to Compass, the next comes back ---------- */
+function screens(st) {
+  const a = h('div.mb-scr', h('strong', 'Benchroom'), Array.from({ length: 5 }, () => h('i')));
+  const b = h('div.mb-scr.b', h('strong', 'Compass'), h('div', Array.from({ length: 4 }, () => h('i'))));
+  b.style.visibility = 'hidden'; st.append(a, b);
+  return [a, b];
+}
+function swap(draw) {
+  return st => {
+    const [a, b] = screens(st);
+    return () => {
+      const back = st.back; st.back = !back;
+      a.style.cssText = ''; b.style.cssText = '';
+      const from = back ? b : a, to = back ? a : b;
+      from.style.zIndex = 1; to.style.zIndex = 2; to.style.visibility = 'hidden';
+      draw({ st, from, to, back });
+    };
+  };
+}
+const TRANSITIONS = [
+  ['T1', 'Zoom rectangles open it (with F5)', st => {
+    const [a, b] = screens(st);
+    const button = h('button.ds-btn.sm.mb-go', { type: 'button' }, 'Compass');
+    const r = outlines(st);
+    st.append(button);
+    const play = () => {
+      const back = st.back; st.back = !back;
+      const small = at(st, button), full = { x: 2, y: 2, w: st.clientWidth - 4, h: st.clientHeight - 4 };
+      // going: the outlines fly out of the button, then the screen is there. Coming back: it goes first, they fly home.
+      if (back) { b.style.visibility = 'hidden'; button.textContent = 'Compass'; }
+      zoom(st, r, back ? full : small, back ? small : full, () => {
+        r.forEach(e => { e.style.visibility = 'hidden'; });
+        a.style.visibility = 'visible'; b.style.visibility = back ? 'hidden' : 'visible'; b.style.zIndex = 2;
+        button.textContent = back ? 'Compass' : 'Benchroom';
+      });
+    };
+    button.addEventListener('click', () => { sound(SOUND.T1); play(); });
+    return play;
+  }],
+  ['T4', 'Venetian blinds', swap(({ st, to }) => run(st, 5, i => {
+    const w = [4, 9, 16, 23, 28][i];
+    to.style.visibility = 'visible';
+    to.style.maskImage = i === 4 ? 'none' : `repeating-linear-gradient(#000 0 ${w}px,transparent ${w}px 28px)`;
+  }))],
+  ['T5', 'Lift between floors', swap(({ st, from, to, back }) => run(st, 7, i => {
+    const p = [0, 8, 30, 62, 88, 104, 100][i], way = back ? -1 : 1; // down to Compass, up on the way back
+    to.style.visibility = 'visible';
+    from.style.transform = `translateY(${-p * way}%)`;
+    to.style.transform = `translateY(${(100 - p) * way}%)`;
+  }))],
+];
+
+/* ---------- typing: a word lands as a block ---------- */
+const LINE = 'You finished three things today. One is still waiting.';
+const WORDS = LINE.split(' ');
+/** Each frame says how every word looks: '' plain, 'gone' not there yet, or a class. */
+function typing(frames, look, every = 2) {
+  return st => {
+    const words = WORDS.map(w => h('span', w));
+    st.append(h('div.mb-paper', { 'aria-label': LINE }, words.flatMap(w => [w, ' '])));
+    return () => run(st, frames, i => words.forEach((w, k) => {
+      const l = i === frames - 1 ? '' : look(k, i);
+      w.className = l === 'gone' ? 'mb-ghost' : l;
+    }), every);
+  };
+}
+const after = (k, i) => i - k; // how many frames ago word k arrived
+const n = WORDS.length;
+const SHUFFLED = [4, 0, 7, 2, 8, 5, 1, 9, 3, 6]; // a fixed order, so it replays the same
+
+const TYPING = [
+  ['Y2', 'Word lands as a block', typing(n + 1, (k, i) => after(k, i) < 0 ? 'gone' : after(k, i) === 0 ? 'mb-ink' : '')],
+  ['Y7', 'Green block with the writing square (the app\'s replies today)', st => {
+    const p = h('div.mb-paper'); st.append(p);
+    let t = null;
+    return () => { t?.stop(); p.textContent = ''; t = typer(p, s => s); t.finish(LINE); };
+  }],
+  ['Y8', 'All blocks first, then they open in order', typing(n + 4, (k, i) => i < 3 ? (k <= i * 4 ? 'mb-blank' : 'gone') : i - 3 < k ? 'mb-blank' : '', 1.5)],
+  ['Y9', 'Blank, black, then read', typing(n + 2, (k, i) => after(k, i) < 0 ? 'gone' : after(k, i) === 0 ? 'mb-blank' : after(k, i) === 1 ? 'mb-ink' : '')],
+  ['Y10', 'A trail: black, grey, plain', typing(n + 2, (k, i) => after(k, i) < 0 ? 'gone' : after(k, i) === 0 ? 'mb-ink' : after(k, i) === 1 ? 'mb-grey' : '')],
+  ['Y11', 'Two or three words as one block', typing(5, (k, i) => { const g = [0, 0, 1, 1, 1, 2, 2, 3, 3, 3][k]; return g > i ? 'gone' : g === i ? 'mb-ink' : ''; }, 3)],
+  ['Y12', 'Blocks land out of order', typing(n + 1, (k, i) => { const d = i - SHUFFLED[k]; return d < 0 ? 'gone' : d === 0 ? 'mb-ink' : ''; })],
+  ['Y13', 'The next block waits in line', typing(n + 1, (k, i) => after(k, i) < -1 ? 'gone' : after(k, i) === -1 ? 'mb-blank' : after(k, i) === 0 ? 'mb-ink' : '')],
+  ['Y14', 'A sentence lands, then turns to words', typing(5, (k, i) => { const s = k < 5 ? 0 : 1, d = i - s * 2; return d < 0 ? 'gone' : d === 0 ? 'mb-blank' : d === 1 ? 'mb-ink' : ''; }, 3)],
+  ['Y15', 'Only the words that matter land green', typing(n + 1, (k, i) => after(k, i) < 0 ? 'gone' : after(k, i) === 0 ? 'mb-ink' : [2, 3, 8, 9].includes(k) ? 'mb-green' : '')],
+];
+
+/* ---------- the app's own components: the real code, so what is here is what the app has ---------- */
+const button = (cls, label, run) => h(`button.ds-btn${cls}`, { type: 'button', ...(run ? { on: { click: run } } : {}) }, label);
+const check = (type, on, label, name) => h('label.mb-line', h('input', { type, ...(on ? { checked: true } : {}), ...(name ? { name } : {}) }), label);
+const still = () => () => {}; // nothing to replay: it answers the pointer
+
+const APP = [
+  ['A1', 'Buttons', 'web/ds.css', st => { mid(st, h('div.mb-line', button('.primary', 'Primary'), button('', 'Default'), button('.outline', 'Outline')), h('div.mb-line', button('.ghost', 'Ghost'), button('.sm', 'Small'), button('.lg', 'Large'))); return still(); }],
+  ['A2', 'Checkbox and radio', 'web/ds.css, web/moments.js', st => { mid(st, check('checkbox', false, 'Tick me'), check('checkbox', true, 'Done'), check('radio', true, 'This week', 'mb-r'), check('radio', false, 'Later', 'mb-r')); return still(); }],
+  ['A3', 'Task row and title bar', 'web/ds.css (tk-)', st => {
+    mid(st, h('div.mb-wide',
+      h('div.tk-bar', h('h3.tk-title', 'Today'), h('div.tk-long', '2 left')),
+      h('div.tk-row', h('button.tk-cell', { type: 'button', 'aria-label': 'Open', html: icon('check', 14) }), h('button.tk-name', { type: 'button' }, h('span.tk-text', 'Send the notes')), h('span.tk-gap'), h('span.tk-date', '30 Dec'))));
+    return still();
+  }],
+  ['A4', 'A button opens into rows', 'web/unfold.js', st => {
+    const rows = [['New page', '#55CDDA'], ['New task list', '#FFAC2F'], ['New board', '#D98BC9'], ['New plan', '#57DB87']].map(([label, colour]) => unfoldRow({ label, colour, run: () => toast(`${label} picked`) }));
+    const list = unfold(rows);
+    mid(st, h('div', { style: 'width:200px;display:flex;flex-direction:column;gap:4px' }, rows));
+    return () => (list.isOpen ? list.close() : list.open());
+  }],
+  ['A5', 'Menu and dropdown', 'web/ui.js', st => {
+    const more = button('', 'More', () => menu(more, [{ label: 'Rename', icon: 'edit', run() {} }, { label: 'Copy', icon: 'copy', run() {} }, '-', { label: 'Delete', icon: 'trash', danger: true, run() {} }]));
+    mid(st, more, dropdown({ value: 'w', options: [{ value: 'd', label: 'Day' }, { value: 'w', label: 'Week' }, { value: 'm', label: 'Month' }] }));
+    return still();
+  }],
+  ['A6', 'Message and question', 'web/ui.js, web/dialog.js', st => {
+    mid(st, button('', 'Show a message', () => toast('Saved')), button('', 'Ask first', () => confirmDialog({ title: 'Delete this page?', message: 'It goes to the bin.', confirm: 'Delete', danger: true })));
+    return still();
+  }],
+  ['A7', 'Month', 'web/calendar-view.js', st => {
+    st.classList.add('tall');
+    let picked = '';
+    const month = createMonth({ marks: () => ({ tag: picked }), onPick: d => { picked = d; month.paint(); } });
+    mid(st, month.el);
+    return still();
+  }],
+  ['A8', 'Priority badges', 'web/priority-badges.js', st => { mid(st, h('div.mb-line', LEVEL_NAMES.map((name, i) => h('span.pb-host', { title: name, html: priorityBadge(i) }))), h('span', LEVEL_NAMES.join(' · '))); return still(); }],
+  ['A9', 'Screen head and squares', 'web/game.js', st => {
+    st.classList.add('tall');
+    st.closest('.mb-card').classList.add('mb-full'); // across the whole bench
+    const g = game(), squares = g.squares({ width: Math.min(900, st.clientWidth - 32) });
+    mid(st, h('div.mb-wide', screenHead('Today')), squares.el);
+    return () => squares.pattern().then(() => squares.fill());
+  }],
+  ['A10', 'Loading', 'web/loading.js', st => {
+    const room = h('div.mb-load'); st.append(room);
+    return () => passing(room, () => new Promise(done => setTimeout(done, 1800)));
+  }],
+  ['A11', 'Folders and files', 'web/folder-art.js', st => {
+    // press one: a folder opening, a sheet of paper (docs/SOUNDS.md)
+    const art = (name, label, html) => h('button.btn.ghost', { type: 'button', 'aria-label': label, style: 'height:auto;padding:4px', html, on: { click: () => sound(name) } });
+    mid(st, h('div.mb-line', art('refresh', 'Yellow folder', folderSvg({ colour: 'yellow' })), art('refresh', 'Pink folder', folderSvg({ colour: 'pink', open: 2 }))), h('div.mb-line', ['page', 'workbench', 'canvas', 'plan'].map(kind => art('swipe', kind, fileSvg({ kind, cell: 2 })))));
+    return still();
+  }],
+  ['A12', 'Colour picker', 'web/colorpicker.js', st => { st.classList.add('tall'); const p = colorPicker({ value: '#14D3A8' }); mid(st, p.el || p); return still(); }],
+  ['A13', 'On and off', 'web/settings.js', st => {
+    const flip = (label, on) => {
+      const b = h('button.tk-block.set-toggle', { type: 'button', role: 'switch', 'aria-label': label });
+      const paint = v => { b.setAttribute('aria-checked', String(v)); b.textContent = v ? 'On' : 'Off'; };
+      b.addEventListener('click', () => paint(b.getAttribute('aria-checked') !== 'true'));
+      paint(on);
+      return h('div.tk-row.set-row', h('span.tk-name', h('span.tk-text', label)), h('span.tk-gap'), b);
+    };
+    mid(st, h('div.mb-wide', flip('Dark mode', false), flip('Sound', true)));
+    return still();
+  }],
+  ['A14', 'One of a few', 'web/calendar-view.js, web/chrome.js', st => {
+    const group = (cls, labels, paint) => {
+      const all = labels.map((label, i) => h(cls, { type: 'button', on: { click: () => pick(i) } }, label));
+      const pick = n => all.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === n)); paint?.(b, i === n); });
+      pick(0);
+      return all;
+    };
+    mid(st,
+      h('div.kal', { style: 'display:contents' }, h('div.kal-tabs', group('button.kal-tab', ['Day', 'Week', 'Month'], (b, on) => b.classList.toggle('on', on)))),
+      h('div.nv-views', { style: 'width:220px' }, group('button.nv-view', ['Recent', 'Folders'])),
+      h('div.cal-seg', group('button.btn.sm', ['Never', 'Daily', 'Weekly'], (b, on) => b.classList.toggle('on', on))));
+    return still();
+  }],
+  ['A15', 'Stays pressed', 'web/suggest.js (Pages)', st => {
+    const b = h('button.btn.sm.sg-toggle', { type: 'button', 'aria-pressed': 'false', on: { click: () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')) } },
+      h('span', { html: icon('suggest', 14) }), h('span', 'Suggest'), h('i.sg-led'));
+    mid(st, h('div.mb-host', h('div.screen.doc', h('div.pg-bar', b))));
+    return still();
+  }],
+  ['A16', 'Hover hint', 'web/tooltip.js', st => { mid(st, h('button.ds-btn', { type: 'button', title: 'The app\'s own bubble, never the browser\'s', 'aria-label': 'Hint', html: icon('help', 16) })); return still(); }],
+  ['A17', 'Field and slider', 'web/ds.css', st => { mid(st, h('input.tk-input', { type: 'text', placeholder: 'Find a file', 'aria-label': 'Find a file' }), h('input', { type: 'range', min: 0, max: 10, value: 6, 'aria-label': 'Volume' })); return still(); }],
+  ['A18', 'Mailbox', 'web/folder-art.js', st => {
+    const bell = h('span', { html: mailboxSvg({ flag: 2, cell: 4 }) }); mid(st, bell);
+    return () => frames(bell, [0, 1, 2].map(flag => mailboxSvg({ flag, cell: 4 })), 160);
+  }],
+];
+
+const { HOVER, CHANGE, SWITCH } = micro({ run, box, rect, at, mid, zoom, outlines, hoverSound: () => document.getElementById('hover').getAttribute('aria-pressed') === 'true' });
+// an idea: its sound is its own (it plays it itself), and it says where it could go until the user places it
+const ideas = list => list.map(([code, name, idea, noise, make]) => { IDEA[code] = [idea, noise]; return [code, name, make]; });
+
+const SHELVES = [
+  ['Hover', 'Point at the things inside (on a phone, press them). Quiet unless Hover sounds is on.', ideas(HOVER)],
+  ['Something changed', 'Press the button inside each one.', ideas(CHANGE)],
+  ['On and off', 'Flip it, and flip it back.', ideas(SWITCH)],
+  ['Focus', 'Ways to say "look here". Press Replay to watch it land on the middle tile.', FOCUS],
+  ['Transition', 'Benchroom to Compass. Press Replay again to come back.', TRANSITIONS],
+  ['Text typing', 'A word lands as a block: Y2 and its family.', TYPING],
+  ['From the app', 'Components already in Benchroom, running their real code.', APP],
+];
+
+// the badges' own rules live in the task list's stylesheet (its shadow root): just those are borrowed
+fetch('workbench.css').then(r => r.text()).then(css => document.head.append(h('style', css.split('\n').filter(l => /^(\.pb|@keyframes pb)/.test(l)).join('\n'))));
+
+const players = [];
+for (const [title, note, demos] of SHELVES) {
+  const shelf = h('div.mb-shelf');
+  document.getElementById('main').append(h('section', h('h2', title), h('p', note), shelf));
+  for (const [code, name, a, b] of demos) {
+    const make = b || a, source = b ? a : '';
+    const st = h('div.mb-stage');
+    const replay = button('.sm', 'Replay');
+    shelf.append(h('article.mb-card',
+      h('div.mb-cap', h('b', code), h('h3', name), replay),
+      st,
+      h('p.mb-where', (PLACED[code] ? `Goes: ${PLACED[code]}` : IDEA[code] ? `Idea: ${IDEA[code][0]}` : 'Not placed yet') + (SOUND[code] || IDEA[code] ? ` · Sound: ${SOUND[code] || IDEA[code][1]}` : '') + (source ? ` · ${source}` : ''))));
+    try {
+      const play = make(st);
+      replay.addEventListener('click', () => { if (SOUND[code]) sound(SOUND[code]); play(); });
+      replay.hidden = String(play) === '() => {}';
+      players.push({ play, waits: title === 'Transition' || code === 'A4' || !!IDEA[code] || code === 'A18' });
+    } catch (e) { console.error(code, e); st.textContent = `${code} failed: ${e.message}`; }
+  }
+}
+
+const playAll = () => players.forEach(p => p.play());
+document.getElementById('all').addEventListener('click', playAll);
+document.getElementById('hover').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.classList.toggle('primary', on); });
+const speed = ms => { MS = ms; for (const b of document.querySelectorAll('[data-ms]')) b.classList.toggle('primary', +b.dataset.ms === ms); };
+for (const b of document.querySelectorAll('[data-ms]')) b.addEventListener('click', () => { speed(+b.dataset.ms); playAll(); });
+speed(80);
+document.getElementById('theme').addEventListener('click', () => setTheme(theme() === 'dark' ? 'light' : 'dark'));
+// first look: everything in its finished state; transitions and the opening list wait for a press
+setTimeout(() => players.filter(p => !p.waits).forEach(p => p.play()), 300);
