@@ -328,8 +328,12 @@ for (const [title, note, demos] of SHELVES) {
 }
 
 const playAll = () => players.forEach(p => p.play());
+const draw = (id, name) => { document.getElementById(id).innerHTML = icon(name, 14); };
+const themeIcon = () => draw('theme', theme() === 'dark' ? 'theme-light' : 'theme-dark');
+addEventListener('benchroom:theme', themeIcon);
+themeIcon(); draw('hover', 'mute'); draw('all', 'refresh');
 document.getElementById('all').addEventListener('click', playAll);
-document.getElementById('hover').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.classList.toggle('primary', on); });
+document.getElementById('hover').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.classList.toggle('primary', on); draw('hover', on ? 'sound' : 'mute'); });
 const speed = ms => { MS = ms; for (const b of document.querySelectorAll('[data-ms]')) b.classList.toggle('primary', +b.dataset.ms === ms); };
 for (const b of document.querySelectorAll('[data-ms]')) b.addEventListener('click', () => { speed(+b.dataset.ms); playAll(); });
 speed(80);

@@ -1,4 +1,5 @@
 // Small shared UI helpers: DOM building, icons, toast, menus, Markdown (no raw HTML), API calls.
+import { textTag } from './text-tag.js';
 import { play, cueForToast } from './sound.js';
 import { ICONS } from './icons.js';
 import { HANDS } from './hands.js';
@@ -62,7 +63,7 @@ export function toast(text, action, cue = cueForToast(text)) {
   let t = document.getElementById('toast');
   if (!t) { t = h('div#toast', { role: 'status' }); document.body.append(t); }
   const pic = { delete: 'trash', success: 'check', achievement: 'check', error: 'warn', warning: 'warn', undo: 'undo', copy: 'copy' }[cue] || 'sparkles';
-  t.replaceChildren(h('span.toast-pic', { html: icon(pic, 14) }), h('span', text));
+  t.replaceChildren(h('span.toast-pic', { html: icon(pic, 14) }), textTag(text)); // floating words: the background wraps them
   if (action) t.append(h('button', { on: { click: () => { t.hidden = true; if (action.label === 'Undo') play('undo'); action.run(); } } }, action.label));
   t.hidden = false;
   clearTimeout(toastTimer);

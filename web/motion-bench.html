@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Motion bench</title>
   <!-- the app's own stylesheets, in index.html's order, so its components look exactly as they do in the app -->
+  <link rel="stylesheet" href="text-tag.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="blue.css">
   <link rel="stylesheet" href="light.css">
@@ -110,12 +111,14 @@
   <header class="mb-top">
     <h1>Motion bench</h1>
     <span>Frame</span>
+    <button class="ds-btn sm" data-ms="20">20ms</button>
+    <button class="ds-btn sm" data-ms="40">40ms</button>
     <button class="ds-btn sm" data-ms="80">80ms</button>
     <button class="ds-btn sm" data-ms="140">140ms</button>
     <button class="ds-btn sm" data-ms="240">240ms</button>
-    <button class="ds-btn sm" id="theme">Light / dark</button>
-    <button class="ds-btn sm" id="hover" aria-pressed="false">Hover sounds</button>
-    <button class="ds-btn sm" id="all">Play all</button>
+    <button class="ds-btn sm" id="theme" type="button" title="Light or dark" aria-label="Light or dark"></button>
+    <button class="ds-btn sm" id="hover" type="button" title="Hover sounds" aria-label="Hover sounds" aria-pressed="false"></button>
+    <button class="ds-btn sm" id="all" type="button" title="Play all" aria-label="Play all"></button>
   </header>
   <main id="main"></main>
   <script type="module" src="motion-bench.js"></script>

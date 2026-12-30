@@ -23,5 +23,6 @@ body { margin: 0; background: #fff; color: #16171F; font-family: "Chivo", system
 }
 
 /* hover text (tooltip.js) */
-.ob-tip { position: fixed; z-index: 100; left: 0; top: 0; max-width: 280px; padding: 4px 8px; border-radius: 4px; background: #16171F; color: #fff; font: 12px/1.35 "Chivo Mono", monospace; pointer-events: none; opacity: 0; }
+.ob-tip .tt-bg { fill: #16171F; }
+.ob-tip { position: fixed; z-index: 100; left: 0; top: 0; max-width: 280px; color: #fff; font: 12px/1.35 "Chivo Mono", monospace; pointer-events: none; opacity: 0; }
 .ob-tip.on { opacity: 1; }

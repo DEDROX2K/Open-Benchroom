@@ -566,7 +566,8 @@ export function createMonth(o) {
     back.disabled = !!o.min && dayKey(month) <= o.min;
     const off = (month.getDay() + 6) % 7, count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     const col = n => (n % 7 < 5 ? n % 7 + 1 : n % 7 + 2);
-    grid.replaceChildren(h('i.mo-weekend', { style: `grid-row:1 / span ${Math.ceil((off + count) / 7)}` }), ...Array.from({ length: count }, (_, i) => {
+    const rows = `grid-row:1 / span ${Math.ceil((off + count) / 7)}`;
+    grid.replaceChildren(h('i.mo-week', { style: rows }), h('i.mo-weekend', { style: rows }), ...Array.from({ length: count }, (_, i) => {
       const d = addDays(month, i), key = dayKey(d), n = off + i;
       return h('button.mo-day' + (key === today ? '.is-today' : ''), {
         type: 'button', 'data-date': key, disabled: !!o.min && key < o.min, 'aria-label': fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }),

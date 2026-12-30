@@ -137,9 +137,12 @@
 .mo .mo-nav:disabled { opacity: .4; cursor: var(--cur-default, default); }
 .mo-wd { display: flex; gap: 4px; }
 .mo-wd div { display: flex; border-radius: 4px; background: #D9D9D9; }
+.mo-wd div + div { background: #EBD0B2; }
 .mo-wd span { width: var(--dp); height: var(--dp); display: grid; place-items: center; color: #55565F; }
 .mo-days { display: grid; grid-template-columns: repeat(5, var(--dp)) 4px repeat(2, var(--dp)); grid-auto-rows: var(--dp); touch-action: none; }
-.mo-weekend { grid-column: 7 / span 2; border-radius: 4px; background: #F0FFF0; }
+/* every day sits on a box; the weekend's is warmer, so it reads as the weekend (user, 2026-12-30) */
+.mo-week { grid-column: 1 / span 5; border-radius: 4px; background: #E2E2E6; }
+.mo-weekend { grid-column: 7 / span 2; border-radius: 4px; background: #F4E2CF; }
 .mo .mo-day { position: relative; isolation: isolate; width: var(--dp); height: var(--dp); padding: 0; border: 0; border-radius: 4px; background: none; color: #16171F; font: 400 12px var(--mono); cursor: var(--cur-pointer, pointer); }
 .mo .mo-day:disabled { color: #A8A8B0; cursor: var(--cur-default, default); }
 .mo .mo-day:hover:not(.is-sel, .in-trail, :disabled) { background: rgba(22, 23, 31, .1); }

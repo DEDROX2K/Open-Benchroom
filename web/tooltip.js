@@ -1,7 +1,10 @@
 // Hints: anything with a title="..." (or data-tip="...") shows our own small bubble in the mono font instead of the browser's.
+// Its background wraps the words line by line (text-tag.js), as all floating words do.
 // One listener for the whole page; it also sees into the shadow roots (the task list lives in one).
 
-let bubble = null, timer = 0, current = null;
+import { textTag } from './text-tag.js';
+
+let bubble = null, words = null, timer = 0, current = null;
 
 const textOf = el => {
   const t = el.getAttribute('title');
@@ -23,8 +26,8 @@ function hide() {
 function show(el) {
   const text = textOf(el);
   if (!text || !el.isConnected) return;
-  if (!bubble) { bubble = document.createElement('div'); bubble.className = 'ob-tip'; bubble.setAttribute('role', 'tooltip'); document.body.append(bubble); }
-  bubble.textContent = text;
+  if (!bubble) { bubble = document.createElement('div'); bubble.className = 'ob-tip'; bubble.setAttribute('role', 'tooltip'); words = textTag(); bubble.append(words); document.body.append(bubble); }
+  words.text.textContent = text;
   bubble.style.left = '0px'; bubble.style.top = '0px';
   const r = el.getBoundingClientRect(), b = bubble.getBoundingClientRect(), gap = 8, m = 8;
   const below = r.bottom + gap + b.height <= innerHeight - m;
