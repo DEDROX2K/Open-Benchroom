@@ -18,7 +18,7 @@ const NOW = new Date().getFullYear();
 const SHOWN = { Unclear: 'Not sure', 'Brain And Body Freeze': 'Froze up', '-None-': 'None of these' };
 const said = name => SHOWN[name] || name;
 
-/** `io`: { list(), born(), save(fear, field, text), remove(id), back() }. Returns { el, update(), leave(), destroy() }. */
+/** `io`: { list(), born(), save(fear, field, text), remove(id), ladder(id), back() }. Returns { el, update(), leave(), destroy() }. */
 export function createFear(io) {
   const g = game(), { beat, alive } = g;
   let f = null, stage = 1, seen = 1, busy = false, listing = false;
@@ -284,6 +284,7 @@ export function createFear(io) {
         line('What it means to you', x.chain.filter(t => t.trim()).join(' → ')),
         h('div.fr-acts',
           h('button.tc-write', { type: 'button', on: { click: () => start(x) } }, ic('edit'), h('span', 'Edit')),
+          h('button.tc-write', { type: 'button', on: { click: () => io.ladder(x.id) } }, ic('warning'), h('span', 'Test it')),
           h('button.tc-write', { type: 'button', on: { click: () => {
             const undo = io.remove(x.id); open.delete(x.id); paint(); count();
             toast('Fear deleted', { label: 'Undo', run: () => { undo(); if (listing && alive()) { paint(); count(); } } });

@@ -15,17 +15,17 @@ export const GROUPS = [
     { name: 'Loop Map', icon: 'loop', open: 'loop', line: 'A habit, its lie, why it matters, the way out.' },
     { name: 'Weather Log', icon: 'cloud', line: 'The feeling you had, hour by hour.' },
     { name: 'Body Map', icon: 'body-map', line: 'Where you feel it, and what it is.' },
-    { name: 'Energy Ledger', icon: 'battery', line: 'What drained you and what restored you.' },
+    { name: 'Energy Ledger', icon: 'battery', open: 'energy', line: 'What drained you and what restored you.' },
   ] },
   { name: 'Say what it is', spaces: [
-    { name: 'Feeling Ladder', icon: 'ladder', line: 'Climb from “okay” to the exact feeling.' },
+    { name: 'Feeling Ladder', icon: 'ladder', open: 'feelings', line: 'Climb from “okay” to the exact feeling.' },
     { name: 'Unsaid Board', icon: 'sticky-note', line: 'Things you would say, kept unsent.' },
     { name: 'Rehearsal Room', icon: 'rehearse', open: 'rehearse', line: 'Practise a hard conversation.' },
   ] },
   { name: 'Weigh it', spaces: [
     { name: 'Fear', icon: 'fire', open: 'fear', line: 'Name it, rate it, and follow it down to what is beneath.' },
     { name: 'Control Grid', icon: 'grid-2x2', line: 'What you can control, and what matters.' },
-    { name: 'Worst-Case Ladder', icon: 'warning', line: 'Test your fears against what is true.' },
+    { name: 'Worst-Case Ladder', icon: 'warning', open: 'ladder', line: 'Test your fears against what is true.' },
     { name: 'Sector Grid', icon: 'sectors', open: 'sectors', line: 'Each part of life: now, and as you want it.' },
   ] },
   { name: 'Know yourself', spaces: [

@@ -128,9 +128,9 @@ go(location.hash);
 // ---------- the Compass spaces, as the app lists them; the ones not built say Soon ----------
 const GROUPS = [
   ['Start here', [['Calibration', 'Sixty statements about you, in five stops, drawn as a five-trait map.', true]]],
-  ['Notice what repeats', [['Loop Map', 'Habit, trigger, and the lie that keeps it going.', true], ['Weather Log', 'The feeling you had, hour by hour.'], ['Body Map', 'Where you feel it, and what it is.'], ['Energy Ledger', 'What drained you and what restored you.']]],
-  ['Say what it is', [['Feeling Ladder', 'Climb from “okay” to the exact feeling.'], ['Unsaid Board', 'Things you would say, kept unsent.'], ['Rehearsal Room', 'Practise a hard conversation.']]],
-  ['Weigh it', [['Fear', 'Name it, rate it, and follow it down to what is beneath.', true], ['Control Grid', 'What you can control, and what matters.'], ['Worst-Case Ladder', 'Test your fears against what is true.'], ['Sector Grid', 'Each part of life: now, and as you want it.', true]]],
+  ['Notice what repeats', [['Loop Map', 'Habit, trigger, and the lie that keeps it going.', true], ['Weather Log', 'The feeling you had, hour by hour.'], ['Body Map', 'Where you feel it, and what it is.'], ['Energy Ledger', 'What drained you and what restored you.', true]]],
+  ['Say what it is', [['Feeling Ladder', 'Climb from “okay” to the exact feeling.', true], ['Unsaid Board', 'Things you would say, kept unsent.'], ['Rehearsal Room', 'Practise a hard conversation.']]],
+  ['Weigh it', [['Fear', 'Name it, rate it, and follow it down to what is beneath.', true], ['Control Grid', 'What you can control, and what matters.'], ['Worst-Case Ladder', 'Test your fears against what is true.', true], ['Sector Grid', 'Each part of life: now, and as you want it.', true]]],
   ['Know yourself', [['Role Wheel', 'The roles you play and what they cost.'], ['Life Timeline', 'Your eras, their moments, how each felt.', true], ['Permission Slips', 'What you are waiting to be allowed to do.'], ['Comparison Trace', 'Who you measure yourself against.']]],
 ];
 const SPACE_ICONS = { Calibration: 'user', 'Loop Map': 'loop', 'Weather Log': 'cloud', 'Body Map': 'user', 'Energy Ledger': 'battery', 'Feeling Ladder': 'ladder', 'Unsaid Board': 'sticky-note', 'Rehearsal Room': 'voice-duo', Fear: 'fire', 'Control Grid': 'grid-2x2', 'Worst-Case Ladder': 'warning', 'Sector Grid': 'grid', 'Role Wheel': 'mask', 'Life Timeline': 'timeline', 'Permission Slips': 'key', 'Comparison Trace': 'users' };

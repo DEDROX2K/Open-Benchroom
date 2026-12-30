@@ -26,7 +26,12 @@ import { createLoopMap } from './loopmap.js';
 import { createCalibration } from './calibrate.js';
 import { createFear } from './fear.js';
 import { liveFears } from './fear-data.js';
+import { createFeelings } from './feelings.js';
+import { liveClimbs } from './feelings-data.js';
+import { createLadder } from './ladder.js';
+import { liveLadders } from './ladder-data.js';
 import { createSides } from './sides.js';
+import { createEnergy } from './energy.js';
 import { STATEMENTS, emptyCalibration, complete, scores, calibrated } from './traits.js';
 import { createSectors } from './sectors.js';
 import { SECTORS, emptySectors } from './sectors-data.js';
@@ -132,7 +137,7 @@ export function installCompass(host) {
     arriving = store.load().catch(e => { started = false; throw e; }).finally(() => { arriving = null; snapshotWords(); });
     return arriving;
   }
-  const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', sides: 'Light and shadow', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', map: 'Throughline', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
+  const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', feelings: 'Feeling Ladder', ladder: 'Worst-Case Ladder', sides: 'Light and shadow', energy: 'Energy Ledger', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', map: 'Throughline', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
   const hold = screen => { if (arriving && !intro) waiting(TITLES[screen] || 'Compass', arriving, { back: () => close() }).catch(() => {}); };
   const toBenchroom = () => { // the loading screen covers the first switch back, and no other
     if (localStorage.getItem('benchroom.switched')) return close();
@@ -149,7 +154,7 @@ export function installCompass(host) {
   let pending = null;
   function go(screen, more = {}) {
     if (pending) { pending = [screen, more]; return; }
-    const from = open && screen !== view.screen && [home, loops, calibration, sectors, life, fear, sides, review, map, compare, rehearsal].find(x => x?.el.isConnected);
+    const from = open && screen !== view.screen && [home, loops, calibration, sectors, life, fear, feelings, ladder, sides, energy, review, map, compare, rehearsal].find(x => x?.el.isConnected);
     if (!from) return enter(screen, more);
     pending = [screen, more];
     hold(screen);
@@ -399,10 +404,54 @@ export function installCompass(host) {
           put({ id, gone: true, at: Date.now() });
           return () => put({ ...was, at: Date.now() });
         },
+        ladder: id => { toTest = id; go('ladder'); },
       });
     }
     if (fear.el.parentNode !== body) body.replaceChildren(fear.el);
     fear.update();
+  }
+
+  let ladder = null, toTest = ''; // toTest: a fear sent over from its card
+  function ladderScreen() {
+    const list = () => (S.data.ladders ||= []);
+    const texts = l => [['title', l.title], ['truth', l.truth], ...(l.plan || []).map((t, i) => ['plan' + i, t]),
+      ...(l.rungs || []).flatMap((r, n) => [['rung' + n, r.t], ...['for', 'against'].flatMap(k => (r[k] || []).map((t, i) => [`${k}${n}-${i}`, t]))])];
+    const put = l => { const i = list().findIndex(x => x.id === l.id); if (i < 0) list().push(l); else list()[i] = l; store.save(); };
+    if (!ladder) {
+      for (const l of list()) for (const [field, text] of texts(l)) seen.set(`ladder/${l.id}/${field}`, crisisCount(text || '')); // old words don't stop you again
+      ladder = createLadder({
+        list, fears: () => S.data.fears || [], back: () => go('home'),
+        save: (l, field, text) => { put(l); if (typeof text === 'string') watch(`ladder/${l.id}/${field}`, text); },
+        remove: id => {
+          const was = list().find(x => x.id === id);
+          put({ id, gone: true, at: Date.now() });
+          return () => put({ ...was, at: Date.now() });
+        },
+      }, toTest);
+      toTest = '';
+    }
+    if (ladder.el.parentNode !== body) body.replaceChildren(ladder.el);
+    ladder.update();
+  }
+
+  let feelings = null;
+  function feelingsScreen() {
+    const list = () => (S.data.feelings ||= []);
+    const put = x => { const i = list().findIndex(y => y.id === x.id); if (i < 0) list().push(x); else list()[i] = x; store.save(); };
+    if (!feelings) {
+      for (const x of list()) for (const f of ['own', 'why', 'need']) seen.set(`feelings/${x.id}/${f}`, crisisCount(x[f] || '')); // old words don't stop you again
+      feelings = createFeelings({
+        list, back: () => go('home'),
+        save: (x, field, text) => { put(x); if (typeof text === 'string') watch(`feelings/${x.id}/${field}`, text); },
+        remove: id => {
+          const was = list().find(x => x.id === id);
+          put({ id, gone: true, at: Date.now() });
+          return () => put({ ...was, at: Date.now() });
+        },
+      });
+    }
+    if (feelings.el.parentNode !== body) body.replaceChildren(feelings.el);
+    feelings.update();
   }
 
   let sides = null;
@@ -423,6 +472,26 @@ export function installCompass(host) {
     }
     if (sides.el.parentNode !== body) body.replaceChildren(sides.el);
     sides.update();
+  }
+
+  let energy = null;
+  function energyScreen() {
+    const list = () => (S.data.energy ||= []);
+    const put = e => { const i = list().findIndex(x => x.id === e.id); if (i < 0) list().push(e); else list()[i] = e; store.save(); };
+    if (!energy) {
+      for (const e of list()) seen.set(`energy/${e.id}`, crisisCount(e.text || '')); // old words don't stop you again
+      energy = createEnergy({
+        list, today: () => ymd(new Date()), back: () => go('home'),
+        save: e => { put(e); watch(`energy/${e.id}`, e.text || ''); },
+        remove: id => {
+          const was = list().find(x => x.id === id);
+          put({ id, gone: true, at: Date.now() });
+          return () => put({ ...was, at: Date.now() });
+        },
+      });
+    }
+    if (energy.el.parentNode !== body) body.replaceChildren(energy.el);
+    energy.update();
   }
 
   let calibration = null;
@@ -513,7 +582,7 @@ export function installCompass(host) {
     home.update({
       calibrated: calibrated(S.data.calibration),
       // curled up until one thing has been finished, not only begun
-      curled: !(counts.loop || counts.life || counts.story || counts.sectors || liveFears(S.data.fears).length || calibrated(S.data.calibration)),
+      curled: !(counts.loop || counts.life || counts.story || counts.sectors || liveFears(S.data.fears).length || liveClimbs(S.data.feelings).length || liveLadders(S.data.ladders).length || calibrated(S.data.calibration)),
       counts, name: localStorage.getItem(NAME) || '', stages, status, start: !introDone, paused: !!S.data.paused,
       checkin: current && !!dueCheckin(S.data), startNext: current && ended,
       cycles: S.data.cycles.filter(x => x !== c).slice().reverse().map(x => ({ id: x === currentCycle(S.data) ? '' : x.id, label: `Cycle ${x.n}` })),
@@ -752,15 +821,18 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     if (!open) return;
     const seq = ++renderSeq, c = shown(), top = scroller.scrollTop;
     if (view.screen === 'compare' && !calibrated(S.data.calibration)) view.screen = 'home';
-    const screen = c || ['timeline', 'loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(view.screen) ? view.screen : 'home';
-    const whole = !S.data.paused && ['home', 'loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(screen); // these take the whole side
+    const screen = c || ['timeline', 'loop', 'calibration', 'fear', 'feelings', 'ladder', 'sides', 'energy', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(view.screen) ? view.screen : 'home';
+    const whole = !S.data.paused && ['home', 'loop', 'calibration', 'fear', 'feelings', 'ladder', 'sides', 'energy', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(screen); // these take the whole side
     side.classList.toggle('cm-at-home', whole);
     paintMark();
-    document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'fear', 'sides', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(screen) && !S.data.paused));
+    document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'fear', 'feelings', 'ladder', 'sides', 'energy', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(screen) && !S.data.paused));
     if (screen !== 'loop' && loops) { loops.destroy(); loops = null; }
     if (screen !== 'calibration' && calibration) { calibration.destroy(); calibration = null; }
     if (screen !== 'fear' && fear) { fear.destroy(); fear = null; }
+    if (screen !== 'ladder' && ladder) { ladder.destroy(); ladder = null; }
+    if (screen !== 'feelings' && feelings) { feelings.destroy(); feelings = null; }
     if (screen !== 'sides' && sides) { sides.destroy(); sides = null; }
+    if (screen !== 'energy' && energy) { energy.destroy(); energy = null; }
     if (screen !== 'sectors' && sectors) { sectors.destroy(); sectors = null; }
     if (screen !== 'life' && life) { life.destroy(); life = null; }
     if (screen !== 'review' && review) { review.destroy(); review = null; }
@@ -783,7 +855,10 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     else if (screen === 'loop') loopScreen();
     else if (screen === 'calibration') calibrationScreen();
     else if (screen === 'fear') fearScreen();
+    else if (screen === 'ladder') ladderScreen();
+    else if (screen === 'feelings') feelingsScreen();
     else if (screen === 'sides') sidesScreen();
+    else if (screen === 'energy') energyScreen();
     else if (screen === 'sectors') sectorsScreen();
     else if (screen === 'life') lifeScreen();
     else if (screen === 'review') reviewScreen();

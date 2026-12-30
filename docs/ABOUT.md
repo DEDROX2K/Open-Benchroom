@@ -96,11 +96,13 @@ Spaces that are built:
 | Sector Grid | Eight parts of life, now against wanted |
 | Life Timeline | Moments and stretches on lines of years |
 | Light and shadow | 32 starting pairs (one quality: where it helped, where it cost) plus the user's own; no scores |
+| Energy Ledger | A day at a time: what drained and what restored you, one to three squares each; what comes back over 30 days |
 | Comparison Trace | The user's trait ratings beside a made-up or self-written person. Appears after Calibration |
 | Rehearsal Room | Practise a hard conversation with the model playing a person the user describes |
+| Feeling Ladder | From "okay" to the exact feeling, a rung at a time, and the list of words reached. No AI |
 | Review | What changed over time, in the user's own words and ratings. No AI, no verdicts |
 
-Listed as "Soon", not built: Weather Log, Body Map, Energy Ledger, Feeling Ladder, Unsaid Board, Control Grid, Worst-Case Ladder, Role Wheel, Permission Slips.
+Listed as "Soon", not built: Weather Log, Body Map, Unsaid Board, Control Grid, Role Wheel, Permission Slips.
 
 Safety: before anything is sent, a list of English phrases is checked on the device. A match pauses Compass and shows a helpline. It is a simple safeguard and misses other languages.
 

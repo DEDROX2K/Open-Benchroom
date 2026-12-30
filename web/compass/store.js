@@ -104,7 +104,10 @@ function flushData() {
         state.data.cycles = both.cycles.map(c => state.data.cycles.find(x => x.id === c.id && x.updatedAt >= c.updatedAt) || c);
         state.data.loops = both.loops;
         state.data.fears = both.fears;
+        state.data.feelings = both.feelings;
+        state.data.ladders = both.ladders;
         state.data.sides = both.sides;
+        state.data.energy = both.energy;
         state.data.calibration = both.calibration;
         state.data.sectors = both.sectors;
         state.data.timeline = both.timeline;

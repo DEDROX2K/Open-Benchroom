@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { addMonths, cycleEnd, emptyData, newCycle, checkins, weekStates, dueCheckin, nextCheckin, parseDoc, setAnswer, readAnswer, writeDoc, mergeData, liveLoops, wordCount, fromYmd, phaseOf } from '../web/compass/model.js';
 import { scores, STATEMENTS } from '../web/compass/traits.js';
 import { blankFear, liveFears, draftFear, reached, pickBody, column, moveFear } from '../web/compass/fear-data.js';
+import { LEANS, blankClimb, step, arrivedAt, trail, liveClimbs, draftClimb, namedWords, meaningOf } from '../web/compass/feelings-data.js';
 import { STARTERS, GROUPS as SIDE_GROUPS, livePairs, blankPair, isEmpty, hasMoment, posAfter, preview } from '../web/compass/sides-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
 import { SEEDS, NET, netOf, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, ports, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, whenText, yearsOf, yearOn, pathLength, NODE_W, NODE_H } from '../web/compass/map-data.js';
@@ -289,4 +290,35 @@ test('node map: the question net fits its days, leads only to its own questions,
   for (const [a, b, rel] of NET) assert.ok(ids.has(a) && ids.has(b) && a !== b && rel, `${a} ${b}`);
   const [first] = netOf([{ id: 'n1', ask: 'P07' }], [['P07', 'P08', 'caused']]);
   assert.deepEqual([first.a, first.b, first.rel], ['n1', 'P08', 'caused']);
+});
+
+test('feeling ladder: a rung at a time, and a change lower down lets go of what was above', () => {
+  const c = blankClimb('a');
+  step(c, 'lean', 'Not good'); step(c, 'family', 'Angry');
+  assert.equal(arrivedAt(c), '');
+  c.word = 'Resentful'; c.why = 'the rota';
+  assert.deepEqual(trail(c), ['Okay', 'Not good', 'Angry', 'Resentful']);
+  step(c, 'family', 'Angry');
+  assert.equal(c.word, 'Resentful');
+  step(c, 'family', 'Sad');
+  assert.equal(arrivedAt(c), '');
+  c.near = true;
+  assert.deepEqual(trail(c), ['Okay', 'Not good', 'Sad']);
+  c.own = ' heavy ';
+  assert.equal(arrivedAt(c), 'heavy');
+  assert.equal(c.why, 'the rota');
+  for (const [lean, , , families] of LEANS) for (const [family, words] of families) for (const [word] of words) assert.ok(meaningOf(lean, family, word), word);
+});
+
+test('feeling ladder: a half-made climb is picked up, and removed ones stay removed', () => {
+  const x = { ...blankClimb('a'), lean: 'Good', family: 'Calm', word: 'Settled', at: 1, made: 1 };
+  assert.equal(draftClimb([x]).id, 'a');
+  assert.equal(liveClimbs([x]).length, 0);
+  const kept = [{ ...x, done: true }, { ...x, id: 'b', done: true, made: 2 }];
+  assert.deepEqual(liveClimbs(kept).map(c => c.id), ['b', 'a']);
+  assert.equal(namedWords(kept), 1);
+  const a = emptyData(), b = emptyData();
+  a.feelings = [kept[0]]; b.feelings = [{ id: 'a', gone: true, at: 2 }];
+  assert.equal(liveClimbs(mergeData(a, b).feelings).length, 0);
+  assert.equal(liveClimbs(mergeData(b, a).feelings).length, 0);
 });
