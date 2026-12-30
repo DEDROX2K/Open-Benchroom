@@ -117,3 +117,52 @@
 .mo .mo-day.is-sel::before { content: ''; width: 36px; height: 33px; background: #2D2D2D; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 93 84'%3E%3Cpath d='M35 0H74C85 0 93 8 93 19V65C93 76 85 84 74 84H35C28 84 22 81 19 75L3 50C0 45 0 39 3 34L19 9C22 3 28 0 35 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 93 84'%3E%3Cpath d='M35 0H74C85 0 93 8 93 19V65C93 76 85 84 74 84H35C28 84 22 81 19 75L3 50C0 45 0 39 3 34L19 9C22 3 28 0 35 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 .mo .mo-day.is-before::before { transform: scaleX(-1); }
 .kal-pick > .kal-nav { align-self: stretch; }
+
+/* ---------- loglines: the timeline view (loglines.js). Four columns, each further out than the one before ---------- */
+.kal[data-view="log"] .kal-scroll { overflow: hidden; background: none; touch-action: none; }
+.log { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 480px; }
+.kal .log-find { flex: none; box-sizing: border-box; width: min(320px, 100%); height: var(--ds-h-md); padding: 0 12px; border: 0; border-radius: 4px; background: #fff; color: #16171F; font: 400 12px var(--mono); cursor: var(--cur-text, text); user-select: text; }
+.log-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr); gap: 4px; }
+.log-col { position: relative; overflow: hidden; border-radius: 4px; background: #fff; touch-action: none; cursor: var(--cur-grab, grab); }
+.log-col i { position: absolute; left: 0; right: 0; box-sizing: border-box; font-style: normal; }
+.log-col .log-night { background: #EDEDF7; }
+.log-col .log-gold { background: #FFF1D6; }
+.log-col .log-weekend { background: rgb(223 58 52 / .1); }
+.log-col .log-season.winter { background: #EAF2FB; }
+.log-col .log-season.spring { background: #EBF7E8; }
+.log-col .log-season.summer { background: #FFF5D9; }
+.log-col .log-season.autumn { background: #FBEBE2; }
+.log-col .log-mark { border-top: 1px solid #D9D9D9; pointer-events: none; }
+.log-col .log-mark.major { border-top-color: #6E6E73; }
+.log-mark span { position: absolute; left: 4px; top: 0; color: #6E6E73; font-size: 11px; line-height: 16px; white-space: nowrap; }
+.log-mark.major span { color: #16171F; }
+/* the marks' names keep the left edge; blocks sit to their right */
+/* not under .log-col: the copy in the hand wears these too */
+.kal .log-ev { box-sizing: border-box; z-index: 1; min-height: 4px; overflow: hidden; border-radius: 4px; background: #00C875; color: #06362A; font-size: 11px; font-style: normal; line-height: 16px; text-align: left; cursor: var(--cur-grab, grab); container-type: size; }
+.log-col .log-ev { margin-left: 48px; }
+.log-col .log-ev.is-held { opacity: .3; }
+.log-col .log-size { top: auto; bottom: 0; height: 8px; max-height: 40%; cursor: var(--cur-ns, ns-resize); }
+/* where a carried, stretched or drawn block will be */
+.log-col .log-slot { z-index: 3; left: 2px; right: 2px; min-height: 16px; overflow: hidden; padding: 0 4px; border: 1px solid #06705A; border-radius: 4px; background: rgb(6 112 90 / .16); color: #06705A; font-size: 11px; line-height: 16px; white-space: nowrap; pointer-events: none; }
+.log-col.c1 .log-ev { margin-left: 40px; }
+.log-ev span { display: block; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container (max-height: 12px) { .log-ev span { display: none; } }
+.log-col .log-ev.is-done { background: #D9D9D9; color: #6E6E73; text-decoration: line-through; }
+.log-col .log-ev.is-picked { outline: 2px solid #16171F; outline-offset: -2px; }
+.log-col .log-allday { left: auto; width: 4px; background: #00A35F; border-radius: 4px; }
+.log-allday span { display: none; }
+.log-col .log-busy { z-index: 1; left: auto; right: 0; min-height: 2px; background: #00C875; border-radius: 4px 0 0 4px; pointer-events: none; }
+.log-col .log-due { z-index: 2; left: auto; width: 32px; height: 4px; border-radius: 4px 0 0 4px; background: #DF3A34; cursor: var(--cur-pointer, pointer); }
+.log-col.c0 .log-due { width: 45%; }
+.log-due span { position: absolute; right: 4px; top: 4px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #B3261E; font-size: 11px; line-height: 16px; }
+/* what the column on the left is showing */
+.log-col .log-window { z-index: 2; left: 2px; right: 2px; min-height: 8px; border: 2px solid #16171F; border-radius: 4px; pointer-events: none; }
+.log-col .log-now { z-index: 3; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; }
+.log-col.is-over { outline: 2px solid #00A35F; outline-offset: -2px; }
+.log-col:focus-visible { outline: 2px solid #16171F; outline-offset: -2px; }
+/* a phone has room for the near two and the furthest */
+@media (max-width: 640px) {
+  .log-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, .8fr); }
+  .log-col.c2 { display: none; }
+  .log-col.c1 .log-ev { margin-left: 32px; }
+}

@@ -13,7 +13,7 @@ import { createCalendar } from './calendar-view.js';
 import { COLORS, REPEATS, moveBlock, newEvent, occurrences, setState, stateOf, spentSeconds, startTimer, stopTimers, summary, parseTime, duration, dayOf, stampOf } from './calendar-model.js';
 import { BLEEPS } from './bleeps.js';
 
-const VIEWS = [['day', 'Day'], ['3day', '3 days'], ['week', 'Week'], ['month', 'Month'], ['list', 'List', 'list']];
+const VIEWS = [['day', 'Day'], ['3day', '3 days'], ['week', 'Week'], ['month', 'Month'], ['list', 'List', 'list'], ['log', 'Loglines', 'timeline']];
 const HOUR = 3600000;
 
 const isDone = label => !!label && (label.id === 'st_done' || /^done$/i.test(label.name));

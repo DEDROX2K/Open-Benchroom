@@ -89,6 +89,10 @@ One component, `createCalendar()` in `web/calendar-view.js`, used wherever time 
 - On touch, a tap marks time and the sheet scrolls under a finger.
 - Pinching (two fingers, or ctrl+wheel from a trackpad) stretches the hours, the same on every calendar.
 
+### Loglines (`web/loglines.js`)
+
+The timeline view, after thesephist.com/posts/loglines. Four columns, each showing eight times as long as the one on its left (about a day, a week, two months, a year and more), the left one's window marked on it. Scroll or drag a column to move in time, pinch to stretch them all, press further out to bring the nearer columns there. Near in, blocks are named; further out only how full each day or week is. Due dates stay at every distance. A block is lifted and carried (`carry()`) to any column (far out it keeps its time and changes day), its bottom edge stretches it, and a mouse drag over empty time in the two near columns draws one; a finger pans. Night, early and late light, weekends and seasons are tinted. A phone drops the third column.
+
 ### The month (`createMonth()`, same file)
 
 The user's design, and the only month anything is picked from (a task's date, a plan's days, Today on the Calendar page): round arrows either side of the month's name; Mo to Fr on one grey bar, a sliver of space, Sa Su on their own with a pale green ground under them; today a small red dot; the chosen day (the first one, when several) a dark tag pointing along a green trail of dots. Never draw another. The big Month view wears the same weekdays, weekend and star.

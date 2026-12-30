@@ -7,6 +7,7 @@ import { play } from './sound.js';
 import { bootIn, bootOut } from './opening.js';
 import { BLEEPS } from './bleeps.js';
 import { BEAT, still } from './game.js';
+import { createLoglines } from './loglines.js';
 
 const ZOOM = 'benchroom.kal.hour', MIN_HOUR = 16, MAX_HOUR = 160; // how far the hours can be pinched
 const SNAP = 15, HALF = 30, DAY_MIN = 24 * 60;
@@ -64,11 +65,13 @@ export function createCalendar(o = {}) {
   const shelf = o.shelf ? h('div.kal-shelf') : null;
   const el = h('section.kal', head, grid, shelf);
   let view = o.view || 'week', date = new Date(), custom = null, days = [], opened = false, dragging = null, lastClick = 0;
+  let log = null; // the timeline view, made the first time it is asked for
+  const inLog = () => view === 'log' && !custom;
 
   // ---------- which days ----------
   function reckon() {
     if (custom) return custom.map(dayStart);
-    if (view === 'day') return [dayStart(date)];
+    if (view === 'day' || view === 'log') return [dayStart(date)];
     if (view === '3day') return Array.from({ length: 3 }, (_, i) => addDays(dayStart(date), i));
     if (view === 'week' || view === 'list') return Array.from({ length: 7 }, (_, i) => addDays(monday(date), i));
     const first = new Date(date.getFullYear(), date.getMonth(), 1), from = monday(first);
@@ -85,11 +88,12 @@ export function createCalendar(o = {}) {
     return `${fmt(a, { day: 'numeric', month: 'short' })} – ${end}, ${b.getFullYear()}`;
   }
   function step(n) {
+    if (inLog()) return log?.step(n);
     if (custom && o.pickDays) { custom = custom.map(d => addDays(d, n * custom.length)); date = custom[0]; }
     else date = view === 'month' ? new Date(date.getFullYear(), date.getMonth() + n, 1) : addDays(date, n * ({ day: 1, '3day': 3 }[view] || 7));
     paint();
   }
-  function setDate(d) { date = new Date(d); if (o.pickDays) custom = null; paint(); }
+  function setDate(d) { date = new Date(d); if (o.pickDays) custom = null; paint(); if (inLog()) log.goto(date.getHours() || date.getMinutes() ? date : atMin(date, 12 * 60)); } // a bare day: its noon in the middle
   function setView(v) { view = v; custom = null; opened = false; o.onView?.(v); paint(); }
 
   // ---------- drawing ----------
@@ -165,6 +169,12 @@ export function createCalendar(o = {}) {
     grid.replaceChildren(h('div.kal-list', rows.length ? rows : h('p.kal-empty', 'Nothing on the calendar this week.')));
   }
 
+  function paintLog() {
+    log ||= createLoglines({ items: (from, to) => o.items?.(from, to) || [], onPick: o.onPick, onCreate: o.onCreate, onMove: o.onMove, canResize: o.canResize, gesture, host: el });
+    if (log.el.parentNode !== grid) grid.replaceChildren(log.el);
+    log.draw();
+  }
+
   function paintShelf() {
     if (!shelf) return;
     shelf.hidden = view !== 'month';
@@ -185,7 +195,8 @@ export function createCalendar(o = {}) {
     el.dataset.view = custom ? 'days' : view;
     mine.clear();
     const { from, to } = range(), list = o.items?.(from, to) || [];
-    if (view === 'month' && !custom) paintMonth(list);
+    if (inLog()) paintLog();
+    else if (view === 'month' && !custom) paintMonth(list);
     else if (view === 'list' && !custom) paintList(list);
     else paintGrid(list);
     paintShelf();
@@ -211,7 +222,9 @@ export function createCalendar(o = {}) {
     if (pop) return closePick();
     const choose = (a, b) => {
       const from = new Date(`${a}T00:00`), n = Math.min(31, Math.round((new Date(`${b}T00:00`) - from) / 86400000) + 1);
-      closePick(); play('select'); date = from; custom = Array.from({ length: n }, (_, i) => addDays(from, i)); opened = false; paint();
+      closePick(); play('select');
+      if (inLog()) return setDate(from); // the timeline goes there; it has no days to pick out
+      date = from; custom = Array.from({ length: n }, (_, i) => addDays(from, i)); opened = false; paint();
     };
     const month = createMonth({
       month: view === 'month' && !custom ? date : days[0], // the month view starts on last month's Monday
@@ -283,6 +296,7 @@ export function createCalendar(o = {}) {
   const hit = (sel, x, y) => [...el.querySelectorAll(sel)].find(n => { const r = n.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom; });
   /** The day (and time) under the pointer: { date, allDay, min, cell }, `shelf`, or null off the calendar. */
   function slotAt(x, y, step = HALF) {
+    if (inLog()) return log.slotAt(x, y);
     const view_ = grid.getBoundingClientRect();
     if (shelf && !shelf.hidden && hit('.kal-shelf', x, y)) return { shelf: true, cell: shelf.lastChild };
     if (x < view_.left || x >= view_.right || y < view_.top || y >= view_.bottom) return null;
@@ -424,7 +438,7 @@ export function createCalendar(o = {}) {
     clearPreview: () => showSlot(null),
     setDays(list) { custom = list; paint(); },
     get view() { return view; }, get range() { return range(); },
-    destroy() { dragging?.(); closePick(true); clearInterval(timer); },
+    destroy() { dragging?.(); closePick(true); clearInterval(timer); log?.destroy(); },
   };
 }
 
