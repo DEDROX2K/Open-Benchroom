@@ -279,3 +279,13 @@ html, body { overscroll-behavior: none; }
 .tt { position: relative; isolation: isolate; display: inline-block; max-width: 100%; box-sizing: border-box; padding: 4px 8px; }
 .tt-text { display: block; outline: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tt-bg { position: absolute; left: 0; top: 0; z-index: -1; overflow: visible; pointer-events: none; fill: #fff; }
+
+/* ---------- the node component (web/wires.js): Throughline's wires, wherever two things are joined ---------- */
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; pointer-events: none; }
+.wires path { stroke: var(--wire); stroke-width: 4; }
+.wires rect { fill: var(--wire); }
+.wires g.lit path:not(.pulse) { stroke-width: 6; }
+.wires path.pulse { stroke-width: 14; }
+.wires.thin path { stroke-width: 3; }
+.wires.thin g.lit path:not(.pulse) { stroke-width: 4; }
+.wires.thin path.pulse { stroke-width: 9; }

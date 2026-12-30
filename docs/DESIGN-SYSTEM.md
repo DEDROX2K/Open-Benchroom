@@ -83,7 +83,7 @@ Sounds: `play('lift')` and `play('drop')`. The lift, trail, slide and drop are t
 
 One component, `createCalendar()` in `web/calendar-view.js`, used wherever time is shown.
 
-- A white sheet on the grey ground, hairlines, hours down the left, today's head dark, a red line for now. Blocks are filled with their own colour; done ones are grey and struck through; due dates are outlined red.
+- Days and weeks (user's design, 2026-12-30): on the grey ground, the hours on a white card, then a column a day under a date tag ("31-Thu", dark today) beside a striped space. There is no all-day row and nothing is added or dropped on a day as a whole: every block has a time (something that only has a day, a due date, shows in the stripes to be dragged into one). Each column is its night in grey with the waking hours cut out in white; the orb on the line at each end is dragged to set when you wake and sleep (a picture only, it blocks nothing). A red line for now. Blocks are filled with their own colour; done ones are grey and struck through; due dates are outlined red.
 - Drag over empty time to mark it out (a click marks an hour). Drag a block to move it: it lifts with `carry()`, and a labelled gap shows the new time. Drag its bottom edge to stretch it. Esc puts it back. Steps are 15 minutes (30 for new ones).
 - Month cells take chips; a chip dragged to another day keeps its time. A shelf under the month holds what has no date.
 - On touch, a tap marks time and the sheet scrolls under a finger.

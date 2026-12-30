@@ -8,9 +8,18 @@ import { bootIn, bootOut } from './opening.js';
 import { BLEEPS } from './bleeps.js';
 import { BEAT, still } from './game.js';
 import { createLoglines } from './loglines.js';
+import { zoomRects } from './zoom-rects.js';
+
+// the orbs' drawings, two frames each, turning all the time: the sun's rays stretch, the moon's stars change
+const PIX = body => `<svg viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges">${body}</svg>`;
+const SUN = '<svg viewBox="0 0 18 18" width="18" height="18" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 5h4v1h1v1h1v4h-1v1h-1v1H7v-1H6v-1H5V7h1V6h1z"/><path class="f0" d="M8 0h2v3H8zM8 15h2v3H8zM0 8h3v2H0zM15 8h3v2h-3zM3 3h2v2H3zM13 3h2v2h-2zM3 13h2v2H3zM13 13h2v2h-2z"/><path class="f1" d="M8 1h2v2H8zM8 15h2v2H8zM1 8h2v2H1zM15 8h2v2h-2zM1 1h2v2H1zM3 3h2v2H3zM15 1h2v2h-2zM13 3h2v2h-2zM1 15h2v2H1zM3 13h2v2H3zM15 15h2v2h-2zM13 13h2v2h-2z"/></svg>';
+const MOON = PIX('<path d="M5 1h3v1H6v2H5v5h1v1h2v1h4v1h-1v1H9v1H5v-1H3v-1H2V9H1V5h1V3h1V2h2z"/><path class="f0" d="M10 1h2v2h-2z"/><path class="f1" d="M9 5h2v2H9zM12 0h2v2h-2z"/>');
 
 const ZOOM = 'benchroom.kal.hour', MIN_HOUR = 16, MAX_HOUR = 160; // how far the hours can be pinched
 const SNAP = 15, HALF = 30, DAY_MIN = 24 * 60;
+// when the day starts and ends: a picture of sleep behind the hours, moved by its two orbs. It blocks nothing.
+const REST = 'benchroom.kal.rest', WAKE = 6 * 60, SLEEP = 22 * 60;
+const rests = () => { try { return JSON.parse(localStorage.getItem(REST)) || {}; } catch { return {}; } };
 const two = n => String(n).padStart(2, '0');
 const dayKey = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -47,14 +56,16 @@ function lanes(list) {
  * items(from, to): [{ id, title, start: Date, end: Date, allDay, color, done, running, picked, due, fixed }]
  * Callbacks, all optional: onPick(item), onCreate(start, end, allDay), onMove(item, start, end, allDay), onDay(date).
  * canResize, head (title and arrows), views [[id, label, icon?]] (with an icon the button is only that), title: false (no dates in the head), pickDays (Today
- * opens a little month: press a day, or drag over several, to see just those), extra (nodes for the head), dayHead(date, i), action(item) (a
+ * opens a little month: press a day, or drag over several, to see just those), extra (nodes for the head), dayHead(date, i) (what the date tag says),
+ * onSelect(id | null) and onHover(id | null) (a chosen card wears marching ants),
+ * rest(date) -> { wake, sleep } in minutes and onRest(date, rest) (else kept in this browser), action(item) (a
  * button on a block), shelf {label, empty, items()} (a place for things with no day),
  * hour (the hour on top when it opens), min (the narrowest a day may get), Pinching (two fingers, or ctrl+wheel on a trackpad) stretches the hours.
  */
 export function createCalendar(o = {}) {
   // how tall an hour is: the day panel on Home asks for shorter ones
   // one stretch for every calendar, kept; a screen that asks for its own height keeps its own
-  let HOUR = o.hourHeight || clamp(Number(localStorage.getItem(ZOOM)) || 48, MIN_HOUR, MAX_HOUR);
+  let HOUR = o.hourHeight || clamp(Number(localStorage.getItem(ZOOM)) || 28, MIN_HOUR, MAX_HOUR);
   const tall = (hours, less = 0) => `calc(var(--kal-hour) * ${hours}${less ? ` - ${less}px` : ''})`; // follows the pinch by itself
   const grid = h('div.kal-scroll');
   grid.style.setProperty('--kal-hour', `${HOUR}px`);
@@ -66,6 +77,13 @@ export function createCalendar(o = {}) {
   const el = h('section.kal', head, grid, shelf);
   let view = o.view || 'week', date = new Date(), custom = null, days = [], opened = false, dragging = null, lastClick = 0;
   let log = null; // the timeline view, made the first time it is asked for
+  let chosen = null; // the card that is selected: it wears the marching ants (user, 2026-12-30)
+  function select(id) {
+    if (id === chosen) return;
+    chosen = id;
+    for (const [node, item] of mine) node.classList.toggle('march', item.id === id);
+    o.onSelect?.(id);
+  }
   const inLog = () => view === 'log' && !custom;
 
   // ---------- which days ----------
@@ -105,10 +123,13 @@ export function createCalendar(o = {}) {
     for (const k of ['done', 'running', 'picked', 'due', 'fixed', 'late']) if (item[k]) node.classList.add(`is-${k}`);
     const act = o.action?.(item);
     if (act) node.append(act);
+    if (item.id === chosen) node.classList.add('march');
     mine.set(node, item);
     node.addEventListener('pointerdown', e => take(e, node, item));
-    node.addEventListener('click', e => { e.stopPropagation(); if (Date.now() - lastClick > 250) o.onPick?.(item); });
-    node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); o.onPick?.(item); } });
+    node.addEventListener('click', e => { e.stopPropagation(); if (Date.now() - lastClick > 250) { select(item.id); o.onPick?.(item); } });
+    node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); select(item.id); o.onPick?.(item); } else if (e.key === 'Escape') select(null); });
+    node.addEventListener('pointerenter', () => o.onHover?.(item.id));
+    node.addEventListener('pointerleave', () => o.onHover?.(null));
     return node;
   }
   // cards carry their name only (user): where they sit says when
@@ -119,9 +140,10 @@ export function createCalendar(o = {}) {
     const today = dayKey(new Date());
     grid.style.setProperty('--days', days.length);
     grid.style.setProperty('--min', `${o.min || (days.length > 2 ? 96 : 64)}px`);
+    // nothing is added to a day as a whole: the striped space only holds what already has a day and no time
     const heads = days.map((d, i) => h('div.kal-dayhead' + (dayKey(d) === today ? '.today' : ''), { 'data-day': i },
-      o.dayHead ? o.dayHead(d, i) : h('button.kal-daybtn', { type: 'button', on: { click: () => (o.onDay ? o.onDay(d) : o.views && (date = d, setView('day'))) } }, fmt(d, { weekday: 'short', day: 'numeric' }))));
-    const allday = days.map((d, i) => h('div.kal-allday', { 'data-day': i, on: { click: e => { if (e.target === e.currentTarget) o.onCreate?.(atMin(d, 9 * 60), atMin(d, 10 * 60), true); } } }, on(list, d).filter(x => x.allDay).map(chip)));
+      h('div.kal-stripes', on(list, d).filter(x => x.allDay).map(chip)),
+      o.dayHead ? h('div.kal-date', o.dayHead(d, i)) : h('button.kal-date', { type: 'button', on: { click: () => (o.onDay ? o.onDay(d) : o.views && (date = d, setView('day'))) } }, `${d.getDate()}-${fmt(d, { weekday: 'short' })}`)));
     const hours = h('div.kal-hours', Array.from({ length: 23 }, (_, i) => h('span', { style: `top:${tall(i + 1)}` }, `${two(i + 1)}:00`)));
     const cols = days.map((d, i) => {
       const col = h('div.kal-col', { 'data-day': i, 'aria-label': fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }) });
@@ -132,16 +154,59 @@ export function createCalendar(o = {}) {
         node.prepend(h('span', b.item.title));
         node.style.top = tall(b.from / 60); node.style.height = `max(24px, ${tall((b.to - b.from) / 60, 2)})`;
         node.dataset.minutes = b.to - b.from;
-        node.style.left = `${(b.lane / b.of) * 100}%`; node.style.width = `calc(${100 / b.of}% - 4px)`;
-        if (o.canResize && !b.item.fixed) node.append(h('i.kal-size', { 'aria-hidden': 'true', on: { pointerdown: e => size(e, node, b.item) } }));
+        node.style.left = `calc(12px + (100% - 28px) * ${b.lane / b.of})`; node.style.width = `calc((100% - 28px) / ${b.of} - ${b.of > 1 ? 2 : 0}px)`;
+        if (o.canResize && !b.item.fixed) for (const edge of ['top', 'bottom']) node.append(h(`i.kal-size.${edge}`, { 'aria-hidden': 'true', on: { pointerdown: e => size(e, node, b.item, edge) } }));
         col.append(node);
       }
       if (dayKey(d) === today) col.append(h('i.kal-now'));
+      restful(col, d);
       col.addEventListener('pointerdown', e => draw(e, col, d));
       return col;
     });
-    grid.replaceChildren(h('div.kal-inner', h('div.kal-corner'), heads, h('div.kal-corner.low', 'All day'), allday, hours, cols));
+    grid.replaceChildren(h('div.kal-inner', h('div.kal-corner'), heads, hours, cols));
     now();
+  }
+
+  /** The night above and below the waking hours, the line down the side and the two orbs that move them. */
+  function restful(col, day) {
+    const kept = o.rest?.(day) || rests()[dayKey(day)] || {};
+    const rest = { wake: kept.wake ?? WAKE, sleep: kept.sleep ?? SLEEP };
+    const set = () => { col.style.setProperty('--wake', rest.wake / 60); col.style.setProperty('--sleep', rest.sleep / 60); };
+    const orb = (which, label) => {
+      const node = h(`button.kal-orb.${which}`, { type: 'button', role: 'slider', 'aria-label': label });
+      const say = () => { const t = clock(atMin(day, rest[which])); node.title = `${label} ${t}`; node.setAttribute('aria-valuenow', rest[which]); node.setAttribute('aria-valuetext', t); };
+      const move = to => {
+        const next = which === 'wake' ? clamp(snap(to, SNAP), HALF, rest.sleep - 120) : clamp(snap(to, SNAP), rest.wake + 120, DAY_MIN);
+        if (next === rest[which]) return false;
+        rest[which] = next; set(); say(); BLEEPS.slot();
+        return true;
+      };
+      const keep = () => {
+        if (o.onRest) return o.onRest(day, { ...rest });
+        localStorage.setItem(REST, JSON.stringify({ ...rests(), [dayKey(day)]: rest }));
+      };
+      node.addEventListener('keydown', e => {
+        const by = e.key === 'ArrowDown' ? SNAP : e.key === 'ArrowUp' ? -SNAP : 0;
+        if (!by) return;
+        e.preventDefault(); e.stopPropagation();
+        if (move(rest[which] + by)) keep();
+      });
+      node.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || dragging) return;
+        e.preventDefault(); e.stopPropagation();
+        const from = rest[which], y = e.clientY, top = grid.scrollTop;
+        play('lift');
+        gesture(ev => move(from + (((ev.clientY - y) / (grid.currentCSSZoom || 1) + grid.scrollTop - top) / HOUR) * 60), commit => {
+          if (!commit) { rest[which] = from; set(); say(); return BLEEPS.flyHome(); }
+          play('drop'); if (rest[which] !== from) keep();
+        });
+      });
+      say();
+      node.innerHTML = which === 'wake' ? SUN : MOON;
+      return node;
+    };
+    set();
+    col.append(h('i.kal-rail'), h('i.kal-night.am'), h('i.kal-night.pm'), h('i.kal-awake'), orb('wake', 'Wake up'), orb('sleep', 'Sleep'));
   }
 
   function paintMonth(list) {
@@ -201,7 +266,7 @@ export function createCalendar(o = {}) {
     else paintGrid(list);
     paintShelf();
     grid.scrollLeft = x; grid.scrollTop = y;
-    if (!opened) requestAnimationFrame(() => { if (grid.clientHeight) { opened = true; grid.scrollTop = !custom && (view === 'month' || view === 'list') ? 0 : (o.hour ?? 8) * HOUR - 12; } });
+    if (!opened) requestAnimationFrame(() => { if (grid.clientHeight) { opened = true; grid.scrollTop = !custom && (view === 'month' || view === 'list') ? 0 : Math.max(0, (o.hour ?? 0) * HOUR - 12); } });
     o.onRange?.(from, to);
   }
   function now() {
@@ -209,6 +274,7 @@ export function createCalendar(o = {}) {
     if (line) line.style.top = tall((d.getHours() * 60 + d.getMinutes()) / 60);
   }
   const timer = setInterval(now, 30000);
+  const beat = still() ? 0 : setInterval(() => grid.toggleAttribute('data-beat'), 400);
 
   // ---------- a month to choose days from, under Today: press one, or drag over several ----------
   let pop = null;
@@ -251,7 +317,7 @@ export function createCalendar(o = {}) {
   function zoom(next, y) {
     const col = grid.querySelector('.kal-col');
     if (!col) return;
-    const to = clamp(next, MIN_HOUR, MAX_HOUR), at = (y - col.getBoundingClientRect().top) / HOUR;
+    const to = clamp(next, MIN_HOUR, MAX_HOUR), at = (y - col.getBoundingClientRect().top) / onScreen();
     if (to === HOUR) return;
     const moved = at * (to - HOUR);
     HOUR = to;
@@ -302,12 +368,11 @@ export function createCalendar(o = {}) {
     if (x < view_.left || x >= view_.right || y < view_.top || y >= view_.bottom) return null;
     const day = hit('.kal-day', x, y);
     if (day) return { date: new Date(`${day.dataset.date}T00:00`), allDay: true, month: true, min: null, cell: day };
-    const top = hit('.kal-allday, .kal-dayhead', x, y);
-    if (top) { const i = Number(top.dataset.day), cell = grid.querySelector(`.kal-allday[data-day="${i}"]`); return { date: days[i], day: i, allDay: true, min: null, cell }; }
+    if (hit('.kal-dayhead', x, y)) return null; // nothing is dropped on a day as a whole
     for (const col of grid.querySelectorAll('.kal-col')) {
       const r = col.getBoundingClientRect();
       if (x < r.left || x >= r.right) continue;
-      const i = Number(col.dataset.day), min = clamp(Math.floor((y - r.top) / HOUR * 60 / step) * step, 0, DAY_MIN - step);
+      const i = Number(col.dataset.day), min = clamp(Math.floor((y - r.top) / onScreen() * 60 / step) * step, 0, DAY_MIN - step);
       return { date: atMin(days[i], min), day: i, allDay: false, min, cell: col };
     }
     return null;
@@ -370,7 +435,7 @@ export function createCalendar(o = {}) {
         ghost = carry({ host: el, pieces: [[node]], x: sx, y: sy }); node.classList.add('is-held'); play('lift');
       }
       ghost.move(ev.clientX, ev.clientY);
-      slot = slotAt(ev.clientX, ev.clientY - grab + (grab ? SNAP * HOUR / 120 : 0), SNAP);
+      slot = slotAt(ev.clientX, ev.clientY - grab + (grab ? SNAP * onScreen() / 120 : 0), SNAP);
       showSlot(slot, minutes);
     }, commit => {
       showSlot(null);
@@ -391,32 +456,41 @@ export function createCalendar(o = {}) {
     });
   }
 
-  // the bottom edge of a block is dragged to make it longer or shorter
-  function size(e, node, item) {
+  // the top or bottom edge of a block is dragged to change when it starts or ends
+  function size(e, node, item, edge) {
     if (e.button !== 0 || dragging) return;
     e.preventDefault(); e.stopPropagation();
     BLEEPS.resize();
-    const col = node.parentNode, day = days[Number(col.dataset.day)], from = (item.start - day) / 60000;
-    const was = node.style.height;
-    let to = null;
-    node.classList.add('is-sizing');
+    const col = node.parentNode, day = days[Number(col.dataset.day)];
+    const from = (item.start - day) / 60000, to = Math.min(DAY_MIN, (item.end - day) / 60000);
+    const was = [node.style.top, node.style.height];
+    const reading = h('b.kal-reading');
+    let next = null;
+    node.classList.add('is-sizing'); node.append(reading);
     gesture(ev => {
-      to = clamp(snap((ev.clientY - col.getBoundingClientRect().top) / HOUR * 60, SNAP), from + SNAP, DAY_MIN);
-      node.style.height = `${Math.max(24, ((to - from) / 60) * HOUR - 2)}px`;
+      const at = snap((ev.clientY - col.getBoundingClientRect().top) / onScreen() * 60, SNAP);
+      next = edge === 'top' ? [clamp(at, 0, to - SNAP), to] : [from, clamp(at, from + SNAP, DAY_MIN)];
+      node.style.top = `${(next[0] / 60) * HOUR}px`;
+      node.style.height = `${Math.max(24, ((next[1] - next[0]) / 60) * HOUR - 2)}px`;
+      reading.textContent = `${clock(atMin(day, next[0]))} – ${clock(atMin(day, next[1]))}`;
     }, commit => {
-      node.classList.remove('is-sizing'); lastClick = Date.now();
-      if (!commit || to == null) { node.style.height = was; return; }
-      o.onMove(item, item.start, atMin(day, to), false);
+      node.classList.remove('is-sizing'); lastClick = Date.now(); reading.remove();
+      if (!commit || !next) { [node.style.top, node.style.height] = was; return; }
+      play('drop');
+      o.onMove(item, atMin(day, next[0]), atMin(day, next[1]), false);
     });
   }
+
+  /** An hour's height as it is on the screen: a screen may draw the calendar larger or smaller with CSS zoom. */
+  function onScreen() { return HOUR * (grid.currentCSSZoom || 1); }
 
   // drag over empty time to mark it out; a plain click marks one hour
   function draw(e, col, day) {
     if (e.button !== 0 || !o.onCreate || dragging || e.target !== col) return;
-    const min = y => clamp(Math.floor((y - col.getBoundingClientRect().top) / HOUR * 60 / HALF) * HALF, 0, DAY_MIN - HALF);
+    const min = y => clamp(Math.floor((y - col.getBoundingClientRect().top) / onScreen() * 60 / HALF) * HALF, 0, DAY_MIN - HALF);
     const a = min(e.clientY), sx = e.clientX, sy = e.clientY;
     if (e.pointerType === 'touch') {   // a finger scrolls; only a tap marks time
-      col.addEventListener('click', ev => { if (ev.target === col && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) o.onCreate(atMin(day, a), atMin(day, a + 60), false); }, { once: true });
+      col.addEventListener('click', ev => { if (ev.target === col && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) make(col, atMin(day, a), atMin(day, a + 60)); }, { once: true });
       return;
     }
     e.preventDefault();
@@ -429,16 +503,32 @@ export function createCalendar(o = {}) {
     }, commit => {
       showSlot(null); lastClick = Date.now();
       const m = marks();
-      if (commit) o.onCreate(atMin(day, m.from), atMin(day, m.to), false);
+      if (commit) make(col, atMin(day, m.from), atMin(day, m.to));
     });
   }
 
+  /** A block marked out on the calendar arrives by zoom rectangles, from its column onto itself. */
+  function make(col, start, end) {
+    const r = col.getBoundingClientRect(), v = grid.getBoundingClientRect(), top = Math.max(r.top, v.top);
+    const from = { left: r.left, top, width: r.width, height: Math.min(r.bottom, v.bottom) - top };
+    const had = new Set([...mine.values()].map(i => i.id));
+    o.onCreate(start, end, false);
+    zoomRects(from, [...grid.querySelectorAll('.kal-col .kal-ev')].find(n => !had.has(n.dataset.id)));
+  }
+
+  // pressing anywhere on the calendar that isn't a card lets the chosen one go
+  grid.addEventListener('pointerdown', e => { if (!e.target.closest('.kal-ev')) select(null); }, true);
+  // the striped space beside a date shows only while the pointer is on that day (user, 2026-12-30)
+  const over = day => { for (const h_ of grid.querySelectorAll('.kal-dayhead')) h_.classList.toggle('over', h_.dataset.day === day); };
+  grid.addEventListener('pointerover', e => over(e.target.closest('.kal-col, .kal-dayhead')?.dataset.day));
+  grid.addEventListener('pointerleave', () => over());
+
   return {
-    el, grid, paint, setView, setDate, slotAt, preview, swipeIn,
+    el, grid, paint, setView, setDate, slotAt, preview, swipeIn, select,
     clearPreview: () => showSlot(null),
     setDays(list) { custom = list; paint(); },
     get view() { return view; }, get range() { return range(); },
-    destroy() { dragging?.(); closePick(true); clearInterval(timer); log?.destroy(); },
+    destroy() { dragging?.(); closePick(true); clearInterval(timer); clearInterval(beat); log?.destroy(); },
   };
 }
 

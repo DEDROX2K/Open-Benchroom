@@ -266,7 +266,8 @@
   .row--item:hover .row-del, .row-del:focus-visible { opacity: 1; }
 }
 .wb-root.is-embed .row-del { display: none; }
-.wb-root.is-embed .group .scroll { margin: -2px; padding: 2px; }
+.wb-root.is-embed .group .scroll { margin: -12px -2px -2px -16px; padding: 12px 2px 2px 16px; } /* the plus diamond and the row's grip stick out */
+.wb-root.is-embed .sheet { zoom: var(--pl-zoom, 1); } /* the plan's size buttons; its menus sit outside the sheet */
 /* what a delete would take gets the marching dashes (.march, ds.css); no red wash, nothing dimmed (user, 2026-12-28) */
 .group.march { position: relative; --march-out: -8px; }
 .row-del .march-beckon, .group__del .march-beckon { color: #C4262E; --nudge: translateY(-4px); }
@@ -341,3 +342,10 @@
   .wb-root .group .scroll.is-wide .row--colhead > .col-name { grid-column: 3; left: 28px; box-shadow: -28px 0 0 var(--wb-ground); }
   .group .scroll.is-wide .row--item > .cb { box-shadow: -4px 0 0 var(--wb-ground), 4px 0 0 var(--wb-ground); }
 }
+
+/* inside a plan: the task's colour, a lean box left of its name, where the calendar's line lands */
+.wb-root.is-embed .namecell { position: relative; }
+.wb-root.is-embed .group .tbl .row--item .namecell .tcol { position: absolute; left: 0; top: 50%; z-index: 4; width: 8px; height: 28px; margin-top: -14px; padding: 0; border: 0; border-radius: 4px; background: var(--c); cursor: var(--cur-pointer, pointer); }
+.wb-root.is-embed .namecell .tcol::after { content: ''; position: absolute; inset: -8px -8px; }
+.wb-root.is-embed .group .tbl .row--item .namecell input.name { width: calc(100% - 12px); margin-left: 12px; }
+.wb-root.is-embed .group .scroll.more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }

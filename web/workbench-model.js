@@ -4,7 +4,7 @@
 export const PALETTE = ['#fdab3d', '#e2445c', '#00c875', '#579bfc', '#a25ddc', '#ff642e', '#037f4c', '#66ccff', '#ff158a', '#784bd1', '#7f5347', '#333333'];
 export const GROUP_COLORS = ['#ff642e', '#579bfc', '#a25ddc', '#00c875', '#fdab3d', '#e2445c', '#66ccff', '#7f5347'];
 export const COLS = { status: 'Status', label: 'Label', priority: 'Priority' };
-export const COL_ORDER = ['name', 'status', 'label', 'priority', 'date'];     // 'name' is the task names (the cards); every column, that one too, can be moved
+export const COL_ORDER = ['name', 'status', 'priority', 'date'];     // 'name' is the task names (the cards); every column, that one too, can be moved
 export const EXTRA_COLS = ['cost', 'number'];           // optional columns, switched on in the columns menu
 export const COMPUTED_COLS = ['progress'];            // worked out from the tasks themselves, never typed
 export const TIME_COL = 'time';                       // the deadline's time of day, "14:30"
@@ -103,7 +103,7 @@ export function normalizeWorkbench(raw) {
     items: (Array.isArray(g.items) ? g.items : []).filter(i => i && typeof i === 'object').map(i => ({
       id: str(i.id) || uid(), name: str(i.name), sub: !!i.sub,
       status: has('status', i.status) ? i.status : null, label: has('label', i.label) ? i.label : null, priority: has('priority', i.priority) ? i.priority : null,
-      date: day(i.date), ...(parseTime(i.time) ? { time: parseTime(i.time) } : {}), ...(/^#[0-9a-f]{6}$/i.test(i.color) ? { color: i.color } : {}), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
+      date: day(i.date), ...(parseTime(i.time) ? { time: parseTime(i.time) } : {}), ...(Number.isInteger(i.mins) && i.mins >= 15 && i.mins <= 1440 ? { mins: i.mins } : {}), ...(/^#[0-9a-f]{6}$/i.test(i.color) ? { color: i.color } : {}), start: null, cost: parseNum(i.cost), number: parseNum(i.number), notes: str(i.notes), createdAt: when(i.createdAt), updatedAt: when(i.updatedAt),
       ...(typeof i.doneAt === 'string' && i.doneAt ? { doneAt: i.doneAt } : {}), // when it was finished (absent for tasks done before this was recorded)
       ...(i.source && typeof i.source === 'object' && str(i.source.canvasId) ? { source: { canvasId: str(i.source.canvasId), nodeId: str(i.source.nodeId), title: str(i.source.title) } } : {}),
     })),
@@ -111,10 +111,10 @@ export function normalizeWorkbench(raw) {
   for (const g of groups) if (g.items[0]) g.items[0].sub = false;   // a subtask needs a task above it
   const known = Array.isArray(r.colOrder) ? [...new Set(r.colOrder.filter(c => ALL_COLS.includes(c)))] : [];
   const order = Array.isArray(r.colOrder) ? known : COL_ORDER.slice();
-  // lists saved before there was a Label column get it once, after Status; taken away later, it stays away
-  if (Array.isArray(r.colOrder) && !r.labelSet && !order.includes('label')) order.splice(order.indexOf('status') + 1 || order.length, 0, 'label');
+  // Label is not shown unless it is asked for (user, 2026-12-30): lists saved before that lose an unused Label column once
+  if (r.labelSet !== 2 && order.includes('label') && !groups.some(g => g.items.some(i => i.label))) order.splice(order.indexOf('label'), 1);
   if (!order.includes('name')) order.unshift('name');             // files saved before the names could move: the names come first, as they did   // any column can be hidden; a file with no list shows the default three
-  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups, ...(pages > 1 ? { pages } : {}), ...(pageNames.some(Boolean) ? { pageNames } : {}), statusSet: 2, labelSet: true };
+  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups, ...(pages > 1 ? { pages } : {}), ...(pageNames.some(Boolean) ? { pageNames } : {}), statusSet: 2, labelSet: 2 };
 }
 
 /** Subtasks sit right under their task in the same list (`sub: true`). How far along a task is: its subtasks done, or itself done when it has none. */

@@ -235,7 +235,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     return `<div class="row row--item${sel.has(i.id) ? ' is-sel' : ''}${isDone ? ' is-done' : ''}${i.sub ? ' is-sub' : ''}" data-id="${i.id}">
     <span class="gripcell"><span class="grip" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
     <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
-    <span class="namecell">${g.items.indexOf(i) > 0 ? `<button class="subhint" data-act="sub" data-id="${i.id}" tabindex="-1" title="Make it a subtask (Tab)" aria-label="Make it a subtask"><i></i></button>` : ''}<input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
+    <span class="namecell">${embed ? `<button type="button" class="tcol" data-act="tcol" data-id="${i.id}" style="--c:${i.color || '#00C875'}" aria-label="Colour of this task" title="Colour"></button>` : ''}${g.items.indexOf(i) > 0 ? `<button class="subhint" data-act="sub" data-id="${i.id}" tabindex="-1" title="Make it a subtask (Tab)" aria-label="Make it a subtask"><i></i></button>` : ''}<input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
     <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="${isPhone() ? 'Task details' : 'Open task'}">${DESC_ICON}</button></span>
     ${S.colOrder.includes('priority') ? `<span class="lblcell col-priority">${lblBtn('priority', i)}</span>` : ''}
     ${S.colOrder.includes('status') ? `<span class="lblcell col-status">${lblBtn('status', i)}</span>` : ''}
@@ -254,7 +254,10 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const progCell = (g, i) => `<span class="progcell col-progress" data-id="${i.id}" title="${(() => { const p = progressOf(g.items, g.items.indexOf(i), doneId(S)); return p.parent ? `${p.n} of ${p.of} subtasks done` : (p.pct ? 'Done' : 'Not done'); })()}">${progInner(g, i)}</span>`;
   // A table wider than its room keeps the names (and ticks) at the left while the other columns slide under them, so a
   // swipe to the far end never leaves rows with nothing to say which is which.
+  // inside another file, columns cut off at the right fade out rather than stopping dead
+  const more = sc => sc.classList.toggle('more', !!embed && sc.scrollWidth - sc.clientWidth - sc.scrollLeft > 2);
   const slideWatch = new ResizeObserver(() => sheet.querySelectorAll('.group .scroll').forEach(sc => {
+    more(sc); sc.onscroll = () => more(sc);
     sc.classList.toggle('is-wide', sc.scrollWidth - sc.clientWidth > 2 && (S.colOrder[0] === 'name' || isPhone()));
     sc.style.setProperty('--view', `${sc.clientWidth}px`);
   }));
@@ -759,6 +762,17 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     cpEl = document.createElement('div'); cpEl.className = 'cpop'; cpEl.append(cp.el);
     cpFor = anchor; cpCol = col;
     wb.appendChild(cpEl); placeColor();
+  }
+  /** A task's own colour, from the lean box at its left (a plan: its card on the calendar is the same colour). */
+  function openTaskColor(anchor, item) {
+    closeColor();
+    if (!item) return;
+    const cp = colorPicker({ value: item.color || '#00C875', presets: PALETTE,
+      onInput: hex => { item.color = hex; anchor.style.setProperty('--c', hex); },
+      onCommit: () => { item.updatedAt = new Date().toISOString(); save(); } });
+    cpEl = document.createElement('div'); cpEl.className = 'cpop'; cpEl.append(cp.el);
+    cpFor = anchor;
+    wb.appendChild(cpEl); place(cpEl, anchor);
   }
   // to one side of the label list, level with its label, so the colour can be watched changing
   function placeColor() {
@@ -1454,6 +1468,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const a = t.dataset.act, id = t.dataset.id, gid = t.dataset.g;
     const g = gid && S.groups.find(x => x.id === gid);
     switch (a) {
+      case 'tcol': { if (cpEl && cpFor === t) closeColor(); else openTaskColor(t, findItem(id).i); break; }
       case 'pick': {
         if (pop && pop.itemId === id && pop.col === t.dataset.col) { closePop(); break; }
         openPop(t.dataset.col, id, t); break;

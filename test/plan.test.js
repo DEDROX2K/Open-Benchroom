@@ -64,3 +64,13 @@ test('a broken file is made safe', () => {
   assert.equal(normalizePlan({ start: 'soon', days: [{}] }).days.length, 0);
   assert.equal(newCheck('  pack  ').text, 'pack');
 });
+
+test('nothing sits on a plan day without a time', async () => {
+  const { setUp, emptyPlan, settle } = await import('../web/plan-model.js');
+  const plan = setUp(emptyPlan(), '2026-12-31', 1);
+  plan.days[0].wake = 7 * 60;
+  plan.book.groups[0].items = [{ date: '2026-12-31', time: '07:00' }, { date: '2026-12-31' }, { date: null }];
+  assert.equal(settle(plan), true);
+  assert.deepEqual(plan.book.groups[0].items.map(t => t.time), ['07:00', '08:00', undefined]);
+  assert.equal(settle(plan), false);
+});

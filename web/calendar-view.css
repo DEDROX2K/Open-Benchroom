@@ -2,6 +2,7 @@
    blocks in their own colour. Used on the page and inside the task list's shadow root. */
 .kal { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; color: #16171F; font: 400 12px var(--mono); letter-spacing: 0; text-transform: none; text-align: left; }
 .kal [hidden] { display: none; }
+.kal { --kal-ground: #EDEDEF; } /* a token, so dark mode turns the shadows made of it too */
 /* it is pressed and dragged, never read as text: no selecting, and no typing bar for a pointer (user, 2026-12-29) */
 .kal { user-select: none; -webkit-user-select: none; cursor: var(--cur-default, default); }
 .kal button { font: inherit; letter-spacing: 0; text-transform: none; cursor: var(--cur-pointer, pointer); }
@@ -19,23 +20,48 @@
 
 /* the little month under Today: press a day, or drag over several */
 .kal-pick { position: absolute; z-index: 20; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 2px solid #16171F; border-radius: 4px; background: #fff; user-select: none; touch-action: none; }
-.kal-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; touch-action: pan-x pan-y; border-radius: 4px; background: #fff; }
-.kal-inner { display: grid; grid-template-columns: 56px repeat(var(--days), minmax(var(--min, 96px), 1fr)); grid-template-rows: auto auto calc(var(--kal-hour, 48px) * 24); min-width: 100%; width: max-content; box-sizing: border-box; }
+.kal-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; touch-action: pan-x pan-y; border-radius: 4px; }
+/* days and weeks (user's design, 2026-12-30): the hours on a card of their own, then a column a day. A column is its
+   night (grey), the waking hours cut out of it (white), and a line down the side with an orb where each begins. */
+.kal-inner { display: grid; grid-template-columns: 56px repeat(var(--days), minmax(var(--min, 96px), 1fr)); grid-template-rows: auto calc(var(--kal-hour, 28px) * 24); gap: 4px 8px; min-width: 100%; width: max-content; box-sizing: border-box; }
 .kal-scroll > .kal-inner { width: auto; }
-.kal-corner, .kal-dayhead, .kal-allday { position: sticky; background: #fff; }
-.kal-corner { left: 0; top: 0; z-index: 5; height: 44px; }
-.kal-corner.low { top: 44px; height: auto; padding: 4px 8px; color: #6E6E73; font-size: 11px; text-align: right; border-bottom: 1px solid #D9D9D9; }
-.kal-dayhead { top: 0; z-index: 4; box-sizing: border-box; height: 44px; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 4px; border-left: 1px solid #EDEDEF; }
-.kal .kal-daybtn { height: var(--ds-h-sm); padding: 0 8px; border: 0; border-radius: 4px; background: none; color: inherit; text-align: left; }
-.kal-dayhead.today { background: #2D2D2D; color: #fff; }
-.kal-allday { top: 44px; z-index: 3; min-height: 28px; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 2px; border-left: 1px solid #EDEDEF; border-bottom: 1px solid #D9D9D9; }
-.kal-hours { position: sticky; left: 0; z-index: 2; background: #fff; }
-.kal-hours span { position: absolute; right: 8px; transform: translateY(-50%); color: #6E6E73; font-size: 11px; }
-.kal-col { position: relative; min-width: 0; border-left: 1px solid #EDEDEF; background: repeating-linear-gradient(#EDEDEF 0 1px, transparent 1px var(--kal-hour, 48px)); }
-.kal-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; z-index: 1; }
+.kal-corner, .kal-dayhead { position: sticky; top: 0; background: #EDEDEF; }
+.kal-corner { left: 0; z-index: 6; }
+.kal-dayhead { z-index: 5; box-sizing: border-box; height: 32px; min-width: 0; display: flex; gap: 4px; padding: 4px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 4px var(--kal-ground); }
+.kal-stripes { flex: 1; min-width: 0; display: flex; gap: 2px; overflow: hidden; border-left: 4px solid transparent; border-radius: 0 4px 4px 0; }
+.kal-stripes:empty { background: repeating-linear-gradient(160deg, #EDEDEF 0 8px, #fff 8px 16px); border-left-color: #C9C9CC; clip-path: inset(0 50%); transition: clip-path .24s steps(3, end); }
+.kal-dayhead.over .kal-stripes:empty { clip-path: inset(0); }
+.kal-dayhead.over .kal-stripes:not(:empty) { border-left-color: #C9C9CC; background: repeating-linear-gradient(160deg, #EDEDEF 0 8px, #fff 8px 16px); }
+.kal-stripes .kal-ev.chip { flex: 0 1 auto; padding: 0 8px; }
+.kal .kal-date { flex: none; min-width: 48px; height: 24px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 11px var(--mono); white-space: nowrap; }
+.kal-date > * { font: inherit; }
+.kal .kal-dayhead.today .kal-date { background: #2D2D2D; color: #fff; }
+.kal-hours { position: sticky; left: 0; z-index: 4; border-radius: 4px; background: #fff; box-shadow: 8px 0 0 var(--kal-ground); }
+.kal-hours span { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; color: #6E6E73; font-size: 11px; }
+.kal-col { --in: 48px; position: relative; isolation: isolate; min-width: 0; }
+.kal-rail, .kal-night, .kal-awake { position: absolute; pointer-events: none; }
+.kal-rail { left: 18px; top: var(--kal-hour); bottom: 0; width: 4px; border-radius: 4px; background: #DCDCDF; }
+.kal-night { left: var(--in); right: 0; border-radius: 4px; background-color: #F4F4F5; }
+.kal-night.am { top: 0; height: calc(var(--kal-hour) * var(--wake) - 10px); }
+.kal-night.pm { top: calc(var(--kal-hour) * var(--sleep) + 20px); bottom: 0; }
+.kal-night::after { content: ''; position: absolute; inset: 0 8px; background: linear-gradient(#DCDCDF 1px, transparent 1px) 0 0 / 100% var(--kal-hour) repeat-y; }
+.kal-night.pm::after { background-position-y: calc(-20px - var(--kal-hour) * var(--sleep)); }
+.kal-awake { left: 0; right: 0; top: calc(var(--kal-hour) * var(--wake) - 6px); height: calc(var(--kal-hour) * (var(--sleep) - var(--wake)) + 22px); background: #fff;
+  clip-path: polygon(var(--in) 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 56px 100%, 0 calc(100% - var(--kal-hour) - 16px), 0 calc(var(--kal-hour) + 10px), 4px calc(var(--kal-hour) + 6px), 28px calc(var(--kal-hour) + 6px), var(--in) calc(var(--kal-hour) * .4 + 6px)); }
+.kal-awake::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#DCDCDF 1px, transparent 1px) 8px calc(6px - var(--kal-hour) * var(--wake)) / calc(100% - 16px) var(--kal-hour) repeat-y;
+  clip-path: polygon(calc(var(--in) + 8px) 0, 100% 0, 100% 100%, 64px 100%, 8px calc(100% - var(--kal-hour) - 16px), 8px calc(var(--kal-hour) + 10px), 36px calc(var(--kal-hour) + 10px), calc(var(--in) + 8px) calc(var(--kal-hour) * .4 + 6px)); }
+.kal .kal-orb { position: absolute; left: -2px; z-index: 3; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; background: none; color: #55565F; touch-action: none; cursor: var(--cur-ns, ns-resize); }
+.kal-orb svg { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.kal-orb .f1, .kal-scroll[data-beat] .kal-orb .f0 { display: none; }
+.kal-scroll[data-beat] .kal-orb .f1 { display: inline; }
+.kal-orb::before { content: ''; position: absolute; left: 7px; top: 7px; width: 30px; height: 30px; border-radius: 50%; background: #DCDCDF; }
+.kal-orb:is(:hover, :focus-visible, :active)::before { background: #C9C9CC; }
+.kal .kal-orb.wake { top: calc(var(--kal-hour) * var(--wake) + 2px); }
+.kal .kal-orb.sleep { top: calc(var(--kal-hour) * var(--sleep) + 22px); }
+.kal-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; z-index: 2; }
 
 .kal .kal-ev { position: relative; box-sizing: border-box; min-width: 0; min-height: 24px; display: flex; gap: 4px; overflow: hidden; padding: 4px 8px; border-radius: 4px; background: #00C875; color: #06362A; font-size: 12px; line-height: 16px; text-align: left; user-select: none; touch-action: none; cursor: var(--cur-grab, grab); }
-.kal .kal-col .kal-ev { position: absolute; flex-direction: column; gap: 0; }
+.kal .kal-col .kal-ev { position: absolute; z-index: 1; flex-direction: column; gap: 0; }
 .kal .kal-col .kal-ev.short { flex-direction: row; gap: 8px; padding-block: 3px; }
 .kal .kal-ev b { flex: none; font-weight: 400; opacity: .8; }
 .kal .kal-ev span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -46,16 +72,23 @@
 .kal .kal-ev.is-due { background: #fff; color: #C4262E; box-shadow: inset 0 0 0 1px #C4262E; }
 .kal .kal-ev.is-late { box-shadow: inset 0 0 0 1px #DF3A34; }
 .kal .kal-ev.is-running { box-shadow: 0 0 0 2px #C4262E; }
-.kal .kal-ev.is-picked { box-shadow: 0 0 0 2px #16171F; }
+.kal .kal-ev.march { overflow: visible; --march-out: -4px; --march-ink: #16171F; }
+.kal .kal-ev.march::after { border-radius: 4px; }
+.zoom-rect { position: fixed; z-index: 1000; box-sizing: border-box; border: 2px solid #16171F; border-radius: 4px; pointer-events: none; }
 .kal .kal-ev.is-fixed { cursor: var(--cur-pointer, pointer); }
 .kal .kal-ev.is-held { opacity: .3; }
 .kal .kal-ev > button { flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; margin-left: auto; padding: 0; border: 0; background: none; color: inherit; opacity: 0; }
 .kal .kal-col .kal-ev:not(.short) > button { position: absolute; top: 4px; right: 4px; }
 .kal .kal-ev:hover > button, .kal .kal-ev > button:focus-visible { opacity: 1; }
-.kal-size { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; cursor: var(--cur-ns, ns-resize); }
-.kal-size::after { content: ''; position: absolute; left: calc(50% - 12px); bottom: 2px; width: 24px; height: 2px; background: currentColor; opacity: 0; }
-.kal .kal-ev:hover .kal-size::after, .kal .kal-ev.is-sizing .kal-size::after { opacity: .6; }
-.kal-slot { position: absolute; left: 0; right: 4px; z-index: 2; box-sizing: border-box; overflow: hidden; padding: 3px 8px; border: 1px solid #06705A; border-radius: 4px; background: rgba(6, 112, 90, .12); color: #06705A; font-size: 11px; pointer-events: none; }
+/* a handle on the top and bottom edge of the card under the pointer: drag it to change the time */
+.kal-size { position: absolute; left: 0; right: 0; height: 8px; touch-action: none; cursor: var(--cur-ns, ns-resize); }
+.kal-size.top { top: -4px; }
+.kal-size.bottom { bottom: -4px; }
+.kal-size::after { content: ''; position: absolute; left: calc(50% - 14px); top: 0; width: 28px; height: 8px; box-sizing: border-box; border: 2px solid #16171F; border-radius: 4px; background: #fff; visibility: hidden; }
+.kal .kal-ev:is(:hover, .is-sizing, .march) .kal-size::after { visibility: visible; }
+.kal .kal-col .kal-ev:is(:hover, .is-sizing) { overflow: visible; z-index: 3; }
+.kal-reading { position: absolute; right: 0; bottom: 100%; margin-bottom: 8px; padding: 0 8px; border-radius: 4px; background: #2D2D2D; color: #fff; font: 400 11px/20px var(--mono); white-space: nowrap; pointer-events: none; }
+.kal-slot { position: absolute; left: 12px; right: 16px; z-index: 2; box-sizing: border-box; overflow: hidden; padding: 3px 8px; border: 1px solid #06705A; border-radius: 4px; background: rgba(6, 112, 90, .12); color: #06705A; font-size: 11px; pointer-events: none; }
 .kal .is-over { background: rgba(6, 112, 90, .12); box-shadow: inset 0 0 0 1px #06705A; }
 
 .kal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: 32px; grid-auto-rows: minmax(104px, 1fr); min-height: 100%; }
@@ -70,7 +103,7 @@
 .kal-n { align-self: flex-start; min-width: 24px; height: 20px; display: inline-flex; align-items: center; justify-content: center; color: #6E6E73; font-size: 11px; pointer-events: none; }
 .kal-day.today .kal-n { position: relative; color: #16171F; }
 .kal-day.today .kal-n::after { content: ''; position: absolute; left: calc(50% - 2px); bottom: -2px; width: 4px; height: 4px; border-radius: 50%; background: #FF5050; }
-.kal-day .kal-ev.chip, .kal-allday .kal-ev.chip { min-height: 24px; padding: 4px 8px; }
+.kal-day .kal-ev.chip { min-height: 24px; padding: 4px 8px; }
 .kal .kal-more { align-self: flex-start; height: 20px; padding: 0 4px; border: 0; background: none; color: #6E6E73; font-size: 11px; }
 
 .kal-list { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 24px; }

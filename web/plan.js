@@ -14,7 +14,8 @@ import { keep, sent, recover } from './unsent.js';
 import * as auth from './auth.js';
 import { localDay } from './due.js';
 import { createStrip } from './plan-strip.js';
-import { MAX_DAYS, BLOCK, normalizePlan, emptyDay, setUp, shiftDay, dateOf, dayIndex, prettyDay, tasksOn, minutesOf, timeOf } from './plan-model.js';
+import { createPlanWires } from './plan-wires.js';
+import { MAX_DAYS, BLOCK, normalizePlan, emptyDay, setUp, shiftDay, dateOf, dayIndex, prettyDay, tasksOn, settle, minutesOf, timeOf } from './plan-model.js';
 import { doneId, newItem } from './workbench-model.js';
 
 export async function renderPlan(root, host, fileId) {
@@ -154,26 +155,32 @@ export async function renderPlan(root, host, fileId) {
   }
 
   // ---------- the calendar: the app's one calendar (calendar-view.js) on the plan's days; widen it to see a week ----------
+  let link = null;
   const cal = createCalendar({
-    min: 112, hour: 8,
+    onSelect: id => link?.choose(id),
+    onHover: id => link?.hover(id),
+    min: 112,
     items: () => {
       const done = doneId(plan.book);
       return plan.days.flatMap((_, i) => tasksOn(plan, i).map(t => {
         const start = new Date(`${dateOf(plan, i)}T00:00`);
         if (t.time) start.setMinutes(minutesOf(t.time));
-        return { id: t.id, title: t.name || 'Untitled', start, end: new Date(+start + BLOCK * 60000), allDay: !t.time, color: t.color || '#00C875', done: t.status === done };
+        return { id: t.id, title: t.name || 'Untitled', start, end: new Date(+start + (t.mins || BLOCK) * 60000), allDay: !t.time, color: t.color || '#00C875', done: t.status === done };
       }));
     },
-    dayHead: (d, i) => [
-      h('span.pl-num', `D${i + 1} · ${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}`),
-      editable('input.pl-name', plan.days[i].name, `Name of day ${i + 1}`, v => { plan.days[i].name = v; save(); paintTabs(); }, { maxlength: 80, placeholder: 'Unnamed' }),
-    ],
-    action: item => h('button', { type: 'button', 'aria-label': `Take ${item.title} off the calendar`, title: 'Take off the calendar', html: icon('x', 12), on: { click: e => { e.stopPropagation(); place(find(item.id), null); play('delete'); } } }),
-    onMove: (item, start, end, allDay) => place(find(item.id), start && slotOf(start, allDay)),
+    rest: d => plan.days[dayIndex(plan, localDay(d))],
+    onRest: (d, rest) => { const day = plan.days[dayIndex(plan, localDay(d))]; if (day) { Object.assign(day, rest); save(); } },
+    action: item => h('button', { type: 'button', 'aria-label': `Delete ${item.title}`, title: 'Delete', html: icon('trash', 14), on: { click: e => { e.stopPropagation(); remove(item.id); } } }),
+    canResize: true,
+    onMove: (item, start, end, allDay) => {
+      const t = find(item.id);
+      if (t && start && end && !allDay) t.mins = Math.round((end - start) / 60000);
+      place(t, start && slotOf(start, allDay));
+    },
     onCreate: (start, end, allDay) => {
       const group = plan.book?.groups?.[0];
       if (!group) return toast('Make a section in the list first.');
-      const t = newItem('New task'); group.items.push(t); play('add'); place(t, slotOf(start, allDay));
+      const t = newItem('New task'); t.mins = Math.round((end - start) / 60000); group.items.push(t); play('add'); place(t, slotOf(start, allDay));
     },
   });
   const scroller = cal.grid;
@@ -211,8 +218,18 @@ export async function renderPlan(root, host, fileId) {
   });
   const items = () => (plan.book?.groups || []).flatMap(x => x.items);
   const find = id => items().find(t => t.id === id);
+  /** A task deleted from its card, with a way back. */
+  function remove(id) {
+    const group = plan.book?.groups?.find(x => x.items.some(t => t.id === id));
+    if (!group) return;
+    const at = group.items.findIndex(t => t.id === id), [gone] = group.items.splice(at, 1);
+    const redraw = () => { save(); paintCal(); list?.render(); };
+    play('delete'); redraw();
+    toast('Task deleted', { label: 'Undo', run: () => { group.items.splice(at, 0, gone); redraw(); } });
+  }
   const slotOf = (start, allDay) => ({ day: dayIndex(plan, localDay(start)), min: allDay ? null : start.getHours() * 60 + start.getMinutes() });
   function paintCal() {
+    if (settle(plan)) { save(); queueMicrotask(() => list?.render()); }
     cal.setDays(plan.days.map((_, i) => new Date(`${dateOf(plan, i)}T00:00`)));
   }
 
@@ -239,10 +256,28 @@ export async function renderPlan(root, host, fileId) {
   }
 
   // ---------- together ----------
+  const ZOOMS = [0.7, 0.8, 0.9, 1, 1.1, 1.25], ZOOM_KEY = 'benchroom.plan.zoom';
+  let zoomAt = ZOOMS.indexOf(Number(localStorage.getItem(ZOOM_KEY) || 1));
+  if (zoomAt < 0) zoomAt = 3;
+  const sizer = (name, by, label) => h('button.pl-zoom', { type: 'button', 'aria-label': label, title: label, html: icon(name, 14), on: { click: () => size_(zoomAt + by) } });
+  const smaller = sizer('minus', -1, 'Smaller'), bigger = sizer('plus', 1, 'Bigger');
+  function size_(next, keep = true) {
+    zoomAt = Math.max(0, Math.min(ZOOMS.length - 1, next));
+    main.style.setProperty('--pl-zoom', ZOOMS[zoomAt]);
+    smaller.disabled = !zoomAt; bigger.disabled = zoomAt === ZOOMS.length - 1;
+    if (keep) localStorage.setItem(ZOOM_KEY, String(ZOOMS[zoomAt]));
+  }
+  size_(zoomAt, false);
   const tasks = h('div.pl-tasks');
+  link = createPlanWires({ grid: cal.grid, list: tasks, host: () => main.querySelector('.pl-plan') });
+  // the list answers too: a task under the pointer shows its line, one being worked on chooses its card
+  const rowOf = e => e.composedPath().find(n => n.classList?.contains('row--item'))?.dataset.id || null;
+  tasks.addEventListener('pointerover', e => link.hover(rowOf(e)));
+  tasks.addEventListener('pointerleave', () => link.hover(null));
+  tasks.addEventListener('pointerdown', e => cal.select(rowOf(e)));
   let list = null, listCleanup = null;
   async function draw(arriving) {
-    main.replaceChildren(h('div.pl-plan' + (arriving ? '.arrive' : ''), calSide, handle, h('div.pl-side', tabs, tasks)));
+    main.replaceChildren(h('div.pl-plan' + (arriving ? '.arrive' : ''), calSide, handle, h('div.pl-side', h('div.pl-tabrow', tabs, smaller, bigger), tasks)));
     paintCal(); paintTabs(); resize(size, false);
     // on today's column
     scroller.scrollLeft = Math.max(0, dayIndex(plan, localDay())) * column();
@@ -272,7 +307,7 @@ export async function renderPlan(root, host, fileId) {
 
   if (plan.days.length) await draw(true); else { name.value = ''; askDays(); };
 
-  const cleanup = () => { cal.destroy(); listCleanup?.(); const saved = flush(); g.destroy(); removeEventListener('pagehide', flush); return saved; };
+  const cleanup = () => { cal.destroy(); link.destroy(); listCleanup?.(); const saved = flush(); g.destroy(); removeEventListener('pagehide', flush); return saved; };
   cleanup.onHide = () => flush();
   cleanup.onPoll = async () => {
     if (dirty || sending || dead) return;

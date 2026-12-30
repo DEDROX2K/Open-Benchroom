@@ -75,7 +75,7 @@ export function wireRoutes(pairs, gap, scale = 1) {
   }
   const runs = pairs.map(({ a, b }, i) => {
     const [sa] = sides[i], y1 = a.y + a.h / 2 + ends[i][0], y2 = b.y + b.h / 2 + ends[i][1];
-    return { i, y1, y2, x1: sa > 0 ? a.x + a.w : a.x, x2: sides[i][1] > 0 ? b.x + b.w : b.x, gutter: (sa > 0 ? a.x + a.w : a.x) + sa * gap / 2 };
+    return { i, y1, y2, x1: sa > 0 ? a.x + a.w : a.x, x2: sides[i][1] > 0 ? b.x + b.w : b.x, gutter: pairs[i].gutter ?? (sa > 0 ? a.x + a.w : a.x) + sa * gap / 2 };
   });
   const taken = new Map(), lane = new Map(); // gutter -> for each lane, how far down it is used
   for (const r of [...runs].sort((m, n) => Math.min(m.y1, m.y2) - Math.min(n.y1, n.y2))) {

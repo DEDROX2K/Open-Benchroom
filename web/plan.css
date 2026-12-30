@@ -61,8 +61,10 @@
   .pl-howmany { min-width: 88px; }
 }
 
-.pl input[readonly].pl-title, .pl input[readonly].pl-name { cursor: var(--cur-default, default); user-select: none; }
+.pl input[readonly].pl-title { cursor: var(--cur-default, default); user-select: none; }
 .pl-plan { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: var(--cal, minmax(340px, 36%)) 8px minmax(0, 1fr); gap: 4px; }
+.pl-plan { position: relative; }
+.pl-plan > .wires { z-index: 8; }
 .pl.wide .pl-plan { grid-template-columns: minmax(0, 1fr) 8px; }
 .pl.wide .pl-side { display: none; }
 .pl-handle { display: flex; align-items: center; justify-content: center; margin-bottom: 8px; border-radius: 4px; cursor: var(--cur-col-resize, col-resize); touch-action: none; }
@@ -72,8 +74,6 @@
 /* the calendar */
 .pl-calside { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-bottom: 8px; }
 .pl-calside > .kal { flex: 1; min-height: 0; }
-.pl .kal-dayhead input.pl-name { width: 100%; min-width: 0; height: 24px; padding: 0 4px; border: 0; background: none; color: inherit; font: 400 14px/24px var(--mono); }
-.pl .pl-num { overflow: hidden; white-space: nowrap; padding: 0 4px; font-size: 11px; line-height: 16px; opacity: .7; }
 
 /* the plan's own tasks, under the tabs */
 .pl-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; font-size: 12px; }
@@ -98,3 +98,10 @@
   .pl-side { flex: none; }
   .pl-tasks { flex: none; height: 60vh; }
 }
+/* plus and minus: how big the calendar and the list are drawn */
+.pl-tabrow { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pl-tabrow > .pl-tabs { flex: 1; min-width: 0; }
+.pl-zoom { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: #fff; color: #0F0F0A; cursor: var(--cur-pointer, pointer); }
+.pl-zoom::after { content: ''; position: absolute; inset: -8px -4px; }
+.pl-zoom:disabled { opacity: .4; cursor: default; }
+.pl-calside > .kal { zoom: var(--pl-zoom, 1); }

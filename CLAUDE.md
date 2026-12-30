@@ -18,6 +18,14 @@ The spec is `docs/BUILD_SPEC.md`. Read section 0 (builder rules) before changing
 - **Canvases move like Figma** (user, 2026-12-28): boards, the node map and any canvas to come take the wheel from
   `web/canvas-input.js`: a trackpad exactly as in Figma (two fingers move, a pinch zooms at the pointer), a mouse wheel
   zooms (Shift moves sideways). **A trackpad pinch never zooms the app itself**, anywhere (`guardAppZoom`).
+- **A selected thing wears marching ants** (user, 2026-12-30: a rule): choosing a card or anything like it puts the
+  walking dashes round it (`.march` in `web/ds.css`), not a solid outline or a glow. A card just made on a canvas or
+  calendar arrives by zoom rectangles, 30ms a frame (`web/zoom-rects.js`).
+- **One node component** (user, 2026-12-30: a rule): wherever two things are joined by a line, it is `web/wires.js`,
+  Throughline's wires (4px line, cut corners, a square at each end, a block that walks it), in the colour of what it
+  joins and shown all the time, not only on hover. Never draw a connector of your own; if the component can't do what
+  a screen needs, extend it. (Quick notes draws on its bent canvas and Throughline on its own board; both already look
+  like this and share `wireRoutes`.)
 - **Nothing flashes when it opens** (user, 2026-12-28): no rows of rectangles and no crossing lines with squares over a
   panel that arrives; `web/opening.js` expands it from its middle.
 - **One calendar** (user, 2026-12-26): anything that shows time (Home's day panel, the Calendar page, a task list's month, the days-off planner and whatever comes next) is `web/calendar-view.js` with `web/calendar-view.css`; never a second calendar or a calendar library. The screen keeps the data, the calendar draws it and reports picks, new times and moves. **A month to pick days from is always `createMonth()`** (user, 2026-12-28: their design, with a red dot on today, the dark tag on the chosen or first day, the green trail and the weekend on its own ground); never another date picker or little calendar. See `docs/DESIGN-SYSTEM.md` ("Calendar").
