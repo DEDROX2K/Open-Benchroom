@@ -68,8 +68,13 @@ export function createFolders({ files, changed, forget, rows }) {
         // going out is going in played backwards: the folder keeps the head's layout while it narrows back to its place,
         // or its picture would jump to the middle of a wide box first (user, 2026-12-29)
         if (!id) t.classList.add('hf-here', 'hf-going');
-        t.animate([{ transform: `translate(${start.left - to.left}px, ${start.top - to.top}px)`, width: `${start.width}px`, flex: '0 0 auto' }, { transform: 'none', width: `${to.width}px`, flex: '0 0 auto' }], STEP);
-        if (!id) setTimeout(() => t.classList.remove('hf-here', 'hf-going'), STEP.duration);
+        const slide = t.animate([{ transform: `translate(${start.left - to.left}px, ${start.top - to.top}px)`, width: `${start.width}px`, flex: '0 0 auto' }, { transform: 'none', width: `${to.width}px`, flex: '0 0 auto' }], { ...STEP, fill: id ? 'none' : 'forwards' });
+        if (id) continue;
+        // the head's layout is let go only when the slide is over: a slow phone starts it late, and going by the clock
+        // cut it off halfway, back to the old look (user, 2026-12-30). The clock is only for a window nobody is looking at
+        const settle = () => { t.classList.remove('hf-here', 'hf-going'); slide.cancel(); };
+        slide.onfinish = settle;
+        setTimeout(() => { if (slide.playState !== 'finished') settle(); }, 2000);
       }
       rows().forEach((r, i) => reveal(r, i + 1));
     }
