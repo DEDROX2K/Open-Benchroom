@@ -329,3 +329,5 @@ The day in figures is our own design, not a dashboard copy: one card of a fixed 
 shared between the labels, label chips and a task list that scroll inside), so any number of labels fits. The Sector
 grid names all eight parts with their two scores down the side (two rows of four on a phone), and pressing one switches
 at once, with no leaving animation.
+- 2026-12-30 (user): task label lists never run off the side. A column is at least 148px (200px when editing); columns of six are added while the screen holds them, then they grow longer and scroll down. "Copy labels" asks which of the other list's labels to bring.
+- 2026-12-30 (user): going from Home into a board, and back, plays a pixel ripple (`web/ripple.js`), after the iPhone's share wave but made of squares: a ring from the middle of the top edge in nine 80ms frames, thinning through a dither mask; going back it closes into the top. It is drawn over the screen that has arrived, takes no presses, sounds `swipe`, and with reduced motion only the sound is left. Squares over an arriving screen were removed on 2026-12-28; this one was asked for, is see-through and is only for this move.

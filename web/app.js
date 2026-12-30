@@ -46,6 +46,7 @@ import { renderLost } from './lost.js';
 import { installMoments } from './moments.js';
 import { installHaptics } from './haptics.js';
 import './spell.js';
+import { ripple, rippleWay } from './ripple.js';
 import { oops } from './oops.js';
 
 // the screens with no sequence of their own, and what each is built from, one element after another
@@ -266,7 +267,14 @@ async function route() {
   host.emit('routed', parts);
 }
 // A new file's loading screen goes up at the press (loading.js `opening`) and comes down once its screen is here.
-addEventListener('hashchange', () => route().finally(arrivedAt));
+// Into a board and back again, a ripple of pixels washes over the screen once it is here (ripple.js).
+addEventListener('hashchange', e => {
+  const way = inPane ? null : rippleWay(e.oldURL, e.newURL);
+  route().finally(() => {
+    arrivedAt();
+    if (way && e.newURL === location.href) ripple(way); // not if you have already moved on
+  });
+});
 
 /* ---------- live: the same file open somewhere else (user, 2026-12-28) ---------- */
 // Drive can't tell us, so the file on screen is asked about every few seconds. Never while you are writing here, and

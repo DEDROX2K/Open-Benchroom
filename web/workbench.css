@@ -683,8 +683,8 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 
 /* ---------- editing a label list: boxes in columns, a colour tile, and an options menu ---------- */
 .pop--labels { width: auto; padding: 20px 20px 8px; }
-.pop--labels .pop__list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(6, auto); grid-template-columns: repeat(var(--lcols, 2), 188px); gap: 12px 20px; align-content: start; }
-.pop--labels .pop__new { grid-column: calc(var(--lcols, 2)); grid-row: 1; align-self: start; height: 36px; border: 1px solid #D5D5DA; border-radius: 4px; background: #fff; color: #16171F; font: 400 14px var(--sans); transition: background-color .2s; }
+.pop--labels .pop__list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--prows, 6), auto); gap: 12px 20px; align-content: start; }
+.pop--labels .pop__new { grid-column: var(--pcols, 1); grid-row: 1; align-self: start; height: 36px; border: 1px solid #D5D5DA; border-radius: 4px; background: #fff; color: #16171F; font: 400 14px var(--sans); transition: background-color .2s; }
 .pop--labels .pop__new:hover { background: #F4F4F6; }
 .pop--labels .edit-row { position: relative; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 4px; border: 1px solid #D5D5DA; border-radius: 4px; background: #fff; transition: border-color .2s; }
 .pop--labels .edit-row:focus-within, .pop--labels .edit-row.is-menu { border-color: #C9C9C9; }
@@ -703,14 +703,21 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 .pop--labels .pop__foot { justify-content: center; }
 
 /* ---------- choosing a label: the same 4px boxes as in the table, in columns of six ---------- */
-.pop--pick { width: auto; max-height: calc(100vh - 20px); overflow: auto; padding: 16px 16px 8px; }
-.pop--pick .pop__list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(6, auto); grid-template-columns: repeat(var(--pcols, 1), 176px); gap: 8px; align-content: start; }
+.pop--pick { width: auto; max-width: calc(100vw - 20px); padding: 16px 16px 8px; }
+.pop--pick .pop__list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--prows, 6), auto); grid-template-columns: repeat(var(--pcols, 1), minmax(148px, 176px)); gap: 8px; align-content: start; }
 .pop--pick .chip { height: 36px; padding: 0 12px; border-radius: 4px; font: 400 12px var(--mono); text-transform: uppercase; color: var(--fgc, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: filter .2s; }
 .pop--pick .chip:hover { filter: brightness(1.06); }
 .pop--pick .chip.is-on { box-shadow: none; outline: 2px solid var(--blue, #06705A); outline-offset: 2px; }
 .pop--pick .chip--blank { background: #EDEDEF; border: 0; }
 .pop--pick .chip--blank::after { color: #6C6D78; }
-.pop--pick .pop__foot { margin-top: 12px; }
+.pop--pick .pop__foot { margin-top: 12px; flex-wrap: wrap; }
+.pop--pick .chip { min-width: 0; }
+
+/* copying from another list: tick the ones to bring */
+.pop--copy .pop__head { padding: 0 0 12px; font: 400 12px/16px var(--mono); color: #6C6D78; }
+.pop--copy .chip { display: flex; align-items: center; gap: 4px; padding-left: 8px; }
+.pop--copy .chip .ds-check { color: inherit; pointer-events: none; }
+.pop--copy .pop__btn:disabled { opacity: .5; }
 
 /* ---------- Benchroom pass, corrected: solid labels as before, 4px corners, one quiet selection ring ---------- */
 .flt-pop .flt-clear, .fchip, .flt-pop .fchip,
@@ -909,7 +916,8 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 }
 
 /* label editor: each row shows the label as it looks in the table, with a pen on the left for its colour */
-.pop--labels .pop__list { grid-template-columns: repeat(var(--lcols, 2), 232px); }
+.pop--labels .pop__list { grid-template-columns: repeat(var(--pcols, 1), minmax(200px, 232px)); }
+.pop--tall { max-height: calc(100vh - 68px); /* clear of the top bar */ overflow: hidden auto; scrollbar-gutter: stable; }
 .pop--labels .edit-row, .pop--labels .edit-row:focus-within, .pop--labels .edit-row.is-menu { border: 0; background: none; padding: 0; gap: 4px; height: 36px; }
 .pop--labels .edit-row--built, .pop--labels .edit-row--built.is-menu, .pop--labels .edit-row--built:focus-within { height: 52px; }
 .pop--labels .edit-row input:not(.sw) { flex: 1; height: 36px; padding: 0 12px; border-radius: 4px; background: var(--c, #EDEDEF); color: var(--fg, #16171F); font: 400 12px var(--mono); text-transform: uppercase; }

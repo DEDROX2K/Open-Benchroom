@@ -719,6 +719,21 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   function closeFlt() { fltOpen = false; vanish($('.flt-pop:not([data-closing])')); $$('[data-act="fltmenu"]').forEach(b => b.setAttribute('aria-expanded', 'false')); }
   function closePop(instant) { closeColor(); const open = $('.pop:not([data-closing])'); if (instant) open?.remove(); else vanish(open); const was = pop; pop = null; if (was) $$('.lbl.is-open').forEach(e => e.classList.remove('is-open')); }
 
+  // Labels stand in columns of six, more columns as there are more labels, but never more than the screen holds:
+  // past that the columns grow longer and the list scrolls down. Nothing is ever off the side.
+  function columns(el, n, min, gap) {
+    const fit = Math.max(1, Math.floor((innerWidth - 60 + gap) / (min + gap)));
+    const cols = Math.max(1, Math.min(fit, Math.ceil(n / 6)));
+    el.style.setProperty('--pcols', String(cols));
+    el.style.setProperty('--prows', String(Math.max(Math.ceil(n / cols), Math.min(6, n))));
+  }
+  function showPop(el, anchor) {
+    wb.appendChild(el);
+    el.classList.toggle('pop--tall', el.scrollHeight > innerHeight - 68);
+    for (const c of el.querySelectorAll('.chip:not(.chip--blank)')) if (c.scrollWidth > c.clientWidth) c.title = c.textContent.trim();
+    place(el, anchor);
+  }
+
   function openPop(col, itemId, anchor, edit = false, fresh = null) {
     const again = !!$('.pop:not([data-closing])');
     closeColor(); $('.pop:not([data-closing])')?.remove();
@@ -732,8 +747,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     el.setAttribute('aria-label', `${COLS[col]} labels`);
     const ls = S.labels[col];
     el.classList.toggle('pop--labels', !!edit); el.classList.toggle('pop--pick', !edit);
-    if (!edit) el.style.setProperty('--pcols', String(Math.max(1, Math.min(3, Math.ceil((ls.length + 1) / 6)))));
-    if (edit) el.style.setProperty('--lcols', String(Math.max(1, Math.min(3, Math.ceil((ls.length + 1) / 6)))));
+    columns(el, ls.length + 1, edit ? 200 : 148, edit ? 20 : 8); // the narrowest a column may be
     el.innerHTML = edit ? `
     <div class="pop__list">
       ${ls.map(l => isBuiltin(col, l)
@@ -748,14 +762,14 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         : `<button class="chip${i && i[col] === l.id ? ' is-on' : ''}" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="set" data-lid="${l.id}">${stIcon(l)}${esc(l.name)}</button>`).join('')}
       <button class="chip chip--blank${i && !i[col] ? ' is-on' : ''}" style="--c:var(--blank)" data-act="set" data-lid="" aria-label="No label"></button>
     </div>
-    <div class="pop__foot"><button class="pop__btn" data-act="ledit">${icon('edit', 14)}Edit labels</button><button class="pop__btn" data-act="lcopy" aria-haspopup="menu" title="Bring in the labels of another task list">${icon('copy', 14)}Copy labels</button></div>`;
-    wb.appendChild(el);
-    place(el, anchor);
+    <div class="pop__foot"><button class="pop__btn" data-act="ledit">${icon('edit', 14)}Edit labels</button><button class="pop__btn" data-act="lcopy" aria-haspopup="menu" title="Bring in labels from another task list">${icon('copy', 14)}Copy labels</button></div>`;
+    showPop(el, anchor);
     (el.querySelector(edit ? 'input' : '.chip.is-on') || el.querySelector('button'))?.focus({ preventScroll: true });
   }
 
   // ---------- labels from another list ----------
-  // Its labels for this column that this list doesn't have yet (by name) are added here, with their colours and icons.
+  // Its labels for this column that this list doesn't have yet (by name) are offered, and the ones ticked are added
+  // here with their colours and icons.
   async function copyLabels(button) {
     const col = pop.col, at = pop;
     let lists;
@@ -769,14 +783,44 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         const have = new Set(S.labels[col].map(l => l.name.trim().toLowerCase()));
         const fresh = theirs.filter(l => !have.has(l.name.trim().toLowerCase()) && !isBuiltin(col, l));
         if (!fresh.length) return toast(`Nothing new: you have all of ${drive.titleOf(f.name)}’s labels.`);
-        const ids = new Set(S.labels[col].map(l => l.id));
-        S.labels[col].push(...fresh.map(l => ({ ...l, id: ids.has(l.id) ? `l_${uid()}` : l.id })));
-        save(); play('add'); toast(`Copied ${fresh.length} ${fresh.length === 1 ? 'label' : 'labels'} from ${drive.titleOf(f.name)}`);
-        const btn = sheet.querySelector(`.lbl--${col}[data-id="${at.itemId}"]`);
-        if (btn) openPop(col, at.itemId, btn);
+        const btn = at.anchor.isConnected ? at.anchor : sheet.querySelector(`.lbl--${col}[data-id="${at.itemId}"]`);
+        if (btn) offerLabels(col, at.itemId, btn, drive.titleOf(f.name), fresh);
       } catch (e) { toast(`Couldn’t read that list: ${e.message}`); }
     };
     menu(button, [{ head: 'Copy labels from' }, ...lists.slice(0, 20).map(f => ({ label: drive.titleOf(f.name), icon: 'list', run: () => take(f) }))]);
+  }
+  function offerLabels(col, itemId, anchor, from, labels) {
+    $('.pop:not([data-closing])')?.remove();
+    pop = { col, itemId, anchor, offer: { from, labels, picked: new Set() } };
+    anchor.classList.add('is-open');
+    const el = document.createElement('div');
+    el.className = 'pop pop--pick pop--copy instant';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `Copy labels from ${from}`);
+    columns(el, labels.length, 148, 8);
+    el.innerHTML = `<div class="pop__head">From ${esc(from)}</div>
+    <div class="pop__list">${labels.map((l, n) => `<button class="chip" role="checkbox" aria-checked="false" style="--c:${l.color};--fgc:${lum(l.color) > .5 ? '#111' : '#fff'}" data-act="ctick" data-n="${n}"><i class="ds-check" aria-hidden="true"></i>${esc(l.name)}</button>`).join('')}</div>
+    <div class="pop__foot"><button class="pop__btn" data-act="call">Select all</button><button class="pop__btn" data-act="cgo" disabled>${icon('copy', 14)}<span>Copy</span></button></div>`;
+    showPop(el, anchor);
+    el.querySelector('.chip').focus({ preventScroll: true });
+  }
+  // ticks in place, without redrawing
+  function tickLabels(el, chips, on) {
+    const { picked, labels } = pop.offer;
+    for (const c of chips) {
+      picked[on ? 'add' : 'delete'](+c.dataset.n);
+      c.setAttribute('aria-checked', String(on)); c.querySelector('.ds-check').classList.toggle('on', on);
+    }
+    const go = el.querySelector('[data-act="cgo"]');
+    go.disabled = !picked.size; go.querySelector('span').textContent = picked.size ? `Copy ${picked.size}` : 'Copy';
+    el.querySelector('[data-act="call"]').textContent = picked.size === labels.length ? 'Select none' : 'Select all';
+  }
+  function addPicked() {
+    const { col, itemId, anchor, offer: { from, labels, picked } } = pop;
+    const ids = new Set(S.labels[col].map(l => l.id)), add = labels.filter((_, n) => picked.has(n));
+    if (!add.length) return;
+    S.labels[col].push(...add.map(l => ({ ...l, id: ids.has(l.id) ? `l_${uid()}` : l.id })));
+    save(); play('add'); toast(`Copied ${add.length} ${add.length === 1 ? 'label' : 'labels'} from ${from}`);
+    openPop(col, itemId, anchor);
   }
 
   // ---------- the + button: add or take away the optional Cost and Number columns ----------
@@ -853,6 +897,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   function place(el, anchor) {
     const r = anchor.getBoundingClientRect();
+    el.style.left = el.style.top = '0px'; // measured from the corner: near an edge it would be squeezed
     const w = el.offsetWidth, h = el.offsetHeight;
     let x = r.left + r.width / 2 - w / 2;
     x = Math.max(10, Math.min(innerWidth - w - 10, x));
@@ -1345,6 +1390,9 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       }
       case 'ledit': openPop(pop.col, pop.itemId, pop.anchor, true); break;
       case 'lcopy': copyLabels(t); break;
+      case 'ctick': tickLabels(t.closest('.pop'), [t], t.getAttribute('aria-checked') !== 'true'); break;
+      case 'call': tickLabels(t.closest('.pop'), [...t.closest('.pop').querySelectorAll('.chip')], pop.offer.picked.size < pop.offer.labels.length); break;
+      case 'cgo': addPicked(); break;
       case 'ldone': closePop(); render(); refreshDrawer(); break;
       case 'lnew': {
         const ls = S.labels[pop.col];
