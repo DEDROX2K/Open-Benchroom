@@ -9,6 +9,7 @@ import { isPhone } from './device.js';
 import { normalizeWorkbench, doneId, defaultLabels } from './workbench-model.js';
 import { colorPicker } from './colorpicker.js';
 import { loadCalendar, saveCalendar, flushCalendar, onCalendarState } from './calendar-store.js';
+import { watching } from './live.js';
 import { createCalendar } from './calendar-view.js';
 import { COLORS, REPEATS, moveBlock, newEvent, occurrences, setState, stateOf, spentSeconds, startTimer, stopTimers, summary, parseTime, duration, dayOf, stampOf } from './calendar-model.js';
 import { BLEEPS } from './bleeps.js';
@@ -252,5 +253,13 @@ export async function renderCalendar(root, host) {
   }, 10000);
   const onHide = () => flushCalendar();
   addEventListener('pagehide', onHide);
-  return () => { gone = true; drag?.(); cal.destroy(); clearInterval(tick); removeEventListener('pagehide', onHide); flushCalendar(); onCalendarState(() => {}); };
+  const cleanup = () => { gone = true; drag?.(); cal.destroy(); clearInterval(tick); removeEventListener('pagehide', onHide); flushCalendar(); onCalendarState(() => {}); };
+  cleanup.onPoll = watching(f => f.name === 'Calendar.calendar' || drive.kindOf(f.name) === 'workbench', async () => {
+    if (drag) return false;
+    await loadCalendar(); // merged into the same list
+    const r = await openTasks();
+    if (gone) return;
+    tasks = r.tasks; labels = r; refresh(); paintSide();
+  });
+  return cleanup;
 }

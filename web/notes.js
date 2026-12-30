@@ -7,6 +7,7 @@ import { build } from './game.js';
 import { mountWriter } from './writer.js';
 import { wheelMove } from './canvas-input.js';
 import { loadNotes, saveNotes, flushNotes } from './notes-store.js';
+import { watching } from './live.js';
 import { stack, tiles, lens, unlens, ballFor, wireRoutes, inkOn, isColour, WIDE, GAP } from './notes-model.js';
 import { isPhone } from './device.js';
 import { colorPicker } from './colorpicker.js';
@@ -404,8 +405,14 @@ export async function renderNotes(root, host, fresh) {
   build([page.querySelector('.nt-bar')]);
   if (fresh === 'new') write();
 
-  return () => {
+  const cleanup = () => {
     sheet?.close(); flushNotes(); sized.disconnect(); themed.disconnect(); cancelAnimationFrame(frame); clearTimeout(wheeled); clearInterval(walking);
     removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp);
   };
+  cleanup.onPoll = watching(f => f.name === 'Quick notes.json', async () => {
+    if (sheet || held) return false;
+    await loadNotes(); // merged into the same list
+    lay();
+  });
+  return cleanup;
 }

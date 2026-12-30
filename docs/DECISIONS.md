@@ -350,3 +350,4 @@ at once, with no leaving animation.
 ## 2026-12-30: screens are tabs (user)
 
 - On desktop and tablet, Settings, Notes, Quotes, Calendar and Journal are tabs in the top bar, closed like any other. A phone keeps its own bar with Close.
+- 2026-12-30 (user): a change made on another computer shows without a reload. The screen you are on asks Drive every 1.5s (web/live.js, cleanup.onPoll): files, pages, tasks, boards, plans, Calendar, Notes, Quotes. Only typing in the last 5s, or a plain field with unsent words, holds it back. Compass is left out. Saving over each other on tasks and boards is not addressed.

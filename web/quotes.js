@@ -5,6 +5,7 @@ import { play, arrive } from './sound.js';
 import { screenHead, build, away } from './game.js';
 import { mountWriter } from './writer.js';
 import * as drive from './drive.js';
+import { watching } from './live.js';
 import * as auth from './auth.js';
 import { QUOTES_FILE, normalizeQuotes, isEmpty } from './quotes-model.js';
 
@@ -128,8 +129,17 @@ export async function renderQuotes(root) {
   paintCount();
   build([...head.children, ...grid.children, empty]);
 
-  return () => {
+  const cleanup = () => {
     close(); flush();
     removeEventListener('pointerdown', onDown, true); removeEventListener('keydown', onKey); removeEventListener('pagehide', flush);
   };
+  cleanup.onPoll = watching(f => f.name === QUOTES_FILE, async ([theirs]) => {
+    if (open || dirty) return false;
+    await chain;
+    id = theirs?.id || null;
+    data.quotes = normalizeQuotes(id ? await drive.readFile(id) : null).quotes;
+    if (open || dirty) return false;
+    grid.replaceChildren(...data.quotes.map(card)); paintCount();
+  });
+  return cleanup;
 }

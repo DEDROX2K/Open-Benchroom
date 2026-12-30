@@ -269,25 +269,34 @@ async function route() {
 addEventListener('hashchange', () => route().finally(arrivedAt));
 
 /* ---------- live: the same file open somewhere else (user, 2026-12-28) ---------- */
-// Drive can't tell us, so the file on screen is asked about every few seconds. Never while you are writing here, and
-// each screen keeps what it holds if something of its own is still waiting to be saved.
-const LIVE_MS = 3000;
+// Drive can't tell us, so the screen you're on asks every second and a half, and at once when you come back to the
+// window. A cursor resting in the writing doesn't hold it up: only typing just now does, or words in a field you
+// haven't left. Each screen keeps what it holds if something of its own is still waiting to be saved.
+const LIVE_MS = 1500, TYPING_MS = 5000;
 let asking = false, pressing = false; // never mid-drag
 addEventListener('pointerdown', () => { pressing = true; }, true);
 for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { pressing = false; }, true);
+let typed = null, typedAt = 0;
+addEventListener('input', e => { typed = e.composedPath()[0]; typedAt = Date.now(); }, true);
+addEventListener('focusout', () => { typed = null; }, true);
 const writingHere = () => {
   if (!document.hasFocus()) return false;
   let el = document.activeElement;
   while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
-  return !!el?.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable]:not([contenteditable="false"])');
+  if (el?.matches?.('input.rename')) return true;
+  if (!el || !typed || (el !== typed && !el.contains(typed))) return false;
+  return el.isContentEditable ? Date.now() - typedAt < TYPING_MS : !el.matches('[type=search], .home-find');
 };
-setInterval(async () => {
+const look = async () => {
   const poll = active?.cleanup?.onPoll;
   if (!poll || asking || pressing || !auth.isSignedIn() || document.hidden || !navigator.onLine || writingHere() || document.querySelector('.dlg-scrim, .menu, .is-carried')) return;
   asking = true;
   try { await poll(); } catch { /* offline, or signed out: the next save or visit says so */ }
   asking = false;
-}, LIVE_MS);
+};
+setInterval(look, LIVE_MS);
+addEventListener('focus', look);
+document.addEventListener('visibilitychange', look);
 
 /** Draws the file on screen again from what Drive now holds, behind the one you see, and swaps them: no loading screen. */
 host.reloadView = async () => {

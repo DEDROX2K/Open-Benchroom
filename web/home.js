@@ -20,6 +20,7 @@ import { seedStarter } from './starter.js';
 import { createFolders } from './folders.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
+import { watching } from './live.js';
 import { opening } from './loading.js';
 import { dueNow, onNotify, forgetWorkbench, scanAll } from './notify.js';
 import { loadCalendar } from './calendar-store.js';
@@ -376,6 +377,11 @@ export async function renderHome(root, host) {
   if (cached) { keep(cached); brief.set(lastBrief); if (briefingAuto()) brief.show(); relabel(); }   // folded away unless asked for every day
   loadCalendar().then(ev => { if (!gone) { events = ev; paintToday(); } }).catch(() => {});   // offline: Today shows tasks only
   addEventListener('benchroom-files', load); // something was imported
+  // made, renamed, moved or deleted on another computer: the list and Today follow
+  const onPoll = watching(() => true, now => {
+    files = now; synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); paintToday();
+    loadCalendar().then(ev => { if (!gone) { events = ev; paintToday(); } }).catch(() => {});
+  });
   await load();
   if (!gone) {
     const past = performance.now() - began, rowsAt = Math.max(0, bandAt + under.length * BEAT - past);
@@ -385,7 +391,9 @@ export async function renderHome(root, host) {
   }
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && aiOn()) write();
-  return () => { gone = true; clearTimeout(shrink); if (worded) named = true; offStatus.forEach(off => off?.()); review.hide(); folders.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); removeEventListener('benchroom-home', goHome); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
+  const cleanup = () => { gone = true; clearTimeout(shrink); if (worded) named = true; offStatus.forEach(off => off?.()); review.hide(); folders.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); removeEventListener('benchroom-home', goHome); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
+  cleanup.onPoll = onPoll;
+  return cleanup;
 }
 
 // a high five the first time Home opens in a sitting
