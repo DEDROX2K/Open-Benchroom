@@ -4,8 +4,8 @@
 import { play, intro } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, ago, toast, markdown, icon, menu } from './ui.js';
+import { arrive } from './sound.js';
 import { createMake } from './home-make.js';
-import { createDoor } from './home-door.js';
 import { confirmDialog } from './dialog.js';
 import { build, still, BEAT } from './game.js';
 import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
@@ -61,7 +61,9 @@ export async function renderHome(root, host) {
   const settingsBtn = h('button.home-gear', { type: 'button', 'aria-label': 'Settings', title: 'Settings', html: icon('settings', 18), on: { click: () => host.navigate('#/settings') } });
   const head = h('header.home-top', settingsBtn, h('h1.home-title', 'Benchroom'), squares, createBtn);
   // bottom left (user): a note in one press; the day panel that was here (home-day.js) is put away for now
-  const quick = h('button.home-note', { type: 'button', title: 'Quick note', 'aria-label': 'Quick note', html: icon('edit', 14), on: { click: () => host.navigate('#/notes/new') } });
+  const quick = h('button.home-note', { type: 'button', title: 'Quick note', 'aria-label': 'Quick note', html: icon('quick-note', 24), on: { click: () => host.navigate('#/notes/new') } });
+  // bottom right (user, 2026-12-30): the same tab, mirrored; Quotes' only door
+  const quotes = h('button.home-quote', { type: 'button', title: 'Quotes', 'aria-label': 'Quotes', html: icon('quote', 24), on: { click: () => { arrive(); host.navigate('#/quotes'); } } });
 
   // ---------- the day in one line, with the AI summary behind it ----------
   const line = h('span.home-line', ' ');
@@ -275,7 +277,7 @@ export async function renderHome(root, host) {
 
   async function load() {
     paintFiles();
-    try { files = await drive.listFiles(); if (await seedStarter(files).catch(() => false)) files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); review.refresh(); door.fill(files).catch(() => {}); }
+    try { files = await drive.listFiles(); if (await seedStarter(files).catch(() => false)) files = await drive.listFiles(); synced.textContent = `Synced ${clock(new Date())}`; paintFiles(); review.refresh(); }
     catch (e) {
       if (e instanceof auth.AuthError) return;
       synced.textContent = 'Not synced';
@@ -292,9 +294,6 @@ export async function renderHome(root, host) {
     });
   }
 
-  // ---------- quotes: its only door (home-door.js) ----------
-  const door = createDoor(() => host.navigate('#/quotes'));
-
   // ---------- put it together ----------
   const summary = sec('home-day', h('div.home-bar', line, sumBtn), brief.el, review.el);
   // they come in ten seconds after the app was opened (user); their room is kept, so nothing moves when they do
@@ -302,16 +301,15 @@ export async function renderHome(root, host) {
   if (wait > 0) { summary.classList.add('home-wait'); setTimeout(() => { summary.classList.remove('home-wait'); if (summary.isConnected) build([line, sumBtn]); }, wait); }
   const main = h('div.home-main', h('div.home-col', summary), band,
     h('div.home-col', sec('home-files', filesBar, folders.el, list)));
-  const page = h('div.screen.tk-page.home-page', head, h('div.home-body', main, quick), door.el);
+  const page = h('div.screen.tk-page.home-page', head, h('div.home-body', main, quick, quotes));
   head.after(making.drawer);
   root.append(page);
   // the screen builds up one piece at a time; the rows take their turn once the files are here
-  const began = performance.now(), top = [settingsBtn, head.querySelector('.home-title'), squares, createBtn, quick, summary];
+  const began = performance.now(), top = [settingsBtn, head.querySelector('.home-title'), squares, createBtn, quick, quotes, summary];
   const bandAt = top.length * BEAT, under = [...band.querySelectorAll(':scope > :not(.home-chips), .home-tab'), filesBar.querySelector('.home-line2')];
   intro();
   build(top);
   build(under, bandAt);
-  build([door.el], bandAt + under.length * BEAT);
 
   find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); paintToday(); paintFiles(); });
   const onKey = e => {
@@ -342,7 +340,7 @@ export async function renderHome(root, host) {
   }
   scanAll().catch(() => {});
   if (!cached && briefingAuto() && files && aiOn()) runBrief();
-  return () => { gone = true; offStatus.forEach(off => off?.()); review.hide(); folders.destroy(); door.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); removeEventListener('benchroom-home', goHome); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
+  return () => { gone = true; offStatus.forEach(off => off?.()); review.hide(); folders.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); removeEventListener('benchroom-home', goHome); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
 }
 
 // a high five the first time Home opens in a sitting

@@ -46,7 +46,7 @@ A list of rows alone is flat (user, 2026-12-27). A big opening is several pieces
 - a code strip and a 3x3 pattern follow;
 - small squares jump off the pressed thing, and its little pattern steps through pictures.
 
-Home's Create a new file (web/home-make.js) and the Quotes door (web/home-door.js) are the examples.
+Home's Create a new file (web/home-make.js) is the example.
 
 The day summary (web/home-brief.js) adds **writing**: squares run along the head, a count climbs, each new word lands as
 a block before it is read, and the button that asked keeps its squares hopping until the reply is done. Use `typer()` from

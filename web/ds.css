@@ -10,7 +10,7 @@
   --ds-r1: 4px;                 /* small things: chips, checkboxes, keys, badges */
   --ds-r2: 4px;                 /* controls, cards, menus, windows */
   /* control heights */
-  --ds-h-sm: 28px; --ds-h-md: 36px; --ds-h-lg: 44px;
+  --ds-h-sm: 28px; --ds-h-md: 36px; --ds-h-lg: 44px; --ds-r-tab: 32px;
   /* type: mono for everything, headings in --head */
   --ds-fs-xs: 11px; --ds-fs-sm: 12px; --ds-fs-md: 14px; --ds-fs-lg: 16px; --ds-fs-xl: 20px; --ds-fs-2xl: 28px;
   /* spacing, a 4px grid */

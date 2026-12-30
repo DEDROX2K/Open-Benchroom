@@ -1,4 +1,4 @@
-/* Home's two playful buttons (home-make.js, home-door.js; docs/BOOT-SEQUENCE.md). Nothing eases: each frame is swapped. */
+/* Home's playful button (home-make.js; docs/BOOT-SEQUENCE.md). Nothing eases: each frame is swapped. */
 
 /* ---------- Create a new file: the button and its squares ---------- */
 .home-page .home-new { position: relative; gap: 12px; }
@@ -54,70 +54,7 @@
 @keyframes hm-slide { from { translate: 56px 0; visibility: hidden; } 1% { visibility: visible; } to { translate: 0 0; } }
 @media (max-width: 640px) { .hm-bits { display: none; } }
 
-/* ---------- the door to Quotes: data-s seed, rest, open, hover (the user's keyframes) ----------
-   Everything is placed from the bottom right corner; each step is the same pieces moved, three frames at a time.
-   The keyframe drawings are enlarged: sizes here are the app's own (a 36px button), not the drawing's pixels. */
-.qd-door { position: fixed; z-index: 20; right: 0; bottom: 0; width: 66px; height: var(--ds-h-md); padding: 0; border: 0; background: none; color: #E03C34; cursor: var(--cur-pointer, pointer); }
-.qd-door[data-s="rest"] { width: 40px; }
-.qd-door:is([data-s="open"], [data-s="hover"]) { width: 280px; }
-.qd-door > span { position: absolute; display: block; box-sizing: border-box; pointer-events: none; transition: right .24s, bottom .24s, width .24s, height .24s, visibility 0s .24s, clip-path .24s; }
-/* the four rings: flat in a row, standing up, or two thin ones by the mark */
-.qd-ring { bottom: 14px; width: 14px; height: 8px; border: 2px solid currentColor; border-radius: var(--ds-pill); animation: qd-born .24s backwards; }
-.qd-ring.r0 { right: 46px; background: currentColor; }
-.qd-ring.r1 { right: 37px; animation-delay: 80ms; }
-.qd-ring.r2 { right: 28px; animation-delay: .16s; }
-.qd-ring.r3 { right: 19px; animation-delay: .24s; }
-.qd-door:is([data-s="open"], [data-s="hover"]) .qd-ring { bottom: 0; height: var(--ds-h-md); }
-.qd-door:is([data-s="open"], [data-s="hover"]) .r0 { right: 264px; }
-.qd-door:is([data-s="open"], [data-s="hover"]) .r1 { right: 255px; }
-.qd-door:is([data-s="open"], [data-s="hover"]) .r2 { right: 246px; }
-.qd-door:is([data-s="open"], [data-s="hover"]) .r3 { right: 237px; }
-.qd-door[data-s="rest"] .qd-ring { bottom: 0; width: 6px; height: var(--ds-h-md); }
-.qd-door[data-s="rest"] .r0 { right: 50px; }
-.qd-door[data-s="rest"] :is(.r1, .r2, .r3) { right: 42px; }
-/* the line through them, and its stop */
-.qd-line { right: 12px; bottom: 17px; width: 5px; height: 2px; background: currentColor; animation: qd-born .24s .32s backwards; }
-.qd-line::after { content: ''; position: absolute; right: 0; top: -3px; width: 2px; height: 8px; background: currentColor; }
-.qd-door:is([data-s="open"], [data-s="hover"]) .qd-line { right: 218px; width: 46px; transition-delay: 80ms; }
-.qd-door[data-s="rest"] .qd-line { right: 42px; width: 0; visibility: hidden; }
-/* the red body: nothing at first, the mark alone at rest, the mark and its name when open */
-.qd-body { right: 0; bottom: 0; width: 0; height: var(--ds-h-md); overflow: hidden; border-radius: 4px 4px 0 0; background: currentColor; visibility: hidden; }
-.qd-door[data-s="rest"] .qd-body { width: 40px; visibility: visible; transition-delay: 80ms, 80ms, 80ms, 80ms, 0s, 0s; }
-.qd-door:is([data-s="open"], [data-s="hover"]) .qd-body { width: 208px; visibility: visible; transition-delay: .16s, .16s, .16s, .16s, 0s, 0s; }
-/* on their own red, so dark mode keeps them white (theme.js) */
-.qd-mark { position: absolute; left: 13px; top: 11px; display: grid; background: #E03C34; color: #fff; }
-.qd-label { position: absolute; left: 35px; top: 0; background: #E03C34; color: #fff; font: 400 var(--ds-fs-md)/36px var(--mono); white-space: nowrap; visibility: hidden; clip-path: inset(0 100% 0 0); transition: clip-path .24s, visibility 0s .24s; }
-.qd-door:is([data-s="open"], [data-s="hover"]) .qd-label { visibility: visible; clip-path: inset(0); transition: clip-path .24s .4s, visibility 0s .4s; }
-/* little steps on top of the body, and the pieces left under the rings at rest */
-.qd-bump { bottom: 36px; height: 2px; background: currentColor; visibility: hidden; }
-.qd-bump.b0 { right: 178px; width: 12px; }
-.qd-bump.b1 { right: 164px; width: 3px; height: 4px; }
-.qd-bump.b2 { right: 6px; width: 35px; }
-.qd-door:is([data-s="open"], [data-s="hover"]) .qd-bump { visibility: visible; transition-delay: .48s; }
-.qd-door[data-s="rest"] .b0 { right: 2px; width: 8px; visibility: visible; transition-delay: .24s; }
-.qd-under { right: 58px; bottom: 0; width: 12px; height: 2px; background: currentColor; visibility: hidden; }
-.qd-chip { right: 42px; bottom: 0; width: 3px; height: 6px; background: currentColor; visibility: hidden; }
-.qd-door[data-s="rest"] :is(.qd-under, .qd-chip) { visibility: visible; transition-delay: .24s; }
-/* pointed at: the barcode runs in from the right, then the count and its square */
-.qd-code { right: 0; bottom: 42px; width: 210px; height: 16px; visibility: hidden; clip-path: inset(0 0 0 100%); }
-.qd-code svg { display: block; }
-.qd-badge { right: 212px; bottom: 42px; width: 32px; height: 16px; background: currentColor; visibility: hidden; }
-.qd-count { display: block; color: #fff; font: 400 var(--ds-fs-sm)/16px var(--mono); text-align: center; }
-.qd-square { right: 244px; bottom: 58px; width: 16px; height: 16px; background: currentColor; visibility: hidden; }
-.qd-door > :is(.qd-code, .qd-badge, .qd-square) { transition: visibility 0s, clip-path .24s; }
-.qd-door[data-s="hover"] .qd-code { visibility: visible; clip-path: inset(0); }
-.qd-door[data-s="hover"] .qd-badge { visibility: visible; transition-delay: .24s; }
-.qd-door[data-s="hover"] .qd-square { visibility: visible; transition-delay: .32s; }
-/* drawn back to its mark, nothing else is left around it */
-.qd-door[data-s="rest"] > :is(.qd-ring, .qd-line, .qd-under, .qd-chip, .qd-bump) { visibility: hidden; }
-@keyframes qd-born { from { visibility: hidden; } to { visibility: visible; } }
-/* on a phone it rests as a wide tab, not a square */
-@media (max-width: 700px) {
-  .qd-door[data-s="rest"], .qd-door[data-s="rest"] .qd-body { width: 96px; }
-  .qd-door[data-s="rest"] .qd-mark { left: 41px; }
-}
-/* the chat button makes room for the door, and steps out of the way of the card */
+/* the chat button makes room for the quotes tab */
 /* (a class from app.js, not body:has(), which froze busy screens for seconds) */
-body.on-home .cd-fab { bottom: 48px; }
-body.on-home .app-chat { bottom: 92px; }
-body.door-open .cd-fab { visibility: hidden; }
+body.on-home .cd-fab { bottom: 68px; }
+body.on-home .app-chat { bottom: 112px; }

@@ -20,7 +20,7 @@ const MAP = {
   // the editor's toolbar
   'block-code': 'code-block', 'block-tabs': 'tab-group', 'block-table': 'table', 'block-panel': 'panel-warning', 'block-divider': 'divider-line',
   checklist: 'checklist', undo: 'undo', redo: 'redo', format: 'text', folder: 'folder', 'folder-open': 'folder-open',
-  lock: 'lock', copy: 'copy', trash: 'trash', edit: 'edit', collapse: 'minimize', expand: 'maximize', right: 'arrow-right', step: 'skip-forward',
+  'quick-note': 'quick-note', lock: 'lock', copy: 'copy', trash: 'trash', edit: 'edit', collapse: 'minimize', expand: 'maximize', right: 'arrow-right', step: 'skip-forward',
   dry: 'flask', home: 'home', search: 'search', canvas: 'dashboard', sidebar: 'sidebar', file: 'page', clock: 'clock',
   calendar: 'calendar', sparkles: 'ai-mark', 'ai-chat': 'ai-mark', 'chat-new': 'chat-new', up: 'arrow-up', bell: 'bell', check: 'check', task: 'checklist',
   grid: 'grid', list: 'list',
