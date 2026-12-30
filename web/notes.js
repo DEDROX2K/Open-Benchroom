@@ -1,14 +1,15 @@
 // Quick notes (user's design, 2026-12-29): a wall of note cards on a ball. It is drawn flat at rest and close up, rounds
 // into a globe as it moves or when seen from further off, coasts after you let go, a step at a
 // time (user, 2026-12-30), and goes round for ever once there are enough notes. A note is written in the one writing box, over the wall.
-import { h, icon, toast } from './ui.js';
+import { h, icon, toast, menu } from './ui.js';
 import { play } from './sound.js';
 import { build } from './game.js';
 import { mountWriter } from './writer.js';
 import { wheelMove } from './canvas-input.js';
 import { loadNotes, saveNotes, flushNotes } from './notes-store.js';
 import { watching } from './live.js';
-import { stack, tiles, lens, unlens, ballFor, wireRoutes, inkOn, isColour, WIDE, GAP } from './notes-model.js';
+import { readLink } from './notes-link.js';
+import { stack, tiles, lens, unlens, ballFor, wireRoutes, inkOn, isColour, loneLink, siteOf, WIDE, GAP } from './notes-model.js';
 import { isPhone } from './device.js';
 import { colorPicker } from './colorpicker.js';
 import { PALETTE } from './workbench-model.js';
@@ -234,11 +235,12 @@ export async function renderNotes(root, host, fresh) {
     readLook();
     const sharp = Math.min(2, devicePixelRatio || 1) * 1.25;
     cards = list.map(note => {
-      const { canvas: picture, height } = drawCard(note, when(note.updated), look, sharp);
+      const { canvas: picture, height } = drawCard(note, when(note.updated), look, sharp, shot(note.link?.image));
       return { note, height, texture: globe ? globe.card(picture) : picture };
     });
     shape = stack(cards.map(c => c.height), dotsOn() ? ROOMY : GAP);
-    keys.replaceChildren(...list.map((note, i) => h('button.nt-face', { type: 'button', on: { click: () => write(note), focus: () => show(i) } }, note.text.slice(0, 200))));
+    keys.replaceChildren(...list.map((note, i) => h('button.nt-face', { type: 'button', on: { click: () => write(note), focus: () => show(i) } }, note.link?.title || note.text.slice(0, 200))));
+    for (const note of list) if (note.link && !note.link.got) fill(note);
     if (!placed && wall.clientHeight) { // two across on a phone
       placed = true;
       if (wall.clientWidth < 2 * WIDE + GAP * 3) { base = zoom = (wall.clientWidth - GAP * 3) / (2 * WIDE + GAP); }
@@ -336,9 +338,58 @@ export async function renderNotes(root, host, fresh) {
     run();
   }, { passive: false });
 
+  // ---------- link tiles (notes-link.js) ----------
+  const shots = new Map(); // a tile's picture, loaded once; the wall is laid again when it arrives
+  function shot(src) {
+    if (!src) return null;
+    let img = shots.get(src);
+    if (!img) { img = new Image(); img.onload = () => page.isConnected && lay(); img.src = src; shots.set(src, img); }
+    return img.complete && img.naturalWidth ? img : null;
+  }
+  const reading = new Set(); // one try a visit: a computer without the Benchroom app leaves it for one that has it
+  async function fill(note) {
+    const url = note.link.url;
+    if (reading.has(url)) return;
+    reading.add(url);
+    const link = await readLink(url);
+    if (!link || note.deleted || note.link?.url !== url) return;
+    note.link = link; note.updated = Date.now(); saveNotes(); play('drop');
+    if (page.isConnected) lay();
+  }
+  /** What the words are now decides what the note is: nothing but an address is a tile. */
+  function tile(note) {
+    const url = loneLink(note.text);
+    if (!url) { delete note.link; return; }
+    if (note.link?.url !== url) note.link = { url, site: siteOf(url) };
+    note.text = url;
+  }
+  const open = url => window.open(url, '_blank', 'noopener');
+  function onLink(note) {
+    menu({ x: innerWidth / 2 - 90, y: innerHeight / 2 - 60 }, [
+      { label: 'Open link', icon: 'link', run: () => open(note.link.url) },
+      { label: 'Edit', icon: 'edit', run: () => write(note, true) },
+      { label: 'Delete', icon: 'trash', danger: true, run: () => {
+        const was = { text: note.text, link: note.link };
+        Object.assign(note, { deleted: true, text: '', link: undefined, updated: Date.now() }); saveNotes(); lay();
+        toast('Link deleted', { label: 'Undo', run: () => { Object.assign(note, was, { deleted: false, updated: Date.now() }); saveNotes(); if (page.isConnected) lay(); } }, 'delete');
+      } },
+    ]);
+  }
+  // a link pasted straight onto the wall becomes a tile there and then
+  const onPaste = e => {
+    if (sheet || e.target.closest?.('input, textarea, [contenteditable]')) return;
+    const url = loneLink(e.clipboardData?.getData('text/plain'));
+    if (!url) return;
+    e.preventDefault();
+    all.unshift({ id: id(), text: url, link: { url, site: siteOf(url) }, created: Date.now(), updated: Date.now() });
+    play('add'); saveNotes(); lay();
+  };
+  addEventListener('paste', onPaste);
+
   // ---------- one note ----------
-  async function write(note) {
+  async function write(note, asWords = false) {
     if (sheet) return;
+    if (note?.link && !asWords) return onLink(note);
     vx = vy = 0;
     const made = !note;
     if (made) { note = { id: id(), text: '', created: Date.now(), updated: Date.now() }; all.unshift(note); play('add'); }
@@ -375,10 +426,11 @@ export async function renderNotes(root, host, fresh) {
       shut = true; sheet = null; closePicker(); scrim.remove(); writer?.destroy(); removeEventListener('keydown', onKey, true);
       const at = all.indexOf(note);
       if (made && !note.text.trim()) all.splice(at, 1); // never saved, so no marker is needed
-      else if (deleted || !note.text.trim()) {
+      else if (!deleted && note.text.trim()) { tile(note); saveNotes(); }
+      else {
         const kept = note.text;
-        Object.assign(note, { deleted: true, text: '', updated: Date.now() }); saveNotes();
-        if (kept.trim()) toast('Note deleted', { label: 'Undo', run: () => { Object.assign(note, { deleted: false, text: kept, updated: Date.now() }); saveNotes(); if (page.isConnected) lay(); } }, 'delete');
+        Object.assign(note, { deleted: true, text: '', link: undefined, updated: Date.now() }); saveNotes();
+        if (kept.trim()) toast('Note deleted', { label: 'Undo', run: () => { Object.assign(note, { deleted: false, text: kept, updated: Date.now() }); tile(note); saveNotes(); if (page.isConnected) lay(); } }, 'delete');
       }
       history.replaceState(history.state, '', '#/notes');
       if (page.isConnected) lay();
@@ -386,6 +438,12 @@ export async function renderNotes(root, host, fresh) {
     const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.menu, .bn-suggestion-menu')) { e.stopPropagation(); if (picker) closePicker(); else close(); } };
     remove.onclick = () => close(true); done.onclick = () => close();
     scrim.addEventListener('pointerdown', e => { if (e.target === scrim) close(); });
+    // Enter after a link and nothing else: it is done, and becomes a tile
+    panel.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.shiftKey || !writer || !loneLink(writer.value)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      note.text = writer.value; note.updated = Date.now(); close();
+    }, true);
     addEventListener('keydown', onKey, true);
     sheet = { close };
     page.append(scrim);
@@ -406,6 +464,7 @@ export async function renderNotes(root, host, fresh) {
   if (fresh === 'new') write();
 
   const cleanup = () => {
+    removeEventListener('paste', onPaste);
     sheet?.close(); flushNotes(); sized.disconnect(); themed.disconnect(); cancelAnimationFrame(frame); clearTimeout(wheeled); clearInterval(walking);
     removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp);
   };

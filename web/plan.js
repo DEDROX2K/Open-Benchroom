@@ -5,7 +5,7 @@ import { createCalendar, createMonth } from './calendar-view.js';
 import { isPhone } from './device.js';
 import { h, icon, toast, screenTitle } from './ui.js';
 import { play } from './sound.js';
-import { game, late, show } from './game.js';
+import { game, late, show, still } from './game.js';
 import { fileItems, dotsButton, openFileMenu } from './file-menu.js';
 import { fileName, cleanTitle } from './files.js';
 import { renderWorkbench } from './workbench.js';
@@ -86,12 +86,24 @@ export async function renderPlan(root, host, fileId) {
   const span = { start: 0, count: 3 }; // the days picked on the strip
   let strip = null;
   const arrowed = (cls, label, run, text, mark) => h(`button.${cls}`, { type: 'button', 'aria-label': label, on: { click: run } }, text ? h('span', text) : null, h('span.pl-arrow', { html: icon(mark, 14) }));
+  // the wallpaper stays from one question to the next; it is only built the first time
+  const wall = late(h('div.pl-wall', { 'aria-hidden': 'true' }));
+  async function buildWall() {
+    show(wall);
+    if (still()) return;
+    // how much is hidden above and below: the middle pair of rows first, then a pair more each step
+    for (const hidden of [44, 32, 20, 8, 0]) {
+      if (hidden) wall.style.clipPath = `inset(${hidden}% 0)`; else wall.style.clipPath = '';
+      if (hidden) await g.beat(2);
+    }
+  }
   /** The question, what answers it, and the row in the corner that goes back or on. */
   async function ask(question, middle, foot) {
     strip?.stop();
     const words = g.say('h2', question);
     const body = late(h('div.pl-answers', middle)), row = late(h('div.pl-foot', foot));
-    main.replaceChildren(h('div.pl-ask', words, body, row));
+    main.replaceChildren(h('div.pl-ask', wall, words, body, row));
+    if (!wall.classList.contains('built')) { wall.classList.add('built'); buildWall(); }
     await words.enter();
     show(body); show(row);
   }

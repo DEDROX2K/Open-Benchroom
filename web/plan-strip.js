@@ -10,8 +10,8 @@ const PITCH = 88, TILE = 72, ROOM = 40; // a date and its gap; the date; the spa
 const DAYS = 366, ARRIVING = 12;
 // a short squash and back, in hard frames: how a date answers when it moves or is taken
 const HOP = [{ transform: 'scaleY(.4)' }, { transform: 'none' }], HOPPING = { duration: BEAT * 3, easing: 'steps(3, end)' };
-// the pixel bracket, in the drawing's own size (57 × 119); the right one is it mirrored
-const BRACKET = '<svg viewBox="0 0 57 119" width="41" height="86" fill="currentColor" aria-hidden="true"><path d="M0 11H18V6H29V0H57V8H29V13H18V106H29V111H57V119H29V113H18V108H0Z"/></svg>';
+// the pixel bracket (user's drawing, 23 × 115), shown 86 high; this is the right one, the left is it mirrored
+const BRACKET = '<svg viewBox="0 0 23 115" width="17" height="86" fill="currentColor" aria-hidden="true"><path d="M11 5H20V10H23V105H20V110H11V115H0V107H10V100H20V15H10V8H0V0H11V5Z"/></svg>';
 
 /** `picked` is { start (days from today), count }; `changed()` after every change. Returns { el, arrive(beat), slide(n), stop() }. */
 export function createStrip({ today, picked, changed }) {
@@ -51,8 +51,8 @@ export function createStrip({ today, picked, changed }) {
     });
     mark.style.left = `${centre(0)}px`;
     mark.hidden = centre(0) < 0 || centre(0) > width;
-    first.style.left = `${centre(picked.start) - TILE / 2 - 32}px`;
-    last.style.left = `${centre(Math.min(end(), reveal)) + TILE / 2 + 32 - 41}px`;
+    first.style.left = `${centre(picked.start) - TILE / 2 - 44}px`; // each is 44 to touch, its drawing hard against the dates
+    last.style.left = `${centre(Math.min(end(), reveal)) + TILE / 2}px`;
     for (const [node, i] of [[first, picked.start], [last, end()]]) {
       node.setAttribute('aria-valuenow', String(i));
       node.setAttribute('aria-valuetext', prettyDay(shiftDay(today, i)));

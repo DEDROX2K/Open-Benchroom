@@ -34,8 +34,51 @@ function lines(ctx, text, fonts, width) {
   return out;
 }
 
+/** At most `max` lines of `text` that fit `width`, the last one ending in … if there was more. */
+function fit(ctx, text, width, max) {
+  const out = [''];
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const next = out.at(-1) ? `${out.at(-1)} ${word}` : word;
+    if (ctx.measureText(next).width <= width) out[out.length - 1] = next;
+    else if (out.length < max && out.at(-1)) out.push(word);
+    else { out[out.length - 1] = `${out.at(-1) || word}…`; break; }
+  }
+  return out.map(l => { let s = l; while (s.length > 1 && ctx.measureText(s).width > width) s = `${s.slice(0, -2)}…`; return s; });
+}
+
+/** A link tile: the page's picture right across the top, then its name and where it is from. */
+function drawLink(note, date, look, scale, picture) {
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), link = note.link;
+  const tall = picture ? Math.round(Math.max(90, Math.min(300, WIDE * picture.naturalHeight / picture.naturalWidth))) : 0;
+  const bold = `700 14px ${look.mono}`, small = `400 12px ${look.mono}`;
+  ctx.font = bold;
+  const title = fit(ctx, link.title || note.text.replace(/^https?:\/\/(www\.)?/, ''), WIDE - PAD * 2, 3);
+  const height = tall + PAD + title.length * 20 + 8 + 16 + PAD;
+  canvas.width = Math.round(WIDE * scale); canvas.height = Math.round(height * scale);
+  ctx.scale(scale, scale);
+  const tint = isColour(note.color) ? note.color : '', ink = tint ? inkOn(tint) : look.ink;
+  ctx.beginPath(); ctx.roundRect(0, 0, WIDE, height, 4); ctx.clip();
+  ctx.fillStyle = tint || look.back; ctx.fillRect(0, 0, WIDE, height);
+  if (picture) { // fills the space, trimmed evenly where its shape differs
+    const k = Math.max(WIDE / picture.naturalWidth, tall / picture.naturalHeight), w = WIDE / k, h = tall / k;
+    ctx.drawImage(picture, (picture.naturalWidth - w) / 2, (picture.naturalHeight - h) / 2, w, h, 0, 0, WIDE, tall);
+    if (link.kind === 'video') {
+      ctx.fillStyle = '#0F0F0A'; ctx.beginPath(); ctx.roundRect(WIDE / 2 - 22, tall / 2 - 16, 44, 32, 4); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(WIDE / 2 - 6, tall / 2 - 8); ctx.lineTo(WIDE / 2 + 8, tall / 2); ctx.lineTo(WIDE / 2 - 6, tall / 2 + 8); ctx.fill();
+    }
+  }
+  ctx.textBaseline = 'middle';
+  let y = tall + PAD;
+  ctx.fillStyle = ink; ctx.font = bold;
+  for (const l of title) { ctx.fillText(l, PAD, y + 10); y += 20; }
+  ctx.fillStyle = tint ? ink : look.mute; ctx.font = small;
+  ctx.fillText(fit(ctx, `${link.site || ''}${link.site ? ' · ' : ''}${date}`, WIDE - PAD * 2, 1)[0], PAD, y + 16);
+  return { canvas, height };
+}
+
 /** { canvas, height }: the card `WIDE` wide, drawn `scale` times that for sharpness. look: { back, ink, mute, mono, head }. */
-export function drawCard(note, date, look, scale) {
+export function drawCard(note, date, look, scale, picture) {
+  if (note.link) return drawLink(note, date, look, scale, picture);
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
   const fonts = { body: `400 14px ${look.mono}`, bold: `700 14px ${look.mono}`, head: `400 20px ${look.head}`, date: `400 12px ${look.mono}` };
   const all = lines(ctx, note.text.slice(0, 900), fonts, WIDE - PAD * 2);

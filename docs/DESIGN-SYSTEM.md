@@ -168,3 +168,9 @@ corners it runs into are 0, the other two stay 4px. Never a rounded border. `tes
 clockwise round it. Put `.march-beckon` on the icon inside; it nudges the way the thing would go (`--nudge`, left by
 default). `--march-ink` colours the dashes, `--march-out` moves them out. Both live in `ds.css`, so shadow roots have
 them. Used by the All files tile while a file is carried, and by the delete buttons in tasks. No red washes.
+
+## Ink on green
+
+Whatever sits on the bright green (#00C875, #14D3A8), words or icons, is dark in both themes, never white or grey
+(user, 2026-12-30). Say the ink in the same rule as the green fill: dark mode (web/theme.js) keeps an ink only when
+its own rule paints the colour behind it.

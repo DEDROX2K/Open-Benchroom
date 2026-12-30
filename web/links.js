@@ -43,7 +43,8 @@ ${at(href)}::before { content: ''; display: inline-block; width: 14px; height: 1
     }).join('\n');
     if (style.textContent !== css) style.textContent = css;
   };
-  const soon = () => { frame ||= requestAnimationFrame(paint); };
+  let gone = false; // a page's icon can arrive after the writing box has closed
+  const soon = () => { if (!gone) frame ||= requestAnimationFrame(paint); };
   const watch = new MutationObserver(soon);
   watch.observe(mount, { subtree: true, childList: true, characterData: true });
   soon();
@@ -114,5 +115,5 @@ ${at(href)}::before { content: ''; display: inline-block; width: 14px; height: 1
   mount.addEventListener('paste', onPaste, true);
   mount.addEventListener('mousedown', onDown, true);
   mount.addEventListener('click', onClick, true);
-  return { destroy() { document.removeEventListener('selectionchange', soon); removeEventListener('pointerdown', unpick, true); removeEventListener('keydown', onEscape, true); watch.disconnect(); cancelAnimationFrame(frame); style.remove(); mount.removeEventListener('paste', onPaste, true); mount.removeEventListener('mousedown', onDown, true); mount.removeEventListener('click', onClick, true); } };
+  return { destroy() { gone = true; document.removeEventListener('selectionchange', soon); removeEventListener('pointerdown', unpick, true); removeEventListener('keydown', onEscape, true); watch.disconnect(); cancelAnimationFrame(frame); style.remove(); mount.removeEventListener('paste', onPaste, true); mount.removeEventListener('mousedown', onDown, true); mount.removeEventListener('click', onClick, true); } };
 }

@@ -8,6 +8,20 @@ export function mergeNotes(mine = [], theirs = []) {
   return [...by.values()].sort((a, b) => b.created - a.created);
 }
 
+/** The address, if that is all there is in this Markdown (as typed, <wrapped> or as [words](same)), else ''. */
+export function loneLink(md) {
+  const chip = /[\u2063\u2064]/.test(md || ''); // the writing box's own mark on a link it has named itself
+  let s = String(md || '').replace(/[\u2063\u2064\u200B]/g, '').trim();
+  const wrapped = /^\[([^\]]*)\]\(<?([^()\s>]+)>?\)$/.exec(s);
+  if (wrapped) { if (!chip && !/^(https?:\/\/|www\.)/i.test(wrapped[1].replace(/\\/g, ''))) return ''; s = wrapped[2]; }
+  s = s.replace(/^<|>$/g, '').replace(/\\([_*~.()\-#!&=?])/g, '$1');
+  if (/^www\./i.test(s)) s = `https://${s}`;
+  if (!/^https?:\/\/[^\s<>"'`]+$/i.test(s)) return '';
+  try { return new URL(s).hostname.includes('.') ? s : ''; } catch { return ''; }
+}
+
+export const siteOf = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+
 export const GAP = 12, WIDE = 240;
 const ENDLESS = 8; // fewer notes than this are shown once each: repeated, they would only look like copies
 
