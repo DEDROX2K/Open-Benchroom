@@ -1553,16 +1553,6 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .tc .nm-year.on { background: #14D3A8; color: #06503F; }
 .nm-year.on small { color: #06503F; }
 /* the first question: when you were born */
-.nm-born-box { width: min(480px, 100%); box-sizing: border-box; margin: auto; }
-.nm-born .ni-text { min-height: 0; }
-.nm-born-nav { display: flex; justify-content: space-between; gap: 8px; }
-.tc .nm-born-nav .nm-later { height: var(--ds-h-lg); gap: 12px; margin-left: auto; padding: 0 24px; border-radius: var(--ds-pill); background: #FFAC2F; color: #6B3A00; font-size: 16px; }
-.ni.nm-born .nm-born-box { padding: 0; background: none; text-align: center; }
-.nm-born-grid { display: grid; gap: 4px; }
-.nm-born-grid.years { grid-template-columns: repeat(5, 1fr); max-height: 320px; overflow-y: auto; }
-.nm-born-grid.months { grid-template-columns: repeat(3, 1fr); }
-.tc .nm-born .nm-cell { height: var(--ds-h-lg); flex: none; border: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 14px/20px var(--mono); }
-.tc .nm-born .nm-cell:is(:hover, :focus-visible) { background: #14D3A8; color: #06503F; }
 .nm-links { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .nm-link { display: grid; grid-template-columns: 112px minmax(0, 1fr) 28px; align-items: center; gap: 4px; }
 .nm .nm-link input.nm-word { height: var(--ds-h-sm); padding: 0 8px; font-size: 12px; }
@@ -1608,15 +1598,26 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 
 /* ---------- Throughline: how it works (web/compass/map-intro.js) ---------- */
 /* under the head, which stays */
-.ni { position: absolute; inset: 80px 0 0; z-index: 20; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 16px; overflow: auto; background: #EDEDEF; }
-.ni-box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; width: 100%; max-width: 960px; margin: auto; }
-.ni-art { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; min-height: 400px; padding: 24px; border-radius: 4px; background: #fff radial-gradient(#DDDDDF 1.5px, transparent 1.5px) 0 0 / 24px 24px; }
-.ni-say { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
-.ni-say .ci-name { margin: 0; letter-spacing: 0; background: #14D3A8; color: #06503F; }
-.ni-say .ci-card { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; padding-bottom: 24px; border-color: #14D3A8; }
-.ni-step { margin: 0; font: 400 12px/16px var(--mono); color: #6E6E73; }
-.tc .ni-title { margin: 0; font: 400 24px/28px var(--mono); letter-spacing: 0; }
-.ni-text { margin: 0; min-height: 120px; font: 400 16px/24px var(--mono); }
+/* Throughline's way in: the Compass stage (web/game.css), over the whole map */
+.tc .gm-stage.nm-way { z-index: 20; overflow: auto; }
+.gm-stage.nm-born { --gm-w: min(672px, calc(100vw - 96px)); }
+.nm-born .gm-answers { display: flex; flex-direction: column; gap: 8px; }
+.nm-months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.nm-months[hidden] { display: none; }
+.gm-stage .nm-month { height: var(--ds-h-lg); border-radius: 4px; background: #fff; color: #0F0F0A; }
+.gm-stage .nm-month:is(:hover, :focus-visible) { background: #14D3A8; color: #06503F; }
+.nm-born-nav { display: flex; justify-content: flex-end; gap: 8px; }
+.gm-stage .nm-born-nav button { height: var(--ds-h-lg); padding: 0 24px; }
+.gm-stage .nm-back { margin-right: auto; border-radius: 4px; background: #DDDDDF; color: #0F0F0A; }
+.gm-stage .nm-back[hidden] { display: none; }
+.gm-stage .nm-later { border-radius: var(--ds-pill); background: #FFAC2F; color: #6B3A00; }
+.gm-stage.nm-how { padding-top: 32px; }
+.nm-how .gm-strip, .nm-how .ni-art { flex: none; }
+.nm-how .gm-card { min-height: 200px; }
+.ni-words small { font: 400 12px/16px var(--mono); color: #6E6E73; }
+.ni-words h2 { margin: 4px 0 12px; }
+.ni-words p { margin: 0; font: 400 16px/24px var(--mono); color: #0F0F0A; }
+.ni-art { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; width: var(--gm-w); margin: 8px 0 0 55px; padding: 24px; border-radius: 4px; background: #fff; }
 .ni-ic { flex: none; display: inline-flex; color: var(--nm, #0F0F0A); }
 .ni-card, .ni-chip, .ni-task, .ni-day { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 44px; padding: 8px 12px 8px 16px; border-radius: 0 4px 4px 0; background: linear-gradient(var(--nm, #0F0F0A), var(--nm, #0F0F0A)) left / 4px 100% no-repeat #EDEDEF; font: 400 14px/20px var(--mono); }
 .ni-card > span:last-child { display: flex; flex-direction: column; min-width: 0; }
@@ -1635,19 +1636,8 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .ni-year { display: flex; align-items: center; gap: 12px; min-height: 56px; }
 .ni-year .ni-chip { flex: 0 1 200px; margin: 0; }
 .ni-year i { flex: 1; height: 2px; background: #9A9A9E; }
-.ni-dots { display: flex; gap: 4px; }
-.ni-dots i { width: 12px; height: 12px; border-radius: 4px; background: #DDDDDF; }
-.ni-dots i.on { background: #14D3A8; }
-.ni .nm-t-event, .ni .nm-t-repeat, .ni .nm-t-context { --nm: #0F0F0A; }
-.ni .nm-t-cost { --nm: #DF2F4A; }
-.ni .nm-t-excuse, .ni .nm-t-flip { --nm: #E8A100; }
-.ni .nm-t-aim, .ni .nm-t-turn { --nm: #22B455; }
-@media (max-width: 720px) {
-  .ni { align-items: flex-start; padding: 8px; }
-  .ni-box { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .ni-art { min-height: 0; padding: 16px; }
-  .ni-say .ci-card { padding: 16px; }
-  .ni-say .ci-name { padding-left: 16px; font-size: 16px; }
-  .tc .ni .ci-nav button { font-size: 16px; }
-}
-@media (max-width: 640px) { .ni { top: 64px; } .tc.nm .tc-title { font-size: 16px; } .nm .tc-title .ci-chip { display: none; } }
+.nm-way .nm-t-event, .nm-way .nm-t-repeat, .nm-way .nm-t-context { --nm: #0F0F0A; }
+.nm-way .nm-t-cost { --nm: #DF2F4A; }
+.nm-way .nm-t-excuse, .nm-way .nm-t-flip { --nm: #E8A100; }
+.nm-way .nm-t-aim, .nm-way .nm-t-turn { --nm: #22B455; }
+@media (max-width: 640px) { .nm-how .gm-strip { min-height: 0; } .nm-how .ni-art { width: auto; margin: 0; } .nm-how .gm-strip > .gm-pixels { display: none; } .nm-months { grid-template-columns: repeat(3, 1fr); } .tc.nm .tc-title { font-size: 16px; } .nm .tc-title .ci-chip { display: none; } }

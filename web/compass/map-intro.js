@@ -1,10 +1,9 @@
 // How Throughline works, shown the first time it opens and from the ? button: six short scenes, each a small drawing
 // built a piece at a time beside a few words (docs/GAME-FEEL.md). Nothing eases; arrows and buttons move between them.
-import { h } from '../ui.js';
-import { build, still } from '../game.js';
+import { h, icon } from '../ui.js';
+import { game, late, show, build } from '../game.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { TYPES, ZONES } from './map-data.js';
-import { ARROW } from '../target.js';
 
 const SEEN = 'benchroom.compass.map.intro';
 export const introSeen = () => { try { return !!localStorage.getItem(SEEN); } catch { return true; } };
@@ -49,16 +48,16 @@ const SCENES = [
 ];
 
 export function createIntro(done) {
-  let at = 0;
-  const stageArt = h('div.ni-art', { 'aria-hidden': 'true' });
-  // the same parts as Calibration's way in (calibrate-intro.js): the name on its strip, a card, Exit and Next
-  const step = h('p.ni-step'), title = h('div.ci-name', { role: 'heading', 'aria-level': '3' }), text = h('p.ni-text');
-  const dots = h('div.ni-dots', { 'aria-hidden': 'true' }, SCENES.map(() => h('i')));
-  const arrow = () => h('span.ci-arrow', { html: ARROW });
-  const back = h('button.ci-back', { type: 'button', on: { click: () => (at ? go(at - 1) : close()) } }, arrow(), h('span', 'Exit'));
-  const next = h('button.ci-go', { type: 'button', on: { click: () => (at === SCENES.length - 1 ? close() : go(at + 1)) } }, h('span', 'Next'), arrow());
-  const box = h('div.ni-box', stageArt, h('div.ni-say', title, h('div.ci-card.why', step, text, dots), h('div.ci-nav', back, next)));
-  const el = h('div.ni', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'How Throughline works', on: { keydown: e => {
+  // the same stage as the way into Compass: a card and its squares, the drawing under it, the arrows at the bottom
+  const g = game(), { beat, alive } = g;
+  let at = 0, turn = 0;
+  const art = h('div.ni-art', { 'aria-hidden': 'true' });
+  const sliver = late(h('div.gm-sliver', { 'aria-hidden': 'true' }));
+  const words = h('div.ni-words'), card = late(h('div.gm-card', words)), squares = g.squares();
+  const arrow = (cls, name, label, run) => late(h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label, html: icon(name, 21), on: { click: run } }));
+  const back = arrow('ob-prev', 'back', 'Back', () => (at ? go(at - 1) : close()));
+  const next = arrow('ob-next', 'right', 'Next', () => (at === SCENES.length - 1 ? close() : go(at + 1)));
+  const el = h('div.gm-stage.ob-screen.nm-way.nm-how', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'How Throughline works', on: { keydown: e => {
     if (e.key === 'ArrowRight') go(at + 1);
     else if (e.key === 'ArrowLeft') go(at - 1);
     else if (e.key === 'Escape') close();
@@ -67,27 +66,20 @@ export function createIntro(done) {
       e.preventDefault(); all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
     } else return;
     e.preventDefault(); e.stopPropagation();
-  } } }, box);
+  } } }, h('div.gm-strip', sliver, card, squares.el), art, h('div.ob-arrows', back, next));
 
-  let timers = [];
-  function go(to) {
+  async function go(to) {
     at = Math.max(0, Math.min(SCENES.length - 1, to));
-    const scene = SCENES[at];
-    timers.forEach(clearTimeout); timers = [];
-    stageArt.replaceChildren(...scene.art());
-    stageArt.dataset.scene = String(at);
-    step.textContent = `${at + 1} of ${SCENES.length}`;
-    title.textContent = scene.title;
-    // the words form one by one
-    const words = scene.text.split(' ').map(w => h('span.ni-word', w));
-    text.replaceChildren(...words.flatMap(w => [w, ' ']));
-    if (!still()) words.forEach((w, i) => { w.classList.add('gm-later'); timers.push(setTimeout(() => w.classList.remove('gm-later'), 400 + i * 80)); });
-    // the drawing, a piece at a time
-    build(stageArt.children, 160, 240);
-    [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= at));
-    back.lastChild.textContent = at ? 'Back' : 'Exit';
-    next.firstChild.textContent = at === SCENES.length - 1 ? 'Start' : 'Next';
+    const scene = SCENES[at], mine = ++turn;
+    const title = g.say('h2', scene.title), text = g.say('p', scene.text);
+    words.replaceChildren(h('small', `${at + 1} of ${SCENES.length}`), title, text);
+    art.replaceChildren(...scene.art());
+    build(art.children, 160, 240);
+    back.title = at ? 'Back' : 'Exit'; back.setAttribute('aria-label', back.title);
+    next.title = at === SCENES.length - 1 ? 'Start' : 'Next'; next.setAttribute('aria-label', next.title);
     next.focus({ preventScroll: true });
+    await title.enter(); if (mine !== turn || !alive()) return;
+    await text.enter();
   }
   function close() {
     try { localStorage.setItem(SEEN, '1'); } catch { /* shown again next time */ }
@@ -96,7 +88,12 @@ export function createIntro(done) {
 
   return {
     el,
-    start() { build([box]); go(0); },
-    destroy() { timers.forEach(clearTimeout); el.remove(); },
+    async start() {
+      await beat(); if (!alive()) return;
+      show(sliver); await beat(); show(card); show(back); show(next); await beat(2);
+      squares.pattern();
+      go(0);
+    },
+    destroy() { g.destroy(); el.remove(); },
   };
 }

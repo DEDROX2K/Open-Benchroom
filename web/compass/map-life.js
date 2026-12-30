@@ -1,38 +1,62 @@
 // Throughline's two questions of time (user, 2026-12-29): when you were born, asked once, and "when was it?", answered
 // by pressing or dragging along your own years. The maths is in map-data.js; what is kept is data.map.born and n.when.
-import { h, icon } from '../ui.js';
-import { build } from '../game.js';
+import { h } from '../ui.js';
+import { game, late, show, build } from '../game.js';
 import { play as sound } from '../sound.js';
 import { whenText, yearsOf } from './map-data.js';
-import { ARROW } from '../target.js';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(undefined, { month: 'long' }));
 
-/** The first screen: the year, then the month, one at a time. done({ y, m }) or done(null) for "not now". */
+/**
+ * The first screen, played as the way into Compass is (intro.js): the question on its card, the squares, the answer
+ * underneath. The year is written, then the month is pressed. done({ y, m }) or done(null) for "not now".
+ */
 export function createBirth({ today, done }) {
-  const now = Number(today.slice(0, 4));
-  const title = h('h3.ni-title'), grid = h('div.nm-born-grid');
-  const back = h('button.ci-back', { type: 'button', on: { click: () => askYear() } }, h('span.ci-arrow', { html: ARROW }), h('span', 'Back'));
-  const skip = h('button.nm-later', { type: 'button', on: { click: () => done(null) } }, h('span', { html: icon('right', 14) }), h('span', 'Not now'));
-  const el = h('div.ni.nm-born', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'When were you born?' },
-    h('div.ni-say.nm-born-box', title, h('p.ni-text', 'Your childhood, teens and the years after fill themselves in from this. It stays in your own Compass file.'), grid, h('div.nm-born-nav.ci-nav', back, skip)));
-  const cell = (text, run) => h('button.nm-cell', { type: 'button', on: { click: run } }, text);
-  function askYear() {
-    title.textContent = 'Which year were you born?';
-    back.hidden = true;
-    grid.className = 'nm-born-grid years';
-    grid.replaceChildren(...Array.from({ length: 83 }, (_, i) => now - 8 - i).map(y => cell(String(y), () => askMonth(y))));
-    grid.scrollTop = 0;
+  const g = game(), { beat, alive } = g;
+  const now = Number(today.slice(0, 4)), first = now - 100, latest = now - 8;
+  const sliver = late(h('div.gm-sliver', { 'aria-hidden': 'true' }));
+  const words = h('div'), card = late(h('div.gm-card', words)), squares = g.squares();
+  const input = late(h('input.gm-input', { type: 'text', inputmode: 'numeric', maxlength: 4, placeholder: 'Enter the year', 'aria-label': 'The year you were born', autocomplete: 'off', on: { input: () => { input.value = input.value.replace(/\D/g, ''); } } }));
+  const send = g.button('button.gm-send', 'send', 'Send', { type: 'submit' });
+  const form = h('form.gm-form', { on: { submit: e => {
+    e.preventDefault();
+    const y = Number(input.value);
+    if (y < first || y > latest) return input.focus();
+    askMonth(y);
+  } } }, input, send);
+  const months = h('div.nm-months', { hidden: true });
+  const back = g.button('button.nm-back', 'back', 'Back', { on: { click: () => askYear() } });
+  const skip = g.button('button.nm-later', 'right', 'Not now', { on: { click: () => done(null) } });
+  const nav = h('div.nm-born-nav', back, skip);
+  const el = h('div.gm-stage.nm-way.nm-born', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'When were you born?' },
+    h('div.gm-strip', sliver, card, squares.el), h('div.gm-answers', form, months, nav));
+
+  const ask = text => { const line = g.say('h2', text); words.replaceChildren(line); return line; };
+  async function askYear() {
+    back.hidden = true; months.hidden = true; form.hidden = false;
+    const line = ask('Which year were you born? Your childhood and teens fill themselves in from it.');
+    await line.enter(); if (!alive()) return;
+    show(input); input.focus({ preventScroll: true }); await send.enter();
   }
-  function askMonth(y) {
-    title.textContent = `And the month, in ${y}?`;
-    back.hidden = false;
-    grid.className = 'nm-born-grid months';
-    grid.replaceChildren(...MONTHS.map((name, i) => cell(name, () => done({ y, m: i + 1 }))));
-    build(grid.children);
+  async function askMonth(y) {
+    form.hidden = true; back.hidden = false; months.hidden = false;
+    months.replaceChildren(...MONTHS.map((name, i) => h('button.nm-month', { type: 'button', on: { click: () => done({ y, m: i + 1 }) } }, name)));
+    build(months.children);
+    squares.fill();
+    ask(`And the month, in ${y}?`).enter();
+    await back.enter();
   }
-  askYear();
-  return { el, start: () => { build([el.firstChild]); grid.firstChild?.focus({ preventScroll: true }); }, destroy: () => el.remove() };
+
+  return {
+    el,
+    async start() {
+      await beat(); if (!alive()) return;
+      show(sliver); await beat(); show(card); await beat(2);
+      squares.pattern(); skip.enter();
+      await askYear();
+    },
+    destroy() { g.destroy(); el.remove(); },
+  };
 }
 
 /**
