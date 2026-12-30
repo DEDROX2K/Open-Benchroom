@@ -12,15 +12,18 @@ export function progress(files, now = new Date()) {
   const recent = stamp => { const t = Date.parse(stamp); return t >= since && t <= now.getTime(); };
   const cards = { completed: [], updated: [], created: [], due: [] }, status = new Map();
   const priority = BUILTIN_PRIORITY.map(l => ({ name: l.name, color: l.color, tasks: [] }));
+  const labels = {};   // each list's own, for changing a task from the full view
   let total = 0, unranked = 0;
   for (const f of files) {
     const S = normalizeWorkbench(f.raw), done = doneId(S);
+    labels[f.fileId] = { status: S.labels.status, priority: S.labels.priority, done };
     // the times are taken from the file itself: the normaliser makes up "now" for a task that has none
     const kept = new Map((f.raw?.groups || []).flatMap(g => g?.items || []).map(i => [i?.id, i]));
     for (const item of S.groups.flatMap(g => g.items)) {
       if (!item.name.trim()) continue;
       const was = kept.get(item.id) || {}, isDone = !!done && item.status === done;
-      const task = { name: item.name, fileId: f.fileId, list: f.title };
+      const task = { id: item.id, name: item.name, fileId: f.fileId, list: f.title, section: S.groups.find(g => g.items.includes(item)).name,
+        status: item.status, priority: item.priority, date: item.date, notes: item.notes, done: isDone };
       total++;
       if (isDone && recent(was.doneAt)) cards.completed.push(task);
       if (recent(was.createdAt)) cards.created.push(task);
@@ -35,7 +38,7 @@ export function progress(files, now = new Date()) {
   }
   // to do first, done last
   const place = s => (s.name === NONE.name ? 0 : s.done ? 2 : 1);
-  return { total, cards, status: [...status.values()].sort((a, b) => place(a) - place(b) || b.tasks.length - a.tasks.length), priority, unranked };
+  return { total, labels, cards, status: [...status.values()].sort((a, b) => place(a) - place(b) || b.tasks.length - a.tasks.length), priority, unranked };
 }
 
 /** `squares` shared out between counts by size, every count that is more than nothing getting at least one. */

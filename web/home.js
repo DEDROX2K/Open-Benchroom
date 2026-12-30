@@ -11,6 +11,7 @@ import { build, still, BEAT } from './game.js';
 import { makeBriefing, cachedBriefing, briefingAuto, unfence, gather } from './briefing.js';
 import { createBriefView, bornButton } from './home-brief.js';
 import { createProgress } from './home-progress.js';
+import { wantTask } from './spot.js';
 import { aiState } from './ai-button.js';
 import { typer } from './typer.js';
 import { AiThread } from './aichat.js';
@@ -133,7 +134,7 @@ export async function renderHome(root, host) {
     briefNote.textContent = `Updated ${clock(new Date(b.at))}`;
     ready(true);
   };
-  const review = createProgress({ files: () => files, open: id => open(id, 'workbench') });
+  const review = createProgress({ files: () => files, open: (fileId, taskId) => { wantTask(fileId, taskId); open(fileId, 'workbench'); } });
   function relabel() {
     sumBtn.hidden = !aiOn() && !briefCtl && !brief.isOpen;
     name(sumBtn, briefCtl ? 'Writing your summary' : brief.isOpen ? 'Hide summary' : lastBrief ? 'Show summary' : 'Summarize my day');
@@ -359,7 +360,7 @@ export async function renderHome(root, host) {
 
   find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); paintToday(); paintFiles(); });
   const onKey = e => {
-    if (e.target.closest?.('input.rename') || document.querySelector('.cmd, .dlg-scrim') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest?.('input.rename') || document.querySelector('.cmd, .dlg-scrim, .hp-full') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const names = [...root.querySelectorAll('.home-page button.home-name')].filter(b => b.offsetParent);
       if (!names.length || (e.target !== find && e.target !== document.body && !names.includes(e.target))) return;

@@ -23,6 +23,7 @@ import { ChatPanel } from './doc-chat.js';
 import { mountWriter } from './writer.js';
 import { carry } from './carry.js';
 import { createCalendar, createMonth } from './calendar-view.js';
+import { pointAt, stopPointing } from './spot.js';
 import { themeSheet } from './theme.js';
 import { createTimePicker, timeLabel } from './time-picker.js';
 import { BLEEPS } from './bleeps.js';
@@ -1756,7 +1757,24 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     closeAi();
     return flush(); // the write continues after this screen is gone
   };
-  cleanup.onHide = () => { closePop(); pager?.hide(); flush(); };
+  cleanup.onHide = () => { stopPointing(); closePop(); pager?.hide(); flush(); };
+  // Sent here for one task (spot.js): bring its row into view and point at it. `stale` when the list was already open.
+  cleanup.locate = embed ? null : async (id, stale) => {
+    if (stale) await cleanup.onPoll().catch(() => {});
+    const { g, i } = findItem(id);
+    if (!i) return toast('That task isn’t in this list any more.');
+    const row = () => sheet.querySelector(`.row--item[data-id="${CSS.escape(id)}"]`);
+    if (view !== 'list' || !row()) { // on another page, in a shut section, filtered out, or the calendar is up
+      view = 'list'; flt.clear(); query = ''; dock.querySelector('input').value = '';
+      g.collapsed = false; page = g.page || 0; localStorage.setItem(PAGE_KEY, page);
+      render();
+    }
+    const at = row(); if (!at) return;
+    at.scrollIntoView({ block: 'center' });
+    // the rows are still arriving: point once this one is there
+    await Promise.race([Promise.allSettled(at.getAnimations().map(a => a.finished)), new Promise(done => setTimeout(done, 3000))]);
+    if (at.isConnected && screen.offsetParent) pointAt(at);
+  };
   // the same list changed somewhere else: take it in, unless something of ours is still on its way or open
   const busy = () => dirty || sending || gone || pop || drawerId;
   cleanup.onPoll = embed ? null : async () => {

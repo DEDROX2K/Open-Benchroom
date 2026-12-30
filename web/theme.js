@@ -97,7 +97,10 @@ const sheets = new Set();   // sheets that belong to shadow roots
 export function themeSheet(sheet) { sheets.add(sheet); if (theme() === 'dark') walk(sheet.cssRules); return sheet; }
 
 function paintAll() {
-  for (const s of [...document.styleSheets, ...sheets]) { try { walk(s.cssRules); } catch { /* fonts from another site */ } }
+  for (const s of [...document.styleSheets, ...sheets]) {
+    if (s.ownerNode?.dataset.themeOwn !== undefined) continue;   // it writes its own dark (color-panel.js)
+    try { walk(s.cssRules); } catch { /* fonts from another site */ }
+  }
 }
 function unpaint() {
   for (const [style, text] of kept) style.cssText = text;

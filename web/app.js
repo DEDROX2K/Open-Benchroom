@@ -44,6 +44,7 @@ import { build } from './game.js';
 import { offerFullscreen } from './immerse.js';
 import { renderLost } from './lost.js';
 import { installMoments } from './moments.js';
+import { wantedTask } from './spot.js';
 import { installHaptics } from './haptics.js';
 import './spell.js';
 import { oops } from './oops.js';
@@ -209,6 +210,7 @@ async function route() {
     document.title = live.title || 'Benchroom';
     try { live.cleanup?.onShow?.(); } catch (e) { console.error(e); }
     host.emit('routed', parts);
+    pointOut(live, parts, true);
     return;
   }
   document.body.classList.toggle('on-home', !parts.length);
@@ -265,6 +267,12 @@ async function route() {
   }
   if (!isFile && !failed) buildIn(box, parts[0], 0);
   host.emit('routed', parts);
+  pointOut(mine, parts);
+}
+// a task was asked for by name (spot.js): its list points at it
+function pointOut(view, parts, stale) {
+  const id = parts[0] === 'workbench' && view.cleanup?.locate && wantedTask(parts[1]);
+  if (id) view.cleanup.locate(id, stale).catch(e => console.error(e));
 }
 // A new file's loading screen goes up at the press (loading.js `opening`) and comes down once its screen is here.
 addEventListener('hashchange', () => route().finally(arrivedAt));

@@ -1010,3 +1010,8 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 .drawer__head .lbl.is-empty::after { content: 'Status'; font: 12px var(--mono); }
 .drawer__head .lbl + .x { margin-left: 0; }
 @media (max-width: 700px) { .drawer__head .drawer__name { flex: 1 1 0; min-width: 0; padding: 0 8px; } .drawer__head .lbl { min-width: 88px; padding: 0 8px; } }
+
+/* the task you were sent to (spot.js): marching ants round its row, a pixel arrow knocking at its name */
+.group .row--item.is-spot { position: relative; z-index: 3; --march-ink: #0F0F0A; --march-out: -2px; }
+.spot-arrow { position: absolute; top: calc(50% - 14px); z-index: 4; display: block; width: 32px; height: 28px; color: #E03C34; pointer-events: none; }
+.spot-arrow svg { display: block; }
