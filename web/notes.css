@@ -2,7 +2,8 @@
 .nt-screen { position: relative; display: flex; flex: 1; min-height: 0; height: 100%; overflow: hidden; background: #EDEDEF; }
 .nt-wall { position: relative; flex: 1; overflow: hidden; touch-action: none; user-select: none; cursor: var(--cur-grab, grab); }
 .nt-wall.is-held, .nt-wall.is-held .nt-face { cursor: var(--cur-grabbing, grabbing); }
-.nt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nt-canvas, .nt-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nt-wires { pointer-events: none; }
 /* what a card on the canvas looks like: notes-card.js reads these, so dark mode reaches the drawing too */
 .nt-probe { position: absolute; visibility: hidden; background: #fff; color: #0F0F0A; font-family: var(--mono); }
 .nt-probe span { color: #6E6E73; }
@@ -12,7 +13,13 @@
 .nt-tool { display: flex; align-items: center; justify-content: center; width: 44px; height: var(--ds-h-lg); padding: 0; border: 0; border-radius: 4px; background: #D9D9D9; color: #0F0F0A; }
 .nt-tool.nt-new, .nt-tool.nt-done { background: #0F0F0A; color: #fff; }
 .nt-scrim { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .5); }
-.nt-sheet { display: flex; flex-direction: column; width: min(560px, 100%); height: min(440px, 100%); border-radius: 4px; background: #fff; }
+.nt-sheet { position: relative; display: flex; flex-direction: column; width: min(440px, 100%); height: min(340px, 100%); border-radius: 4px; background: #fff; }
+/* a note with a colour wears it flat and strong, with whichever ink reads on it, as labels do (user, 2026-12-30) */
+.nt-sheet.tinted { background: var(--nt); }
+.nt-sheet.tinted :is(.doc-editor, .bn-editor, .bn-editor *) { color: var(--nt-ink) !important; }
+.nt-right { display: flex; gap: 4px; }
+.nt-pick { position: absolute; right: 8px; bottom: 60px; z-index: 6; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 140px); overflow: auto; padding: 8px; border-radius: 4px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .24); }
+.nt-plain { height: var(--ds-h-md); border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); }
 .nt-writer { flex: 1; min-height: 0; overflow: auto; padding: 16px 16px 16px 48px; }
 .nt-writer .doc-editor, .nt-writer .doc-editor .bn-editor { min-height: 100%; padding-bottom: 0; }
 .nt-writer .doc-editor .bn-editor { padding-inline: 0; }

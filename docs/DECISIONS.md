@@ -311,3 +311,9 @@ Instructions buttons there are icons only.
 - The desktop app still asks you to continue after an hour.
 - 2026-12-29 (user): Home's day panel is put away for now (home-day.js is kept); its place bottom left is a quick note button. Quick notes live in one Drive file (`Quick notes.json`) and show as a wall of cards at `#/notes` that is pushed, zoomed and bends into a ball while moving.
 - 2026-12-29 (user): the quick notes wall is a globe drawn with WebGL2 (no library): cards curve through a lens, it coasts after a push, clicks onto the nearest card (Throughline's sounds), goes round for ever from 8 notes up and is a bigger ball on wide screens. It is an exception to stepped motion.
+
+## 2026-12-30: Quick notes get colours and wires (user)
+
+A note can be given any colour (ink turns black or white to suit). On a computer the cards stand further apart and each
+has a node dot: drag it to another card to wire them, as in Throughline; press a wire to remove it. The settle onto a
+card after a push is now smooth, not stepped.

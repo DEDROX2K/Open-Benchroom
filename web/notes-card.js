@@ -1,5 +1,5 @@
 // A note as a picture, for the wall: its words drawn the way the card looks, in the colours and type the page is using.
-import { WIDE } from './notes-model.js';
+import { WIDE, inkOn, isColour } from './notes-model.js';
 
 const PAD = 16, TALL = 280, MARK = /(\*\*[^*]+\*\*)/;
 const plain = s => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '(picture)').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/<[^>]+>|\\(?=\W)|`|~~/g, '').replace(/(^|\W)[*_](?=\S)([^*_]+)[*_](?=\W|$)/g, '$1$2');
@@ -46,13 +46,14 @@ export function drawCard(note, date, look, scale) {
   height += PAD * 2 + 24 + (more ? 20 : 0);
   canvas.width = Math.round(WIDE * scale); canvas.height = Math.round(height * scale);
   ctx.scale(scale, scale);
-  ctx.fillStyle = look.back; ctx.beginPath(); ctx.roundRect(0, 0, WIDE, height, 4); ctx.fill();
+  const tint = isColour(note.color) ? note.color : '', ink = tint ? inkOn(tint) : look.ink;
+  ctx.fillStyle = tint || look.back; ctx.beginPath(); ctx.roundRect(0, 0, WIDE, height, 4); ctx.fill();
   ctx.textBaseline = 'middle';
   let y = PAD;
   for (const l of all.slice(0, shown)) {
     if (!l.space) {
       let x = PAD + l.indent;
-      ctx.fillStyle = look.ink;
+      ctx.fillStyle = ink;
       if (l.mark) { ctx.font = fonts.body; ctx.fillText(l.mark, PAD, y + 10); }
       for (const r of l.runs) {
         ctx.font = l.size === 'head' ? fonts.head : r.bold ? fonts.bold : fonts.body;
@@ -61,7 +62,8 @@ export function drawCard(note, date, look, scale) {
     }
     y += tall(l);
   }
-  ctx.fillStyle = look.mute;
+  ctx.fillStyle = tint ? ink : look.mute;
+  if (tint) ctx.globalAlpha = 0.75;
   if (more) { ctx.font = fonts.body; ctx.fillText('…', PAD, y + 10); }
   ctx.font = fonts.date; ctx.fillText(date, PAD, height - PAD - 6);
   return { canvas, height };

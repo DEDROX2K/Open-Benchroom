@@ -428,6 +428,14 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .writer > .pg-tools.pg-tools { row-gap: 2px; }
 .writer .doc-editor { min-width: 0; padding-left: 40px; overflow-wrap: anywhere; }   /* 40px on the left is where the + and drag handles live */
 .writer .doc-editor .bn-editor { min-height: 160px; padding-bottom: 24px; }
+/* a finger has no + or drag handle to hover for, so no room is kept for them on the left (user, 2026-12-30) */
+@media (max-width: 700px), (pointer: coarse) {
+  .writer .doc-editor, .nt-writer .doc-editor { padding-left: 0; }
+  .writer .bn-side-menu { display: none; }
+  .nt-writer.writer { padding: 16px; }
+  .writer[slot="notes"] .doc-editor { padding-inline: 16px; }
+  .set-writer.writer { padding-left: 8px; }
+}
 .nb-writer { margin: 4px 10px; min-height: 60px; max-height: 420px; overflow: auto; }
 .nb-writer .doc-editor { padding: 4px 4px 0; }
 .nb-writer .doc-editor .bn-editor { min-height: 56px; padding-bottom: 8px; font-size: 14px; }
