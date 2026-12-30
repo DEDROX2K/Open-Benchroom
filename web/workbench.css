@@ -522,7 +522,7 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 .group .tbl .row > .col-cost { grid-column: var(--c-cost); }
 .group .tbl .row > .col-time { grid-column: var(--c-time); grid-row: 1; }
 .timecell { display: flex; align-items: center; justify-content: center; min-width: 0; }
-.timein { width: 100%; height: 28px; box-sizing: border-box; border: 0; border-radius: 4px; background: transparent; color: inherit; font: 400 14px/1 var(--mono); text-align: center; }
+.timein { width: 100%; height: 28px; box-sizing: border-box; border: 0; border-radius: 4px; background: transparent; color: inherit; font: 400 14px/1 var(--mono); text-align: center; white-space: nowrap; padding: 0; cursor: var(--cur-pointer, pointer); }
 .timein:hover, .timein:focus { background: #fff; outline: none; }
 .wb-root.is-embed { padding: 0 0 8px; }
 .wb-root.is-embed .wb-dock { display: none; }
@@ -991,6 +991,7 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 
 /* ---------- the date picker (user's drawing, 2026-12-27) ---------- */
 .pop--date { width: max-content; padding: 8px; }
+.pop--time { width: max-content; padding: 12px; }
 
 /* a dragged task from the chat is over this section (chatCtx.tasks in workbench.js) */
 .group.is-drop { outline: 2px dashed #06705A; outline-offset: 4px; border-radius: 4px; }

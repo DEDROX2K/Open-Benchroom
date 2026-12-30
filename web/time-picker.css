@@ -1,0 +1,19 @@
+/* The time picker (web/time-picker.js). Light only: theme.js makes the dark one, and keeps white ink on the green
+   because the green is written out where the ink is. */
+.tp { display: grid; gap: 12px; width: 240px; font-family: var(--mono); color: #16171F; }
+.tp-top { display: flex; align-items: center; gap: 8px; }
+.tp input.tp-box { width: 72px; height: 76px; box-sizing: border-box; padding: 0; border: 0; border-radius: 4px; background: #EDEDEF; color: #16171F; font: 400 28px/1 var(--mono); text-align: center; }
+.tp input.tp-box.on { background: #078066; color: #fff; }
+.tp-colon { font-size: 28px; line-height: 1; }
+.tp-halves { display: grid; gap: 4px; margin-left: auto; }
+.tp-half, .tp-btn { height: 36px; border: 0; border-radius: 4px; background: #EDEDEF; color: #16171F; font: 400 12px var(--mono); text-transform: uppercase; cursor: var(--cur-pointer, pointer); }
+.tp-half { width: 52px; }
+.tp-half.on { background: #16171F; color: #fff; }
+.tp-dial { position: relative; width: 240px; height: 240px; border-radius: 4px; background: #EDEDEF; touch-action: none; user-select: none; cursor: var(--cur-pointer, pointer); }
+.tp-nums span, .tp-knob { position: absolute; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 4px; font: 400 14px var(--mono); }
+.tp-knob { background: #078066; color: #fff; }
+.tp-hand { position: absolute; left: 119px; top: 46px; width: 2px; height: 74px; background: #078066; transform-origin: 50% 100%; }
+.tp-pin { position: absolute; left: 116px; top: 116px; width: 8px; height: 8px; background: #078066; }
+.tp-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.tp-btn { min-width: 72px; padding: 0 12px; }
+.tp-done { background: #16171F; color: #fff; }

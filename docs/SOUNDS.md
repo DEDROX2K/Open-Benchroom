@@ -24,7 +24,7 @@ switching models `refresh` · AI server lost `disconnect`, back `connect` · sig
 ## Paper
 
 A file sliding into a folder `swipe`, then `drop` · a folder opening `refresh` · the pages of a file spreading out
-`swipe` · turning or adding a page `shutter` · going into a board and back, with the pixel ripple, `swipe`.
+`swipe` · turning or adding a page `shutter`.
 
 ## Materials
 

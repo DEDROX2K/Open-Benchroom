@@ -23,12 +23,13 @@ import { mountWriter } from './writer.js';
 import { carry } from './carry.js';
 import { createCalendar, createMonth } from './calendar-view.js';
 import { themeSheet } from './theme.js';
+import { createTimePicker, timeLabel } from './time-picker.js';
 import { BLEEPS } from './bleeps.js';
 import { SHUT, BEAT, still as calm } from './game.js';
 import { leftEmpty } from './rows.js';
 import { pageSheets } from './sheets.js';
 import {
-  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, parseTime, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
+  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
 
 // a task's description, the user's own drawing (2026-12-29): slim lines while there is none, heavier once written
 const lines = (cls, y, h) => `<g class="${cls}">${y.map((v, n) => `<rect y="${v}" width="${n < 2 ? 16 : 10.5}" height="${h}"/>`).join('')}</g>`;
@@ -37,7 +38,7 @@ const DESC_ICON = `<svg class="desc-ic" viewBox="0 0 16 9" width="16" height="9"
 
 // The stylesheet is fetched once and adopted by the shadow root, so the screen never shows unstyled for a moment.
 let cssPromise = null;
-const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'colorpicker.css', 'workbench.css', 'tasks-custom.css', 'calendar-view.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return themeSheet(c); });
+const sheetCss = () => cssPromise ??= Promise.all(['icons.css', 'ds.css', 'colorpicker.css', 'workbench.css', 'tasks-custom.css', 'calendar-view.css', 'time-picker.css'].map(f => fetch(f).then(r => r.text()))).then(t => { const c = new CSSStyleSheet(); c.replaceSync(t.join('\n')); return themeSheet(c); });
 
 // `embed` puts the same table inside another file (a plan): { state, save(state), drag: { move(x, y, task), drop(x, y, task), leave() }, changed(),
 // filter(task) for what is on show, added(task) for a task made here }. It is always drawn Small there.
@@ -232,7 +233,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       <button class="date${i.date ? '' : ' is-empty'}${late ? ' is-late' : ''}" data-act="date" data-id="${i.id}" aria-label="Deadline">${i.date ? fmtDate(i.date) : 'Set date'}</button>
       ${i.date ? `<button class="date-clear" data-act="cleardate" data-id="${i.id}" aria-label="Clear date">${icon('x', 14)}</button>` : ''}
     </span>` : ''}
-    ${S.colOrder.includes('time') ? `<span class="timecell col-time"><input class="timein" data-field="time" data-id="${i.id}" value="${esc(i.time || '')}" placeholder="--:--" autocomplete="off" aria-label="Deadline time" size="5"></span>` : ''}
+    ${S.colOrder.includes('time') ? `<span class="timecell col-time"><button type="button" class="timein" data-act="time" data-id="${i.id}" aria-haspopup="dialog" aria-label="Deadline time">${i.time ? timeLabel(i.time) : '--:--'}</button></span>` : ''}
     ${S.colOrder.includes('cost') ? numCell('cost', i) : ''}${S.colOrder.includes('number') ? numCell('number', i) : ''}${S.colOrder.includes('progress') ? progCell(g, i) : ''}
     <button class="row-del" data-act="idel" data-id="${i.id}" aria-label="Delete task" title="Delete task">${icon('trash', 14)}</button>
   </div>`;
@@ -856,6 +857,29 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     month.focus();
   }
 
+  // ---------- time picker (time-picker.js) ----------
+  function openTimePop(itemId, anchor) {
+    $('.pop:not([data-closing])')?.remove();
+    const { i } = findItem(itemId); if (!i) return;
+    pop = { kind: 'time', itemId, anchor };
+    const picker = createTimePicker({
+      value: i.time,
+      onChange: v => {
+        if ((v || undefined) === i.time) return;
+        if (v) i.time = v; else delete i.time;
+        anchor.textContent = v ? timeLabel(v) : '--:--'; touch(i); save();
+      },
+      onDone: () => { closePop(); anchor.focus({ preventScroll: true }); },
+    });
+    const el = document.createElement('div');
+    el.className = 'pop pop--time';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Pick a time');
+    el.append(picker.el);
+    wb.appendChild(el);
+    place(el, anchor);
+    picker.focus();
+  }
+
   // ---------- AI planner: ask for a list, press Insert, the lines become tasks ----------
   const boardText = () => `The task board "${S.title || 'Untitled'}". ${S.groups.length ? S.groups.map(g => `Section "${g.name}"${g.items.length ? ': ' + g.items.map(i => i.name || 'Untitled').join('; ') : ' (empty)'}`).join('. ') : 'It has no sections yet.'}`;
   // where a dragged task would land: a section, before the row it is over
@@ -1367,7 +1391,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   function onClick(e) {
     const t = e.target.closest?.('[data-act]');
-    if (pop && !e.target.closest?.('.pop, .cpop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu' || t.dataset.act === 'date'))) closePop();
+    if (pop && !e.target.closest?.('.pop, .cpop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu' || t.dataset.act === 'date' || t.dataset.act === 'time'))) closePop();
     if (fltOpen && !e.target.closest?.('.flt, .wb-dock__flt')) closeFlt();
     if (!t) return;
     const a = t.dataset.act, id = t.dataset.id, gid = t.dataset.g;
@@ -1467,6 +1491,9 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'date': {
         if (pop?.kind === 'date' && pop.itemId === id) closePop(); else openDatePop(id, t); break;   // the same button again closes it
       }
+      case 'time': {
+        if (pop?.kind === 'time' && pop.itemId === id) closePop(); else openTimePop(id, t); break;
+      }
       case 'addopen': { const row = t.closest('.row--sum'), inp = row?.querySelector('.add-input'); if (!inp) break; row.classList.add('is-adding'); inp.tabIndex = 0; inp.focus(); break; }
       case 'colmenu': { if (pop?.kind === 'cols') closePop(); else openColMenu(t, gid); break; }
       case 'coltoggle': {
@@ -1526,12 +1553,6 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const t = e.target;
     if (t.dataset?.field === 'cost' || t.dataset?.field === 'number') { const { i } = findItem(t.dataset.id); t.value = fmtNum(i?.[t.dataset.field]); fitGroupOf(t); spreadNum(t); return; }
     if (t.dataset?.bulk) { if (t.value.trim()) { change(t.dataset.id, { [t.dataset.bulk]: parseNum(t.value) }); t.value = ''; render(); } return; }
-    if (t.dataset?.field === 'time') {
-      const { i } = findItem(t.dataset.id); if (!i) return;
-      const v = parseTime(t.value);
-      if (v) i.time = v; else delete i.time;
-      t.value = i.time || ''; touch(i); save(); return;
-    }
     if (t.dataset?.field === 'date') { const { i } = findItem(t.dataset.id); i.date = t.value || null; touch(i); save(); render(); }
   }
 
