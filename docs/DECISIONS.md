@@ -321,4 +321,5 @@ smooth coasting of 2026-12-29. Node dots and wires between notes were tried the 
 ## 2026-12-30: Quick notes have three views, and nodes again on a computer (user)
 
 The wall snaps between close up (flat), a step out (a slight curve, 0.07 of a full ball) and far out (0.15). Moving it
-does not curve it. Node dots and wires are back, on a computer only, and a card's handle shows only under the mouse.
+does not curve it. The same day the steps were softened (24px to 12px, five steps that shorten as they arrive instead of
+three, a quieter tick every 48px): the first were too jittery. Node dots and wires are back, on a computer only, and a card's handle shows only under the mouse.
