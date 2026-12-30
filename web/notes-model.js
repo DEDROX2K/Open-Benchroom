@@ -39,14 +39,44 @@ export function tiles(wall, panX, panY, zoom, reachX, reachY) {
   });
   return out;
 }
-/** The corners of the wire from card a to card b (both { x, y, w, h }), with `gap` between columns: right angles, out of
- *  one side, along the space between the columns, into the other. The first point is on a, the last on b. */
-export function wireRoute(a, b, gap) {
-  const ay = a.y + a.h / 2, by = b.y + b.h / 2;
-  if (b.x > a.x + 1) { const mid = b.x - gap / 2; return [[a.x + a.w, ay], [mid, ay], [mid, by], [b.x, by]]; }
-  if (b.x < a.x - 1) { const mid = b.x + b.w + gap / 2; return [[a.x, ay], [mid, ay], [mid, by], [b.x + b.w, by]]; }
-  const mid = a.x + a.w + gap / 2;
-  return [[a.x + a.w, ay], [mid, ay], [mid, by], [b.x + b.w, by]];
+const SPREAD = [0, 1, -1, 2, -2];
+/**
+ * The corners of each wire between two cards, wired as Throughline's are (user, 2026-12-30): every wire on a side of a
+ * card has its own place down that side, so no two ends meet; upright runs that would lie on one another take lanes of
+ * their own in the space between the columns; corners are cut at 45 degrees. `pairs` are [{ a, b }], both
+ * { x, y, w, h }, the same object for the same card; `gap` is between the columns, `scale` the zoom. Returns, for each
+ * pair, its points: the first on a, the last on b.
+ */
+export function wireRoutes(pairs, gap, scale = 1) {
+  const sides = pairs.map(({ a, b }) => (b.x > a.x + 1 ? [1, -1] : b.x < a.x - 1 ? [-1, 1] : [1, 1])); // -1 left, 1 right
+  const on = new Map(), ends = pairs.map(() => [0, 0]);
+  pairs.forEach(({ a, b }, i) => [a, b].forEach((card, end) => {
+    const both = on.get(card) || on.set(card, { [-1]: [], 1: [] }).get(card);
+    both[sides[i][end]].push({ i, end, far: end ? a : b });
+  }));
+  for (const [card, both] of on) for (const list of [both[-1], both[1]]) {
+    list.sort((m, n) => m.far.y - n.far.y || m.far.x - n.far.x);
+    const step = Math.min(20 * scale, (card.h - 56 * scale) / Math.max(1, list.length - 1));
+    list.forEach((p, n) => { ends[p.i][p.end] = (n - (list.length - 1) / 2) * step; });
+  }
+  const runs = pairs.map(({ a, b }, i) => {
+    const [sa] = sides[i], y1 = a.y + a.h / 2 + ends[i][0], y2 = b.y + b.h / 2 + ends[i][1];
+    return { i, y1, y2, x1: sa > 0 ? a.x + a.w : a.x, x2: sides[i][1] > 0 ? b.x + b.w : b.x, gutter: (sa > 0 ? a.x + a.w : a.x) + sa * gap / 2 };
+  });
+  const taken = new Map(), lane = new Map(); // gutter -> for each lane, how far down it is used
+  for (const r of [...runs].sort((m, n) => Math.min(m.y1, m.y2) - Math.min(n.y1, n.y2))) {
+    if (Math.abs(r.y2 - r.y1) < 1) continue;
+    const key = Math.round(r.gutter), used = taken.get(key) || [];
+    let l = used.findIndex(end => end < Math.min(r.y1, r.y2));
+    if (l < 0) l = used.length;
+    used[l] = Math.max(r.y1, r.y2); taken.set(key, used); lane.set(r.i, l);
+  }
+  return runs.map(({ i, x1, x2, y1, y2, gutter }) => {
+    if (Math.abs(y2 - y1) < 1 && x1 !== x2) return [[x1, y1], [x2, y2]];
+    const x = gutter + SPREAD[(lane.get(i) || 0) % SPREAD.length] * gap / 8;
+    const c = Math.min(8 * scale, Math.abs(y2 - y1) / 2, gap / 4), down = Math.sign(y2 - y1) || 1, [sa, sb] = sides[i];
+    return [[x1, y1], [x - sa * c, y1], [x, y1 + down * c], [x, y2 - down * c], [x - sb * c, y2], [x2, y2]];
+  });
 }
 
 /** Black or white, whichever reads on a card of this colour. */

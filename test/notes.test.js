@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeNotes, stack, tiles, lens, unlens, GAP, WIDE } from '../web/notes-model.js';
+import { mergeNotes, stack, tiles, lens, unlens, GAP, WIDE, wireRoutes } from '../web/notes-model.js';
 
 test('the later change wins, and a deleted note stays deleted', () => {
   const mine = [{ id: 'a', created: 1, updated: 5, deleted: true }, { id: 'b', created: 2, updated: 2, text: 'mine' }];
@@ -29,4 +29,11 @@ test('the lens bulges the middle, pulls the edges in, and can be undone for a pr
     assert.ok(Math.hypot(back[0] - x, back[1] - y) < 1e-6);
   }
   assert.equal(unlens(2000, 0, 700, 1), null);
+});
+
+test('wires on one side of a card each have their own end', () => {
+  const card = (x, y) => ({ x, y, w: 200, h: 110 }), a = card(0, 0), b = card(248, 0), c = card(248, 200), d = card(248, 400);
+  const ends = wireRoutes([{ a, b }, { a, b: c }, { a, b: d }], 48).map(points => points[0][1]);
+  assert.equal(new Set(ends).size, 3);
+  assert.deepEqual(wireRoutes([{ a, b }], 48)[0], [[200, 55], [248, 55]]);
 });

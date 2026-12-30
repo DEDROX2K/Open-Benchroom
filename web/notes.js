@@ -8,7 +8,7 @@ import { buzz } from './haptics.js';
 import { mountWriter } from './writer.js';
 import { wheelMove } from './canvas-input.js';
 import { loadNotes, saveNotes, flushNotes } from './notes-store.js';
-import { stack, tiles, lens, unlens, ballFor, wireRoute, inkOn, isColour, WIDE, GAP } from './notes-model.js';
+import { stack, tiles, lens, unlens, ballFor, wireRoutes, inkOn, isColour, WIDE, GAP } from './notes-model.js';
 import { isPhone } from './device.js';
 import { colorPicker } from './colorpicker.js';
 import { PALETTE } from './workbench-model.js';
@@ -58,7 +58,8 @@ export async function renderNotes(root, host, fresh) {
     const { halfW, halfH } = halves(), [px, py] = lens(x, y, ballFor(halfW, halfH) || 1, globe ? k : 0);
     return [px + halfW, py + halfH];
   };
-  const dotOf = t => onBall(t.x + t.w, t.y + t.h / 2);
+  // the handle sits low on the card, clear of where the wires join, as Throughline's does
+  const dotOf = t => onBall(t.x + t.w, t.y + t.h - 16 * zoom);
   function paintWires() {
     const { halfW, halfH } = halves(), d = over.width / (halfW * 2 || 1), tile = new Map();
     for (const p of [back2, front]) { p.setTransform(d, 0, 0, d, 0, 0); p.clearRect(0, 0, halfW * 2, halfH * 2); }
@@ -66,26 +67,30 @@ export async function renderNotes(root, host, fresh) {
     wires = [];
     if (!dotsOn()) return;
     const walk = still ? null : Math.floor(performance.now() / FRAME);
-    for (const [from, mine] of tile) {
+    const joined = [];
+    for (const [, mine] of tile) {
       const note = cards[mine[0].i].note, colour = isColour(note.color) ? note.color : look.ink;
       for (const to of note.links || []) {
         const theirs = tile.get(to);
         if (!theirs) continue;
         for (const a of mine) {
-          const far = t => Math.hypot(t.x - a.x, t.y - a.y), b = theirs.reduce((best, t) => (far(t) < far(best) ? t : best));
-          const corners = wireRoute(a, b, shape.gap * zoom), points = [];
-          corners.slice(1).forEach(([x2, y2], n) => { // cut into short pieces, so it bends with the ball
-            const [x1, y1] = corners[n], parts = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 16));
-            for (let p = n ? 1 : 0; p <= parts; p++) points.push(onBall(x1 + (x2 - x1) * p / parts, y1 + (y2 - y1) * p / parts));
-          });
-          line(back2, points, colour, 4);
-          if (walk !== null) { back2.setLineDash([14, 74]); back2.lineDashOffset = -(walk % 11) * 8; line(back2, points, colour, 10); back2.setLineDash([]); }
-          front.fillStyle = colour; // a square at each end, just outside its card
-          for (const [[x, y], [nx]] of [[points[0], points[1]], [points.at(-1), points.at(-2)]]) front.fillRect(nx >= x ? x : x - 12, y - 6, 12, 12);
-          wires.push({ points, note, to });
+          const far = t => Math.hypot(t.x - a.x, t.y - a.y);
+          joined.push({ a, b: theirs.reduce((best, t) => (far(t) < far(best) ? t : best)), note, to, colour });
         }
       }
     }
+    wireRoutes(joined, shape.gap * zoom, zoom).forEach((corners, i) => {
+      const { note, to, colour } = joined[i], points = [];
+      corners.slice(1).forEach(([x2, y2], n) => { // cut into short pieces, so it bends with the ball
+        const [x1, y1] = corners[n], parts = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 16));
+        for (let p = n ? 1 : 0; p <= parts; p++) points.push(onBall(x1 + (x2 - x1) * p / parts, y1 + (y2 - y1) * p / parts));
+      });
+      line(back2, points, colour, 4);
+      if (walk !== null) { back2.setLineDash([14, 74]); back2.lineDashOffset = -(walk % 11) * 8; line(back2, points, colour, 10); back2.setLineDash([]); }
+      front.fillStyle = colour; // a square at each end, just outside its card
+      for (const [[x, y], [nx]] of [[points[0], points[1]], [points.at(-1), points.at(-2)]]) front.fillRect(nx >= x ? x : x - 12, y - 6, 12, 12);
+      wires.push({ points, note, to });
+    });
     if (linking?.at) {
       const [x, y] = dotOf(linking.tile), [tx, ty] = linking.at, mx = (x + tx) / 2;
       front.setLineDash([4, 4]); line(front, [[x, y], [mx, y], [mx, ty], [tx, ty]], look.ink, 4); front.setLineDash([]);
