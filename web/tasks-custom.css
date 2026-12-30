@@ -178,8 +178,8 @@
   .wb-root:not(.is-embed) .add-group { display: none; } /* the bar below has New section */
   .group .row--item.is-sel > .cb { opacity: 1; }
   .group .name { width: auto; max-width: 100%; height: var(--tk-h); min-height: 0; padding: 0 12px; font-size: var(--tk-fs); field-sizing: content; text-overflow: ellipsis; }
-  .group .strike { left: 12px; max-width: calc(100% - 36px); font-size: var(--tk-fs); }
-  .group .strike::before { left: -6px; right: -6px; top: -1px; height: 2px; }
+  .group .strike { left: 6px; padding: 0 6px; max-width: calc(100% - 24px); font-size: var(--tk-fs); }
+  .group .strike::before { top: 9px; height: 2px; }
   .group .row--item > .open button { width: var(--tk-h); height: var(--tk-h); }
   .group .lbl, .group .date { height: var(--tk-h); min-height: 0; padding: 0 4px; font-size: var(--tk-fs); }
   .wb-root .group .row--item .datecell .date { width: 100%; height: var(--tk-h); min-height: 0; line-height: var(--tk-h); padding: 0 4px; font-size: var(--tk-fs); }
@@ -317,6 +317,8 @@
 .wb-root .group .row--colhead > .ch svg { width: 14px; height: 14px; opacity: 0; }
 .wb-root .group .row--colhead > .ch:hover svg, .wb-root .group .row--colhead > .ch:focus-visible svg { opacity: 1; }
 @media (hover: none) { .wb-root .group .row--colhead > .ch svg { opacity: .5; } }
+/* a column's name shows when the pointer is on it to take hold of it (user, 2026-12-30); a finger can't hover, so there it stays */
+@media (hover: hover) { .wb-root .group .row--colhead > .ch:not(:hover, :focus-visible, .drop-before, .drop-after) { color: transparent; } }
 
 /* the line over a section's totals starts where the names do, not at the grip and the tick (user, 2026-12-30) */
 .group .row--sum { position: relative; border-top-color: transparent; }

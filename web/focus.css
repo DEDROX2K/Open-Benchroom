@@ -1,0 +1,23 @@
+/* The focus marks (focus.js). Over everything, and they take no presses. */
+.fx { position: fixed; z-index: 9000; box-sizing: border-box; pointer-events: none; color: #0F0F0A; }
+.fx[hidden] { display: none; }
+.fx-brackets i { position: absolute; width: 12px; height: 12px; box-sizing: border-box; border: 0 solid currentColor; }
+.fx-brackets i:nth-child(1) { left: 0; top: 0; border-width: 3px 0 0 3px; }
+.fx-brackets i:nth-child(2) { right: 0; top: 0; border-width: 3px 3px 0 0; }
+.fx-brackets i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 3px 3px; }
+.fx-brackets i:nth-child(4) { right: 0; bottom: 0; border-width: 0 3px 3px 0; }
+/* under the pointer they are barely there (user, 2026-12-30) */
+.fx-faint { opacity: .22; }
+.fx-faint i { width: 10px; height: 10px; border-width: 2px; }
+.fx-faint i:nth-child(1) { border-width: 2px 0 0 2px; }
+.fx-faint i:nth-child(2) { border-width: 2px 2px 0 0; }
+.fx-faint i:nth-child(3) { border-width: 0 0 2px 2px; }
+.fx-faint i:nth-child(4) { border-width: 0 2px 2px 0; }
+.fx-rect { border: 2px solid currentColor; border-radius: 4px; }
+.fx-ants { --o: 0px; --dash: repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 16px); --down: repeating-linear-gradient(0deg, currentColor 0 8px, transparent 8px 16px);
+  background: var(--dash) var(--o) top / 200% 2px no-repeat, var(--dash) calc(-1 * var(--o)) bottom / 200% 2px no-repeat, var(--down) left calc(-1 * var(--o)) / 2px 200% no-repeat, var(--down) right var(--o) / 2px 200% no-repeat; }
+.fx-ants[data-f="1"] { --o: 4px; }
+.fx-ants[data-f="2"] { --o: 8px; }
+.fx-ants[data-f="3"] { --o: 12px; }
+.fx-arrow.flip svg { transform: scaleX(-1); }
+@media print { .fx { display: none; } }

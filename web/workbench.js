@@ -30,7 +30,7 @@ import { SHUT, BEAT, still as calm } from './game.js';
 import { leftEmpty } from './rows.js';
 import { pageSheets } from './sheets.js';
 import {
-  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet } from './workbench-model.js';
+  PALETTE, GROUP_COLORS, COLS, uid, iso, normalizeWorkbench, newGroup, newItem, builtinLevel, doneId, isLate, fmtDate, dateRange, COL_NAMES, ALL_COLS, EXTRA_COLS, progressOf, groupProgress, parseNum, fmtNum, daysBetween, fmtSpan, toCsv, stampDone, doneSet, pastedTasks, subsOf } from './workbench-model.js';
 
 // a task's description, the user's own drawing (2026-12-29): slim lines while there is none, heavier once written
 const lines = (cls, y, h) => `<g class="${cls}">${y.map((v, n) => `<rect y="${v}" width="${n < 2 ? 16 : 10.5}" height="${h}"/>`).join('')}</g>`;
@@ -420,6 +420,34 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     g.items.push(item); justAdded = item.id; save(); play('add');
     return item;
   }
+  // A list pasted into a task's name or an add box becomes a task a line (user, 2026-12-30). One line pastes as usual.
+  shadow.addEventListener('paste', e => {
+    const t = e.composedPath()[0];
+    if (!t.matches?.('input.name, input.add-input')) return;
+    const names = pastedTasks(e.clipboardData?.getData('text/plain'));
+    if (names.length < 2) return;
+    const own = t.matches('input.name'), { i } = own ? findItem(t.dataset.id) : {};
+    const g = S.groups.find(x => (own ? x.items.includes(i) : x.id === t.dataset.g));
+    if (!g) return;
+    e.preventDefault();
+    // what was already written stays, around the paste, as in any other box
+    const head = t.value.slice(0, t.selectionStart ?? t.value.length), tail = t.value.slice(t.selectionEnd ?? t.value.length);
+    names[0] = head + names[0]; names[names.length - 1] += tail;
+    const was = i?.name, fresh = !!i && blank.has(i.id);
+    if (i) { i.name = names.shift(); t.value = i.name; blank.delete(i.id); touch(i); } else t.value = '';
+    const made = names.map(name => { const it = newItem(name); it.sub = !!i?.sub; embed?.added?.(it); return it; });
+    g.items.splice(i ? g.items.indexOf(i) + 1 + subsOf(g.items, g.items.indexOf(i)).length : g.items.length, 0, ...made);
+    const last = made[made.length - 1], inRow = t.closest('.row--add');
+    justAdded = last.id; save(); play('add');
+    render(() => sheet.querySelector(own ? `input.name[data-id="${last.id}"]` : `${inRow ? '.row--add' : '.row--sum'} .add-input[data-g="${g.id}"]`));
+    const count = made.length + (i ? 1 : 0);
+    toast(`Added ${count} tasks`, { label: 'Undo', run: () => {
+      for (const gg of S.groups) gg.items = gg.items.filter(x => !made.includes(x));
+      if (i) i.name = fresh ? '' : was;
+      if (i && fresh) g.items.splice(g.items.indexOf(i), 1);
+      render(); save();
+    } });
+  });
   const typed = new WeakSet();
   shadow.addEventListener('input', e => typed.add(e.composedPath()[0]));
   shadow.addEventListener('focusin', e => typed.delete(e.composedPath()[0]));
@@ -1670,7 +1698,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   embed?.ready?.({ render: () => render(), flush });
 
   // the room a table inside another file has changes with that file's own handle
-  const roomWatch = new ResizeObserver(() => root.querySelectorAll('.group').forEach(fitGroupOf));
+  const roomWatch = new ResizeObserver(() => { if (root.clientWidth) sheet.querySelectorAll('.group').forEach(fitGroupOf); });   // a hidden screen has no width to fit
   roomWatch.observe(root);
 
   // on touch an unfocused name takes no finger of its own (tasks-custom.css), so a swipe moves the table, never the words

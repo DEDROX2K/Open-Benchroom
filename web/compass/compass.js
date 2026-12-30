@@ -41,6 +41,7 @@ import { createMap } from './map.js';
 import { emptyMap, flowList, FIRST } from './map-data.js';
 import { createFlows } from './map-home.js';
 import { waiting } from '../loading.js';
+import { hoverBrackets } from '../focus.js';
 
 const SIDE = 'benchroom.side', VIEW = 'benchroom.compass.view', HOLD = 'benchroom.compass.hold', NAME = 'benchroom.compass.name', REMINDED = 'benchroom.compass.reminded';
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -73,6 +74,7 @@ export function installCompass(host) {
   // the styles need to know a file is open; asked of :has() it slowed every page in the app
   new MutationObserver(() => document.body.classList.toggle('cm-tc', !!side.querySelector('.tc'))).observe(side, { childList: true, subtree: true });
   document.body.append(side);
+  hoverBrackets(side, '.cmb-card, .cmh-tile, .cmh-review'); // the ways in are taken hold of, faintly
   // one button to the other side of the app (user, 2026-12-26): it names where it takes you
   const toggle = h('button.cm-toggle', { type: 'button', on: { click: () => (open ? toBenchroom() : enterCompass()) } });
   document.querySelector('header.chrome .bell')?.before(toggle);

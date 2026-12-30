@@ -746,10 +746,12 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 /* done toggle inside the name pill, a flash on a task that was just added, and a quieter look for finished tasks */
 .group .row--item > .namecell { position: relative; }
 /* a done task (its Status label says so): a soft thick bar struck through it and past both ends */
-.strike { position: absolute; left: 28px; top: 50%; height: 0; max-width: calc(100% - 44px); color: transparent; font: 400 16px var(--mono); white-space: nowrap; pointer-events: none; user-select: none; }
-.strike::before { content: ''; position: absolute; left: -18px; right: -10px; top: -2px; height: 4px; background: rgba(205, 205, 210, .6); }
+/* it is as wide as the words and cuts them off itself: words left to run on made the whole table scroll sideways into
+   nothing (user, 2026-12-30) */
+.strike { position: absolute; left: 10px; top: calc(50% - 10px); box-sizing: border-box; height: 20px; padding: 0 10px 0 18px; overflow: hidden; max-width: calc(100% - 16px); color: transparent; font: 400 16px var(--mono); white-space: nowrap; pointer-events: none; user-select: none; }
+.strike::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 4px; background: rgba(205, 205, 210, .6); }
 .namecell:focus-within .strike { display: none; }
-.group .row--item.is-sub .strike { left: 62px; font-size: 14px; }
+.group .row--item.is-sub .strike { left: 44px; max-width: calc(100% - 50px); font-size: 14px; }
 .row--item.is-new .name { animation: addFlash 1.4s ease-out; }
 @keyframes addFlash { from { background-color: #CDF5C6; } }
 @media (prefers-reduced-motion: reduce) { .row--item.is-new .name { animation: none; } }

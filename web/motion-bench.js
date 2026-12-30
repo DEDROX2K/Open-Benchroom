@@ -19,9 +19,12 @@ import { typer } from './typer.js';
 import { installTooltips } from './tooltip.js';
 import { mailboxSvg, frames } from './folder-art.js';
 import { micro } from './motion-bench-micro.js';
+import { guideDemos, wrappedDemo } from './motion-bench-guide.js';
 
 // code -> where it goes in the app
-const PLACED = {};
+const PLACED = {
+  H1: 'Compass home: the cards and tiles you go in by, faint (web/focus.js)',
+};
 
 // code -> the sound it makes when you replay it, one a press (web/sound.js; hear them all on /sound-bench.html).
 // The app's components sound by themselves, as they do in the app.
@@ -29,7 +32,8 @@ const IDEA = {};
 const SOUND = {
   F1: 'select', F2: 'tick', F4: 'check', F5: 'expand', F6: 'drop',
   T1: 'expand', T4: 'shutter', T5: 'swipe',
-  Y2: 'receive', Y7: 'receive', Y8: 'receive', Y9: 'receive', Y10: 'receive', Y11: 'receive', Y12: 'receive', Y13: 'receive', Y14: 'receive', Y15: 'receive',
+  Y2: 'receive', Y7: 'receive', Y8: 'receive', Y9: 'receive', Y10: 'receive', Y11: 'receive', Y12: 'receive', Y13: 'receive', Y14: 'receive', Y15: 'receive', Y16: 'receive',
+  G2: 'expand', G3: 'expand', G4: 'expand',
   A9: 'expand', A18: 'notify',
 };
 
@@ -285,7 +289,11 @@ const { HOVER, CHANGE, SWITCH } = micro({ run, box, rect, at, mid, zoom, outline
 // an idea: its sound is its own (it plays it itself), and it says where it could go until the user places it
 const ideas = list => list.map(([code, name, idea, noise, make]) => { IDEA[code] = [idea, noise]; return [code, name, make]; });
 
+const GUIDE = guideDemos({ run });
+TYPING.push(['Y16', 'Background wraps the words, line by line (type in it)', wrappedDemo({ run, mid })]);
+
 const SHELVES = [
+  ['Guide', 'The logo head telling you something. Press Replay to watch it spawn.', GUIDE],
   ['Hover', 'Point at the things inside (on a phone, press them). Quiet unless Hover sounds is on.', ideas(HOVER)],
   ['Something changed', 'Press the button inside each one.', ideas(CHANGE)],
   ['On and off', 'Flip it, and flip it back.', ideas(SWITCH)],

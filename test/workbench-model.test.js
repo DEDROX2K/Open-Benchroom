@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeWorkbench, isLate, doneId, defaultLabels, dateRange } from '../web/workbench-model.js';
+import { normalizeWorkbench, isLate, doneId, defaultLabels, dateRange, pastedTasks } from '../web/workbench-model.js';
 
 test('normalize fills defaults from nothing', () => {
   const w = normalizeWorkbench(null);
@@ -47,4 +47,11 @@ test('a file with the old three statuses gets the new ones once; "50% done" is n
   assert.equal(doneId(w), 'st_done');
   w.labels.status = w.labels.status.filter(l => ['st_work', 'st_stuck', 'st_done'].includes(l.id));
   assert.equal(normalizeWorkbench(w).labels.status.length, 3);               // deleted ones stay deleted
+});
+
+test('a pasted list becomes a task a line, without its numbers or bullets', () => {
+  assert.deepEqual(pastedTasks('1. Welcome back: after a few days.\r\n2. Secrets shelf\n\n3) Moods\n   it blinks while waiting\n- [ ] A box\n• Dot'),
+    ['Welcome back: after a few days.', 'Secrets shelf', 'Moods it blinks while waiting', 'A box', 'Dot']);
+  assert.deepEqual(pastedTasks('Call Sam\n2026. A year, not a number\n-5 degrees'), ['Call Sam', '2026. A year, not a number', '-5 degrees']);
+  assert.deepEqual(pastedTasks('just one line'), ['just one line']);
 });

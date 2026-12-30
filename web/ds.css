@@ -274,3 +274,8 @@ html, body { overscroll-behavior: none; }
 @keyframes march { to { background-position: 16px 0, -16px 100%, 0 -16px, 100% 16px; } }
 @keyframes march-beckon { 50% { transform: var(--nudge, translateX(-8px)); } }
 @media (prefers-reduced-motion: reduce) { .march::after, .march-beckon { animation: none; } }
+
+/* a background wrapped round text, line by line, as a selected file name is (text-tag.js) */
+.tt { position: relative; isolation: isolate; display: inline-block; max-width: 100%; box-sizing: border-box; padding: 4px 8px; }
+.tt-text { display: block; outline: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tt-bg { position: absolute; left: 0; top: 0; z-index: -1; overflow: visible; pointer-events: none; fill: #fff; }

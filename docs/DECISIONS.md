@@ -352,3 +352,12 @@ at once, with no leaving animation.
 - On desktop and tablet, Settings, Notes, Quotes, Calendar and Journal are tabs in the top bar, closed like any other. A phone keeps its own bar with Close.
 - 2026-12-30 (user): a change made on another computer shows without a reload. The screen you are on asks Drive every 1.5s (web/live.js, cleanup.onPoll): files, pages, tasks, boards, plans, Calendar, Notes, Quotes. Only typing in the last 5s, or a plain field with unsent words, holds it back. Compass is left out. Saving over each other on tasks and boards is not addressed.
 - 2026-12-30 (user, after a list was lost): signed out means the whole app is covered by a sign-in screen (web/lock.js), never a small bar, and a dropped token never reloads the page. Tasks, boards, plans and quotes keep what has not reached Drive on this computer and bring it back (web/unsent.js); if the file changed elsewhere meanwhile, yours is saved as "(unsent copy)". Staying signed in still needs GOOGLE_CLIENT_SECRET set (see "Staying signed in"); the desktop app still asks hourly.
+
+## 2026-12-30: pasting a list into tasks (user)
+
+- A list pasted into a task name or an add box becomes a task a line, without its numbers, bullets or tick boxes.
+
+## 2026-12-30: column headings on hover (user)
+
+- In tasks, a column heading shows only with the pointer on it. Touch screens keep them, having no hover.
+- 2026-12-30 (user): a guide (the logo head introducing screens and telling hidden tricks) is wanted, but its dialogue is not chosen: it was taken out of the app, demo too. A big game-style box was rejected. Liked, to decide from the motion bench: G2 (words only, short texts), G3 (tag on the thing, quick ones), G4 (bottom strip, the head in a box of its own). They always have a spawn-in animation. Words and timing are parked in `web/guide-model.js`. Compass home's ways in keep the faint corner brackets on hover.

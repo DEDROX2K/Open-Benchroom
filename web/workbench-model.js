@@ -41,6 +41,22 @@ export const defaultLabels = () => ({
   ],
 });
 
+/** A pasted list as task names, one a line, without its numbers, bullets or tick boxes. An indented line with none of
+ *  those is the line above running on. */
+const MARK = /^(?:(?:[-*+•◦▪‣·–—]|\d{1,3}[.)]|[a-z][.)]|\(\d{1,3}\))(?:\s+|$))?(?:\[[ xX]?\]\s*)?/;
+export function pastedTasks(text) {
+  const out = [];
+  let listed = false;
+  for (const raw of String(text ?? '').split(/\r\n?|\n|\u2028/)) {
+    const line = raw.replace(/\s+/g, ' ').trim();
+    if (!line) continue;
+    const mark = line.match(MARK)[0], rest = line.slice(mark.length);
+    if (!mark && listed && /^\s/.test(raw)) out[out.length - 1] += ` ${line}`;
+    else if (rest) { out.push(rest); listed = !!mark; }
+  }
+  return out;
+}
+
 export const newGroup = (n = 0) => ({ id: uid(), name: n ? 'New group' : 'Group 1', color: GROUP_COLORS[n % GROUP_COLORS.length], collapsed: false, items: [] });
 export const newItem = name => ({ id: uid(), name, sub: false, status: null, label: null, priority: null, date: null, start: null, cost: null, number: null, notes: '', createdAt: iso(), updatedAt: iso() });
 
