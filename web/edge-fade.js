@@ -1,6 +1,6 @@
 // A screen that scrolls doesn't cut off dead at its top and bottom: what runs past fades into the background in square
 // pixels (styles: .fade-up and .fade-down in compass.css). Only the edges with more beyond them fade.
-const SCREENS = '.tc-main, .gm-stage.ob-screen, .cm-scroll';
+const SCREENS = '.tc-main, .gm-stage.ob-screen, .cm-scroll, .home-main';
 
 export function installEdgeFade() {
   const seen = new Set();

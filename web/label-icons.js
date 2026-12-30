@@ -13,7 +13,7 @@ export const HEADINGS = [
   [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d/, 'calendar'],
 ];
 export const BUTTONS = [
-  [/^Sign out$/, 'sign-out'], [/^Summari[sz]e/, 'sparkles'], [/^All files$/, 'copy'], [/^Today$/, 'today'],
+  [/^Sign out$/, 'sign-out'], [/^Summari[sz]e/, 'sparkles'], [/^Today$/, 'today'],
   [/^Day$/, 'day'], [/^Week$/, 'week'], [/^3 days$/, 'three-days'], [/^Month$/, 'month'], [/^List$/, 'list'], [/^New block$|^Add\b|^New\b/, 'plus'],
   [/model$/i, 'model'], [/^Cancel$|^Close$|^Not now$/, 'x'], [/^Save|^Done$|^OK$|^Confirm$/, 'check'], [/^Delete|^Remove/, 'trash'],
   [/^Undo$/, 'undo'], [/^Rename$|^Edit$/, 'edit'], [/^Open\b|^Go\b|^Start\b|^Next$|^Continue$/, 'right'], [/^Back$/, 'back'],

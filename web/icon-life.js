@@ -152,6 +152,20 @@ export function installIconLife() {
     b?.querySelectorAll('svg.ic[data-i]').forEach(moveIcon);
   }, { capture: true, passive: true });
 
+  // A finger can't point at anything, so where there is no hover the buttons that are only a picture play their
+  // motion every few seconds by themselves (user, 2026-12-30). Shadow roots (the task list) are looked into too.
+  if (matchMedia('(hover: none)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const play = root => {
+      for (const b of root.querySelectorAll('button, a.btn, [role="button"]')) {
+        if (b.textContent.trim() || !b.checkVisibility?.({ visibilityProperty: true })) continue;
+        const r = b.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) b.querySelectorAll('svg.ic[data-i]').forEach(moveIcon);
+      }
+      for (const el of root.querySelectorAll('*')) if (el.shadowRoot) play(el.shadowRoot);
+    };
+    setInterval(() => { if (!document.hidden) play(document); }, 3000);
+  }
+
   document.documentElement.addEventListener('pointerleave', () => { want.hover = null; dress(); });
   addEventListener('pointerdown', e => { acted = asked = performance.now(); }, { capture: true, passive: true });
   addEventListener('keydown', e => {

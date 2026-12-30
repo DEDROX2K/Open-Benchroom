@@ -403,7 +403,7 @@ li.pix { list-style: none; display: flex; align-items: center; gap: 16px; paddin
 /* ---------- icons: a little heavier so the pixels read at small sizes ---------- */
 
 /* ---------- on-brand dialogs (replace the browser's confirm and prompt) ---------- */
-.dlg-scrim { position: fixed; inset: 0; z-index: 600; display: grid; place-items: center; padding: 16px; background: rgba(4, 40, 32, .66); }
+.dlg-scrim { position: fixed; inset: 0; z-index: 600; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .5); }
 .dlg { width: min(460px, 100%); margin: 0; animation: menu-in .24s steps(3, end) backwards; }
 .dlg-body { padding: 20px 20px 8px; color: var(--paper-ink); }
 .dlg-title { font: 600 20px/1.25 var(--sans); letter-spacing: -.03em; }

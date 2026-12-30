@@ -41,6 +41,7 @@ export function darken(c, { text = false, onColour = false } = {}) {
   const p = parts(c);
   if (Number.isNaN(p.l)) return c;
   if (onColour && text) return c;
+  if (p.a === .5 && p.l === 0) return c;                       // the veil behind anything on top: black at half, in both themes
   if (grey(p)) { const l = along(p.l); return hsl(240, l > .6 ? .06 : .08, l, p.a); }
   if (p.l > .8) return hsl(p.h, p.s * .45, .19, p.a);           // a pale tint
   if (text && p.l < .35) return hsl(p.h, p.s * .8, .72, p.a);   // deep coloured ink

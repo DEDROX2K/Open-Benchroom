@@ -27,6 +27,9 @@ import { occurrences } from './calendar-model.js';
 
 const clock = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const FILTERS = [['plan', 'Plans'], ['workbench', 'Tasks'], ['page', 'Pages'], ['canvas', 'Boards']];
+// the filters say their names once, the first time they are shown, and are pictures from then on (user, 2026-12-30)
+const WORDS_FOR = 5000;
+let named = false;
 
 export async function renderHome(root, host) {
   const phone = isPhone();   // no model on a phone
@@ -72,11 +75,12 @@ export async function renderHome(root, host) {
   const paint = bits => cells.forEach((c, i) => c.classList.toggle('on', bits[i] === '1'));
   const PICTURES = ['010101010', '010111010', '101010101', '000010000'];
   paint(PICTURES[0]);
-  // the same button opens the day in figures (home-progress.js), with the summary above them when there is a model
+  // two pictures (user, 2026-12-30): the model's summary, and the day in figures (home-progress.js)
   const aiOn = () => !noAi() && aiState(host) === 'on';
-  const sumText = h('span', aiOn() ? 'Summarize my day' : 'Daily review');
   const sumBtn = h('button.home-sum', { type: 'button', on: { click: () => runBrief() } },
-    h('span.hm-glyph', { 'aria-hidden': 'true' }, cells), sumText, h('span.hm-bits', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
+    h('span.hm-glyph', { 'aria-hidden': 'true' }, cells), h('span.hm-bits', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
+  const statBtn = h('button.home-stat', { type: 'button', 'aria-pressed': 'false', html: icon('progress', 24), on: { click: () => { if (review.isOpen) review.hide(); else review.show(); relabel(); } } });
+  const name = (b, text) => { b.title = text; b.setAttribute('aria-label', text); };
   let stepping = null;
   const working = on => {
     clearInterval(stepping); let n = 0;
@@ -92,8 +96,8 @@ export async function renderHome(root, host) {
   const copyBtn = bornButton('Copy', 'copy', '#55CDDA', () => navigator.clipboard.writeText(lastBrief).then(() => {
     copyBtn.say('Copied', 'check'); toast('Copied'); setTimeout(() => copyBtn.say('Copy', 'copy'), 1600);
   }));
-  const againBtn = bornButton('Again', 'refresh', '#FFAC2F', () => runBrief());
-  const hideBtn = bornButton('Hide', 'x', '#D98BC9', () => { brief.hide(); review.hide(); sumText.textContent = 'Show summary'; });
+  const againBtn = bornButton('Again', 'refresh', '#FFAC2F', () => write());
+  const hideBtn = bornButton('Hide', 'x', '#D98BC9', () => { brief.hide(); relabel(); });
   const brief = createBriefView({ render: markdown, buttons: [copyBtn, againBtn, hideBtn], ask: askBtn, note: briefNote, chatLog, chatIn });
 
   async function askBrief(question) {
@@ -116,31 +120,37 @@ export async function renderHome(root, host) {
   const keep = b => {
     lastBrief = unfence(b.text);
     briefNote.textContent = `Updated ${clock(new Date(b.at))}`;
-    ready(true); sumText.textContent = 'Summarize again';
+    ready(true);
   };
   const review = createProgress({ files: () => files, open: id => open(id, 'workbench') });
-  const relabel = () => { if (!briefCtl && !brief.isOpen && sumText.textContent !== 'Show summary') sumText.textContent = review.isOpen ? 'Hide review' : aiOn() ? (lastBrief ? 'Summarize again' : 'Summarize my day') : 'Daily review'; };
+  function relabel() {
+    sumBtn.hidden = !aiOn() && !briefCtl && !brief.isOpen;
+    name(sumBtn, briefCtl ? 'Writing your summary' : brief.isOpen ? 'Hide summary' : lastBrief ? 'Show summary' : 'Summarize my day');
+    name(statBtn, review.isOpen ? 'Hide your day in figures' : 'Your day in figures');
+    statBtn.setAttribute('aria-pressed', String(review.isOpen));
+  }
   const offStatus = [host.on('status', relabel), host.on('relay', relabel)];
   async function runBrief() {
     if (briefCtl) return;
-    if (!brief.isOpen && lastBrief && sumText.textContent === 'Show summary') { brief.show(); review.show(); sumText.textContent = 'Summarize again'; return; }
-    if (!aiOn()) {
-      if (review.isOpen) { review.hide(); relabel(); } else { brief.hide(); review.show(); sumText.textContent = 'Hide review'; }
-      return;
-    }
-    review.show(); // the figures come with the summary (user, 2026-12-29)
+    if (brief.isOpen) { brief.hide(); return relabel(); }
+    if (lastBrief) { brief.show(); return relabel(); }   // "Again" inside it writes a new one
+    await write();
+  }
+  async function write() {
+    if (briefCtl || !aiOn()) return;
     briefCtl = new AbortController();
     chatThread = null; chatLog.replaceChildren();
     ready(false); briefNote.textContent = '';
-    sumText.textContent = 'Writing'; working(true);
+    working(true);
     brief.writing('Reading your tasks and recent work…');
+    relabel();
     try {
       const b = await makeBriefing(host, files || [], { signal: briefCtl.signal, onUpdate: t => brief.write(t) });
       await brief.finish(unfence(b.text));
       keep(b); play('success');
     } catch (e) {
-      if (!briefCtl?.signal.aborted) { brief.fail(`Couldn’t make it: ${e.message}`); againBtn.hidden = false; sumText.textContent = 'Summarize my day'; review.show(); }
-    } finally { briefCtl = null; working(false); }
+      if (!briefCtl?.signal.aborted) { brief.fail(`Couldn’t make it: ${e.message}`); againBtn.hidden = false; }
+    } finally { briefCtl = null; working(false); relabel(); }
   }
 
   // ---------- what is due and what is next, said in that one line ----------
@@ -190,31 +200,53 @@ export async function renderHome(root, host) {
       { label: tick('Oldest first', oldest), run: () => { oldest = true; paintFiles(); } },
       { head: 'Show' },
       { label: tick('All files', !off.size && !favOnly), run: () => { off.clear(); favOnly = false; paintFiles(); } },
-      ...FILTERS.filter(([k]) => k !== 'canvas').map(([kind, label]) => ({ label: tick(label, !off.has(kind)), icon: KINDS[kind].icon, run: () => flip(kind) })),
+      ...FILTERS.filter(([k]) => k !== 'canvas' && !chips.find(c => c.dataset.kind === k)?.hidden).map(([kind, label]) => ({ label: tick(label, !off.has(kind)), icon: KINDS[kind].icon, run: () => flip(kind) })),
     ]);
   };
   /** With everything on, pressing a kind picks it alone; after that each press switches one on or off (user, 2026-12-28).
    * Switching the last one off turns them all back on: an empty list says nothing. */
   function flip(kind) {
-    if (!off.size) for (const c of chips) { if (c.dataset.kind !== kind) off.add(c.dataset.kind); }
+    if (!off.size) for (const c of chips) { if (!c.hidden && c.dataset.kind !== kind) off.add(c.dataset.kind); }
     else if (!off.delete(kind)) off.add(kind);
-    if (chips.every(c => off.has(c.dataset.kind))) off.clear();
+    if (chips.every(c => c.hidden || off.has(c.dataset.kind))) off.clear();
     paintFiles();
   }
   // each filter arrives as its picture alone, and takes its word once the screen is up; it is the word's width all along
   const chips = FILTERS.filter(([k]) => !(phone && k === 'canvas')).map(([kind, label]) => h('button.home-tab', { type: 'button', 'data-kind': kind, 'aria-label': label, on: { click: () => flip(kind) } },
     h('span.home-word', { 'aria-hidden': 'true' }, [...label].map(c => h('i', c))), h('span.home-mark', { 'aria-hidden': 'true', html: icon(KINDS[kind].icon, 14) })));
-  // the words come letter by letter, one filter after another
-  const words = wait => chips.flatMap(chip => [...chip.querySelectorAll('i')]).forEach((letter, i) => {
-    const put = () => { letter.parentNode.parentNode.classList.add('said'); letter.classList.add('on'); };
-    if (still()) put(); else setTimeout(put, wait + i * BEAT);
-  });
+  for (const c of chips) { c.title = c.getAttribute('aria-label'); c.hidden = true; if (named) c.classList.add('mini'); }
+  // the words come letter by letter, one filter after another, stay a while and draw back to the picture
+  let worded = named, shrink = null;
+  const mini = chip => {
+    const from = chip.offsetWidth; chip.classList.add('mini');
+    if (!still() && from) chip.animate([{ width: `${from}px` }, { width: `${chip.offsetWidth}px` }], { duration: 240, easing: 'steps(3, end)' });
+  };
+  const words = wait => {
+    if (named) return;
+    const seen = chips.filter(c => !c.hidden);
+    if (!seen.length) return;
+    worded = true;
+    const letters = seen.flatMap(chip => [...chip.querySelectorAll('i')]);
+    letters.forEach((letter, i) => {
+      const put = () => { letter.parentNode.parentNode.classList.add('said'); letter.classList.add('on'); };
+      if (still()) put(); else setTimeout(put, wait + i * BEAT);
+    });
+    shrink = setTimeout(() => { named = true; seen.forEach(mini); }, (still() ? 0 : wait + letters.length * BEAT) + WORDS_FOR);
+  };
+  /** Only the kinds you have files of get a filter; with none there is no row at all. */
+  function paintChips() {
+    for (const c of chips) c.hidden = !(files || []).some(f => drive.kindOf(f.name) === c.dataset.kind);
+    for (const kind of [...off]) if (files && chips.find(c => c.dataset.kind === kind)?.hidden) off.delete(kind);
+    const seen = chips.filter(c => !c.hidden);
+    for (const c of chips) { c.classList.toggle('first', c === seen[0]); c.classList.toggle('last', c === seen.at(-1)); }
+  }
   const starred = h('button.home-starred', { type: 'button', title: 'Starred only', 'aria-label': 'Starred only', html: icon('star', 16), on: { click: () => { favOnly = !favOnly; paintFiles(); } } });
-  const all = h('button.home-all', { type: 'button', on: { click: () => { off.clear(); favOnly = false; find.value = q = ''; paintToday(); paintFiles(); folders.leave(); } } }, 'All files');
+  const all = h('button.home-all', { type: 'button', on: { click: () => { off.clear(); favOnly = false; find.value = q = ''; paintToday(); paintFiles(); folders.leave(); } } },
+    h('span.home-coin', { 'aria-hidden': 'true', html: clip('loading-coin', { size: 21, loop: true }) }), 'All files');
   // with one kind picked, a way to make one more of it (user, 2026-12-27)
   const addKind = h('button.home-add', { type: 'button', hidden: true, on: { click: () => make(addKind.dataset.kind)() } });
   const paintAdd = () => {
-    const on = chips.map(c => c.dataset.kind).filter(k => !off.has(k)), kind = !favOnly && on.length === 1 ? on[0] : '';
+    const on = chips.filter(c => !c.hidden).map(c => c.dataset.kind).filter(k => !off.has(k)), kind = !favOnly && on.length === 1 ? on[0] : '';
     addKind.hidden = !kind;
     if (!kind || addKind.dataset.kind === kind) return;
     addKind.dataset.kind = kind;
@@ -225,6 +257,7 @@ export async function renderHome(root, host) {
     phone ? h('button.home-import.home-filter', { type: 'button', 'aria-label': 'Filter and sort', title: 'Filter and sort', 'aria-haspopup': 'menu', html: icon('filter', 14), on: { click: pickFilter } }) : h('button.home-import', { type: 'button', title: 'A new folder for your files', on: { click: () => folders.create() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Create folder')));
 
   function paintFiles() {
+    paintChips();
     paintAdd();
     folders.paint();
     const inside = folders.inside;
@@ -295,10 +328,10 @@ export async function renderHome(root, host) {
   }
 
   // ---------- put it together ----------
-  const summary = sec('home-day', h('div.home-bar', line, sumBtn), brief.el, review.el);
+  const summary = sec('home-day', h('div.home-bar', line, sumBtn, statBtn), brief.el, review.el);
   // they come in ten seconds after the app was opened (user); their room is kept, so nothing moves when they do
   const wait = 10000 - performance.now();
-  if (wait > 0) { summary.classList.add('home-wait'); setTimeout(() => { summary.classList.remove('home-wait'); if (summary.isConnected) build([line, sumBtn]); }, wait); }
+  if (wait > 0) { summary.classList.add('home-wait'); setTimeout(() => { summary.classList.remove('home-wait'); if (summary.isConnected) build([line, sumBtn, statBtn]); }, wait); }
   const main = h('div.home-main', h('div.home-col', summary), band,
     h('div.home-col', sec('home-files', filesBar, folders.el, list)));
   const page = h('div.screen.tk-page.home-page', head, h('div.home-body', main, quick, quotes));
@@ -307,6 +340,7 @@ export async function renderHome(root, host) {
   // the screen builds up one piece at a time; the rows take their turn once the files are here
   const began = performance.now(), top = [settingsBtn, head.querySelector('.home-title'), squares, createBtn, quick, quotes, summary];
   const bandAt = top.length * BEAT, under = [...band.querySelectorAll(':scope > :not(.home-chips), .home-tab'), filesBar.querySelector('.home-line2')];
+  relabel();
   intro();
   build(top);
   build(under, bandAt);
@@ -328,7 +362,7 @@ export async function renderHome(root, host) {
   const unsubscribe = onNotify(paintToday);
   paintToday();
   const cached = phone ? null : cachedBriefing();
-  if (cached) { keep(cached); brief.set(lastBrief); if (briefingAuto()) { brief.show(); review.show(); } else sumText.textContent = 'Show summary'; }   // folded away unless asked for every day
+  if (cached) { keep(cached); brief.set(lastBrief); if (briefingAuto()) brief.show(); relabel(); }   // folded away unless asked for every day
   loadCalendar().then(ev => { if (!gone) { events = ev; paintToday(); } }).catch(() => {});   // offline: Today shows tasks only
   addEventListener('benchroom-files', load); // something was imported
   await load();
@@ -339,8 +373,8 @@ export async function renderHome(root, host) {
     peekTimes(rowsAt + (Math.min(list.children.length, 24) + 4) * BEAT);
   }
   scanAll().catch(() => {});
-  if (!cached && briefingAuto() && files && aiOn()) runBrief();
-  return () => { gone = true; offStatus.forEach(off => off?.()); review.hide(); folders.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); removeEventListener('benchroom-home', goHome); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
+  if (!cached && briefingAuto() && files && aiOn()) write();
+  return () => { gone = true; clearTimeout(shrink); if (worded) named = true; offStatus.forEach(off => off?.()); review.hide(); folders.destroy(); making.destroy(); brief.destroy(); working(false); removeEventListener('keydown', onKey); removeEventListener('benchroom-home', goHome); unsubscribe(); briefCtl?.abort(); removeEventListener('benchroom-files', load); };
 }
 
 // a high five the first time Home opens in a sitting

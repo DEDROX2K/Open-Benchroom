@@ -43,7 +43,7 @@ button:focus-visible, a:focus-visible, select:focus, input.field:focus, textarea
 .opts > button::before, .menu button::before { display: none; }
 .opts, .menu { text-transform: none; }
 .cmd-win .opts { padding-left: 12px; }
-.cmd { background: rgba(237, 237, 239, .7); backdrop-filter: blur(3px); }
+.cmd { background: rgba(0, 0, 0, .5); backdrop-filter: blur(3px); }
 .cmd-input { border: 1px solid var(--line-2); border-radius: 4px; text-transform: none; background: #fff; }
 .menu button:hover:not(:disabled) { background: rgba(6, 112, 90, .08); color: var(--blue); border-radius: 4px; }
 .menu .menu-sep { background: var(--line); }
@@ -236,7 +236,7 @@ body.nv-open { overflow: hidden; }
 /* the footer sits inside the body */
 
 /* ---------- Consistency pass: one overlay, one corner for cards, dropdowns as pills like the buttons beside them ---------- */
-.dlg-scrim { background: rgba(237, 237, 239, .72); }
+.dlg-scrim { background: rgba(0, 0, 0, .5); }
 
 .dd { height: 40px; padding: 0 14px 0 18px; border-radius: 4px; background: #E8E8EB; font-size: 14px; }
 .dd:hover { background: #DEDEE2; }

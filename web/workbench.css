@@ -127,7 +127,7 @@ button { cursor: var(--cur-pointer); }
 .pop__new:hover { background: var(--hover); }
 
 /* ---------- task drawer ---------- */
-.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.22); z-index: 40; animation: fade var(--slow); }
+.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 40; animation: fade var(--slow); }
 @keyframes fade { from { opacity: 0; } }
 .drawer { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--card); box-shadow: var(--sh-3); display: flex; flex-direction: column; animation: slide var(--slow) var(--ease); }
 @keyframes slide { from { transform: translateX(20px); opacity: 0; } }
@@ -182,7 +182,7 @@ button, input, textarea, .lbl, .chip, .date, .name { font-family: var(--mono); l
 .add-group:hover { background: var(--hot); border-color: var(--hot); color: #fff; }
 .empty { background: none; border-color: var(--ink-2); color: var(--ink-2); }
 .empty b { color: var(--ink); }
-.scrim { background: rgba(4, 40, 32,.6); }
+.scrim { background: rgba(0, 0, 0, .5); }
 @keyframes popIn { from { opacity: 0; } }
 @keyframes slide { from { transform: translateX(20px); } }
 .group .row--sum { background: rgba(22,23,31,.08); border-top-color: rgba(22,23,31,.28); }
@@ -417,7 +417,7 @@ button, input, textarea, .lbl, .chip, .date, .name { letter-spacing: 0; }
 .pop, .drawer { border: 1px solid rgba(22, 23, 31, .14); background: #fff; color: #16171F; }
 .pop { border-radius: 4px; box-shadow: none !important; }
 .drawer { box-shadow: none !important; }
-.scrim { background: rgba(22, 23, 31, .22); }
+.scrim { background: rgba(0, 0, 0, .5); }
 .pop .chip { border-radius: 4px; font: 400 12px var(--mono); text-transform: uppercase; }
 .bulk { background: #16171F; color: #fff; border: 0; border-radius: 4px; }
 

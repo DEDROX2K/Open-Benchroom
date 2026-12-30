@@ -140,6 +140,10 @@ Page files and boards hold up to four pages, with `web/sheets.js` and `web/sheet
 
 ## Touch
 
+- **Icons play by themselves without a pointer** (user, 2026-12-30): where nothing can hover, every button that is only
+  a picture plays its motion every 3 seconds (`web/icon-life.js`).
+- **The veil behind anything on top is black at half** (user, 2026-12-30), in both themes: `rgba(0, 0, 0, .5)`.
+
 For phones and tablets (user, 2026-12-28). All of it is already app-wide; new screens must not undo it.
 
 - **No blue tap box.** `-webkit-tap-highlight-color` is off (`web/ds.css`).
