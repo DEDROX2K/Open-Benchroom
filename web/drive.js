@@ -25,7 +25,8 @@ async function call(url, init = {}, retry = true) {
     auth.dropToken();
     return call(url, init, false);
   }
-  if (res.status === 401) { auth.expire(); throw new auth.AuthError('Your Google session ended. Sign in again.'); }
+  // never a reload here: the sign-in screen goes up over what you have (lock.js)
+  if (res.status === 401) { auth.dropToken(); throw new auth.AuthError('Your Google session ended. Sign in again.'); }
   if (!res.ok) {
     let msg = `${res.status} ${res.statusText}`;
     try { const j = await res.json(); if (j?.error?.message) msg = j.error.message; } catch { /* not JSON */ }

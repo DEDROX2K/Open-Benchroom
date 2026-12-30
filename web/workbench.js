@@ -5,6 +5,7 @@ import { play } from './sound.js';
 import { sign } from './currency.js';
 import { clip } from './icon-life.js';
 import * as drive from './drive.js';
+import { keep, sent, recover } from './unsent.js';
 import { confirmDialog } from './dialog.js';
 import { art } from './pixelart.js';
 import * as auth from './auth.js';
@@ -60,6 +61,13 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const msg = e.status === 404 ? 'These tasks don’t exist any more.' : `Couldn’t open these tasks: ${e.message}`;
     screen.innerHTML = `<div class="placeholder"><h2>Tasks not found</h2><p>${esc(msg)}</p><a href="#/">Back to home</a></div>`;
     return;
+  }
+  // writing that never reached Drive comes back
+  let unsaved = false;
+  if (!embed) {
+    const got = await recover(drive, fileId, meta, S).catch(() => null);
+    if (got?.mine) { S = normalizeWorkbench(got.json); unsaved = true; toast('Your unsaved changes are back.'); }
+    else if (got?.copied) toast(`This list changed somewhere else. Your unsaved version is kept as “${got.copied}”.`);
   }
   if (!embed) screenTitle('workbench', fileId, S.title || 'Untitled');
   const finished = doneSet(S); // so a task's finish time is noted when it becomes done, not for old ones
@@ -169,9 +177,11 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const snapshot = JSON.stringify(S);
     const title = cleanTitle(S.title);
     sending++;
+    keep(fileId, JSON.parse(snapshot), seenHash);
     writing = writing.then(async () => {
       try {
         seenHash = (await drive.writeFile(fileId, JSON.parse(snapshot)))?.md5Checksum || '';
+        sent(fileId, JSON.parse(snapshot), seenHash);
         noteWorkbench(fileId, S);
         if (title !== fileTitle) { await drive.renameFile(fileId, `${title}.workbench`); fileTitle = title; }
         setSaved(dirty ? 'Saving…' : 'Saved');
@@ -1651,6 +1661,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   screen.addEventListener('scroll', reposition);
 
   render();
+  if (unsaved) { dirty = true; flush(); }
   if (!embed) {
     pager = pageSheets({ kind: 'tasks', name: i => S.pageNames?.[i] || '', rename: renamePage, count: () => S.pages || 1, current: () => page, pick: turnPage, add: addPage, remove: removePage, surface: () => sheet.querySelectorAll('.group') });
     pager.el.classList.add('wb-sheets');

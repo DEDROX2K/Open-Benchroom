@@ -5,6 +5,7 @@
 // AI runs need the local server. A Drive canvas is lent to it first (POST /api/scratch, memory only) and, while lent,
 // every edit is forwarded too, so what the pipeline writes into it can be pulled back into the Drive copy.
 import * as drive from '../drive.js';
+import { keep, sent, recover } from '../unsent.js';
 import * as auth from '../auth.js';
 import { api, toast } from '../ui.js';
 import { cleanTitle } from '../files.js';
@@ -44,7 +45,10 @@ export class DriveStore {
       const [meta, raw] = await Promise.all([drive.getFile(this.fileId), drive.readFile(this.fileId)]);
       this.fileTitle = drive.titleOf(meta.name);
       this.hash = meta.md5Checksum || '';
-      this.doc = repairCanvas(raw, this.fileTitle);
+      const got = await recover(drive, this.fileId, meta, raw).catch(() => ({ json: raw }));
+      this.doc = repairCanvas(got.json, this.fileTitle);
+      if (got.mine) { this.schedule(); toast('Your unsaved changes are back.'); }
+      else if (got.copied) toast(`This board changed somewhere else. Your unsaved version is kept as “${got.copied}”.`);
     }
     return { canvas: structuredClone(this.doc), readOnly: this.doc.version > CANVAS_VERSION };
   }
@@ -72,9 +76,11 @@ export class DriveStore {
     const snapshot = structuredClone(this.doc);
     const title = cleanTitle(snapshot.title);
     this.sending = (this.sending || 0) + 1;
+    keep(this.fileId, snapshot, this.hash);
     this.writing = this.writing.then(async () => {
       try {
         this.hash = (await drive.writeFile(this.fileId, snapshot))?.md5Checksum || '';
+        sent(this.fileId, snapshot, this.hash);
         if (title !== this.fileTitle) { await drive.renameFile(this.fileId, `${title}.canvas`); this.fileTitle = title; }
       } catch (e) { this.dirty = true; if (!(e instanceof auth.AuthError)) toast(`Couldn’t save the board: ${e.message}`); }
       finally { this.sending--; }

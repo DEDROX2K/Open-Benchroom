@@ -47,6 +47,7 @@ import { installMoments } from './moments.js';
 import { installHaptics } from './haptics.js';
 import './spell.js';
 import { oops } from './oops.js';
+import { lock, watchSignIn } from './lock.js';
 
 // the screens with no sequence of their own, and what each is built from, one element after another
 const PARTS = {
@@ -323,21 +324,9 @@ addEventListener('keydown', e => {
 // Signed out (or the Google session ended): show the sign-in page, never the app.
 auth.onChange(what => { if (what === 'expired' || what === 'out') location.reload(); });
 
-// An hour's token has run out and nothing can renew it quietly: the app stays as it is, a small bar asks, and whatever
-// wanted Drive waits for the answer (user, 2026-12-29: no more throwing you out and back).
-auth.onAsk(() => new Promise(done => {
-  const go = h('button.auth-go', { type: 'button' }, 'Continue');
-  const out = h('button.auth-out', { type: 'button', on: { click: () => auth.signOut() } }, 'Sign out');
-  const bar = h('div.auth-bar', { role: 'alert' }, h('span', 'Google needs a press to carry on.'), go, out);
-  go.addEventListener('click', async () => {
-    go.disabled = true;
-    try {
-      await (auth.isDesktop() ? auth.signInViaBrowser() : auth.signIn({ popup: true }));
-      bar.remove(); done();
-    } catch (e) { go.disabled = false; toast(e.message); }
-  });
-  document.body.append(bar); arrive();
-}));
+// An hour's token has run out and nothing can renew it quietly: the sign-in screen covers everything (lock.js), and
+// whatever wanted Drive waits for it (user, 2026-12-30).
+auth.onAsk(lock);
 
 (async function boot() {
   applyLook(); installTheme(); showBoot(); installFields(); installEdgeFade(); installZoom();
@@ -383,6 +372,7 @@ async function start() {
     installCalendarReminders();
     if (!isPhone()) installAppChat(host);
   }
+  watchSignIn();
   await route();
   // Compass is part of the web app too. On a computer its module switch in Settings can turn it off.
   if (!inPane && (host.state.serverless || host.has('compass'))) installCompass(host);

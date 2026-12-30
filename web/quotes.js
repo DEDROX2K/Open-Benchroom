@@ -5,6 +5,7 @@ import { play, arrive } from './sound.js';
 import { screenHead, build, away } from './game.js';
 import { mountWriter } from './writer.js';
 import * as drive from './drive.js';
+import { keep, sent, recover } from './unsent.js';
 import { watching } from './live.js';
 import * as auth from './auth.js';
 import { QUOTES_FILE, normalizeQuotes, isEmpty } from './quotes-model.js';
@@ -13,7 +14,10 @@ export async function renderQuotes(root) {
   arrive();
   const file = (await drive.listFiles()).find(f => f.name === QUOTES_FILE);
   let id = file?.id || null;
-  const data = normalizeQuotes(id ? await drive.readFile(id) : null);
+  let raw = id ? await drive.readFile(id) : null, seenHash = file?.md5Checksum || '';
+  const got = id ? await recover(drive, id, file, raw).catch(() => ({ json: raw })) : { json: raw };
+  const data = normalizeQuotes(got.json);
+  if (got.copied) toast(`Your quotes changed somewhere else. Your unsaved version is kept as “${got.copied}”.`);
 
   // ---------- saving: the file is made with the first quote, and writes go out one at a time ----------
   let timer = null, dirty = false, chain = Promise.resolve();
@@ -23,14 +27,16 @@ export async function renderQuotes(root) {
     dirty = false;
     return (chain = chain.then(async () => {
       const out = { quotes: data.quotes.filter(q => !isEmpty(q)) };
+      if (id) keep(id, out, seenHash);
       try {
-        if (id) await drive.writeFile(id, out);
+        if (id) { seenHash = (await drive.writeFile(id, out))?.md5Checksum || ''; sent(id, out, seenHash); }
         else id = (await drive.createFile(QUOTES_FILE, out)).id;
       } catch (e) { dirty = true; if (!(e instanceof auth.AuthError)) toast(`Couldn’t save your quotes: ${e.message}`); }
     }));
   }
   const save = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 700); };
   addEventListener('pagehide', flush);
+  if (got.mine) { save(); toast('Your unsaved changes are back.'); }
 
   const back = h('button.qu-back', { type: 'button', 'aria-label': 'Back to Home', title: 'Back to Home', html: icon('chevron-left', 16), on: { click: () => { location.hash = '#/'; } } });
   const addBtn = h('button.qu-add', { type: 'button', on: { click: () => add() } }, h('span', { html: icon('plus', 14) }), 'New quote');
@@ -137,6 +143,7 @@ export async function renderQuotes(root) {
     if (open || dirty) return false;
     await chain;
     id = theirs?.id || null;
+    seenHash = theirs?.md5Checksum || '';
     data.quotes = normalizeQuotes(id ? await drive.readFile(id) : null).quotes;
     if (open || dirty) return false;
     grid.replaceChildren(...data.quotes.map(card)); paintCount();

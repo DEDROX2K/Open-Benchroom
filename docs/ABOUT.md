@@ -1,7 +1,7 @@
 # Benchroom: reference for AI readers
 
 - Audience: AI agents and models that need to understand or change this project. Dense on purpose.
-- Scope: `main` at `b891423`, version `0.3.0` (early alpha), read from the code on 2026-12-28. Code wins over this file.
+- Scope: `main` around `3f31997`, version `0.3.0` (early alpha). Read from the code on 2026-12-28; sections 2.4 and 2.11 to 2.13 rewritten on 2026-12-30. Code wins over this file.
 - Before changing anything: read `CLAUDE.md`, then section 0 of `docs/BUILD_SPEC.md`, then `docs/DECISIONS.md`.
 - Section 1: the product. Section 2: the technology.
 
@@ -124,7 +124,7 @@ Safety: before anything is sent, a list of English phrases is checked on the dev
 | Back end | Node ≥ 24, built-in `http`, no web framework |
 | Desktop | Electron 45, the only npm dependency |
 | Build | None for the app: served files are the source files |
-| Tests | `node --test`, 215 tests in `test/` |
+| Tests | `node --test`, about 255 tests in `test/` |
 | Size | About 25,000 lines, not counting vendored code |
 | Platform | Windows 11 is the development target; the web app runs in any modern browser |
 
@@ -165,12 +165,13 @@ Safety: before anything is sent, a list of English phrases is checked on the dev
 ### Google Drive (user files)
 
 - Sign-in: Google Identity Services, script loaded from `accounts.google.com/gsi/client`. One OAuth scope only: `drive.appdata`. The app cannot see the rest of the user's Drive.
-- Token: `localStorage`, so it lasts across restarts; the web app can also keep an encrypted sign-in cookie (`functions/api/session`, see `docs/DECISIONS.md`). Profile name and picture come from Drive `about.get`.
-- Desktop sign-in opens the default browser and hands the token back through a one-time nonce held in memory for 5 minutes.
+- Sign-in details, expiry and the lock screen: section 2.11.
 - API: Drive v3 over plain `fetch`, no SDK.
 - Writes to one file are queued, one at a time, in order.
 - Pages: each change is first kept as a local draft, then sent; failures retry; if the Drive copy changed elsewhere it is preserved, not overwritten.
-- Calendar, Compass: read, merge (newest wins per record, deletions kept as tombstones where needed), then write.
+- Calendar, Compass, Quick notes: read, merge (newest wins per record, deletions kept as tombstones where needed), then write.
+- Tasks, boards, plans, quotes: the whole file is written. Until Drive has it, a copy stays in `localStorage` (section 2.12). Two people saving the same one within seconds: the last save wins.
+- Changes made elsewhere: section 2.12.
 
 ### Browser storage (this device only)
 
@@ -289,3 +290,48 @@ node scripts/apk.js       Android APK, signed with a key kept outside the repo
 node scripts/pack-win.js  Windows package (not yet offered as a download)
 node test/helpers/mock-lmstudio.js 1234   stand-in model server
 ```
+
+## 2.11 Sign-in and sessions
+
+| Piece | File | What it does |
+|---|---|---|
+| Google sign-in in the page | `web/auth.js` | Token client popup. Gives an access token that lasts one hour. No refresh token in a browser-only flow |
+| Staying signed in | `functions/api/session/[[path]].js` | Cloudflare Pages Function. Keeps Google's refresh token, AES-GCM encrypted, in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie and returns hourly tokens. Stores nothing on the server |
+| Lock screen | `web/lock.js` | Covers the app and makes it inert while there is no live token. Goes by itself when one appears |
+| Sign-in window return page | `web/signed.html` | Closes the popup after the server-side flow |
+
+Function routes: `GET /api/session` (`{ on, token, expiresIn }`), `GET /api/session/start`, `GET /api/session/callback`, `POST /api/session/end` (same origin only).
+
+The function answers `{ "on": false }` until it is set up. To switch it on:
+
+1. Google Cloud Console, OAuth client: add redirect URI `https://open-benchroom.pages.dev/api/session/callback`.
+2. OAuth consent screen: "In production". In "Testing" the sign-in ends after 7 days.
+3. Cloudflare Pages project: add the secret `GOOGLE_CLIENT_SECRET`, then redeploy. The secret is never in the repository.
+
+Check: `https://open-benchroom.pages.dev/api/session` shows `"on": true`.
+
+Desktop (Electron): Google refuses sign-in in an embedded window, so the app opens the user's browser and takes the token back through a one-time nonce held in memory for 5 minutes. It does not use the function: it asks again every hour.
+
+## 2.12 Not losing work, and seeing others' changes
+
+- `web/unsent.js`: tasks, boards, plans and quotes are copied to `localStorage` (`benchroom.unsent.<fileId>`) before sending and removed when Drive answers. On open, the copy is restored if the Drive file is unchanged (`md5Checksum`); otherwise it is saved beside it as "(unsent copy)". Pages have their own drafts (`web/page-store.js`); Calendar, Quick notes and Compass keep local copies.
+- A dropped or rejected token never reloads the page.
+- `web/live.js` and `web/app.js`: Drive cannot push to this app, so the screen on show asks every 1.5 s, and on focus. Home, pages, tasks, boards, plans, Calendar, Quick notes and Quotes. Compass is left out. Paused while the window is hidden, during a drag, with a menu or dialog open, and for 5 s after typing.
+
+## 2.13 Cost and limits
+
+Checked on 2026-12-30. Prices and limits change: see the links.
+
+| Service | What uses it | Free allowance | Past it |
+|---|---|---|---|
+| Cloudflare Pages, static files | Loading the app | Unlimited requests | - |
+| Cloudflare Pages Functions | Only `/api/session`: about one request per open tab per hour, plus one on start | 100,000 requests a day, shared with any Workers in the account | On the free plan requests fail until midnight UTC; no bill |
+| Google Drive API | Saving, opening, the 1.5 s check | Standard tier at no cost, with per-minute quotas | Throttled. Paid "Scaled" tier only for projects that opt into billing, from April 2027 |
+| Google OAuth | Sign-in | No charge | - |
+
+Files count against each user's own Google storage, not the project's. There is no database and no server of our own.
+
+Keep it this way: a Function added at a wider path would count every page load against the daily allowance.
+
+- Cloudflare: https://developers.cloudflare.com/pages/functions/pricing/
+- Drive quotas: https://developers.google.com/workspace/drive/api/guides/quotas

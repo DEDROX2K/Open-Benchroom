@@ -10,6 +10,7 @@ import { fileItems, dotsButton, openFileMenu } from './file-menu.js';
 import { fileName, cleanTitle } from './files.js';
 import { renderWorkbench } from './workbench.js';
 import * as drive from './drive.js';
+import { keep, sent, recover } from './unsent.js';
 import * as auth from './auth.js';
 import { localDay } from './due.js';
 import { createStrip } from './plan-strip.js';
@@ -18,7 +19,9 @@ import { doneId, newItem } from './workbench-model.js';
 
 export async function renderPlan(root, host, fileId) {
   const [raw, meta] = await Promise.all([drive.readFile(fileId), drive.getFile(fileId)]);
-  const plan = normalizePlan(raw), g = game();
+  const got = await recover(drive, fileId, meta, raw).catch(() => ({ json: raw }));
+  const plan = normalizePlan(got.json), g = game();
+  if (got.copied) toast(`This plan changed somewhere else. Your unsaved version is kept as “${got.copied}”.`);
   let fileTitle = drive.titleOf(meta.name);
   plan.title = fileTitle;
   let timer = null, dirty = false, dead = false, sending = 0, seenHash = meta.md5Checksum || '';
@@ -29,8 +32,11 @@ export async function renderPlan(root, host, fileId) {
     if (!dirty || dead) return;
     dirty = false;
     sending++;
+    const out = structuredClone(plan);
+    keep(fileId, out, seenHash);
     try {
-      seenHash = (await drive.writeFile(fileId, plan))?.md5Checksum || '';
+      seenHash = (await drive.writeFile(fileId, out))?.md5Checksum || '';
+      sent(fileId, out, seenHash);
       const title = cleanTitle(plan.title);
       if (title !== fileTitle) { await drive.renameFile(fileId, fileName(title, 'plan')); fileTitle = title; }
     } catch (e) { dirty = true; if (!(e instanceof auth.AuthError)) toast(`Couldn’t save the plan: ${e.message}`); }
@@ -38,6 +44,7 @@ export async function renderPlan(root, host, fileId) {
   }
   const save = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 700); };
   addEventListener('pagehide', flush);
+  if (got.mine) { save(); toast('Your unsaved changes are back.'); }
 
   const back = h('button.tc-home', { type: 'button', 'aria-label': 'Back to Home', html: icon('chevron-left', 16), on: { click: () => host.navigate('#/') } });
   /** Text that reads as text until it is double-clicked (or double-tapped). */

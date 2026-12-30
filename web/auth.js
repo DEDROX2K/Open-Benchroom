@@ -31,6 +31,9 @@ export function getToken() {
   return token && expiresAt > Date.now() ? token : null;
 }
 export const isSignedIn = () => !!getToken();
+export const timeLeft = () => (read().expiresAt || 0) - Date.now();
+/** True where the site's session function hands out tokens (see below). */
+export const keepsSession = () => server;
 export const getProfile = () => read().profile || null;
 export const rememberedEmail = () => localStorage.getItem(HINT) || '';
 export const askingForDrive = () => !!localStorage.getItem(ASK);
@@ -142,9 +145,24 @@ export async function signIn({ pick = false, popup = false } = {}) {
     location.assign(`/api/session/start?${q}`);
     return new Promise(() => {}); // the page is leaving
   }
+  // from the lock screen: the site's sign-in in a window of its own, so this page and what's on it stay
+  if (server && popup && !isDesktop() && await signInWindow()) { emit('in'); return getProfile(); }
   await request(rememberedEmail() ? '' : 'select_account', pick);
   emit('in');
   return getProfile();
+}
+
+/** True once signed in that way; false if the window was blocked. */
+async function signInWindow() {
+  const q = new URLSearchParams({ next: '/signed.html' });
+  if (rememberedEmail()) q.set('hint', rememberedEmail());
+  const win = window.open(`/api/session/start?${q}`, 'benchroom-signin', 'popup,width=480,height=640'); // before any await: a press allows it
+  if (!win) return false;
+  for (const until = Date.now() + 5 * 60e3; Date.now() < until;) {
+    await sleep(1000);
+    if (await fromSession().catch(() => null)) { win.close(); return true; }
+  }
+  throw new AuthError('Sign-in timed out. Try again.', 'timeout');
 }
 
 /** Get a new token with nothing to see; throws AuthError if it takes a click. Google's popup is never opened from here:
