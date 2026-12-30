@@ -2,8 +2,7 @@
 .nt-screen { position: relative; display: flex; flex: 1; min-height: 0; height: 100%; overflow: hidden; background: #EDEDEF; }
 .nt-wall { position: relative; flex: 1; overflow: hidden; touch-action: none; user-select: none; cursor: var(--cur-grab, grab); }
 .nt-wall.is-held, .nt-wall.is-held .nt-face { cursor: var(--cur-grabbing, grabbing); }
-.nt-canvas, .nt-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-.nt-wires { pointer-events: none; }
+.nt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* what a card on the canvas looks like: notes-card.js reads these, so dark mode reaches the drawing too */
 .nt-probe { position: absolute; visibility: hidden; background: #fff; color: #0F0F0A; font-family: var(--mono); }
 .nt-probe span { color: #6E6E73; }
@@ -20,7 +19,10 @@
 .nt-right { display: flex; gap: 4px; }
 .nt-pick { position: absolute; right: 8px; bottom: 60px; z-index: 6; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 140px); overflow: auto; padding: 8px; border-radius: 4px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .24); }
 .nt-plain { height: var(--ds-h-md); border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); }
-.nt-writer { flex: 1; min-height: 0; overflow: auto; padding: 16px 16px 16px 48px; }
+.nt-writer { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+/* a note is small: the words start at its edge, with no room kept for the + and drag handle (user, 2026-12-30) */
+.nt-writer.writer .doc-editor { padding-left: 0; }
+.nt-writer.writer .bn-side-menu { display: none; }
 .nt-writer .doc-editor, .nt-writer .doc-editor .bn-editor { min-height: 100%; padding-bottom: 0; }
 .nt-writer .doc-editor .bn-editor { padding-inline: 0; }
 .nt-acts { display: flex; justify-content: space-between; padding: 8px; }
