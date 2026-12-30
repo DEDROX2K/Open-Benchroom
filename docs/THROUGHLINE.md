@@ -42,28 +42,8 @@ Separate the parts with ` · ` (a middle dot with a space each side).
 
 ## What is in the net now
 
-153 cards, 133 lines, 42 of them crossing from one day to another. Every card has at least one line.
-
-| Kind | Colour | Past | Present | Future | Reckoning |
-|---|---|---|---|---|---|
-| context | White | 3 | 1 | | |
-| event | White | 14 | 18 | | 7 |
-| repeat | White | 2 | 2 | 1 | 1 |
-| cost | Red | 9 | 13 | 1 | 8 |
-| excuse | Amber | 8 | 6 | 5 | 3 |
-| flip | Amber | 2 | 3 | 1 | 2 |
-| turn | Green | 2 | 2 | 1 | 3 |
-| gap | Green | | 2 | 12 | 3 |
-| aim | Green | | | 14 | 4 |
-
-White shows as black in light mode. There is no kind for what went well, on purpose.
-
-Things to weigh while you ideate:
-
-- **Past has almost no way forward** (no aim, no gap) and **Future almost nothing that happened** (no event).
-- **The most connected cards** are T19 and F17 (5 lines), then P22, P25, T13 and R01 (4). These are the hubs.
-- **153 is a lot to face at once.** Your file also asks for "12 cards on open". All are shown for now.
-- **Two slips in the file:** P01's why is just "P02", and P05 links to P41, which does not exist.
+132 cards and 112 lines (`node scripts/throughline-net.js` prints both). The childhood and school questions were taken
+out (user's tester, 2026-12-30).
 
 ## What a person sees
 

@@ -34,7 +34,7 @@ export function createBirth({ today, done }) {
   const ask = text => { const line = g.say('h2', text); words.replaceChildren(line); return line; };
   async function askYear() {
     back.hidden = true; months.hidden = true; form.hidden = false;
-    const line = ask('Which year were you born? Your childhood and teens fill themselves in from it.');
+    const line = ask('Which year were you born? The timeline puts your cards in their years.');
     await line.enter(); if (!alive()) return;
     show(input); input.focus({ preventScroll: true }); await send.enter();
   }

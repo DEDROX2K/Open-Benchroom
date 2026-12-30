@@ -1505,38 +1505,43 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-node:is(:hover, :focus-visible, .sel) .nm-port { opacity: 1; }
 .nm-node:is(.seed, .locked) .nm-port { display: none; }
 
-.nm-panel { position: absolute; z-index: 6; top: 2px; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; width: min(368px, calc(100% - 20px)); padding: 12px; overflow-y: auto; scrollbar-gutter: stable; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px #0F0F0A; }
+/* the panel (user, 2026-12-30: the boxes in boxes looked like slop): one white sheet, one heading, plain rows with a
+   hairline between them, and only the writing place and the buttons are filled */
+.nm-panel { position: absolute; z-index: 6; top: 2px; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(368px, calc(100% - 20px)); padding: 20px 20px 0; overflow-y: auto; scrollbar-gutter: stable; border-radius: 4px; background: #fff; color: #0F0F0A; }
 .nm-panel[hidden] { display: none; }
 .nm-panel > * { flex: none; }
 .nm-phead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.nm-tag { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 12px 4px 16px; border-radius: 0 4px 4px 0; background: #EDEDEF; box-shadow: inset 6px 0 0 var(--nm, #0F0F0A); font: 400 12px/20px var(--mono); text-transform: uppercase; }
+.nm-tag { display: flex; align-items: center; gap: 8px; margin: 0; font: 400 12px/20px var(--mono); color: #6E6E73; }
+.nm-tag i { width: 12px; height: 12px; border-radius: 4px; background: var(--nm, #0F0F0A); }
 .tc .nm-x { flex: none; width: var(--ds-h-sm); height: var(--ds-h-sm); padding: 0; background: none; color: #6E6E73; }
 .tc .nm-x:hover { background: #EDEDEF; color: #0F0F0A; }
 .nm input.nm-input { width: 100%; height: var(--ds-h-md); box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 4px; background: #EDEDEF; box-shadow: none; color: #0F0F0A; font: 400 14px/20px var(--mono); }
 .nm input.nm-input:focus-visible { outline: 2px solid #06705A; outline-offset: -2px; }
-.nm-ask { margin: 8px 0 0; font: 400 16px/20px var(--mono); letter-spacing: 0; }
+/* the question is the heading; everything said about it is small and grey */
+.nm-ask { margin: 0; font: 700 20px/28px var(--head); letter-spacing: 0; }
 .nm-write { min-height: 152px; padding: 4px 0; border-radius: 4px; background: #EDEDEF; }
 /* no drag handles in here: the room for them was a hole down the left side ("/" still works) */
 .nm .nm-write.writer .doc-editor { padding-left: 0; }
 .nm .nm-write.writer .doc-editor .bn-editor { min-height: 144px; padding: 8px 12px; }
 .nm-write .bn-side-menu { display: none; }
 .nm-field { display: flex; flex-direction: column; gap: 4px; }
-.nm-field > span, .nm-links h4 { margin: 0; font: 400 11px/16px var(--mono); text-transform: uppercase; color: #6E6E73; }
+.nm-field > span, .nm-links h4 { margin: 0; font: 700 14px/20px var(--head); }
 .nm-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.nm-same { margin: 0; padding: 8px 12px; border-radius: 4px; border: 2px dashed #E8A100; font: 400 12px/16px var(--mono); }
 .nm-quiet { margin: 0; font: 400 12px/16px var(--mono); color: #6E6E73; }
-/* the question net: where a card leads, and why */
-.nm-why { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 4px; background: #EDEDEF; }
+.nm-locked { display: flex; align-items: center; gap: 12px; margin: 0; font: 400 14px/20px var(--mono); }
+.nm-why { display: flex; flex-direction: column; gap: 4px; }
 .nm-why[hidden] { display: none; }
 .nm-why h4, .nm-why p { margin: 0; }
-.nm-why h4 { font: 400 11px/16px var(--mono); text-transform: uppercase; color: #6E6E73; }
+.nm-why h4 { font: 700 14px/20px var(--head); }
 .nm-why > p:not(.nm-quiet) { font: 400 14px/20px var(--mono); }
-.tc .nm-next { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 12px; border-radius: 4px; background: #EDEDEF; text-align: left; }
-.tc .nm-next:is(:hover, :focus-visible) { background: #DDDDDF; }
-.nm-next small { font: 400 11px/16px var(--mono); text-transform: uppercase; color: #6E6E73; }
-.nm-next span { font: 400 12px/16px var(--mono); }
-.nm-pair { display: flex; align-items: stretch; gap: 4px; }
-.tc .nm-next { border-radius: 0 4px 4px 0; box-shadow: inset 6px 0 0 var(--nm); padding-left: 16px; }
+/* rows: where a card leads, what it is joined to, what is answered */
+.tc .nm-row { display: flex; flex: 1; min-width: 0; align-items: flex-start; justify-content: flex-start; gap: 12px; height: auto; padding: 8px 0; border: 0; border-bottom: 1px solid #E2E2E5; border-radius: 0; background: none; text-align: left; }
+.tc .nm-row:is(:hover, :focus-visible) { background: #EDEDEF; }
+.nm-row i { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 4px; background: var(--nm); }
+.nm-row > span { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.nm-row b { font: 400 14px/20px var(--mono); overflow-wrap: anywhere; }
+.nm-row small { font: 400 11px/16px var(--mono); color: #6E6E73; }
+.nm-pair { display: flex; align-items: center; gap: 8px; }
 /* when was it: every year of your life, to press or drag across */
 .tc .nm-when-btn { flex: none; height: var(--ds-h-md); padding: 0 12px; background: #EDEDEF; color: #0F0F0A; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
 .nm-strip { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 4px; background: #EDEDEF; }
@@ -1553,12 +1558,14 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .tc .nm-year.on { background: #14D3A8; color: #06503F; }
 .nm-year.on small { color: #06503F; }
 /* the first question: when you were born */
-.nm-links { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-.nm-link { display: grid; grid-template-columns: 112px minmax(0, 1fr) 28px; align-items: center; gap: 4px; }
-.nm .nm-link input.nm-word { height: var(--ds-h-sm); padding: 0 8px; font-size: 12px; }
-.tc .nm-jump { display: inline; min-width: 0; padding: 4px 8px; background: none; font: 400 12px/16px var(--mono); text-align: left; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.nm-links { display: flex; flex-direction: column; margin-top: 8px; }
+.nm-links h4 { margin-bottom: 4px; }
+.nm-link { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #E2E2E5; }
+.nm-link p { flex: 1; min-width: 0; margin: 0; padding: 8px 0; font: 400 12px/20px var(--mono); }
+.nm-link p span { color: #6E6E73; }
+.tc .nm-jump { display: inline; min-width: 0; padding: 0 4px; background: none; font: 400 12px/20px var(--mono); text-align: left; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .tc .nm-jump:hover { background: #EDEDEF; }
-.nm-offer { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 2px dashed #E8A100; border-radius: 4px; }
+.nm-offer { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; border-bottom: 1px solid #E2E2E5; }
 .nm-offer p, .nm-flip { margin: 0; font: 400 12px/24px var(--mono); }
 .nm-flip span { color: #6E6E73; }
 .nm-walk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 16px; }
@@ -1566,9 +1573,28 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm-walk i.ahead { opacity: .32; }
 .nm-walk i.at { width: 16px; height: 16px; }
 .nm-said { margin: 0; font: 400 16px/24px var(--mono); }
-.nm-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.nm-panel .nm-acts .nm-tool:not(.go) { background: #EDEDEF; }
-.tc .nm-panel .nm-acts .nm-tool:not(.go):hover { background: #DDDDDF; }
+/* the buttons stay at the foot, however long the sheet */
+.nm-panel > .nm-acts { position: sticky; bottom: 0; margin-top: auto; padding: 12px 0 20px; background: #fff; }
+.nm-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.nm-panel > :last-child:not(.nm-acts) { margin-bottom: 20px; }
+.nm-panel .nm-tool:not(.go) { background: #EDEDEF; }
+.tc .nm-panel .nm-tool:not(.go):hover { background: #DDDDDF; }
+
+.tc .nm-rel { white-space: nowrap; }
+
+/* locks (user's tester: open and shut looked the same): shut is dark and solid, open is green with its arm swung out */
+.nm-lock { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 4px; background: #14D3A8; color: #06503F; }
+.nm-tab .nm-lock { width: 20px; height: 20px; margin-left: 8px; }
+.nm-lock .shut { display: none; }
+.locked .nm-lock { background: #0F0F0A; color: #fff; }
+.locked .nm-lock .shut { display: inline; }
+.locked .nm-lock .ajar { display: none; }
+.unlocking .nm-lock { animation: nm-hop .64s steps(4, end) 2; }
+.unlocking .nm-lock .shut { display: inline; animation: nm-out .64s steps(1, end) forwards; }
+.unlocking .nm-lock .ajar { animation: nm-in .64s steps(1, end) backwards; }
+@keyframes nm-hop { 25% { transform: translateY(-4px); } 75% { transform: translateY(2px); } }
+@keyframes nm-out { to { opacity: 0; } }
+@keyframes nm-in { from { opacity: 0; } }
 
 .nm-banner { position: absolute; z-index: 7; left: 10px; top: 10px; right: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: fit-content; max-width: calc(100% - 20px); padding: 4px 4px 4px 16px; border-radius: 4px; background: #0F0F0A; color: #fff; font: 400 12px/16px var(--mono); }
 .nm-banner[hidden] { display: none; }
@@ -1588,8 +1614,7 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
   .nm-mm { width: 128px; height: 80px; }
   .nm-mini-grip { display: none; }
   .nm-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 64%; }
-  .nm input.nm-input, .nm .nm-link input.nm-word { font-size: 16px; }
-  .nm-link { grid-template-columns: 96px minmax(0, 1fr) 28px; }
+  .nm input.nm-input { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .nm, .nm * { animation: none !important; } }
 .nm .tc-title { flex: none; }
@@ -1844,3 +1869,12 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
   .tc .en-bin { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .en * { animation: none !important; } }
+
+/* ---------- Throughline's home: the flows (web/compass/map-home.js) ---------- */
+.nm-sheet { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; box-sizing: border-box; width: min(720px, 100%); margin: 0 auto; padding: 16px 8px; }
+.nm-flows { display: flex; flex-direction: column; width: 100%; }
+.nm-flow { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid #E2E2E5; }
+.nm-flowwords { flex: 1; min-width: 0; }
+.nm-flowwords p { margin: 0; padding: 0 8px; font: 400 12px/16px var(--mono); color: #6E6E73; }
+.nm input.nm-flowname { width: 100%; height: var(--ds-h-md); box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 4px; background: none; box-shadow: none; color: #0F0F0A; font: 700 20px/28px var(--head); text-overflow: ellipsis; }
+.nm input.nm-flowname:is(:hover, :focus-visible) { background: #fff; }

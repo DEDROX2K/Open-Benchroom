@@ -6,7 +6,7 @@ import { blankFear, liveFears, draftFear, reached, pickBody, column, moveFear } 
 import { LEANS, blankClimb, step, arrivedAt, trail, liveClimbs, draftClimb, namedWords, meaningOf } from '../web/compass/feelings-data.js';
 import { STARTERS, GROUPS as SIDE_GROUPS, livePairs, blankPair, isEmpty, hasMoment, posAfter, preview } from '../web/compass/sides-data.js';
 import { gaps } from '../web/compass/sectors-data.js';
-import { SEEDS, NET, netOf, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, ports, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, whenText, yearsOf, yearOn, pathLength, NODE_W, NODE_H } from '../web/compass/map-data.js';
+import { flowList, mergeFlows, SEEDS, NET, netOf, TYPES, ZONES, typesFor, mergeMap, liveLinks, linkId, dayOf, isOpen, relFor, shownBy, clusters, flips, ports, layout, route, chain, parsePairs, suggestMessages, periodOf, PERIODS, whenText, yearsOf, yearOn, pathLength, NODE_W, NODE_H } from '../web/compass/map-data.js';
 import { liveMoments, rangeFor, dateLabel } from '../web/compass/life-data.js';
 import { hasCrisis, crisisCount, crisisLine } from '../web/compass/safety.js';
 
@@ -321,4 +321,14 @@ test('feeling ladder: a half-made climb is picked up, and removed ones stay remo
   a.feelings = [kept[0]]; b.feelings = [{ id: 'a', gone: true, at: 2 }];
   assert.equal(liveClimbs(mergeData(a, b).feelings).length, 0);
   assert.equal(liveClimbs(mergeData(b, a).feelings).length, 0);
+});
+
+test('throughline flows: the first board is data.map, others sit beside it, and two copies merge', () => {
+  const node = (id, at) => ({ id, text: 'x', at });
+  const a = { map: { nodes: [node('n1', 1)] }, flows: [{ id: 'f1', name: 'Again', made: 2, at: 2, map: { nodes: [node('m1', 1)] } }] };
+  assert.deepEqual(flowList(a).map(f => f.id), ['first', 'f1']);
+  const merged = mergeFlows(a.flows, [{ id: 'f1', name: 'Again', made: 2, at: 5, gone: true, map: { nodes: [node('m2', 3)] } }]);
+  assert.equal(merged[0].gone, true);
+  assert.deepEqual(merged[0].map.nodes.map(n => n.id), ['m1', 'm2']);
+  assert.deepEqual(flowList({ ...a, flows: merged }).map(f => f.id), ['first']);
 });

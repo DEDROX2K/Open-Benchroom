@@ -118,7 +118,7 @@ textarea.field { resize: vertical; line-height: 20px; }
 /* ---------- toast ---------- */
 #toast {
   position: fixed; left: 50%; top: calc(var(--chrome-h) + 18px); transform: translateX(-50%); z-index: 200; display: flex; align-items: center; gap: 12px;
-  max-width: min(640px, 90vw); padding: 9px 9px 9px 14px; border-radius: var(--r-md); background: var(--hl-black); color: var(--hl-black-ink); font-size: 12px;
+  width: max-content; max-width: min(640px, 90vw); padding: 9px 9px 9px 14px; border-radius: var(--r-md); background: var(--hl-black); color: var(--hl-black-ink); font-size: 12px;
   box-shadow: none; animation: appear var(--slow) var(--ease);
 }
 #toast:not(:has(button)) { padding-right: 14px; }

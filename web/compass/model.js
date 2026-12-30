@@ -4,7 +4,7 @@ import { emptySectors } from './sectors-data.js';
 import { emptyTimeline, mergeTimeline } from './life-data.js';
 import { emptyCompare, mergeCompare } from './compare-data.js';
 import { emptyRehearse, mergeRehearse } from './rehearse-data.js';
-import { emptyMap, mergeMap } from './map-data.js';
+import { emptyMap, mergeMap, mergeFlows } from './map-data.js';
 
 export const FILE_KIND = 'benchroom-compass';
 const pad = n => String(n).padStart(2, '0');
@@ -20,7 +20,7 @@ export const cycleEnd = c => addDays(addMonths(c.start, Math.max(1, c.months)), 
 export const nextStartOf = c => (c.nextStart && c.nextStart > cycleEnd(c) ? c.nextStart : addDays(cycleEnd(c), 1));
 export function phaseOf(c, now = new Date()) { const t = ymd(now); return t < c.start ? 'upcoming' : t > cycleEnd(c) ? 'ended' : 'active'; }
 
-export const emptyData = () => ({ kind: FILE_KIND, version: 1, checkinDay: 0, checkinTime: '18:00', paused: false, settingsAt: 0, cycles: [], own: [], loops: [], calibration: emptyCalibration(), sectors: emptySectors(), timeline: emptyTimeline(), fears: [], feelings: [], ladders: [], sides: [], energy: [], compare: emptyCompare(), rehearse: emptyRehearse(), map: emptyMap() });
+export const emptyData = () => ({ kind: FILE_KIND, version: 1, checkinDay: 0, checkinTime: '18:00', paused: false, settingsAt: 0, cycles: [], own: [], loops: [], calibration: emptyCalibration(), sectors: emptySectors(), timeline: emptyTimeline(), fears: [], feelings: [], ladders: [], sides: [], energy: [], compare: emptyCompare(), rehearse: emptyRehearse(), map: emptyMap(), flows: [] });
 export const newCycle = (start, months, n) => ({
   id: `c${n}-${Math.random().toString(36).slice(2, 7)}`, n, start, months: Math.max(1, months), nextStart: '',
   stages: { past: {}, present: {}, future: {} }, cards: {}, weeks: {}, docs: {}, headings: {}, updatedAt: Date.now(),
@@ -68,7 +68,7 @@ export function mergeData(a, b) {
   for (const c of b.cycles) if (!map.has(c.id) || (c.updatedAt || 0) > (map.get(c.id).updatedAt || 0)) map.set(c.id, c);
   const calibration = (b.calibration?.at || 0) > (a.calibration?.at || 0) ? b.calibration : a.calibration || emptyCalibration();
   const sectors = (b.sectors?.at || 0) > (a.sectors?.at || 0) ? b.sectors : a.sectors || emptySectors();
-  return { ...emptyData(), map: mergeMap(a.map, b.map), compare: mergeCompare(a.compare, b.compare), rehearse: mergeRehearse(a.rehearse, b.rehearse), timeline: mergeTimeline(a.timeline, b.timeline), sectors, calibration, loops: newest(a.loops, b.loops), fears: newest(a.fears, b.fears), feelings: newest(a.feelings, b.feelings), ladders: newest(a.ladders, b.ladders), sides: newest(a.sides, b.sides), energy: newest(a.energy, b.energy), checkinDay: s.checkinDay, checkinTime: s.checkinTime, paused: s.paused, settingsAt: s.settingsAt || 0, own: [...new Map([...(a.own || []), ...(b.own || [])].map(q => [q.id, q])).values()], cycles: [...map.values()].sort((x, y) => x.n - y.n || x.start.localeCompare(y.start)) };
+  return { ...emptyData(), map: mergeMap(a.map, b.map), flows: mergeFlows(a.flows, b.flows), compare: mergeCompare(a.compare, b.compare), rehearse: mergeRehearse(a.rehearse, b.rehearse), timeline: mergeTimeline(a.timeline, b.timeline), sectors, calibration, loops: newest(a.loops, b.loops), fears: newest(a.fears, b.fears), feelings: newest(a.feelings, b.feelings), ladders: newest(a.ladders, b.ladders), sides: newest(a.sides, b.sides), energy: newest(a.energy, b.energy), checkinDay: s.checkinDay, checkinTime: s.checkinTime, paused: s.paused, settingsAt: s.settingsAt || 0, own: [...new Map([...(a.own || []), ...(b.own || [])].map(q => [q.id, q])).values()], cycles: [...map.values()].sort((x, y) => x.n - y.n || x.start.localeCompare(y.start)) };
 }
 
 // ---------- the documents: plain Markdown, one "## question" per answer, readable and editable in Pages ----------

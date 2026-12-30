@@ -114,6 +114,7 @@ function flushData() {
         state.data.compare = both.compare;
         state.data.rehearse = both.rehearse;
         state.data.map = both.map;
+        state.data.flows = both.flows;
       }
       if (fileId) await drive.writeFile(fileId, state.data); else fileId = (await drive.createFile(FILE, state.data)).id;
       state.loaded = true; keep(); setStatus(dirty ? 'Saving…' : 'Saved');

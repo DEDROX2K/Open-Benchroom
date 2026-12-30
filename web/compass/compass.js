@@ -38,7 +38,8 @@ import { SECTORS, emptySectors } from './sectors-data.js';
 import { createLife } from './life.js';
 import { emptyTimeline } from './life-data.js';
 import { createMap } from './map.js';
-import { emptyMap } from './map-data.js';
+import { emptyMap, flowList, FIRST } from './map-data.js';
+import { createFlows } from './map-home.js';
 import { waiting } from '../loading.js';
 
 const SIDE = 'benchroom.side', VIEW = 'benchroom.compass.view', HOLD = 'benchroom.compass.hold', NAME = 'benchroom.compass.name', REMINDED = 'benchroom.compass.reminded';
@@ -664,6 +665,7 @@ export function installCompass(host) {
 
   // Node map (map.js): each node and link is saved by itself, and the newer copy of each wins.
   let map = null, example = null; // example: a made-up map being looked at, held in memory and never saved
+  let flows = null, flow = ''; // Throughline's home, and the flow that is open ('' while on the home)
   let fetching = false;
   const mineEmpty = () => !(S.data.map?.nodes || []).some(n => !n.gone);
   async function showExample(on) {
@@ -682,16 +684,53 @@ export function installCompass(host) {
     example = next;
     if (view.screen === 'map') mapScreen();
   }
+  const entry = id => (S.data.flows ||= []).find(f => f.id === id);
+  const boardOf = id => (id === FIRST ? (S.data.map ||= emptyMap()) : (entry(id).map ||= emptyMap()));
+  function setFlow(id, change) {
+    const f = entry(id) || (S.data.flows.push({ id, name: 'My first flow', made: 0 }), entry(id));
+    Object.assign(f, change, { at: Date.now() });
+    store.save();
+  }
+  async function openFlow(id) {
+    flow = id;
+    if (flows) { await flows.leave(); flows.destroy(); flows = null; }
+    if (map) { await map.leave(); map.destroy(); map = null; }
+    if (view.screen === 'map') mapScreen();
+  }
+  function flowsScreen() {
+    if (!flows) {
+      flows = createFlows({
+        list: () => flowList(S.data), open: openFlow, back: () => go('home'),
+        rename: (id, name) => setFlow(id, { name }), remove: (id, gone) => setFlow(id, { gone }),
+        // a new one starts clean with all four days open: the days are for the first time round
+        create: () => {
+          const id = `f${Date.now().toString(36)}`, d = new Date();
+          d.setDate(d.getDate() - 3);
+          (S.data.flows ||= []).push({ id, name: `Flow ${S.data.flows.filter(f => f.id !== FIRST).length + 2}`, made: Date.now(), at: Date.now(), map: { ...emptyMap(), started: ymd(d), born: S.data.map?.born || null } });
+          store.save();
+          openFlow(id);
+        },
+      });
+    }
+    if (flows.el.parentNode !== body) { body.replaceChildren(flows.el); flows.update(); }
+  }
   function mapScreen() {
-    const data = () => example || (S.data.map ||= emptyMap());
+    const data = () => example || boardOf(flow);
     const save = () => { if (!example) store.save(); };
     if (fetching) return;
+    if (!example && !map) {
+      // the very first time there is nothing to choose from: straight on to the board
+      const list = flowList(S.data), untouched = list.length === 1 && list[0].id === FIRST && !(S.data.map?.nodes || []).length;
+      if (flow && !list.some(f => f.id === flow)) flow = '';
+      if (!flow && untouched && !arriving) flow = FIRST;
+      if (!flow) return arriving ? undefined : flowsScreen();
+    }
     if (!map) {
       for (const n of data().nodes) for (const f of ['title', 'text', 'tag', 'alt']) seen.set(`map/${n.id}/${f}`, crisisCount(n[f] || '')); // old words don't stop you again
       for (const l of data().links) seen.set(`map/${l.id}`, crisisCount(l.rel || ''));
       seen.set('map/step', crisisCount(data().step?.text || ''));
       map = createMap({
-        data, today: () => ymd(new Date()), watch: (...a) => { if (!example) watch(...a); }, back: () => go('home'),
+        data, today: () => ymd(new Date()), watch: (...a) => { if (!example) watch(...a); }, backLabel: 'All flows', back: () => openFlow(''),
         example: !!example, mineEmpty: mineEmpty(), showExample,
         // the first day moves one back, so the next zone is open
 skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`); d.setDate(d.getDate() - 1); data().started = ymd(d); save(); },
@@ -836,7 +875,7 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     if (screen !== 'sectors' && sectors) { sectors.destroy(); sectors = null; }
     if (screen !== 'life' && life) { life.destroy(); life = null; }
     if (screen !== 'review' && review) { review.destroy(); review = null; }
-    if (screen !== 'map' && map) { map.destroy(); map = null; example = null; }
+    if (screen !== 'map' && (map || flows)) { map?.destroy(); map = null; flows?.destroy(); flows = null; example = null; flow = ''; }
     if (screen !== 'compare' && compare) { compare.destroy(); compare = null; }
     if (screen !== 'rehearse' && rehearsal) { rehearsal.destroy(); rehearsal = null; }
     paintStatus(); paintToggle();

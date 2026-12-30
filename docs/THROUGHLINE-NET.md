@@ -31,23 +31,11 @@ Rules for any agent using this file.
 * If an answer contains thoughts of ending one's life or of hurting oneself, stop the exercise, say so plainly, and give the local emergency number or a crisis line. Do not continue the cards in that session.
 
 Day 1 · Past
-P01 · context · Who ran the house when you were small, and what was never allowed to be said there? why → P02 · shaped → P04
-P02 · context · What did you learn was dangerous to say out loud at home? why → what happened the last time someone said it? · caused → P05
-P03 · context · What did the adults praise you for, and what did they never mention? why → what did you stop trying at, once the praise stopped? · excused by → P12
-P04 · event · What did you stop saying out loud before you were ten? why → why was silence safer than asking? · caused → P05 · retold as → P06
-P05 · cost · Who did you stop asking for help, and what did that cost you in the next five years? why → who would have helped if you had asked? · linked → P41
-P06 · flip · What do you call that silence now? why → what would a stranger call it? · retold as ← P04
-P07 · event · Which subject did you quietly give up on, and in which year? why → what did you do the week you gave it up? · caused → P08
-P08 · excuse · What did you tell the adult who asked why you'd dropped it? why → was it true, or was it the easiest answer? · excused by ← P07 · tag: `deflect`
 P09 · event · What did you hide from the people who loved you? why → what would they have done if they knew? · caused → P10
 P10 · cost · What did the hiding cost the people who had to guess? why → who guessed wrong, and what did they do because of it? · linked → P11
 P11 · excuse · "I didn't want to worry them." Who were you protecting, really? why → protecting them, or protecting yourself from the conversation? · excused by ← P09 · tag: `deflect`
-P12 · event · Which result or report did you keep out of sight? why → what was the actual grade or number? · caused → P13
-P13 · excuse · What did you tell yourself that mark would mean? why → did you check that, or just repeat it? · excused by ← P12 · tag: `deflect`
-P14 · event · When did you first lie to get out of trouble? why → what was the trouble, exactly? · caused → P15
-P15 · cost · Who paid for that lie, and did they ever find out? why → what did you learn from getting away with it? · linked → P16
 P16 · event · Who did you leave when things got hard? why → did you leave, or did you make them leave? · caused → P17
-P17 · cost · What did the person you left do in the months after? why → did you ask, or assume? · linked → P36
+P17 · cost · What did the person you left do in the months after? why → did you ask, or assume?
 P18 · excuse · What line did you use to end the conversation? why → what did it let you avoid? · excused by ← P16 · tag: `not-my-fault`
 P19 · turn · Where did you have a real choice to speak up, and what did you do instead? why → what did you actually fear would happen? · turned on → P20 · alt: write the sentence you would have said
 P20 · event · What did you quit without telling anyone? why → why not tell the one person who would have noticed? · caused → P21
@@ -61,23 +49,14 @@ P27 · cost · What did you not feel, and for how long did you refuse to? why �
 P28 · excuse · "I was fine." Who said so, and who checked? why → what would the check have cost you? · excused by ← P26 · tag: `deflect`
 P29 · event · Which friendship ended because you did not turn up? why → what did you say to yourself while not turning up? · caused → P30
 P30 · cost · Who stopped inviting you, and did you ever ask why? why → what would you have heard if you had asked? · linked → T13
-P31 · event · What did you owe that you never mentioned to anyone? why → who would have had to know? · caused → P32
-P32 · excuse · "I'll sort it later." When did later first appear in your life? why → what is the earliest later you can remember? · excused by ← P31 · tag: `later`
-P33 · flip · What did you call avoidance at school? why → was it discipline, or a way out? · retold as ← P22 · repeated in → T03
-P34 · event · Which test or course did you skip or fail, and what did you say afterwards? why → what did the first excuse become by the second? · caused → P35
-P35 · excuse · "It was the teacher." What did you do to test that? why → if you had done nothing, would the result have been different? · excused by ← P34 · tag: `not-my-fault`
-P36 · turn · Where could you have asked for a different route, and didn't? why → who was the one person who would have said yes? · turned on → P37 · alt: write the request as you would have made it
-P37 · event · Which adult did you wish would ask you the real question? why → what question, exactly? · left open → F01
-P38 · event · What did you promise yourself at sixteen that was gone by eighteen? why → at what date did you stop believing it? · caused → P39
-P39 · cost · Who believed you, and what happened when they stopped being able to? why → was the believing wrong, or was it the lying? · linked → R12
-P40 · repeat · What was your first "I'll start Monday"? why → how many Mondays since? · tag: `later` · repeated in → T06, F06
+P31 · event · What did you owe that you never mentioned to anyone? why → who would have had to know?
 Day 2 · Present
 T01 · context · What is your day actually made of, hour by hour, this week? why → what do you do in the hour you say you have no time? · linked → T04
 T02 · event · What did you say yes to this month that you already knew you would not finish? why → when did you decide not to finish it? · caused → T03
 T03 · excuse · What are you putting off right now, and what do you say about it when asked? why → what does the answer sound like if you say it to the person who is waiting? · excused by ← T02 · tag: `later`
 T04 · event · What did you do in the last seven days that you would not say out loud? why → who would be hurt by hearing it? · caused → T05
 T05 · cost · Who is paying for what you did this week, and do they know? why → who would you tell if you could only tell one person? · linked → R09
-T06 · event · Which project or habit has stopped, and when did it stop? why → what happened the week before it stopped? · caused → T07 · repeated in ← P40
+T06 · event · Which project or habit has stopped, and when did it stop? why → what happened the week before it stopped? · caused → T07
 T07 · cost · What did the stopped thing cost you, in plain numbers? why → what was the number you hoped no one would calculate? · linked → F03
 T08 · flip · What do you now call the thing you keep not finishing? why → would a manager call it that? · retold as ← T06 · tag: `timing`
 T09 · event · Which message have you read and not answered? why → what would the answer commit you to? · caused → T10
@@ -125,7 +104,7 @@ F02 · gap · What is the first step on the one thing you started and stopped? w
 F03 · aim · What would you finish if the cost of starting again were zero? why → why is the cost not zero? · linked → T07
 F04 · aim · Where will you be in five years if nothing changes this month? why → what is the date you'd have to act by? · caused → F05
 F05 · gap · What have you not written down about the next year? why → what's the first line? · linked → T24
-F06 · excuse · "Once things calm down." When have things last been calm? why → what did the last calm period teach you about the next storm? · tag: `later` · repeated in ← P40
+F06 · excuse · "Once things calm down." When have things last been calm? why → what did the last calm period teach you about the next storm? · tag: `later`
 F07 · gap · What is your plan for the balance you have not mentioned to anyone? why → what is the sum, and what is the first payment? · linked → T28
 F08 · aim · Who do you tell, out loud, about what you actually want? why → what date will you say it by? · left open → T39 · tag: `alone`
 F09 · aim · What do you ask your work for, specifically, and what would you do if they refused? why → what is your second move? · left open → T40
@@ -168,7 +147,7 @@ R08 · gap · What is the correction you will send, and by which date? why → w
 R09 · aim · What did you owe the person you left out of the account, and what is the first sentence of paying it? why → what would you say if they were in the room? · linked → T05
 R10 · event · Who did you hurt, and did they ever learn it was you? why → what was your reason, then? · caused → R11
 R11 · cost · What did the hurt cause in their life in the years after? why → what did you stop them from doing? · linked → F18
-R12 · excuse · "It wasn't like that." Who would say it was? why → who would describe it the way you did, and who wouldn't? · excused by ← P39 · tag: `not-my-fault`
+R12 · excuse · "It wasn't like that." Who would say it was? why → who would describe it the way you did, and who wouldn't? · tag: `not-my-fault`
 R13 · event · What did you know at the time that you chose not to act on? why → what would acting have cost you that day? · caused → R14
 R14 · cost · What did not acting cost, in total, to date? why → what is the number you have never written? · linked → R15
 R15 · gap · What do you need to do about the cost, and who else is owed a step? why → who must be told first? · left open → R16
@@ -191,16 +170,16 @@ R31 · aim · What is the one action you commit to today, with the name of the p
 Cluster index
 
 * `stops-under-pressure`: P25, T19, T20, T33, F32
-* `later`: P32, P40, T11, T22, T29, F06, F16
-* `deflect`: P08, P11, P13, P28
-* `not-my-fault`: P18, P22, P35, T30, F10, F29, R12, R18, R23
+* `later`: T11, T22, T29, F06, F16
+* `deflect`: P11, P28
+* `not-my-fault`: P18, P22, T30, F10, F29, R12, R18, R23
 * `timing`: T08, T34, T44, F24, F25
 * `team`: R01, R20, T15
-* `alone`: P04, P05, F08
+* `alone`: F08
 
 Cross-day counts (for the Ledger)
 
-* Flips: P06, P33, T08, T30, T44, F21, R03, R22
-* Repeats: P25, T19, T33, F32, P40, R20
-* Turning points: P19, P36, T18, T45, F33, R05, R21, R30
+* Flips: T08, T30, T44, F21, R03, R22
+* Repeats: P25, T19, T33, F32, R20
+* Turning points: P19, T18, T45, F33, R05, R21, R30
 * Aims with no first step (gap links): F01, F08, F09, F26, R08, R26

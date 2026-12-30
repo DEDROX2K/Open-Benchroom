@@ -12,38 +12,23 @@ const picture = (name, size = 14) => `<svg class="ic" data-i="${name}" viewBox="
 const mark = (name, size) => h('span.ni-ic', { html: picture(name, size) });
 const card = (type, words, cls = '') => h(`div.ni-card.nm-t-${type}${cls}`, mark(TYPES[type].icon), h('span', h('small', TYPES[type].name), h('b', words)));
 const join = words => h('div.ni-join', h('i'), h('span', words));
-const chip = (type, words) => h(`div.ni-chip.nm-t-${type}`, mark(TYPES[type].icon), h('span', words));
 
+// three scenes, one idea each, in everyday words (user's tester: the longer one was not clear)
 const SCENES = [
   {
-    title: 'Find the throughline',
-    text: 'One thread usually runs from what happened to you, to what you do now, to where you are heading. This is where you see it, on one page, in your own words.',
-    art: () => [card('event', 'I stopped asking for help'), join('still true'), card('repeat', 'I go quiet when stuck'), join('unless'), card('aim', 'Ask on day one')],
+    title: 'Answer a card',
+    text: 'Each grey card is a question. Press one and write a line or two. Skip any you like, or remove it.',
+    art: () => [card('event', 'What did you stop doing?'), join('you write'), card('repeat', 'I go quiet when stuck')],
   },
   {
-    title: 'Four days, four parts',
-    text: 'One part opens each day, so nothing is rushed. Past, then Present, then Future, then the Reckoning. Skip to next day, above the map, opens the next one now.',
+    title: 'Join what led to what',
+    text: 'Drag from one card to another. A chain of joined cards shows a pattern. Point at a card to see what it is joined to.',
+    art: () => [card('event', 'Hid the bad grades'), join('led to'), card('cost', 'Found out too late', '.in'), join('was excused by'), card('excuse', '"It was one term"', '.in')],
+  },
+  {
+    title: 'One part a day',
+    text: 'Past, Present, Future, then the Reckoning, where you pick one thing to do. You can skip ahead whenever you want.',
     art: () => ZONES.map(z => h('div.ni-day', h('small', `Day ${z.day}`), h('b', z.name), mark(z.day === 1 ? 'unlock' : 'lock'))),
-  },
-  {
-    title: 'One card, one thing',
-    text: 'Press a grey card and answer it in a line or two. Say when it was. Every card has a kind, and every kind has one of four colours.',
-    art: () => [chip('event', 'White: what happened'), chip('cost', 'Red: what it cost'), chip('excuse', 'Amber: the story you told'), chip('aim', 'Green: what is ahead')],
-  },
-  {
-    title: 'You draw the links',
-    text: 'Drag from one card to another to say what led to what. The links are the point: a single card is a memory, a chain of them is a pattern.',
-    art: () => [card('event', 'Hid the bad grades'), join('caused'), card('cost', 'Found out too late', '.in'), join('excused by'), card('excuse', '"It was one term"', '.in')],
-  },
-  {
-    title: 'Walk it, then see it in time',
-    text: 'Walk the chain takes you through a story one card at a time. Timeline puts the same cards in the order of your life. The colour dots show one colour alone.',
-    art: () => ['Childhood', 'Teens', 'Now', 'Next'].map((when, i) => h('div.ni-year', chip(['event', 'cost', 'repeat', 'aim'][i], when), h('i'))),
-  },
-  {
-    title: 'End on one action',
-    text: 'After the Reckoning, pick one card and write one next step with a date. It goes straight to Tasks. Everything you write stays yours, in your own Drive.',
-    art: () => [card('turn', 'The moment it could go differently'), join('so'), h('div.ni-task', mark('checkbox', 16), h('span', 'Ask Sam for help on the deck'), h('small', 'Thursday'))],
   },
 ];
 

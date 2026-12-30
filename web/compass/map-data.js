@@ -46,6 +46,27 @@ export const WAS = {
   's.refuse': 'Which sentence do you refuse to keep saying?',
   's.week': 'What happened this week that you would rather not write?',
   's.move': 'What could you still do about it?',
+  P01: 'Who ran the house when you were small, and what was never allowed to be said there?',
+  P02: 'What did you learn was dangerous to say out loud at home?',
+  P03: 'What did the adults praise you for, and what did they never mention?',
+  P04: 'What did you stop saying out loud before you were ten?',
+  P05: 'Who did you stop asking for help, and what did that cost you in the next five years?',
+  P06: 'What do you call that silence now?',
+  P07: 'Which subject did you quietly give up on, and in which year?',
+  P08: 'What did you tell the adult who asked why you\'d dropped it?',
+  P12: 'Which result or report did you keep out of sight?',
+  P13: 'What did you tell yourself that mark would mean?',
+  P14: 'When did you first lie to get out of trouble?',
+  P15: 'Who paid for that lie, and did they ever find out?',
+  P32: '"I\'ll sort it later." When did later first appear in your life?',
+  P33: 'What did you call avoidance at school?',
+  P34: 'Which test or course did you skip or fail, and what did you say afterwards?',
+  P35: '"It was the teacher." What did you do to test that?',
+  P36: 'Where could you have asked for a different route, and didn\'t?',
+  P37: 'Which adult did you wish would ask you the real question?',
+  P38: 'What did you promise yourself at sixteen that was gone by eighteen?',
+  P39: 'Who believed you, and what happened when they stopped being able to?',
+  P40: 'What was your first "I\'ll start Monday"?',
 };
 
 /** The four colours, which are also what can be shown on its own. */
@@ -77,11 +98,9 @@ export function periodOf(n) {
 }
 
 // ---------- your own years ----------
-/** The ages a question is about, where it says: its card starts with those years once the birth year is known. */
-export const AGES = {
-  P01: [0, 12], P02: [0, 12], P03: [0, 12], P04: [0, 9], P07: [6, 17], P08: [6, 17], P12: [6, 17], P13: [6, 17],
-  P33: [6, 17], P34: [6, 22], P35: [6, 22], P37: [0, 17], P38: [16, 18],
-};
+/** The ages a question is about, where it says: its card starts with those years once the birth year is known. None of
+ *  today's questions does (the childhood ones went, user, 2026-12-30). */
+export const AGES = {};
 /** "2005 to 2009 · age 7 to 11" for a card: the years, and how old you were, or are not yet. */
 export function whenText(born, from, to, today = '') {
   const span = (a, b) => (a === b ? `${a}` : `${a}–${b}`);
@@ -123,6 +142,25 @@ export function mergeMap(a = emptyMap(), b = emptyMap()) {
   const starts = [a.started, b.started].filter(Boolean).sort();
   const step = [a.step, b.step].filter(Boolean).sort((x, y) => y.at - x.at)[0] || null;
   return { started: starts[0] || '', nodes: newest(a.nodes, b.nodes), links: newest(a.links, b.links), spots: newest(a.spots, b.spots), born: [a.born, b.born].filter(Boolean).sort((x, y) => y.at - x.at)[0] || null, step };
+}
+
+// ---------- flows: more than one board (user's tester, 2026-12-30) ----------
+// The first board is data.map, as it always was. Others are in data.flows as { id, name, made, at, gone, map }; the
+// first has an entry there too (id 'first', no map) once it is renamed or deleted.
+export const FIRST = 'first';
+export function flowList(data) {
+  const all = data.flows || [], first = all.find(f => f.id === FIRST);
+  return [{ id: FIRST, name: 'My first flow', ...first, map: data.map || emptyMap() }, ...all.filter(f => f.id !== FIRST).sort((a, b) => a.made - b.made)].filter(f => !f.gone);
+}
+export function mergeFlows(a = [], b = []) {
+  const map = new Map(a.map(f => [f.id, f]));
+  for (const f of b) {
+    const mine = map.get(f.id);
+    if (!mine) { map.set(f.id, f); continue; }
+    const newer = (f.at || 0) > (mine.at || 0) ? f : mine;
+    map.set(f.id, mine.map || f.map ? { ...newer, map: mergeMap(mine.map, f.map) } : newer);
+  }
+  return [...map.values()];
 }
 
 export const liveNodes = map => (map?.nodes || []).filter(n => !n.gone);
