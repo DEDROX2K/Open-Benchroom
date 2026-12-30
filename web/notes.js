@@ -16,6 +16,7 @@ import { drawCard } from './notes-card.js';
 
 const NEAR = 1, FAR = 0.62, STEP = 24, BEATS = 3, BEAT_MS = 180; // the wall moves STEP pixels at a time, and settles in three
 const snap = v => Math.round(v / STEP) * STEP;
+const BEND = 0.3; // how much of a full ball it ever curves (user, 2026-12-30: 70% less)
 const when = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const id = () => `q_${crypto.randomUUID()}`;
 
@@ -46,6 +47,7 @@ export async function renderNotes(root, host, fresh) {
   // While it moves it is drawn a step at a time, each with a tick and a touch, as a card carried in Throughline is
   // (user, 2026-12-30). At rest it is drawn exactly where it is.
   let at = '';
+  const bend = () => BEND * Math.round(k * BEATS) / BEATS; // in thirds, like everything else here
   function paint() {
     const { halfW, halfH } = halves(), R = ballFor(halfW, halfH) || 1, reach = R * (1 + 0.75 * k);
     const moving = held || vx || vy || pushed > performance.now(), x = moving ? snap(panX) : panX, y = moving ? snap(panY) : panY;
@@ -54,7 +56,7 @@ export async function renderNotes(root, host, fresh) {
     at = here;
     const list = tiles(shape, x, y, zoom, Math.min(reach, halfW * (1 + k)), Math.min(reach, halfH * (1 + k)));
     for (const t of list) t.texture = cards[t.i].texture;
-    if (globe) return globe.draw(list, { halfW, halfH, R, k: Math.round(k * BEATS) / BEATS, back });
+    if (globe) return globe.draw(list, { halfW, halfH, R, k: bend(), back });
     const d = canvas.width / (halfW * 2 || 1); // no WebGL: the same wall, flat
     flat.setTransform(d, 0, 0, d, halfW * d, halfH * d); flat.clearRect(-halfW, -halfH, halfW * 2, halfH * 2);
     for (const t of list) flat.drawImage(t.texture, t.x, t.y, t.w, t.h);
@@ -164,7 +166,7 @@ export async function renderNotes(root, host, fresh) {
   /** The note under a point of the screen, seen back through the lens. */
   function under(x, y) {
     const box = wall.getBoundingClientRect(), { halfW, halfH } = halves(), R = ballFor(halfW, halfH);
-    const p = unlens(x - box.x - halfW, y - box.y - halfH, R, globe ? Math.round(k * BEATS) / BEATS : 0);
+    const p = unlens(x - box.x - halfW, y - box.y - halfH, R, globe ? bend() : 0);
     const t = p && tiles(shape, panX, panY, zoom, halfW * 2, halfH * 2).find(t => p[0] >= t.x && p[0] <= t.x + t.w && p[1] >= t.y && p[1] <= t.y + t.h);
     return t && cards[t.i].note;
   }
