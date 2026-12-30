@@ -64,7 +64,9 @@ body.compass-open .chrome .bar-house { display: none !important; }
 
 /* Files or folders (chrome.js) */
 .nv-views { display: flex; gap: 4px; margin: 8px 0 4px; }
-.nv-view { flex: 1; height: var(--ds-h-md); border: 0; border-radius: 4px; background: transparent; color: #6E6E73; font: 400 var(--ds-fs-xs)/1 var(--mono); cursor: var(--cur-pointer, pointer); }
-.nv-view:hover { background: #E2E2E5; }
+.nv-view { flex: 1; height: var(--ds-h-md); border: 0; border-radius: 4px; background: #E2E2E5; color: #6E6E73; font: 400 var(--ds-fs-xs)/1 var(--mono); cursor: var(--cur-pointer, pointer); }
+.nv-view:first-child { border-radius: var(--ds-pill) 4px 4px var(--ds-pill); }
+.nv-view:last-child { border-radius: 4px var(--ds-pill) var(--ds-pill) 4px; }
+.nv-view:hover { background: #D9D9D9; }
 .nv-view[aria-pressed="true"] { background: #fff; color: #0F0F0A; }
 .nv-mark { flex: none; width: 8px; height: 8px; margin-right: 8px; border-radius: 4px; }

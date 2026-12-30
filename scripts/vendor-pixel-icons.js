@@ -62,6 +62,9 @@ const svg = (folder, name) => {
 const out = {};
 for (const [app, name] of Object.entries(MAP)) out[app] = svg('icons', name);
 for (const [app, name] of Object.entries(ANIMATED)) out[app] = svg('animated', name);
+// the gear is drawn here on the full 14 grid: seven squares are too few for one to read as a gear (user, 2026-12-30)
+const GEAR = ["M6 0H8V1H6ZM6 1H8V2H6ZM2 2H4V3H2ZM5 2H9V3H5ZM10 2H12V3H10ZM2 3H12V4H2ZM3 4H6V5H3ZM8 4H11V5H8ZM2 5H5V6H2ZM9 5H12V6H9ZM0 6H5V7H0ZM9 6H14V7H9ZM0 7H5V8H0ZM9 7H14V8H9ZM2 8H5V9H2ZM9 8H12V9H9ZM3 9H6V10H3ZM8 9H11V10H8ZM2 10H12V11H2ZM2 11H4V12H2ZM5 11H9V12H5ZM10 11H12V12H10ZM6 12H8V13H6ZM6 13H8V14H6Z","M4 0H6V1H4ZM8 0H10V1H8ZM4 1H6V2H4ZM8 1H10V2H8ZM3 2H11V3H3ZM2 3H12V4H2ZM0 4H4V5H0ZM6 4H8V5H6ZM10 4H14V5H10ZM0 5H4V6H0ZM10 5H14V6H10ZM2 6H5V7H2ZM9 6H12V7H9ZM2 7H5V8H2ZM9 7H12V8H9ZM0 8H4V9H0ZM10 8H14V9H10ZM0 9H4V10H0ZM6 9H8V10H6ZM10 9H14V10H10ZM2 10H12V11H2ZM3 11H11V12H3ZM4 12H6V13H4ZM8 12H10V13H8ZM4 13H6V14H4ZM8 13H10V14H8Z"];
+out.settings = out.settings.replace(/<path d="[^"]*"/, `<path d="${GEAR[0]}"`);
 // the large face has its own, finer grid
 out['benchroom-face'] = faceSvg;
 // the running model ticks slowly, so the top bar stays calm
@@ -95,8 +98,10 @@ const { clips, hovers } = JSON.parse(data[1]);
 const missing = CLIPS.filter(n => !clips[n]);
 if (missing.length) { console.error('The pack has no animation called ' + missing.join(', ')); process.exit(1); }
 const picked = Object.fromEntries(CLIPS.map(n => [n, clips[n].slice(1)]));
+// and it turns by a third of a tooth at a time
+const GEAR_TURN = [[160, 160, 160], [GEAR[1], GEAR[0], GEAR[1]], '0 0 14 14'];
 // by the pack's own names too, for the screens that take a picture straight from it (Compass); the app's names win
-const hover = { ...hovers, ...Object.fromEntries(Object.entries(MAP).filter(([, pack]) => hovers[pack]).map(([app, pack]) => [app, hovers[pack]])) };
+const hover = { ...hovers, ...Object.fromEntries(Object.entries(MAP).filter(([, pack]) => hovers[pack]).map(([app, pack]) => [app, hovers[pack]])), settings: GEAR_TURN };
 // while something saves: two fingers walk, then the model's bars bounce, turn and turn about
 const [walk, bars] = [clips['loading-walk'].slice(1), clips['model-running'].slice(1)];
 const turn = ([ms, frames], times) => Array.from({ length: times }, () => frames.map((d, i) => [ms[i] ?? ms[0], d])).flat();

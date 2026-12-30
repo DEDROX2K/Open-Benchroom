@@ -29,7 +29,8 @@ export function cleanData(raw) {
   const blocks = Array.isArray(r.blocks) && r.blocks.length && s(r.from, 20) ? { blocks: r.blocks, from: r.from } : {};
   // a file with several pages keeps each page's notes and blocks, in order
   const pages = Array.isArray(r.pages) && r.pages.length > 1 ? { pages: r.pages.slice(0, 8).map(p => cleanData({ ...p, pages: null })) } : {};
-  return { notes, ...blocks, ...pages };
+  const name = s(r.name, 40) ? { name: s(r.name, 40) } : {}; // what its page is called (sheets.js)
+  return { notes, ...blocks, ...pages, ...name };
 }
 
 // ---------- tying a note to words in the editor ----------
@@ -82,7 +83,7 @@ export function splitSidecar(text) {
 /** The reverse. With nothing to keep, the text is returned untouched. */
 export function joinSidecar(body, data) {
   const d = cleanData(data), b = String(body ?? '');
-  if (!d.notes.length && !d.blocks && !d.pages) return b;
+  if (!d.notes.length && !d.blocks && !d.pages && !d.name) return b;
   const json = JSON.stringify(d).replace(/--/g, '-\\u002d').replace(/</g, '\\u003c');
   return `${b.replace(/\s+$/, '')}\n\n<!--${TAG}:${json}-->\n`;
 }

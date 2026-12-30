@@ -310,6 +310,7 @@ body.doc-read .pg-tools, body.doc-read .pg-bar .sg-toggle:not(.pg-view), body.do
 body.doc-read.doc-focus .sheets { display: flex; }
 body.doc-read .sheets-page.new, body.doc-read .sheets-bin { display: none; }
 body.doc-read .sheets-bar { grid-template-columns: 44px 1fr 44px; }
+body.doc-read .sheets-name { pointer-events: none; }
 .focus-hint { display: none; }
 body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; bottom: 12px; font: 400 11px var(--mono); color: var(--doc-mute); }
 
@@ -373,6 +374,8 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .app-chat .cp-foot .btn.primary:hover { background: #10BD96; color: #06503F; }
 .cd-fab { position: fixed; z-index: 61; right: var(--chat-right, 16px); bottom: 16px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--doc-ink); cursor: var(--cur-pointer, pointer); }
 .cd-fab > svg { grid-area: 1 / 1; }
+/* no model on a phone, so no way to it (user, 2026-12-30); half of a split screen is narrow but is no phone */
+@media (max-width: 700px) { html:not(.in-pane) :is(.cd-fab, .app-chat) { display: none !important; } }
 .cd-fab > .ic:not(.cd-plate) { position: relative; z-index: 1; }
 .cd-plate { fill: #F8F8F8; } /* no shadow: a flat plate */
 .cd-fab:hover .cd-plate { fill: #E3F7F2; }

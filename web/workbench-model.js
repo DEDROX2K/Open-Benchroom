@@ -79,6 +79,7 @@ export function normalizeWorkbench(raw) {
   BUILTIN_PRIORITY.forEach((b, n) => { if (!labels.priority.some(l => l.id === b.id)) labels.priority.splice(Math.min(n, labels.priority.length), 0, { ...b }); });
   const has = (col, id) => labels[col].some(l => l.id === id);
   const pages = Math.min(4, Math.max(1, Math.trunc(Number(r.pages)) || 1)); // up to four, like pages and boards (sheets.js)
+  const pageNames = Array.from({ length: pages }, (_, i) => str(r.pageNames?.[i]).slice(0, 40)); // '' is "1st page" and so on
   const onPage = g => Math.min(pages - 1, Math.max(0, Math.trunc(Number(g.page)) || 0));
   const groups = (Array.isArray(r.groups) ? r.groups : []).filter(g => g && typeof g === 'object').map((g, n) => ({
     ...(onPage(g) ? { page: onPage(g) } : {}), id: str(g.id) || uid(), name: str(g.name, 'Group'), color: hex(g.color, GROUP_COLORS[n % GROUP_COLORS.length]), collapsed: !!g.collapsed,
@@ -94,7 +95,7 @@ export function normalizeWorkbench(raw) {
   const known = Array.isArray(r.colOrder) ? [...new Set(r.colOrder.filter(c => ALL_COLS.includes(c)))] : [];
   const order = Array.isArray(r.colOrder) ? known : COL_ORDER.slice();
   if (!order.includes('name')) order.unshift('name');             // files saved before the names could move: the names come first, as they did   // any column can be hidden; a file with no list shows the default three
-  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups, ...(pages > 1 ? { pages } : {}), statusSet: 2 };
+  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups, ...(pages > 1 ? { pages } : {}), ...(pageNames.some(Boolean) ? { pageNames } : {}), statusSet: 2 };
 }
 
 /** Subtasks sit right under their task in the same list (`sub: true`). How far along a task is: its subtasks done, or itself done when it has none. */

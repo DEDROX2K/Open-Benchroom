@@ -118,13 +118,18 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     S.pages = (S.pages || 1) + 1; page = S.pages - 1;
     S.groups.push(freshGroup()); save(); turnPage(page);
   }
+  function renamePage(i, name) {
+    const names = Array.from({ length: S.pages || 1 }, (_, n) => S.pageNames?.[n] || '');
+    names[i] = name; S.pageNames = names; save();
+  }
   function removePage(i) {
-    const before = S.groups.slice(), count = S.pages || 1;
+    const before = S.groups.slice(), count = S.pages || 1, names = S.pageNames?.slice();
+    S.pageNames?.splice(i, 1);
     S.groups = S.groups.filter(g => (g.page || 0) !== i).map(g => ((g.page || 0) > i ? { ...g, page: g.page - 1 } : g));
     S.pages = count - 1; save(); turnPage(page > i ? page - 1 : page);
-    toast('Page deleted', { label: 'Undo', run: () => { S.groups = before; S.pages = count; save(); turnPage(i); } });
+    toast('Page deleted', { label: 'Undo', run: () => { S.groups = before; S.pages = count; S.pageNames = names; save(); turnPage(i); } });
   }
-  const snap = () => JSON.stringify({ groups: S.groups, labels: S.labels, pages: S.pages });
+  const snap = () => JSON.stringify({ groups: S.groups, labels: S.labels, pages: S.pages, pageNames: S.pageNames });
   let last = snap(), lastAt = 0; // the list as it was opened is the first thing to go back to
   const unfolded = s => s.replace(/"collapsed":(true|false)/g, '');
   function remember() {
@@ -139,7 +144,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     to.push(snap()); last = from.pop(); lastAt = 0;
     const was = JSON.parse(last);
     const old = document.getElementById('toast'); if (old) old.hidden = true; // its own Undo would now put things back twice
-    S.groups = was.groups; S.labels = was.labels; S.pages = was.pages; sel.clear(); closePop(); play('undo');
+    S.groups = was.groups; S.labels = was.labels; S.pages = was.pages; S.pageNames = was.pageNames; sel.clear(); closePop(); play('undo');
     save(); render(); refreshDrawer();
   }
   const undo = () => step(past, future, 'undo');
@@ -901,7 +906,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       if (!instant && !isPhone()) ed.focus();   // on a phone, opening is for reading: the keyboard comes up on a tap
     } catch (e) { el.textContent = 'The editor didn’t load: ' + e.message; }
   }
-  const DRAWER_KEY = 'benchroom.drawerWidth2';
+  const DRAWER_KEY = 'benchroom.drawerWidth3';
   // one notes box at a time: a box still loading is taken out too, and mountNotes then drops it
   function closeDrawer() { notesEd?.destroy(); notesEd = null; screen.querySelectorAll(':scope > [slot="notes"]').forEach(el => el.remove()); $('.drawer-wrap')?.remove(); drawerId = null; }
   function refreshDrawer() { if (drawerId) openDrawer(drawerId, true); }
@@ -1557,7 +1562,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   render();
   if (!embed) {
-    pager = pageSheets({ count: () => S.pages || 1, current: () => page, pick: turnPage, add: addPage, remove: removePage, surface: () => sheet.querySelectorAll('.group') });
+    pager = pageSheets({ kind: 'tasks', name: i => S.pageNames?.[i] || '', rename: renamePage, count: () => S.pages || 1, current: () => page, pick: turnPage, add: addPage, remove: removePage, surface: () => sheet.querySelectorAll('.group') });
     pager.el.classList.add('wb-sheets');
     root.append(pager.el);
   }

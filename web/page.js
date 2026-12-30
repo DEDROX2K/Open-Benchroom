@@ -333,7 +333,7 @@ export async function renderPage(root, host, fileId) {
       keep(); pages.splice(i, 0, gone); showPage(i); savePages();
     } });
   };
-  pager = pageSheets({ count: () => pages.length, current: () => cur, pick: turnTo, add: addPage, remove: removePage, surface: () => sheet.children });
+  pager = pageSheets({ kind: 'page', name: i => (i === cur ? data : pages[i].data).name || '', rename: (i, name) => { const d = i === cur ? data : pages[i].data; if (name) d.name = name; else delete d.name; savePages(); }, count: () => pages.length, current: () => cur, pick: turnTo, add: addPage, remove: removePage, surface: () => sheet.children });
   screen.append(pager.el);
   function openChat() {
     const chat = chats.open(), words = selected();

@@ -199,7 +199,7 @@
   .group .lbl { overflow: hidden; white-space: nowrap; }
   /* the floating bar: quick find, filter, collapse */
   /* built like the calculator: a grey panel, a white display to type in, square keys (user, 2026-12-29) */
-  .wb-dock { display: flex; gap: 6px; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; padding: 8px; border-radius: 4px; background: #D9D9D9; transition: translate .24s steps(3, end), visibility .24s steps(3, end); }
+  .wb-dock { display: none; gap: 6px; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; padding: 8px; border-radius: 4px; background: #D9D9D9; transition: translate .24s steps(3, end), visibility .24s steps(3, end); }
   .wb-dock.is-away { translate: 0 calc(100% + 24px + env(safe-area-inset-bottom)); visibility: hidden; }
   .wb-dock__find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px; box-sizing: border-box; border: 0; border-radius: 4px; background: #fff; box-shadow: none; }
   .wb-dock__ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: #6E6E73; }
@@ -282,7 +282,8 @@
 .open button.has .desc-some { display: inline; }
 /* a mouse finds it on the row it is over; a finger can't hover, so there it always shows (user, 2026-12-29) */
 @media (hover: hover) {
-  .group .row--item:not(:hover) > .open button:not(:focus-visible) { opacity: 0; }
+  .group .row--item:not(:hover) > .open button:not(.has):not(:focus-visible) { opacity: 0; }
+  .group .row--item > .open button.has, .group .row--item:hover > .open button.has { opacity: 1; }
 }
 /* on touch a name takes the finger only while it is being written */
 @media (pointer: coarse) {
@@ -315,3 +316,7 @@
 .wb-root .group .row--colhead > .ch svg { width: 14px; height: 14px; opacity: 0; }
 .wb-root .group .row--colhead > .ch:hover svg, .wb-root .group .row--colhead > .ch:focus-visible svg { opacity: 1; }
 @media (hover: none) { .wb-root .group .row--colhead > .ch svg { opacity: .5; } }
+
+/* the line over a section's totals starts where the names do, not at the grip and the tick (user, 2026-12-30) */
+.group .row--sum { position: relative; border-top-color: transparent; }
+.group .row--sum::before { content: ''; position: absolute; top: -1px; left: 0; right: 0; grid-column: var(--d-name, 3) / -1; border-top: 1px solid rgba(22, 23, 31, .1); pointer-events: none; }

@@ -145,11 +145,13 @@ export function installIconLife() {
   installed = true;
   let acted = -1e9, asked = -1e9, over = null;
   addEventListener('pointerover', e => {
-    const path = e.composedPath(), b = path.find(n => n instanceof Element && n.matches(PRESS + ', .tab, .home-row, .ic-title')), on = sel => path.some(n => n instanceof Element && n.matches(sel));
+    // (column headers, drag handles and the like are not buttons, and a lone icon counts too)
+    const path = e.composedPath(), b = path.find(n => n instanceof Element && n.matches(PRESS + ', .tab, .home-row, .ic-title, .ch, .ggrip, .grip, .addplus, [data-tip]'))
+      || path.find(n => n instanceof Element && n.matches('svg.ic[data-i]')), on = sel => path.some(n => n instanceof Element && n.matches(sel));
     want.hover = on(AI) ? CURSOR.ai : on(MAKE) ? CURSOR.make : null; dress();
     if (b === over) return;
     over = b;
-    b?.querySelectorAll('svg.ic[data-i]').forEach(moveIcon);
+    if (b?.matches('svg')) moveIcon(b); else b?.querySelectorAll('svg.ic[data-i]').forEach(moveIcon);
   }, { capture: true, passive: true });
 
   // A finger can't point at anything, so where there is no hover the buttons that are only a picture play their

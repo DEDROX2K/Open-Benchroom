@@ -958,8 +958,8 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible { o
 /* the same inside the task list's shadow root (web/focus-ring.js) */
 :host-context(:root:not([data-keys])) :is(button, a, [role="button"], [role="tab"]):focus-visible { outline: none !important; }
 
-/* the task panel is wide, so the writing toolbar sits on one line (user, 2026-12-26) */
-.drawer { width: min(880px, 92%); }
+/* the task panel is back to its narrower size (user, 2026-12-30) */
+.drawer { width: min(440px, 100%); }
 .drawer__body { padding: 8px 0 12px; }
 @media (max-width: 700px) { .drawer { width: 100%; } }
 /* the + and the planner button take the section title's colour */
