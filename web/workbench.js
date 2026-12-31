@@ -349,7 +349,13 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     // on a wide window the tasks take three quarters of it (user's design, 2026-12-31), the spare room going to the names
     else if (!embed) d['--dw-name'] = Math.max(360, Math.min(room, root.clientWidth * .75, 1600) - fixed);
     // inside another file the name takes whatever room is left, so the table is as wide as its side
-    if (embed) d['--dw-name'] = Math.max(188, root.clientWidth - 24 - fixed);
+    if (embed) {
+      // the plan's + and - zoom the list, so its room is counted in the list's own, zoomed, pixels (user, 2026-12-31)
+      const own = root.clientWidth / (sheet.currentCSSZoom || 1) - 24;
+      // too tight even for a short name: the columns give up some width before anything is cut off
+      if (own - fixed < 188) for (const [k, w] of [['--w-status', 112], ['--w-label', 96]]) if (chosen.includes(k.slice(4))) { fixed -= d[k] - w; d[k] = w; }
+      d['--dw-name'] = Math.max(188, own - fixed);
+    }
     d['--tbl-w'] = fixed + d['--dw-name'];
     return d;
   }
@@ -1769,8 +1775,9 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   embed?.ready?.({ render: () => render(), flush });
 
   // the room a table inside another file has changes with that file's own handle
-  const roomWatch = new ResizeObserver(() => { if (root.clientWidth) sheet.querySelectorAll('.group').forEach(fitGroupOf); });   // a hidden screen has no width to fit
+  const roomWatch = new ResizeObserver(() => { if (root.clientWidth) { sheet.querySelectorAll('.group').forEach(fitGroupOf); sheet.querySelectorAll('.group .scroll').forEach(more); } });   // a hidden screen has no width to fit
   roomWatch.observe(root);
+  if (embed) roomWatch.observe(sheet);   // zooming changes the list's room, not the screen's
 
   // on touch an unfocused name takes no finger of its own (tasks-custom.css), so a swipe moves the table, never the words
   shadow.addEventListener('click', e => {
