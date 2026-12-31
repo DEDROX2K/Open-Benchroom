@@ -89,8 +89,8 @@ export function pageSheets(opts) {
     el.classList.toggle('open', open);
     el.replaceChildren(...(open ? spread() : [stack()]));
   }
-  function show() {
-    open = true; paint(); play('swipe'); // the pile slides apart
+  function show(quiet) {
+    open = true; paint(); if (!quiet) play('swipe'); // the pile slides apart; the pointer alone makes no sound
     build([...el.querySelectorAll('.sheets-page'), el.querySelector('.sheets-bar')]);
   }
   async function hide() {
@@ -100,6 +100,19 @@ export function pageSheets(opts) {
     back(); leaving = false; open = false; paint();
     build([el.firstChild]);
   }
+  // With a mouse the pointer is enough (user, 2026-12-31): over the pile the pages lie out, and they stay out while the
+  // pointer is anywhere near them, so a slip past an edge closes nothing. Touch and keys press it, as before.
+  const NEAR = 64, LINGER = 400;
+  let leaveSoon = 0;
+  const stay = () => { clearTimeout(leaveSoon); leaveSoon = 0; };
+  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !open && !leaving) show(true); });
+  const near = e => {
+    if (!open || e.pointerType !== 'mouse') return;
+    const r = el.getBoundingClientRect();
+    if (e.clientX > r.left - NEAR && e.clientX < r.right + NEAR && e.clientY > r.top - NEAR && e.clientY < r.bottom + NEAR) return stay();
+    leaveSoon ||= setTimeout(() => { leaveSoon = 0; if (!el.querySelector('.sheets-name:focus')) hide(); }, LINGER);
+  };
+  addEventListener('pointermove', near);
   const onScreen = () => el.getClientRects().length > 0;
   // a press that redrew the pager has a target that is no longer in it, so look at where the press went
   const outside = e => { if (open && onScreen() && !e.composedPath().includes(el) && !e.target.closest?.('#toast')) hide(); };
@@ -107,5 +120,5 @@ export function pageSheets(opts) {
   addEventListener('pointerdown', outside, true);
   addEventListener('keydown', onKey);
   paint();
-  return { el, paint, hide, destroy() { removeEventListener('pointerdown', outside, true); removeEventListener('keydown', onKey); el.remove(); } };
+  return { el, paint, hide, destroy() { removeEventListener('pointerdown', outside, true); removeEventListener('keydown', onKey); removeEventListener('pointermove', near); stay(); el.remove(); } };
 }

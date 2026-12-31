@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeWorkbench, isLate, doneId, defaultLabels, dateRange, pastedTasks } from '../web/workbench-model.js';
+import { normalizeWorkbench, isLate, doneId, defaultLabels, dateRange, pastedTasks, ALL_COLS } from '../web/workbench-model.js';
 
 test('normalize fills defaults from nothing', () => {
   const w = normalizeWorkbench(null);
@@ -54,4 +54,10 @@ test('a pasted list becomes a task a line, without its numbers or bullets', () =
     ['Welcome back: after a few days.', 'Secrets shelf', 'Moods it blinks while waiting', 'A box', 'Dot']);
   assert.deepEqual(pastedTasks('Call Sam\n2026. A year, not a number\n-5 degrees'), ['Call Sam', '2026. A year, not a number', '-5 degrees']);
   assert.deepEqual(pastedTasks('just one line'), ['just one line']);
+});
+
+test('Label is off by default and stays once switched on', () => {
+  assert.ok(ALL_COLS.includes('label'));
+  assert.ok(!normalizeWorkbench({}).colOrder.includes('label'));
+  assert.ok(normalizeWorkbench({ labelSet: 2, colOrder: ['name', 'status', 'label'] }).colOrder.includes('label'));
 });

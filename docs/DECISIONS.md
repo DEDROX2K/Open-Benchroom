@@ -382,3 +382,6 @@ at once, with no leaving animation.
 - 2026-12-31 (user): workspaces are a level above folders (`web/spaces.js`; a `.space` file, `appProperties.space` on files and folders). The top left is always the house, and Benchroom and Compass are a two-sided switch. A plan's calendar shows whole days only, two at least.
 
 - 2026-12-31 (user): "Your story" on the Compass home is the way into Throughline: name, what you will do, how the cards work (the ? scenes, in the same look), the four days, then the board. The "Start a cycle" screen is gone; cycles already made keep their Past, Present, Future and check-ins.
+
+- 2026-12-31 (user): Label is in the column menu of every list, unticked until asked for (it had dropped out of the menu). List / Calendar on a task list is a switch with a knob that slides, on the design system's 4px boxes (not the top bar's round shape).
+- 2026-12-31 (user): the pages pile opens under a mouse pointer and stays while the pointer is near; lunch on the calendar is a station with 45 degree corners; the hours never get so short that the day leaves the screen half empty; in a plan the tick box is replaced by the drag handle; status and label columns are wider in plans and on phones.

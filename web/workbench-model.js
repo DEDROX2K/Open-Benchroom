@@ -8,7 +8,8 @@ export const COL_ORDER = ['name', 'status', 'priority', 'date'];     // 'name' i
 export const EXTRA_COLS = ['cost', 'number'];           // optional columns, switched on in the columns menu
 export const COMPUTED_COLS = ['progress'];            // worked out from the tasks themselves, never typed
 export const TIME_COL = 'time';                       // the deadline's time of day, "14:30"
-export const ALL_COLS = [...COL_ORDER, TIME_COL, ...EXTRA_COLS, ...COMPUTED_COLS];
+// Label is in every list's column menu but not shown until it is ticked (user, 2026-12-31), so it is not in COL_ORDER
+export const ALL_COLS = ['name', 'status', 'label', 'priority', 'date', TIME_COL, ...EXTRA_COLS, ...COMPUTED_COLS];
 export const COL_NAMES = { status: 'Status', label: 'Label', priority: 'Priority', date: 'Deadline', time: 'Time', cost: 'Cost', number: 'Number', progress: 'Progress', name: 'Cards' };
 export const parseNum = v => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Number(String(v).replace(/[^0-9.+-]/g, '')); return Number.isFinite(n) ? n : null; };
 export const fmtNum = v => (v == null ? '' : v.toLocaleString(undefined, { maximumFractionDigits: 2 }));

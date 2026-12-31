@@ -128,8 +128,8 @@
   .wb-bell__n { position: absolute; top: -4px; right: -4px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 4px; background: var(--blue, #06705A); color: #fff; font: 400 11px/14px var(--mono); font-style: normal; }
   .wb-head .flt-pop { position: fixed; left: 8px; right: 8px; width: auto; min-width: 0; max-width: none; }
 
-  .wb-root { --tk-h: 24px; --tk-fs: 11px; --tk-status: 104px; --tk-priority: 40px; --tk-date: 72px; --tk-num: 70px; --tk-pbs: .45; }
-  .wb-root[data-size="m"] { --tk-h: 28px; --tk-fs: 12px; --tk-status: 120px; --tk-priority: 44px; --tk-date: 80px; --tk-num: 76px; --tk-pbs: .55; }
+  .wb-root { --tk-h: 24px; --tk-fs: 11px; --tk-status: 128px; --tk-priority: 40px; --tk-date: 72px; --tk-num: 70px; --tk-pbs: .45; }
+  .wb-root[data-size="m"] { --tk-h: 28px; --tk-fs: 12px; --tk-status: 136px; --tk-priority: 44px; --tk-date: 80px; --tk-num: 76px; --tk-pbs: .55; }
   .wb-root[data-size="l"] { --tk-h: 36px; --tk-fs: 14px; --tk-status: 148px; --tk-priority: 48px; --tk-date: 96px; --tk-num: 88px; --tk-pbs: .65; }
   .group { --w-status: var(--tk-status); --w-label: var(--tk-status); --w-priority: var(--tk-priority); --w-date: var(--tk-date); --w-cost: var(--tk-num); --w-number: var(--tk-num); --w-progress: var(--tk-date); margin-bottom: 16px; }
   .group .scroll { margin: 0; padding: 2px 0; scroll-snap-type: none; container-type: inline-size; }
@@ -368,3 +368,22 @@
 @media (min-width: 701px) { .sheet:has(> .group) > .wb-head, .sheet:has(> .group) > .wb-desc { box-sizing: border-box; width: min(100%, max(760px, 58vw)); margin-inline: auto; } }
 /* the Task column stays where it is: nothing to take hold of (user, 2026-12-31) */
 .wb-root .group .row--colhead > .ch.col-name { cursor: default; }
+
+/* List / Calendar is a switch, like Benchroom / Compass in the top bar: a knob that slides across, on the design system's 4px boxes (user, 2026-12-31) */
+.wb-head .seg { position: relative; isolation: isolate; box-sizing: border-box; height: 36px; gap: 2px; padding: 2px; border-radius: 4px; background: #D9D9D9; }
+.wb-head .seg::before { content: ''; position: absolute; z-index: -1; left: 2px; top: 2px; width: 40px; height: 32px; border-radius: 4px; background: #0F0F0A; }
+.wb-head .seg[data-v="cal"]::before { translate: 42px; }
+.wb-head .seg button { display: grid; place-items: center; width: 40px; height: 32px; padding: 0; border-radius: 4px; background: none; color: #0F0F0A; }
+.wb-head .seg button:hover:not(.on) { background: #C9C9CC; }
+.wb-head .seg button.on { background: none; color: #fff; cursor: default; }
+.wb-head .seg.is-moving::before { animation: seg-knob .24s steps(3, end); }
+.wb-head .seg[data-v="cal"] { --from: 0px; }
+.wb-head .seg[data-v="list"] { --from: 42px; }
+@keyframes seg-knob { from { translate: var(--from); } }
+
+/* inside a plan there is no ticking tasks: where the tick was is the handle that carries the task (user, 2026-12-31) */
+.wb-root.is-embed .group .row--item > .cb, .wb-root.is-embed .group .row--colhead > .cb, .wb-root.is-embed .group .row--ghead > .cb { display: none; }
+.wb-root.is-embed .group .tbl .row--item > .gripcell { grid-column: 2; display: flex !important; position: relative; z-index: 9; padding: 0; justify-content: flex-end; align-items: stretch; }
+.wb-root.is-embed .group .tbl .row--item .grip { width: 24px; height: auto; opacity: 1; color: #55565F; background: #E5E5E7; } /* a tile of its own: the card's wire passes behind it */
+.wb-root.is-embed .group .tbl .row--item .grip svg { width: 18px; height: 18px; }
+.wb-root.is-embed .group .tbl .row--item .grip:hover { background: #D8D8DD; }

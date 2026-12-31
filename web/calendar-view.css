@@ -63,10 +63,11 @@
 .kal .kal-orb.wake { top: calc(var(--kal-hour) * var(--wake) + 2px); }
 .kal .kal-orb.sleep { top: calc(var(--kal-hour) * var(--sleep) + 22px); }
 .kal .kal-orb.lunch { top: calc(var(--kal-hour) * (var(--lunch) + .5)); }
-/* lunch (user's design, 2026-12-31): a gap cut out of the day, curving round its orb, the line running through */
-.kal-lunch { position: absolute; left: 0; right: 0; top: calc(var(--kal-hour) * var(--lunch) + 5px); height: calc(var(--kal-hour) - 10px); border-radius: 4px; background: var(--kal-ground); color: #A8A8B0; font: 400 11px var(--mono); font-style: normal; display: flex; align-items: center; padding-left: 48px; pointer-events: none; white-space: nowrap; }
-.kal-lunch::before { content: ''; position: absolute; left: 0; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: var(--kal-ground); }
-.kal-lunch::after { content: ''; position: absolute; left: 18px; top: 50%; width: 4px; height: 40px; margin-top: -20px; background: #DCDCDF; }
+/* lunch (user's design, 2026-12-31): a station cut out of the day, drawn like waking and sleeping: 45 degree corners
+   round the orb, narrowing to a gap that runs to the far edge, whose corners are cut too */
+.kal-lunch { --b: clamp(6px, calc(var(--kal-hour) / 2 - 4px), 14px); position: absolute; left: 0; right: 0; top: calc(var(--kal-hour) * (var(--lunch) + .5) - 28px); height: 56px; background: var(--kal-ground); color: #A8A8B0; font: 400 11px var(--mono); font-style: normal; display: flex; align-items: center; padding-left: 56px; pointer-events: none; white-space: nowrap;
+  clip-path: polygon(0 0, 6px 6px, 34px 6px, calc(56px - var(--b)) calc(28px - var(--b)), calc(100% - 4px) calc(28px - var(--b)), 100% calc(24px - var(--b)), 100% calc(32px + var(--b)), calc(100% - 4px) calc(28px + var(--b)), calc(56px - var(--b)) calc(28px + var(--b)), 34px 50px, 6px 50px, 0 56px); }
+.kal-lunch::after { content: ''; position: absolute; left: 18px; top: 0; width: 4px; height: 56px; background: #DCDCDF; }
 .kal-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; z-index: 2; }
 
 .kal .kal-ev { position: relative; box-sizing: border-box; min-width: 0; min-height: 24px; display: flex; gap: 4px; overflow: hidden; padding: 4px 8px; border-radius: 4px; background: #00C875; color: #06362A; font-size: 12px; line-height: 16px; text-align: left; user-select: none; touch-action: none; cursor: var(--cur-grab, grab); }

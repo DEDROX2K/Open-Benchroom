@@ -70,6 +70,7 @@ export function createCalendar(o = {}) {
   // how tall an hour is: the day panel on Home asks for shorter ones
   // one stretch for every calendar, kept; a screen that asks for its own height keeps its own
   let HOUR = o.hourHeight || clamp(Number(localStorage.getItem(ZOOM)) || 28, MIN_HOUR, MAX_HOUR);
+  let wanted = HOUR; // the stretch asked for; a tall screen draws the hours taller, so the day fills it
   const tall = (hours, less = 0) => `calc(var(--kal-hour) * ${hours}${less ? ` - ${less}px` : ''})`; // follows the pinch by itself
   const grid = h('div.kal-scroll');
   grid.style.setProperty('--kal-hour', `${HOUR}px`);
@@ -285,6 +286,7 @@ export function createCalendar(o = {}) {
     else if (view === 'list' && !custom) paintList(list);
     else paintGrid(list);
     paintShelf();
+    fit();
     grid.scrollLeft = x; grid.scrollTop = y;
     if (!opened) requestAnimationFrame(() => { if (grid.clientHeight) { opened = true; grid.scrollTop = !custom && (view === 'month' || view === 'list') ? 0 : Math.max(0, (o.hour ?? 0) * HOUR - 12); } });
     o.onRange?.(from, to);
@@ -337,15 +339,32 @@ export function createCalendar(o = {}) {
   function zoom(next, y) {
     const col = grid.querySelector('.kal-col');
     if (!col) return;
-    const to = clamp(next, MIN_HOUR, MAX_HOUR), at = (y - col.getBoundingClientRect().top) / onScreen();
+    const to = clamp(next, Math.max(MIN_HOUR, fill()), MAX_HOUR), at = (y - col.getBoundingClientRect().top) / onScreen();
     if (to === HOUR) return;
     const moved = at * (to - HOUR);
+    stretch(to);
+    wanted = to;
+    grid.scrollTop += moved;
+    if (!o.hourHeight) localStorage.setItem(ZOOM, String(Math.round(to)));
+  }
+  function stretch(to) {
     HOUR = to;
     grid.style.setProperty('--kal-hour', `${HOUR}px`);
-    grid.scrollTop += moved;
     for (const node of grid.querySelectorAll('.kal-col .kal-ev')) node.classList.toggle('short', (Number(node.dataset.minutes) / 60) * HOUR - 2 < 56);
-    if (!o.hourHeight) localStorage.setItem(ZOOM, String(Math.round(HOUR)));
   }
+  /** The shortest an hour may be for the whole day to reach the bottom of the screen (user, 2026-12-31). */
+  function fill() {
+    const col = grid.querySelector('.kal-col');
+    if (!col || o.hourHeight || !grid.clientHeight) return 0;
+    return Math.min(MAX_HOUR, (grid.clientHeight - (col.parentNode.offsetHeight - col.offsetHeight)) / 24);
+  }
+  function fit() {
+    if (o.hourHeight) return;
+    const to = clamp(Math.max(wanted, fill()), MIN_HOUR, MAX_HOUR);
+    if (Math.abs(to - HOUR) > .5) stretch(to);
+  }
+  const tallness = new ResizeObserver(fit);
+  tallness.observe(grid);
   grid.addEventListener('wheel', e => { // a trackpad pinch arrives as ctrl+wheel; left alone it would zoom the whole app
     if (!e.ctrlKey || !grid.querySelector('.kal-col')) return;
     e.preventDefault();
@@ -552,7 +571,7 @@ export function createCalendar(o = {}) {
     clearPreview: () => showSlot(null),
     setDays(list) { custom = list; paint(); },
     get view() { return view; }, get range() { return range(); },
-    destroy() { sized?.disconnect(); dragging?.(); closePick(true); clearInterval(timer); clearInterval(beat); log?.destroy(); },
+    destroy() { sized?.disconnect(); tallness.disconnect(); dragging?.(); closePick(true); clearInterval(timer); clearInterval(beat); log?.destroy(); },
   };
 }
 

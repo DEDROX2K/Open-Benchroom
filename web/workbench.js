@@ -336,7 +336,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const d = { '--dw-name': 360, '--w-status': 180, '--w-label': 160, '--w-priority': 126, '--w-date': 152 };
     for (const c of EXTRA_COLS) if (S.colOrder.includes(c)) d[`--w-${c}`] = c === 'progress' ? 136 : c === 'cost' ? 124 : 112;
     if (S.colOrder.includes('time')) d['--w-time'] = 84;
-    if (embed) Object.assign(d, { '--w-status': 104, '--w-label': 96, '--w-priority': 56, '--w-date': 84, '--w-time': 56 });
+    if (embed) Object.assign(d, { '--w-status': 144, '--w-label': 128, '--w-priority': 56, '--w-date': 84, '--w-time': 56 });
     // the whole table: handle, checkbox, name, open button, the chosen columns and the 8px gaps between them; the same folded or open
     const chosen = S.colOrder.filter(c => c !== 'name'), cols = chosen.reduce((n, c) => n + d[`--w-${c}`], 0);   // the name has its own place in the sum
     let fixed = (embed ? 0 : 46) + 39 + 28 + cols + 8 * (3 + chosen.length);
@@ -1167,7 +1167,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         <button class="tbtn flt-btn${flt.size ? ' has-on' : ''}" data-act="fltmenu" title="Filter" aria-haspopup="true" aria-expanded="${fltOpen}">${icon('filter', 14)}<span class="vh">Filter</span>${flt.size ? `<span>${flt.size}</span>` : ''}${icon('chevron-down', 14)}</button>
         ${fltOpen ? `<div class="flt-pop" role="dialog" aria-label="Filter tasks">${chips('status')}${S.labels.label.length ? chips('label') : ''}${chips('priority')}${flt.size ? '<button class="flt-clear" data-act="fltclear">Clear filters</button>' : ''}</div>` : ''}
       </div>
-      <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="list" title="List" class="${view === 'list' ? 'on' : ''}">${icon('list', 16)}<span class="vh">List</span></button><button data-act="view" data-v="cal" title="Calendar" class="${view === 'cal' ? 'on' : ''}">${icon('calendar', 16)}<span class="vh">Calendar</span></button></div>
+      <div class="seg" role="group" aria-label="View" data-v="${view === 'cal' ? 'cal' : 'list'}"><button data-act="view" data-v="list" title="List" aria-pressed="${view === 'list'}" class="${view === 'list' ? 'on' : ''}">${icon('list', 16)}<span class="vh">List</span></button><button data-act="view" data-v="cal" title="Calendar" aria-pressed="${view === 'cal'}" class="${view === 'cal' ? 'on' : ''}">${icon('calendar', 16)}<span class="vh">Calendar</span></button></div>
       <button class="tbtn wb-bell" data-act="bell" data-bell="1" aria-label="Notifications" aria-haspopup="dialog" title="Notifications">${icon('bell', 16)}${dueCount() ? `<i class="wb-bell__n">${dueCount() > 9 ? '9+' : dueCount()}</i>` : ''}</button>
       <button class="tbtn wb-more" data-act="more" aria-haspopup="menu" aria-label="Page menu" title="Page menu">${icon('more', 20)}</button>
     </div>`;
@@ -1592,7 +1592,11 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'collapse': setFold([g], !g.collapsed); break;
       case 'addtask': { if (g.collapsed) { g.collapsed = false; save(); } render(() => addBox(g.id)); break; }
       case 'collapseall': setFold(pageGroups(), pageGroups().some(x => !x.collapsed)); break;
-      case 'view': view = t.dataset.v; render(); break;
+      case 'view': {
+        const moved = view !== t.dataset.v; view = t.dataset.v; render();
+        if (moved) sheet.querySelector('.wb-head .seg')?.classList.add('is-moving'); // the knob slides over, it doesn't jump
+        break;
+      }
       case 'flt': { const k = t.dataset.k; flt.has(k) ? flt.delete(k) : flt.add(k); render(); break; }
       case 'fltclear': flt.clear(); render(); break;
       case 'fltmenu': if (fltOpen) closeFlt(); else { fltOpen = true; render(); } break;
