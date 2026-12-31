@@ -147,20 +147,16 @@
   .group .group__plus svg { width: 14px; height: 14px; }
   .wb-root .group .row--head { display: none; }
 
-  /* the grips above the columns, and the totals under them */
-  .wb-root .group .row--colhead { display: grid !important; height: 16px; min-height: 0; padding: 0; }
-  .group .row--colhead > .ch { display: grid; place-items: center; height: 16px; opacity: .5; }
-  .group .row--colhead > .ch svg { width: 14px; height: 14px; }
+  /* no column titles on a phone: what is in a column says what it is (user, 2026-12-31). The totals stay under them */
   .wb-root .group .row--sum { display: grid !important; min-height: 24px; padding: 0; align-items: center; }
   .group .row--add { display: none; }
-  .group .row--colhead > .col-status, .group .row--sum > .col-status { grid-column: var(--c-status); }
-  .group .row--colhead > .col-label, .group .row--sum > .col-label { grid-column: var(--c-label); }
-  .group .row--colhead > .col-priority, .group .row--sum > .col-priority { grid-column: var(--c-priority); }
-  .group .row--colhead > .col-date, .group .row--sum > .col-date { grid-column: var(--c-date); }
-  .group .row--colhead > .col-cost, .group .row--sum > .col-cost { grid-column: var(--c-cost); }
-  .group .row--colhead > .col-number, .group .row--sum > .col-number { grid-column: var(--c-number); }
-  .group .row--colhead > .col-progress, .group .row--sum > .col-progress { grid-column: var(--c-progress); }
-  .group .row--colhead > .col-name { display: none; }
+  .group .row--sum > .col-status { grid-column: var(--c-status); }
+  .group .row--sum > .col-label { grid-column: var(--c-label); }
+  .group .row--sum > .col-priority { grid-column: var(--c-priority); }
+  .group .row--sum > .col-date { grid-column: var(--c-date); }
+  .group .row--sum > .col-cost { grid-column: var(--c-cost); }
+  .group .row--sum > .col-number { grid-column: var(--c-number); }
+  .group .row--sum > .col-progress { grid-column: var(--c-progress); }
   .group .row--sum > :nth-child(n+4) { display: flex; }
   .group .row--sum > .addcell { display: flex; grid-column: 3 / span 2; grid-row: 1; align-items: center; gap: 4px; }
   .group .row--sum > * { grid-row: 1; }
@@ -338,8 +334,10 @@
 .group .scroll.is-wide .row--item > .namecell { box-shadow: -8px 0 0 var(--wb-ground); }
 .group .scroll.is-wide .row--colhead > .col-name { box-shadow: -47px 0 0 var(--wb-ground); }
 @media (max-width: 700px) {
-  .group .scroll.is-wide .row--item > .namecell { left: 28px; box-shadow: -4px 0 0 var(--wb-ground); }
-  .wb-root .group .scroll.is-wide .row--colhead > .col-name { grid-column: 3; left: 28px; box-shadow: -28px 0 0 var(--wb-ground); }
+  .group .scroll.is-wide .row--item > .namecell { left: 28px; width: 100%; min-width: 0; box-shadow: -4px 0 0 var(--wb-ground), 4px 0 0 var(--wb-ground); transition: width .24s steps(3, end); }
+  /* swiped sideways, the pinned name draws in and gives its room to the columns sliding under it (user, 2026-12-31) */
+  .group .scroll.is-wide.is-slid .row--item > .namecell { width: 36cqw; overflow: hidden; }
+  .group .scroll.is-wide.is-slid .row--item > .namecell .name { min-width: 0; max-width: 100%; }
   .group .scroll.is-wide .row--item > .cb { box-shadow: -4px 0 0 var(--wb-ground), 4px 0 0 var(--wb-ground); }
 }
 

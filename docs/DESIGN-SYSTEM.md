@@ -174,3 +174,19 @@ them. Used by the All files tile while a file is carried, and by the delete butt
 Whatever sits on the bright green (#00C875, #14D3A8), words or icons, is dark in both themes, never white or grey
 (user, 2026-12-30). Say the ink in the same rule as the green fill: dark mode (web/theme.js) keeps an ink only when
 its own rule paints the colour behind it.
+
+## Wide tables on a phone
+
+A table wider than the screen is swiped sideways, never squeezed or stacked (user, 2026-12-31, learnt from monday.com's
+phone app; `web/tasks-custom.css`, `is-wide` and `is-slid`). Any new table on a phone does the same.
+
+- **The name stays.** The tick and the name are pinned at the left; everything else slides under them.
+- **The name draws in once you swipe** (to about a third of the width, in three steps) and comes back at the start, so
+  the columns you swiped for have room.
+- **At rest, one whole column and the edge of the next**, so it is plain there is more to the right.
+- **No column titles.** What is in a column has to say what it is: a coloured label, a date pill, a currency sign. A
+  column that can't needs a better cell, not a title.
+- **One line a row.** A long name ends in "…"; opening the task shows the whole of it.
+- **The section's bar stays put** while its rows slide.
+- **Nothing sits under anything else at rest**: no column cut through the middle of a word, no two words on top of each
+  other. Check by swiping to both ends.

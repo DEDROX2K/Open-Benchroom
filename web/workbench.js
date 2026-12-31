@@ -256,12 +256,16 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   // A table wider than its room keeps the names (and ticks) at the left while the other columns slide under them, so a
   // swipe to the far end never leaves rows with nothing to say which is which.
   // inside another file, columns cut off at the right fade out rather than stopping dead
-  const more = sc => sc.classList.toggle('more', !!embed && sc.scrollWidth - sc.clientWidth - sc.scrollLeft > 2);
+  const more = sc => {
+    sc.classList.toggle('more', !!embed && sc.scrollWidth - sc.clientWidth - sc.scrollLeft > 2);
+    sc.classList.toggle('is-slid', isPhone() && sc.scrollLeft > 8); // phones: the pinned names draw in
+  };
   const slideWatch = new ResizeObserver(() => sheet.querySelectorAll('.group .scroll').forEach(sc => {
     more(sc); sc.onscroll = () => more(sc);
-    // Measure the table without the class: the class itself holds the section's head at the room's width, so asking
-    // whether the box scrolls would keep saying yes after the window grew, and scroll into nothing (user, 2026-12-31).
-    sc.classList.remove('is-wide');
+    // Measure the table with the section's head let go: the head is held at the room's width, so asking whether the box
+    // scrolls would keep saying yes after the window grew, and scroll into nothing (user, 2026-12-31). The class stays on,
+    // or a phone's drawn-in name would jump open and shut.
+    sc.style.setProperty('--view', '0px');
     const cs = getComputedStyle(sc), room = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     sc.style.setProperty('--view', `${room}px`);
     sc.classList.toggle('is-wide', !!sc.firstElementChild && sc.firstElementChild.offsetWidth - room > 2);   // not scrollWidth: the delete button past a row is not the table
