@@ -385,3 +385,4 @@ at once, with no leaving animation.
 
 - 2026-12-31 (user): Label is in the column menu of every list, unticked until asked for (it had dropped out of the menu). List / Calendar on a task list is a switch with a knob that slides, on the design system's 4px boxes (not the top bar's round shape).
 - 2026-12-31 (user): the pages pile opens under a mouse pointer and stays while the pointer is near; lunch on the calendar is a station with 45 degree corners; the hours never get so short that the day leaves the screen half empty; in a plan the tick box is replaced by the drag handle; status and label columns are wider in plans and on phones.
+- 2026-12-31 (user): lunch on the calendar is a whole hour tall; what scrolls under the day arrows keeps 8px off them; zoomed in, an hour is marked in halves, then quarters, with lines.

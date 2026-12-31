@@ -23,15 +23,15 @@
 .kal-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; touch-action: pan-x pan-y; border-radius: 4px; }
 /* days and weeks (user's design, 2026-12-30): the hours on a card of their own, then a column a day. A column is its
    night (grey), the waking hours cut out of it (white), and a line down the side with an orb where each begins. */
-.kal-inner { display: grid; grid-template-columns: 56px repeat(var(--days), minmax(var(--min, 96px), 1fr)); grid-template-rows: auto calc(var(--kal-hour, 28px) * 24); gap: 4px 8px; min-width: 100%; width: max-content; box-sizing: border-box; }
+.kal-inner { display: grid; grid-template-columns: 56px repeat(var(--days), minmax(var(--min, 96px), 1fr)); grid-template-rows: auto calc(var(--kal-hour, 28px) * 24); gap: 8px; min-width: 100%; width: max-content; box-sizing: border-box; }
 .kal-scroll > .kal-inner { width: auto; }
 .kal-corner, .kal-dayhead { position: sticky; top: 0; background: #EDEDEF; }
-.kal-corner { left: 0; z-index: 6; display: flex; gap: 2px; }
+.kal-corner { left: 0; z-index: 6; display: flex; gap: 2px; box-shadow: 0 8px 0 var(--kal-ground), 8px 0 0 var(--kal-ground); } /* what scrolls under keeps 8px off the arrows */
 /* the arrows along the days (user's design, 2026-12-31): one pill in two halves, the one with nowhere to go greyed */
 .kal .kal-page { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--ds-pill) 4px 4px var(--ds-pill); background: #B7E2D2; color: #004B3A; }
 .kal .kal-page.next { border-radius: 4px var(--ds-pill) var(--ds-pill) 4px; }
 .kal .kal-page:disabled { background: #C9C9CC; color: #EDEDEF; cursor: var(--cur-default, default); }
-.kal-dayhead { z-index: 5; box-sizing: border-box; height: 32px; min-width: 0; display: flex; gap: 4px; padding: 4px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 4px var(--kal-ground); }
+.kal-dayhead { z-index: 5; box-sizing: border-box; height: 32px; min-width: 0; display: flex; gap: 4px; padding: 4px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 4px var(--kal-ground), 0 8px 0 var(--kal-ground); }
 .kal-stripes { flex: 1; min-width: 0; display: flex; gap: 2px; overflow: hidden; border-left: 4px solid transparent; border-radius: 0 4px 4px 0; }
 .kal-stripes:empty { background: repeating-linear-gradient(160deg, #EDEDEF 0 8px, #fff 8px 16px); border-left-color: #C9C9CC; clip-path: inset(0 50%); transition: clip-path .24s steps(3, end); }
 .kal-dayhead.over .kal-stripes:empty { clip-path: inset(0); }
@@ -42,17 +42,20 @@
 .kal .kal-dayhead.today .kal-date { background: #2D2D2D; color: #fff; }
 .kal-hours { position: sticky; left: 0; z-index: 4; border-radius: 4px; background: #fff; box-shadow: 8px 0 0 var(--kal-ground); }
 .kal-hours span { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; color: #6E6E73; font-size: 11px; }
+/* pulled far enough apart, an hour is marked in halves, then quarters (user, 2026-12-31) */
+.kal-hours span.min { display: none; color: #9A9BA5; }
+.kal-scroll[data-step] .kal-hours span.half, .kal-scroll[data-step="15"] .kal-hours span.min { display: block; }
 .kal-col { --in: 48px; position: relative; isolation: isolate; min-width: 0; }
 .kal-rail, .kal-night, .kal-awake { position: absolute; pointer-events: none; }
 .kal-rail { left: 18px; top: var(--kal-hour); bottom: 0; width: 4px; border-radius: 4px; background: #DCDCDF; }
 .kal-night { left: var(--in); right: 0; border-radius: 4px; background-color: #F4F4F5; }
 .kal-night.am { top: 0; height: calc(var(--kal-hour) * var(--wake) - 10px); }
 .kal-night.pm { top: calc(var(--kal-hour) * var(--sleep) + 20px); bottom: 0; }
-.kal-night::after { content: ''; position: absolute; inset: 0 8px; background: linear-gradient(#DCDCDF 1px, transparent 1px) 0 0 / 100% var(--kal-hour) repeat-y; }
-.kal-night.pm::after { background-position-y: calc(-20px - var(--kal-hour) * var(--sleep)); }
+.kal-night::after { content: ''; position: absolute; inset: 0 8px; background: linear-gradient(#DCDCDF 1px, transparent 1px) 0 0 / 100% var(--kal-hour) repeat-y, linear-gradient(#DCDCDF 1px, transparent 1px) 0 0 / 100% var(--kal-minor, var(--kal-hour)) repeat-y; }
+.kal-night.pm::after { background-position-y: calc(-20px - var(--kal-hour) * var(--sleep)), calc(-20px - var(--kal-hour) * var(--sleep)); }
 .kal-awake { left: 0; right: 0; top: calc(var(--kal-hour) * var(--wake) - 6px); height: calc(var(--kal-hour) * (var(--sleep) - var(--wake)) + 22px); background: #fff;
   clip-path: polygon(var(--in) 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 56px 100%, 0 calc(100% - var(--kal-hour) - 16px), 0 calc(var(--kal-hour) + 10px), 4px calc(var(--kal-hour) + 6px), 28px calc(var(--kal-hour) + 6px), var(--in) calc(var(--kal-hour) * .4 + 6px)); }
-.kal-awake::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#DCDCDF 1px, transparent 1px) 8px calc(6px - var(--kal-hour) * var(--wake)) / calc(100% - 16px) var(--kal-hour) repeat-y;
+.kal-awake::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#DCDCDF 1px, transparent 1px) 8px calc(6px - var(--kal-hour) * var(--wake)) / calc(100% - 16px) var(--kal-hour) repeat-y, linear-gradient(#DCDCDF 1px, transparent 1px) 8px calc(6px - var(--kal-hour) * var(--wake)) / calc(100% - 16px) var(--kal-minor, var(--kal-hour)) repeat-y;
   clip-path: polygon(calc(var(--in) + 8px) 0, 100% 0, 100% 100%, 64px 100%, 8px calc(100% - var(--kal-hour) - 16px), 8px calc(var(--kal-hour) + 10px), 36px calc(var(--kal-hour) + 10px), calc(var(--in) + 8px) calc(var(--kal-hour) * .4 + 6px)); }
 .kal .kal-orb { position: absolute; left: -2px; z-index: 3; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; background: none; color: #55565F; touch-action: none; cursor: var(--cur-ns, ns-resize); }
 .kal-orb svg { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
@@ -63,11 +66,11 @@
 .kal .kal-orb.wake { top: calc(var(--kal-hour) * var(--wake) + 2px); }
 .kal .kal-orb.sleep { top: calc(var(--kal-hour) * var(--sleep) + 22px); }
 .kal .kal-orb.lunch { top: calc(var(--kal-hour) * (var(--lunch) + .5)); }
-/* lunch (user's design, 2026-12-31): a station cut out of the day, drawn like waking and sleeping: 45 degree corners
-   round the orb, narrowing to a gap that runs to the far edge, whose corners are cut too */
-.kal-lunch { --b: clamp(6px, calc(var(--kal-hour) / 2 - 4px), 14px); position: absolute; left: 0; right: 0; top: calc(var(--kal-hour) * (var(--lunch) + .5) - 28px); height: 56px; background: var(--kal-ground); color: #A8A8B0; font: 400 11px var(--mono); font-style: normal; display: flex; align-items: center; padding-left: 56px; pointer-events: none; white-space: nowrap;
-  clip-path: polygon(0 0, 6px 6px, 34px 6px, calc(56px - var(--b)) calc(28px - var(--b)), calc(100% - 4px) calc(28px - var(--b)), 100% calc(24px - var(--b)), 100% calc(32px + var(--b)), calc(100% - 4px) calc(28px + var(--b)), calc(56px - var(--b)) calc(28px + var(--b)), 34px 50px, 6px 50px, 0 56px); }
-.kal-lunch::after { content: ''; position: absolute; left: 18px; top: 0; width: 4px; height: 56px; background: #DCDCDF; }
+/* lunch (user's design, 2026-12-31): a station cut out of the day, drawn like waking and sleeping, with 45 degree
+   corners. Its gap is a whole hour, as tall as lunch is; where an hour is shorter than the orb, it widens round the orb */
+.kal-lunch { --b: calc(var(--kal-hour) / 2); --m: max(22px, var(--b)); --c: calc(var(--m) + 6px); --in: calc(34px + var(--m) - var(--b)); position: absolute; left: 0; right: 0; top: calc(var(--kal-hour) * (var(--lunch) + .5) - var(--c)); height: calc(var(--c) * 2); background: var(--kal-ground); color: #A8A8B0; font: 400 11px var(--mono); font-style: normal; display: flex; align-items: center; padding-left: 56px; pointer-events: none; white-space: nowrap;
+  clip-path: polygon(0 0, 6px 6px, 34px 6px, var(--in) calc(var(--c) - var(--b)), calc(100% - 4px) calc(var(--c) - var(--b)), 100% calc(var(--c) - var(--b) - 4px), 100% calc(var(--c) + var(--b) + 4px), calc(100% - 4px) calc(var(--c) + var(--b)), var(--in) calc(var(--c) + var(--b)), 34px calc(100% - 6px), 6px calc(100% - 6px), 0 100%); }
+.kal-lunch::after { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 4px; background: #DCDCDF; }
 .kal-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; z-index: 2; }
 
 .kal .kal-ev { position: relative; box-sizing: border-box; min-width: 0; min-height: 24px; display: flex; gap: 4px; overflow: hidden; padding: 4px 8px; border-radius: 4px; background: #00C875; color: #06362A; font-size: 12px; line-height: 16px; text-align: left; user-select: none; touch-action: none; cursor: var(--cur-grab, grab); }

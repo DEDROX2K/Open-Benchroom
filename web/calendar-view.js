@@ -73,7 +73,14 @@ export function createCalendar(o = {}) {
   let wanted = HOUR; // the stretch asked for; a tall screen draws the hours taller, so the day fills it
   const tall = (hours, less = 0) => `calc(var(--kal-hour) * ${hours}${less ? ` - ${less}px` : ''})`; // follows the pinch by itself
   const grid = h('div.kal-scroll');
-  grid.style.setProperty('--kal-hour', `${HOUR}px`);
+  /** Halves from 64 pixels an hour, quarters from 112: labels and fainter lines. */
+  function ruled() {
+    const step = HOUR >= 112 ? 15 : HOUR >= 64 ? 30 : 0;
+    grid.style.setProperty('--kal-hour', `${HOUR}px`);
+    grid.style.setProperty('--kal-minor', `${step ? (HOUR * step) / 60 : HOUR}px`);
+    if (step) grid.dataset.step = step; else delete grid.dataset.step;
+  }
+  ruled();
   const title = h('h2.kal-title');
   const tabs = h('div.kal-tabs', { role: 'group', 'aria-label': 'View' });
   const nav = (label, pic, run, text) => h('button.kal-nav' + (pic ? '.ic' : ''), { type: 'button', title: label, 'aria-label': label, on: { click: run } }, pic ? h('span', { html: icon(pic, 14) }) : text);
@@ -163,7 +170,11 @@ export function createCalendar(o = {}) {
     const heads = days.map((d, i) => h('div.kal-dayhead' + (dayKey(d) === today ? '.today' : ''), { 'data-day': i },
       h('div.kal-stripes', on(list, d).filter(x => x.allDay).map(chip)),
       o.dayHead ? h('div.kal-date', o.dayHead(d, i)) : h('button.kal-date', { type: 'button', on: { click: () => (o.onDay ? o.onDay(d) : o.views && (date = d, setView('day'))) } }, `${d.getDate()}-${fmt(d, { weekday: 'short' })}`)));
-    const hours = h('div.kal-hours', Array.from({ length: 23 }, (_, i) => h('span', { style: `top:${tall(i + 1)}` }, `${two(i + 1)}:00`)));
+    // every quarter is written; which show depends on how far apart the hours are (ruled)
+    const hours = h('div.kal-hours', Array.from({ length: 95 }, (_, i) => {
+      const q = i + 1, m = (q % 4) * 15;
+      return h(m ? `span.min${m === 30 ? '.half' : ''}` : 'span', { style: `top:${tall(q / 4)}` }, `${two(Math.floor(q / 4))}:${two(m)}`);
+    }));
     const cols = days.map((d, i) => {
       const col = h('div.kal-col', { 'data-day': i, 'aria-label': fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }) });
       const timed = on(list, d).filter(x => !x.allDay).map(item => ({ item, from: Math.max(0, (item.start - d) / 60000), to: Math.min(DAY_MIN, (item.end - d) / 60000) }));
@@ -349,7 +360,7 @@ export function createCalendar(o = {}) {
   }
   function stretch(to) {
     HOUR = to;
-    grid.style.setProperty('--kal-hour', `${HOUR}px`);
+    ruled();
     for (const node of grid.querySelectorAll('.kal-col .kal-ev')) node.classList.toggle('short', (Number(node.dataset.minutes) / 60) * HOUR - 2 < 56);
   }
   /** The shortest an hour may be for the whole day to reach the bottom of the screen (user, 2026-12-31). */
