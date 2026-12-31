@@ -256,7 +256,10 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   // A table wider than its room keeps the names (and ticks) at the left while the other columns slide under them, so a
   // swipe to the far end never leaves rows with nothing to say which is which.
   // inside another file, columns cut off at the right fade out rather than stopping dead
-  const more = sc => sc.classList.toggle('more', !!embed && sc.scrollWidth - sc.clientWidth - sc.scrollLeft > 2);
+  const more = sc => {
+    sc.classList.toggle('more', !!embed && sc.scrollWidth - sc.clientWidth - sc.scrollLeft > 2);
+    sc.classList.toggle('is-slid', isPhone() && sc.scrollLeft > 8); // phones: the pinned names draw in
+  };
   const slideWatch = new ResizeObserver(() => sheet.querySelectorAll('.group .scroll').forEach(sc => {
     more(sc); sc.onscroll = () => more(sc);
     sc.classList.toggle('is-wide', sc.scrollWidth - sc.clientWidth > 2 && (S.colOrder[0] === 'name' || isPhone()));
