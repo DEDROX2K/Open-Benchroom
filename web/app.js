@@ -42,6 +42,7 @@ import { installSplit } from './split.js';
 import { installPane, leavesPane } from './pane.js';
 import { build } from './game.js';
 import { offerFullscreen } from './immerse.js';
+import { installTyping } from './typing.js';
 import { renderLost } from './lost.js';
 import { installMoments } from './moments.js';
 import { wantedTask } from './spot.js';
@@ -357,6 +358,7 @@ auth.onAsk(lock);
   // Signed in: start the app. If that takes a while, the loading screen covers the wait.
   await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', first ? start : start(), first ? { after: 0, least: 2000 } : { after: 600, unless: () => $('#app').childElementCount > 0 });
   offerFullscreen();
+  installTyping();
 })();
 
 async function start() {

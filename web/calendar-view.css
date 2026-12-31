@@ -26,7 +26,11 @@
 .kal-inner { display: grid; grid-template-columns: 56px repeat(var(--days), minmax(var(--min, 96px), 1fr)); grid-template-rows: auto calc(var(--kal-hour, 28px) * 24); gap: 4px 8px; min-width: 100%; width: max-content; box-sizing: border-box; }
 .kal-scroll > .kal-inner { width: auto; }
 .kal-corner, .kal-dayhead { position: sticky; top: 0; background: #EDEDEF; }
-.kal-corner { left: 0; z-index: 6; }
+.kal-corner { left: 0; z-index: 6; display: flex; gap: 2px; }
+/* the arrows along the days (user's design, 2026-12-31): one pill in two halves, the one with nowhere to go greyed */
+.kal .kal-page { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--ds-pill) 4px 4px var(--ds-pill); background: #B7E2D2; color: #004B3A; }
+.kal .kal-page.next { border-radius: 4px var(--ds-pill) var(--ds-pill) 4px; }
+.kal .kal-page:disabled { background: #C9C9CC; color: #EDEDEF; cursor: var(--cur-default, default); }
 .kal-dayhead { z-index: 5; box-sizing: border-box; height: 32px; min-width: 0; display: flex; gap: 4px; padding: 4px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 4px var(--kal-ground); }
 .kal-stripes { flex: 1; min-width: 0; display: flex; gap: 2px; overflow: hidden; border-left: 4px solid transparent; border-radius: 0 4px 4px 0; }
 .kal-stripes:empty { background: repeating-linear-gradient(160deg, #EDEDEF 0 8px, #fff 8px 16px); border-left-color: #C9C9CC; clip-path: inset(0 50%); transition: clip-path .24s steps(3, end); }
@@ -58,6 +62,11 @@
 .kal-orb:is(:hover, :focus-visible, :active)::before { background: #C9C9CC; }
 .kal .kal-orb.wake { top: calc(var(--kal-hour) * var(--wake) + 2px); }
 .kal .kal-orb.sleep { top: calc(var(--kal-hour) * var(--sleep) + 22px); }
+.kal .kal-orb.lunch { top: calc(var(--kal-hour) * (var(--lunch) + .5)); }
+/* lunch (user's design, 2026-12-31): a gap cut out of the day, curving round its orb, the line running through */
+.kal-lunch { position: absolute; left: 0; right: 0; top: calc(var(--kal-hour) * var(--lunch) + 5px); height: calc(var(--kal-hour) - 10px); border-radius: 4px; background: var(--kal-ground); color: #A8A8B0; font: 400 11px var(--mono); font-style: normal; display: flex; align-items: center; padding-left: 48px; pointer-events: none; white-space: nowrap; }
+.kal-lunch::before { content: ''; position: absolute; left: 0; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: var(--kal-ground); }
+.kal-lunch::after { content: ''; position: absolute; left: 18px; top: 50%; width: 4px; height: 40px; margin-top: -20px; background: #DCDCDF; }
 .kal-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; z-index: 2; }
 
 .kal .kal-ev { position: relative; box-sizing: border-box; min-width: 0; min-height: 24px; display: flex; gap: 4px; overflow: hidden; padding: 4px 8px; border-radius: 4px; background: #00C875; color: #06362A; font-size: 12px; line-height: 16px; text-align: left; user-select: none; touch-action: none; cursor: var(--cur-grab, grab); }

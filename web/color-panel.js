@@ -39,7 +39,8 @@ export function pickColor(anchor, editor) {
   document.body.append(el);
   const box = anchor.getBoundingClientRect();
   el.style.left = `${Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, box.left))}px`;
-  el.style.top = `${box.bottom + 4}px`;
+  const floor = window.visualViewport?.height || innerHeight;
+  el.style.top = `${box.bottom + 4 + el.offsetHeight > floor ? Math.max(8, box.top - el.offsetHeight - 4) : box.bottom + 4}px`;
   addEventListener('keydown', onKey, true);
   document.addEventListener('pointerdown', onDown, true);
   addEventListener('hashchange', close);

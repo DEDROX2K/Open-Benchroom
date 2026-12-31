@@ -10,15 +10,18 @@ import { BEAT, still } from './game.js';
 import { createLoglines } from './loglines.js';
 import { zoomRects } from './zoom-rects.js';
 
-// the orbs' drawings, two frames each, turning all the time: the sun's rays stretch, the moon's stars change
+// the orbs' drawings, two frames each, turning all the time: the sun's rays stretch, the moon's stars change, lunch steams
 const PIX = body => `<svg viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges">${body}</svg>`;
 const SUN = '<svg viewBox="0 0 18 18" width="18" height="18" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 5h4v1h1v1h1v4h-1v1h-1v1H7v-1H6v-1H5V7h1V6h1z"/><path class="f0" d="M8 0h2v3H8zM8 15h2v3H8zM0 8h3v2H0zM15 8h3v2h-3zM3 3h2v2H3zM13 3h2v2h-2zM3 13h2v2H3zM13 13h2v2h-2z"/><path class="f1" d="M8 1h2v2H8zM8 15h2v2H8zM1 8h2v2H1zM15 8h2v2h-2zM1 1h2v2H1zM3 3h2v2H3zM15 1h2v2h-2zM13 3h2v2h-2zM1 15h2v2H1zM3 13h2v2H3zM15 15h2v2h-2zM13 13h2v2h-2z"/></svg>';
 const MOON = PIX('<path d="M5 1h3v1H6v2H5v5h1v1h2v1h4v1h-1v1H9v1H5v-1H3v-1H2V9H1V5h1V3h1V2h2z"/><path class="f0" d="M10 1h2v2h-2z"/><path class="f1" d="M9 5h2v2H9zM12 0h2v2h-2z"/>');
+
+const BOWL = PIX('<path d="M1 7h12v2h-1v2h-1v1H9v1H5v-1H3v-1H2V9H1z"/><path class="f0" d="M4 1h1v2h1v2H5V3H4zM8 1h1v2h1v2H9V3H8z"/><path class="f1" d="M5 1h1v2H5v2H4V3h1zM9 1h1v2H9v2H8V3h1z"/>');
 
 const ZOOM = 'benchroom.kal.hour', MIN_HOUR = 16, MAX_HOUR = 160; // how far the hours can be pinched
 const SNAP = 15, HALF = 30, DAY_MIN = 24 * 60;
 // when the day starts and ends: a picture of sleep behind the hours, moved by its two orbs. It blocks nothing.
 const REST = 'benchroom.kal.rest', WAKE = 6 * 60, SLEEP = 22 * 60;
+const LUNCH = 12 * 60, MEAL = 60; // when lunch starts, and how long it is: its orb moves it like the other two
 const rests = () => { try { return JSON.parse(localStorage.getItem(REST)) || {}; } catch { return {}; } };
 const two = n => String(n).padStart(2, '0');
 const dayKey = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
@@ -58,9 +61,10 @@ function lanes(list) {
  * canResize, head (title and arrows), views [[id, label, icon?]] (with an icon the button is only that), title: false (no dates in the head), pickDays (Today
  * opens a little month: press a day, or drag over several, to see just those), extra (nodes for the head), dayHead(date, i) (what the date tag says),
  * onSelect(id | null) and onHover(id | null) (a chosen card wears marching ants),
- * rest(date) -> { wake, sleep } in minutes and onRest(date, rest) (else kept in this browser), action(item) (a
+ * rest(date) -> { wake, sleep, lunch } in minutes and onRest(date, rest) (else kept in this browser), action(item) (a
  * button on a block), shelf {label, empty, items()} (a place for things with no day),
- * hour (the hour on top when it opens), min (the narrowest a day may get), Pinching (two fingers, or ctrl+wheel on a trackpad) stretches the hours.
+ * pager (px a day is comfortable at): with days handed to setDays(), only whole days show, two at least, and a pair of
+ * arrows in the corner moves along them. hour (the hour on top when it opens), min (the narrowest a day may get), Pinching (two fingers, or ctrl+wheel on a trackpad) stretches the hours.
  */
 export function createCalendar(o = {}) {
   // how tall an hour is: the day panel on Home asks for shorter ones
@@ -76,6 +80,7 @@ export function createCalendar(o = {}) {
   const shelf = o.shelf ? h('div.kal-shelf') : null;
   const el = h('section.kal', head, grid, shelf);
   let view = o.view || 'week', date = new Date(), custom = null, days = [], opened = false, dragging = null, lastClick = 0;
+  let leftmost = 0; // with a pager: which of the days is on the left
   let log = null; // the timeline view, made the first time it is asked for
   let chosen = null; // the card that is selected: it wears the marching ants (user, 2026-12-30)
   function select(id) {
@@ -87,7 +92,14 @@ export function createCalendar(o = {}) {
   const inLog = () => view === 'log' && !custom;
 
   // ---------- which days ----------
+  const fits = () => clamp(Math.floor((grid.clientWidth - 56) / (o.pager + 8)), 2, Math.max(2, custom.length));
+  const paged = () => !!(o.pager && custom);
   function reckon() {
+    if (paged()) {
+      const n = fits();
+      leftmost = clamp(leftmost, 0, Math.max(0, custom.length - n));
+      return custom.slice(leftmost, leftmost + n).map(dayStart);
+    }
     if (custom) return custom.map(dayStart);
     if (view === 'day' || view === 'log') return [dayStart(date)];
     if (view === '3day') return Array.from({ length: 3 }, (_, i) => addDays(dayStart(date), i));
@@ -112,6 +124,12 @@ export function createCalendar(o = {}) {
     paint();
   }
   function setDate(d) { date = new Date(d); if (o.pickDays) custom = null; paint(); if (inLog()) log.goto(date.getHours() || date.getMinutes() ? date : atMin(date, 12 * 60)); } // a bare day: its noon in the middle
+  /** With a pager: brings day `i` of setDays() into view. */
+  function show(i) { leftmost = i; paint(); }
+  function arrow(by) {
+    const open = by < 0 ? leftmost > 0 : leftmost + days.length < custom.length, name = by < 0 ? 'Earlier day' : 'Later day';
+    return h(`button.kal-page.${by < 0 ? 'prev' : 'next'}`, { type: 'button', title: name, 'aria-label': name, disabled: !open, html: icon(by < 0 ? 'back' : 'right', 14), on: { click: () => { play('tick'); show(leftmost + by); } } });
+  }
   function setView(v) { view = v; custom = null; opened = false; o.onView?.(v); paint(); }
 
   // ---------- drawing ----------
@@ -163,20 +181,22 @@ export function createCalendar(o = {}) {
       col.addEventListener('pointerdown', e => draw(e, col, d));
       return col;
     });
-    grid.replaceChildren(h('div.kal-inner', h('div.kal-corner'), heads, hours, cols));
+    grid.replaceChildren(h('div.kal-inner', h('div.kal-corner', paged() && custom.length > days.length ? [arrow(-1), arrow(1)] : null), heads, hours, cols));
     now();
   }
 
-  /** The night above and below the waking hours, the line down the side and the two orbs that move them. */
+  /** The night above and below the waking hours, the gap for lunch, the line down the side and the orbs that move them. */
   function restful(col, day) {
     const kept = o.rest?.(day) || rests()[dayKey(day)] || {};
     const rest = { wake: kept.wake ?? WAKE, sleep: kept.sleep ?? SLEEP };
-    const set = () => { col.style.setProperty('--wake', rest.wake / 60); col.style.setProperty('--sleep', rest.sleep / 60); };
+    rest.lunch = clamp(kept.lunch ?? LUNCH, rest.wake + MEAL, rest.sleep - 2 * MEAL);
+    const set = () => { for (const k of ['wake', 'sleep', 'lunch']) col.style.setProperty(`--${k}`, rest[k] / 60); };
     const orb = (which, label) => {
       const node = h(`button.kal-orb.${which}`, { type: 'button', role: 'slider', 'aria-label': label });
       const say = () => { const t = clock(atMin(day, rest[which])); node.title = `${label} ${t}`; node.setAttribute('aria-valuenow', rest[which]); node.setAttribute('aria-valuetext', t); };
       const move = to => {
-        const next = which === 'wake' ? clamp(snap(to, SNAP), HALF, rest.sleep - 120) : clamp(snap(to, SNAP), rest.wake + 120, DAY_MIN);
+        const [low, high] = { wake: [HALF, rest.lunch - MEAL], lunch: [rest.wake + MEAL, rest.sleep - 2 * MEAL], sleep: [rest.lunch + 2 * MEAL, DAY_MIN] }[which];
+        const next = clamp(snap(to, SNAP), low, high);
         if (next === rest[which]) return false;
         rest[which] = next; set(); say(); BLEEPS.slot();
         return true;
@@ -202,11 +222,11 @@ export function createCalendar(o = {}) {
         });
       });
       say();
-      node.innerHTML = which === 'wake' ? SUN : MOON;
+      node.innerHTML = { wake: SUN, sleep: MOON, lunch: BOWL }[which];
       return node;
     };
     set();
-    col.append(h('i.kal-rail'), h('i.kal-night.am'), h('i.kal-night.pm'), h('i.kal-awake'), orb('wake', 'Wake up'), orb('sleep', 'Sleep'));
+    col.append(h('i.kal-rail'), h('i.kal-night.am'), h('i.kal-night.pm'), h('i.kal-awake'), h('i.kal-lunch', 'Lunch'), orb('wake', 'Wake up'), orb('lunch', 'Lunch'), orb('sleep', 'Sleep'));
   }
 
   function paintMonth(list) {
@@ -373,7 +393,7 @@ export function createCalendar(o = {}) {
       const r = col.getBoundingClientRect();
       if (x < r.left || x >= r.right) continue;
       const i = Number(col.dataset.day), min = clamp(Math.floor((y - r.top) / onScreen() * 60 / step) * step, 0, DAY_MIN - step);
-      return { date: atMin(days[i], min), day: i, allDay: false, min, cell: col };
+      return { date: atMin(days[i], min), day: i + (paged() ? leftmost : 0), allDay: false, min, cell: col };
     }
     return null;
   }
@@ -523,12 +543,16 @@ export function createCalendar(o = {}) {
   grid.addEventListener('pointerover', e => over(e.target.closest('.kal-col, .kal-dayhead')?.dataset.day));
   grid.addEventListener('pointerleave', () => over());
 
+  // room for more days, or fewer, as the calendar is widened
+  const sized = o.pager && new ResizeObserver(() => { if (custom && grid.clientWidth && fits() !== days.length) paint(); });
+  sized?.observe(grid);
+
   return {
-    el, grid, paint, setView, setDate, slotAt, preview, swipeIn, select,
+    el, grid, paint, setView, setDate, slotAt, preview, swipeIn, select, show,
     clearPreview: () => showSlot(null),
     setDays(list) { custom = list; paint(); },
     get view() { return view; }, get range() { return range(); },
-    destroy() { dragging?.(); closePick(true); clearInterval(timer); clearInterval(beat); log?.destroy(); },
+    destroy() { sized?.disconnect(); dragging?.(); closePick(true); clearInterval(timer); clearInterval(beat); log?.destroy(); },
   };
 }
 

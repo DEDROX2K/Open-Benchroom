@@ -16,12 +16,12 @@
 .pl-input { box-sizing: border-box; width: 320px; max-width: 80vw; height: 44px; padding: 0 16px; border: 0; border-radius: 4px; background: #fff; color: #0F0F0A; font: 400 16px/1 var(--mono); text-align: center; }
 
 /* the strip of dates: a white band that narrows at both ends, the brackets round the picked days */
-.pl-strip { position: relative; margin-top: -40px; width: 100%; height: 168px; touch-action: none; user-select: none; }
+.pl-strip { cursor: var(--cur-ew-resize, ew-resize); position: relative; margin-top: -40px; width: 100%; height: 168px; touch-action: none; user-select: none; }
 .pl-band { position: absolute; left: 32px; right: 32px; top: 48px; height: 72px; overflow: hidden; background: #fff; clip-path: polygon(0 17px, 17% 0, 83% 0, 100% 17px, 100% calc(100% - 17px), 83% 100%, 17% 100%, 0 calc(100% - 17px)); }
 .pl-track { position: absolute; inset: 0; }
-.pl-day { position: absolute; top: 12px; width: 72px; height: 48px; border-radius: 4px; background: #EDEDEF; color: #4A4A4A; font: 400 16px/48px var(--mono); cursor: var(--cur-pointer, pointer); }
-.pl-day.on { border-radius: var(--ds-pill); background: #00C875; color: #0F0F0A; cursor: var(--cur-grab, grab); }
-.pl-strip.dragging, .pl-strip.dragging * { cursor: var(--cur-grabbing, grabbing); }
+.pl-day { position: absolute; top: 12px; width: 72px; height: 48px; border-radius: 4px; background: #EDEDEF; color: #4A4A4A; font: 400 16px/48px var(--mono); }
+.pl-day.on { border-radius: var(--ds-pill); background: #00C875; color: #0F0F0A; }
+.pl-strip.dragging, .pl-strip.dragging * { cursor: var(--cur-ew-resize, ew-resize); }
 /* the brackets and today are placed across the band, which starts 32px in */
 .pl-bracket { position: absolute; top: 41px; z-index: 2; margin: 0 0 0 32px; width: 44px; height: 86px; padding: 0; border: 0; background: none; color: #00C775; cursor: var(--cur-ew-resize, ew-resize); }
 .pl-bracket svg { display: block; }

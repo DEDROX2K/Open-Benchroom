@@ -1,6 +1,7 @@
 // Google Drive storage in the app's hidden appDataFolder, over plain fetch (no gapi, no SDK).
 // Files are JSON documents named like "Notes.canvas", "Plan.workbench", "Essay.page".
 import * as auth from './auth.js';
+import * as space from './spaces.js';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
@@ -97,10 +98,13 @@ export function writeFile(id, json) {
   )).json());
 }
 
+// what you make is in the workspace you are in (spaces.js): files and folders say so from the start
+const placed = name => (space.current() && (kindOf(name) || /\.folder$/.test(name)) ? { appProperties: { space: space.current() } } : {});
+
 /** Make a new file in the app's folder. Resolves with { id, name, modifiedTime }. */
 export async function createFile(name, json) {
   const boundary = `ob${crypto.randomUUID()}`;
-  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: ['appDataFolder'] })}\r\n`
+  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: ['appDataFolder'], ...placed(name) })}\r\n`
     + `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(json)}\r\n--${boundary}--`;
   return (await call(`${UPLOAD}/files?uploadType=multipart&fields=${FIELDS}`,
     { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
@@ -125,7 +129,7 @@ export function writeText(id, text) {
 /** Make a new Markdown file in the app's folder. Resolves with { id, name, modifiedTime }. */
 export async function createText(name, text = '') {
   const boundary = `ob${crypto.randomUUID()}`;
-  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: ['appDataFolder'], mimeType: 'text/markdown' })}\r\n`
+  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: ['appDataFolder'], mimeType: 'text/markdown', ...placed(name) })}\r\n`
     + `--${boundary}\r\nContent-Type: text/markdown; charset=UTF-8\r\n\r\n${text}\r\n--${boundary}--`;
   return (await call(`${UPLOAD}/files?uploadType=multipart&fields=${FIELDS}`,
     { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();

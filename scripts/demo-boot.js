@@ -72,7 +72,7 @@
     const content = part => part.slice(part.indexOf('\r\n\r\n') + 4, -2);
     const text = s => new TextDecoder().decode(Uint8Array.from(s, c => c.charCodeAt(0)));
     const m = JSON.parse(text(content(a)));
-    const f = { id: `demo${crypto.randomUUID().slice(0, 8)}`, name: m.name, mimeType: m.mimeType, appProperties: {} };
+    const f = { id: `demo${crypto.randomUUID().slice(0, 8)}`, name: m.name, mimeType: m.mimeType, appProperties: { ...m.appProperties } };
     const type = /Content-Type: ([^\r\n]+)/.exec(b)?.[1] || '';
     if (/^(image|application\/octet)/.test(type)) { f.b64 = btoa(content(b)); f.mimeType = type; f.modifiedTime = new Date().toISOString(); } else put(f, text(content(b)));
     files[f.id] = f;

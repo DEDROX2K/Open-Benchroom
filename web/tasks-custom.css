@@ -266,7 +266,7 @@
   .row--item:hover .row-del, .row-del:focus-visible { opacity: 1; }
 }
 .wb-root.is-embed .row-del { display: none; }
-.wb-root.is-embed .group .scroll { margin: -12px -2px -2px -16px; padding: 12px 2px 2px 16px; } /* the plus diamond and the row's grip stick out */
+.wb-root.is-embed .group .scroll { margin: -12px -2px -2px -16px; padding: 12px 2px 2px 16px; } /* the plus diamond and the row's grip stick out */
 .wb-root.is-embed .sheet { zoom: var(--pl-zoom, 1); } /* the plan's size buttons; its menus sit outside the sheet */
 /* what a delete would take gets the marching dashes (.march, ds.css); no red wash, nothing dimmed (user, 2026-12-28) */
 .group.march { position: relative; --march-out: -8px; }
@@ -321,9 +321,9 @@
 /* a column's name shows when the pointer is on it to take hold of it (user, 2026-12-30); a finger can't hover, so there it stays */
 @media (hover: hover) { .wb-root .group .row--colhead > .ch:not(:hover, :focus-visible, .drop-before, .drop-after) { color: transparent; } }
 
-/* the line over a section's totals starts where the names do, not at the grip and the tick (user, 2026-12-30) */
+/* the line over a section's totals starts after the Task column, under the other columns only (user, 2026-12-31) */
 .group .row--sum { position: relative; border-top-color: transparent; }
-.group .row--sum::before { content: ''; position: absolute; top: -1px; left: 0; right: 0; grid-column: var(--d-name, 3) / -1; border-top: 1px solid rgba(22, 23, 31, .1); pointer-events: none; }
+.group .row--sum::before { content: ''; position: absolute; top: -1px; left: 0; right: 0; grid-column: 5 / -1; border-top: 1px solid rgba(22, 23, 31, .1); pointer-events: none; }
 
 /* Label: your own words on a task, round at both ends (user, 2026-12-30) */
 .group .lbl.lbl--label, .drawer .lbl.lbl--label, .pop--pick .chip.chip--label, .flt-pop .fchip[data-k^="label:"] { border-radius: var(--ds-pill); }
@@ -349,3 +349,24 @@
 .wb-root.is-embed .namecell .tcol::after { content: ''; position: absolute; inset: -8px -8px; }
 .wb-root.is-embed .group .tbl .row--item .namecell input.name { width: calc(100% - 12px); margin-left: 12px; }
 .wb-root.is-embed .group .scroll.more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
+
+/* the list's description (user, 2026-12-31): a few quiet lines under the title, the rest behind Show more */
+.wb-desc { margin: 0 0 16px; padding: 0 54px; min-width: 0; contain: inline-size; }
+.wb-desc__text { max-height: 100px; overflow: hidden; color: #6E6E73; font: 400 14px/20px var(--mono); overflow-wrap: anywhere; cursor: text; border-radius: 4px; }
+.wb-desc__text :is(p, ul, ol, h1, h2, h3, h4, pre, blockquote) { margin: 0; font-size: inherit; line-height: inherit; }
+.wb-desc__text :is(ul, ol) { padding-left: 3ch; }
+.wb-desc.is-long:not(.is-open) .wb-desc__text { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.wb-desc.is-open .wb-desc__text { max-height: none; }
+.wb-desc__more, .wb-desc__add { border: 0; cursor: pointer; font: 400 12px/20px var(--mono); }
+.wb-desc__more { display: none; margin: 4px auto 0; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 4px var(--ds-pill) var(--ds-pill) 4px; background: #00C875; color: #16171F; }
+.wb-desc.is-long .wb-desc__more { display: flex; }
+.wb-desc.is-open .wb-desc__more svg { transform: rotate(180deg); }
+.wb-desc__add { padding: 0; background: none; color: #8A8A92; }
+.wb-desc__add:hover { color: #16171F; }
+::slotted([slot="desc"]) { display: block; min-height: 100px; }
+@media (max-width: 700px) { .wb-desc { padding: 0 12px; } }
+
+/* the title and description keep to a narrower column than the tasks under them (user's design, 2026-12-31) */
+@media (min-width: 701px) { .sheet:has(> .group) > .wb-head, .sheet:has(> .group) > .wb-desc { box-sizing: border-box; width: min(100%, max(760px, 58vw)); margin-inline: auto; } }
+/* the Task column stays where it is: nothing to take hold of (user, 2026-12-31) */
+.wb-root .group .row--colhead > .ch.col-name { cursor: default; }

@@ -1,0 +1,42 @@
+/* Phones (user, 2026-12-31): the edges of the screen, and the writing view (typing.js). Loaded last. */
+
+/* ---- the edges: a notch, the clock, rounded corners. Nothing to press or read goes under them ---- */
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
+  :root { --safe-t: env(safe-area-inset-top, 0px); --chrome-h: calc(var(--bar-h) + var(--tabs-h) + var(--safe-t)); }
+  body .chrome { box-sizing: border-box; height: calc(var(--bar-h) + var(--safe-t)); padding-top: var(--safe-t); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+  body #app { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+  .nv:not(.docked, .peek), .home-progress.hp-full { padding-top: max(var(--safe-t), 0px); }
+  .clr { max-width: calc(100vw - 16px); box-sizing: border-box; }
+  .clr-grid { grid-template-columns: repeat(10, minmax(0, 28px)); gap: 4px; }
+}
+
+/* ---- the writing view ---- */
+body.typing .chrome, body.typing .pg-bar, body.typing .sheets, body.typing .cd-fab, body.typing .pn-pill { display: none !important; }
+body.typing.has-chrome #app { top: var(--safe-t, 0px); }
+body.typing .screen.doc { padding-bottom: 72px; }
+
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools { position: fixed; z-index: 65; top: auto; right: 0; bottom: var(--kb, 0px); left: 0; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 0; box-sizing: border-box; height: 52px; min-height: 52px; margin: 0; padding: 4px 0 4px max(4px, env(safe-area-inset-left, 0px)); border: 0; border-top: 1px solid #D9D9D9; background: #EDEDEF; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; }
+/* the class is said five times to outrank the desktop row's own rules (page.css) */
+/* one run of buttons: the wrappers and their dividers step aside */
+body.typing .kb-tools .trial-bar, body.typing .kb-tools .bn-toolbar, body.typing .kb-tools .trial-inserts { display: contents; }
+body.typing .kb-tools [role="separator"], body.typing .kb-tools .mantine-Divider-root { display: none; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools ::before, body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools::before { content: none; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools button { flex: none; height: 44px; min-width: 44px; margin: 0; }
+body.typing .kb-tools .bk-format { flex: none; margin: 0; }
+/* what a thumb wants first; the rest is a swipe away */
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools :is(button, div, span) { order: 12; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools [aria-label="Undo"] { order: 1; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools [aria-label="Redo"] { order: 2; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools [data-test="bold"] { order: 3; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools [data-test="italic"] { order: 4; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools .bk-format { order: 5; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools .bk-colour { order: 6; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools [aria-label="Checklist"] { order: 7; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools [aria-label="Picture"] { order: 8; }
+/* stays at the right end however far the row is swiped */
+.kb-close { display: none; }
+body.typing .kb-tools.kb-tools.kb-tools.kb-tools.kb-tools > .kb-close { order: 20; position: sticky; right: 0; display: flex; align-items: center; justify-content: center; margin-left: auto; padding: 0; border: 0; border-radius: 4px 0 0 4px; background: #D9D9D9; color: #0F0F0A; }
+/* the format list opens upwards, clear of the row that would cut it off */
+body.typing .kb-tools .bk-format .bk-menu { position: fixed; top: auto; right: auto; bottom: calc(var(--kb, 0px) + 56px); left: 8px; max-height: 50vh; overflow-y: auto; }
+body.typing .kb-tools .bk-format .bk-menu * { order: 0 !important; }
+body.typing .kb-tools .bk-format .bk-menu button { justify-content: flex-start; }

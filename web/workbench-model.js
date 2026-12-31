@@ -111,10 +111,11 @@ export function normalizeWorkbench(raw) {
   for (const g of groups) if (g.items[0]) g.items[0].sub = false;   // a subtask needs a task above it
   const known = Array.isArray(r.colOrder) ? [...new Set(r.colOrder.filter(c => ALL_COLS.includes(c)))] : [];
   const order = Array.isArray(r.colOrder) ? known : COL_ORDER.slice();
+  if (order.includes('name')) order.unshift(...order.splice(order.indexOf('name'), 1));   // the Task column is always first, moved or not before
   // Label is not shown unless it is asked for (user, 2026-12-30): lists saved before that lose an unused Label column once
   if (r.labelSet !== 2 && order.includes('label') && !groups.some(g => g.items.some(i => i.label))) order.splice(order.indexOf('label'), 1);
   if (!order.includes('name')) order.unshift('name');             // files saved before the names could move: the names come first, as they did   // any column can be hidden; a file with no list shows the default three
-  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), colOrder: order, labels, groups, ...(pages > 1 ? { pages } : {}), ...(pageNames.some(Boolean) ? { pageNames } : {}), statusSet: 2, labelSet: 2 };
+  return { kind: 'airpaste-workbench', version: 1, title: str(r.title, 'Untitled tasks'), ...(typeof r.description === 'string' && r.description.trim() ? { description: r.description } : {}), colOrder: order, labels, groups, ...(pages > 1 ? { pages } : {}), ...(pageNames.some(Boolean) ? { pageNames } : {}), statusSet: 2, labelSet: 2 };
 }
 
 /** Subtasks sit right under their task in the same list (`sub: true`). How far along a task is: its subtasks done, or itself done when it has none. */

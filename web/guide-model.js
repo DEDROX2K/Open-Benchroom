@@ -51,7 +51,6 @@ export const TIPS = [
   { id: 'slash', on: ['page'], keys: true, text: 'Type / on an empty line. Everything you can add is in there.', at: '.doc-editor', mark: 'zoom', did: e => e.key === '/' && !!e.composedPath()[0]?.closest?.('.doc-editor') },
   { id: 'wheel', on: ['canvas'], keys: true, text: 'The wheel zooms this board. Hold Shift to move sideways.', at: '.cv-zoom', mark: 'arrow' },
   { id: 'hours', on: ['calendar'], text: 'In Day or Week, pinch or Ctrl + wheel makes the hours taller.', at: '.kal', mark: 'ants' },
-  { id: 'face', on: ['compass'], text: 'On Compass home, the house button up here opens Settings.', at: '.bar-mark', mark: 'zoom' },
   { id: 'ask', on: ['*'], keys: true, text: 'Press ? whenever you like, and I will tell you about the screen you are on.', at: '.bar-mark', mark: 'brackets', did: e => e.key === '?' },
 ];
 

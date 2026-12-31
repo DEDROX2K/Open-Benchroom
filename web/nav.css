@@ -55,12 +55,9 @@ body.nv-open { overflow: hidden; }
 .nv-buzz { margin-left: auto; }
 .nv-buzz + .nv-snd { margin-left: 0; }
 
-/* the house and the logo in the top left take turns */
-.bar-house { color: var(--ink); display: none; align-items: center; justify-content: center; }
+/* the top left is always the house (user, 2026-12-31) */
+.bar-house { color: var(--ink); display: flex; align-items: center; justify-content: center; }
 .bar-mark .bar-house svg { width: 14px; height: 14px; }
-.bar-mark.is-house .bar-house { display: flex; }
-.bar-mark.is-house .bar-logo { display: none; }
-body.compass-open .chrome .bar-house { display: none !important; }
 
 /* Files or folders (chrome.js) */
 .nv-views { display: flex; gap: 4px; margin: 8px 0 4px; }

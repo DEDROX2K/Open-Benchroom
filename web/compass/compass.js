@@ -75,17 +75,17 @@ export function installCompass(host) {
   new MutationObserver(() => document.body.classList.toggle('cm-tc', !!side.querySelector('.tc'))).observe(side, { childList: true, subtree: true });
   document.body.append(side);
   hoverBrackets(side, '.cmb-card, .cmh-tile, .cmh-review'); // the ways in are taken hold of, faintly
-  // one button to the other side of the app (user, 2026-12-26): it names where it takes you
-  const toggle = h('button.cm-toggle', { type: 'button', on: { click: () => (open ? toBenchroom() : enterCompass()) } });
+  // the switch between the two sides (user, 2026-12-31): both are always there to see, the one you are on lit
+  const side_ = (name, pic, go) => h('button.cm-side-btn', { type: 'button', title: name, 'aria-label': name, on: { click: go } },
+    h('span.cm-side-pic', { 'aria-hidden': 'true', html: pic }));
+  const toBench = side_('Benchroom', logoSvg({ height: 14, fill: 'currentColor' }), () => { if (open) toBenchroom(); });
+  const toCompass = side_('Compass', icon('compass', 14), () => { if (!open) enterCompass(); });
+  const toggle = h('div.cm-toggle', { role: 'group', 'aria-label': 'Benchroom or Compass' }, toBench, toCompass);
   document.querySelector('header.chrome .bell')?.before(toggle);
-  // on Compass the face is a house (user, 2026-12-27): the face itself is on the button back to Benchroom
-  document.querySelector('header.chrome .bar-mark')?.append(h('span.bar-home', { 'aria-hidden': 'true', html: icon('home', 14) }));
-  // the face goes home on whichever side you are: on Compass's, it is Compass's home (asked before the bar's own handler)
+  // the house goes home on whichever side you are: on Compass's, it is Compass's home (asked before the bar's own handler)
   document.querySelector('header.chrome .bar-mark')?.addEventListener('click', e => {
     if (!open) return;
     e.stopImmediatePropagation();
-    // already on Compass's home, the button is Settings (user, 2026-12-28)
-    if (atHome()) { close(); host.navigate('#/settings'); return; }
     endIntro(); go('home', { cycle: '' }); scroller.scrollTop = 0;
   }, true);
 
@@ -96,20 +96,11 @@ export function installCompass(host) {
     if (text === justAsked) { justAsked = ''; typer(p, t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')).finish(text); }
     return p;
   };
-  const atHome = () => open && !intro && view.screen === 'home';
-  function paintMark() {
-    const mark = document.querySelector('header.chrome .bar-mark'); if (!mark) return;
-    const settings = atHome(), name = settings ? 'Settings' : 'Home';
-    mark.querySelector('.bar-home').innerHTML = icon(settings ? 'settings' : 'home', 14);
-    mark.title = name; mark.setAttribute('aria-label', name);
-  }
   const saveView = () => localStorage.setItem(VIEW, JSON.stringify(view));
   const paintToggle = () => {
-    const [to, pic] = open ? ['Benchroom', 'benchroom'] : ['Compass', 'compass'];
-    // in Compass the way out is said in a word, so it can be found (user, 2026-12-29); elsewhere the picture says it
-    toggle.innerHTML = open ? `${logoSvg({ height: 14 })}<span>${to}</span>` : icon(pic, 14);
-    toggle.title = `Go to ${to}`; toggle.setAttribute('aria-label', `Go to ${to}`);
+    toBench.setAttribute('aria-pressed', String(!open)); toCompass.setAttribute('aria-pressed', String(open));
   };
+  paintToggle();
   const paintStatus = () => { status.textContent = S.status; };
 
   function endIntro() {
@@ -117,7 +108,7 @@ export function installCompass(host) {
   }
   function playIntro() {
     if (intro || introDone) return;
-    intro = startOnboarding({ name: localStorage.getItem(NAME) || '', onNo: () => leaveIntro(), onName: name => localStorage.setItem(NAME, name), onDone: () => { introDone = true; endIntro(); go('home', { cycle: '' }); } });
+    intro = startOnboarding({ name: localStorage.getItem(NAME) || '', onNo: () => leaveIntro(), onName: name => localStorage.setItem(NAME, name), onDone: () => { introDone = true; endIntro(); go('map', { cycle: '' }); } });
     side.append(intro.el); scroller.inert = true; document.body.classList.add('cm-game');
   }
   addEventListener('keydown', e => { if (e.key === 'Escape' && open && intro) leaveIntro(); });
@@ -150,7 +141,7 @@ export function installCompass(host) {
   function close() {
     if (!open) return;
     open = false; localStorage.setItem(SIDE, 'app'); endIntro();
-    document.body.classList.remove('compass-open'); side.inert = true; document.getElementById('app').inert = false; paintToggle(); paintMark();
+    document.body.classList.remove('compass-open'); side.inert = true; document.getElementById('app').inert = false; paintToggle();
     store.flush();
   }
   // the screen on show leaves before the next one comes; a second choice made meanwhile replaces the first
@@ -542,6 +533,7 @@ export function installCompass(host) {
         born: year => { data().born = year; save(); },
         lanes: n => { data().lanes = n; save(); },
         name: (line, words) => { const names = [...(data().names || [])]; names[line] = words; data().names = Array.from(names, n => n || ''); save(); },
+        title: words => { data().title = words; save(); },
         save: m => {
           const t = data(), i = t.moments.findIndex(x => x.id === m.id);
           if (i < 0) t.moments.push(m); else if (t.moments[i] !== m) t.moments[i] = m;
@@ -554,15 +546,18 @@ export function installCompass(host) {
     life.update();
   }
 
+  const toThroughline = () => { if (introDone) return go('map'); playIntro(); render(); };
+
   let home = null;
   /** The home is built once and then kept up to date, so it arrives only once. It waits for the way in to finish. */
   function homeScreen(c, seq) {
     if (intro) return;
     home ||= createHome({
-      stage: id => go(shown() ? id : 'timeline'), open: screen => go(screen), timeline: () => go('timeline'), next: () => startNext(shown()),
-      checkin: () => go('checkin', { week: dueCheckin(S.data)?.week.key || '' }), cycle: id => go('home', { cycle: id }), pause: () => pauseBtn.click(), start: () => { playIntro(); render(); },
+      // with no cycle of writing, "Your story" is the way into Throughline: there is no cycle to set up first
+      stage: id => (shown() ? go(id) : toThroughline()), open: screen => go(screen), timeline: () => go('timeline'), next: () => startNext(shown()),
+      checkin: () => go('checkin', { week: dueCheckin(S.data)?.week.key || '' }), cycle: id => go('home', { cycle: id }), pause: () => pauseBtn.click(), start: () => toThroughline(),
       // the red button is the way in until it has been taken, then it leads to the writing; so does the story's card
-      justify: () => { if (introDone) return go(shown() ? 'past' : 'timeline'); playIntro(); render(); }, story: () => go(shown() ? 'past' : 'timeline'),
+      justify: () => (introDone && shown() ? go('past') : toThroughline()), story: () => (shown() ? go('past') : toThroughline()),
     });
     const current = !!c && c === currentCycle(S.data), next = nextCheckin(S.data), ended = !!c && phaseOf(c) === 'ended';
     const stages = STAGES.map(stage => {
@@ -574,7 +569,7 @@ export function installCompass(host) {
       }
       return item;
     });
-    const status = !c ? `Not started yet. ${introDone ? 'Pick past to begin.' : 'Press Start to begin.'}`
+    const status = !c ? 'Press Start to begin.'
       : [`Cycle ${c.n}, ${day(c.start)} to ${day(cycleEnd(c))}.`, ended ? `It has ended. The next one opens ${day(nextStartOf(c))}.` : next && !S.data.paused ? `Next check-in: ${when(next.at)}.` : ''].join(' ');
     const live = list => (list || []).filter(i => !i.gone).length;
     const counts = {
@@ -586,7 +581,7 @@ export function installCompass(host) {
       calibrated: calibrated(S.data.calibration),
       // curled up until one thing has been finished, not only begun
       curled: !(counts.loop || counts.life || counts.story || counts.sectors || liveFears(S.data.fears).length || liveClimbs(S.data.feelings).length || liveLadders(S.data.ladders).length || calibrated(S.data.calibration)),
-      counts, name: localStorage.getItem(NAME) || '', stages, status, start: !introDone, paused: !!S.data.paused,
+      counts, name: localStorage.getItem(NAME) || '', stages, status, start: !introDone || !c, dates: !!c, paused: !!S.data.paused,
       checkin: current && !!dueCheckin(S.data), startNext: current && ended,
       cycles: S.data.cycles.filter(x => x !== c).slice().reverse().map(x => ({ id: x === currentCycle(S.data) ? '' : x.id, label: `Cycle ${x.n}` })),
     });
@@ -786,7 +781,6 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     return h('div.cm-step', step(-1), h('span', `${value} ${value === 1 ? 'month' : 'months'}`), step(1));
   }
 
-  const draft = { start: ymd(new Date()), months: 1 };
   function timelineScreen(c) {
     const data = S.data;
     const dayPick = dropdown({ options: DAYS.map((label, i) => ({ value: String(i), label })), value: String(data.checkinDay), title: 'Check-in day', onChange: v => { data.checkinDay = Number(v); store.saveSettings(); pokeNotify(); render(); } });
@@ -798,15 +792,6 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     });
     const row = (label, control) => h('div.cm-set', h('span', label), control);
     const alerts = [row('Check-in day', dayPick), row('Check-in time', time)];
-    if (!c) {
-      return body.replaceChildren(
-        h('h2', 'Start a cycle'),
-        h('p.cm-lead', 'A cycle is a stretch of at least a month in which you write about your past, present and future, and check in once a week.'),
-        row('Starts', datePicker(draft.start, s => { draft.start = s; render(); })),
-        row('Length', monthStepper(draft.months, n => { draft.months = n; render(); })),
-        ...alerts,
-        h('div.cm-acts', h('button.btn.primary', { type: 'button', on: { click: () => { const first = newCycle(draft.start, draft.months, 1); data.cycles.push(first); changed(first); go('past'); } } }, 'Start')));
-    }
     const weeks = weekStates(c, data);
     const WORD = { done: 'done', skipped: 'skipped', due: 'open now', unfilled: 'not filled in', upcoming: 'coming' };
     body.replaceChildren(
@@ -862,10 +847,9 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     if (!open) return;
     const seq = ++renderSeq, c = shown(), top = scroller.scrollTop;
     if (view.screen === 'compare' && !calibrated(S.data.calibration)) view.screen = 'home';
-    const screen = c || ['timeline', 'loop', 'calibration', 'fear', 'feelings', 'ladder', 'sides', 'energy', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(view.screen) ? view.screen : 'home';
+    const screen = c || ['loop', 'calibration', 'fear', 'feelings', 'ladder', 'sides', 'energy', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(view.screen) ? view.screen : 'home';
     const whole = !S.data.paused && ['home', 'loop', 'calibration', 'fear', 'feelings', 'ladder', 'sides', 'energy', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(screen); // these take the whole side
     side.classList.toggle('cm-at-home', whole);
-    paintMark();
     document.body.classList.toggle('cm-game', !!intro || (['loop', 'calibration', 'fear', 'feelings', 'ladder', 'sides', 'energy', 'sectors', 'life', 'review', 'map', 'compare', 'rehearse'].includes(screen) && !S.data.paused));
     if (screen !== 'loop' && loops) { loops.destroy(); loops = null; }
     if (screen !== 'calibration' && calibration) { calibration.destroy(); calibration = null; }
@@ -885,7 +869,7 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     pauseBtn.textContent = S.data.paused ? 'Resume Compass' : 'Pause Compass';
     const TAB_ICONS = { home: 'home', timeline: 'timeline', past: 'story-past', present: 'story-present', future: 'story-future', checkin: 'calendar-check' };
     const tabs = [['home', 'Home'], ['timeline', 'Timeline'], ...STAGES.map(s => [s, STAGE_NAMES[s]]), ['checkin', 'Check-in']];
-    nav.replaceChildren(...tabs.map(([id, label]) => h('button.cm-tab' + (screen === id ? '.on' : ''), { type: 'button', disabled: !c && id !== 'timeline' && id !== 'home', 'aria-current': screen === id ? 'page' : null, on: { click: () => go(id, id === 'checkin' ? { week: '' } : {}) } }, h('span', { html: icon(TAB_ICONS[id], 14) }), label)));
+    nav.replaceChildren(...tabs.map(([id, label]) => h('button.cm-tab' + (screen === id ? '.on' : ''), { type: 'button', disabled: !c && id !== 'home', 'aria-current': screen === id ? 'page' : null, on: { click: () => go(id, id === 'checkin' ? { week: '' } : {}) } }, h('span', { html: icon(TAB_ICONS[id], 14) }), label)));
     const lib = !!c && STAGES.includes(screen) && view.library && !S.data.paused;
     drawer.hidden = !lib; side.classList.toggle('with-lib', lib);
     // keep the writing cursor where it was when the screen is rebuilt

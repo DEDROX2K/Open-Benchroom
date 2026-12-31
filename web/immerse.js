@@ -3,8 +3,10 @@
 // allows full screen from a click, so there the first click after the prompt has left takes it. Styles in immerse.css.
 import { h, icon } from './ui.js';
 import { build, away, BEAT } from './game.js';
+import { isPhone } from './device.js';
 
 export function offerFullscreen() {
+  if (isPhone()) return; // a phone keeps its status bar, in the app's colour, and its corners stay clear (user, 2026-12-31)
   const page = document.documentElement;
   if (!page.requestFullscreen || document.fullscreenElement || matchMedia('(display-mode: fullscreen)').matches) return;
   if (document.querySelector('.boot')) { setTimeout(offerFullscreen, 400); return; } // the start-up text first

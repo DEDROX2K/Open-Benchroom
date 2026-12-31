@@ -160,6 +160,7 @@ export async function renderPlan(root, host, fileId) {
     onSelect: id => link?.choose(id),
     onHover: id => link?.hover(id),
     min: 112,
+    pager: 160, // whole days only, two at least, arrows for the others (user, 2026-12-31)
     items: () => {
       const done = doneId(plan.book);
       return plan.days.flatMap((_, i) => tasksOn(plan, i).map(t => {
@@ -184,7 +185,6 @@ export async function renderPlan(root, host, fileId) {
     },
   });
   const scroller = cal.grid;
-  const column = () => scroller.querySelector('.kal-col')?.offsetWidth || 160;
   const calSide = h('div.pl-calside', cal.el);
   // the handle on the calendar's right edge: drag it to give the calendar more or less room, all the way for a whole week
   const CAL = 'benchroom.plan.cal';
@@ -280,7 +280,7 @@ export async function renderPlan(root, host, fileId) {
     main.replaceChildren(h('div.pl-plan' + (arriving ? '.arrive' : ''), calSide, handle, h('div.pl-side', h('div.pl-tabrow', tabs, smaller, bigger), tasks)));
     paintCal(); paintTabs(); resize(size, false);
     // on today's column
-    scroller.scrollLeft = Math.max(0, dayIndex(plan, localDay())) * column();
+    cal.show(Math.max(0, dayIndex(plan, localDay())));
     if (arriving) cal.swipeIn();
     listCleanup = await renderWorkbench(tasks, host, fileId, {
       state: plan.book,
@@ -297,7 +297,7 @@ export async function renderPlan(root, host, fileId) {
     });
     if (dead) listCleanup?.();
   }
-  function addDay() { plan.days.push(emptyDay()); play('add'); save(); paintCal(); paintTabs(); scroller.scrollLeft = scroller.scrollWidth; }
+  function addDay() { plan.days.push(emptyDay()); play('add'); save(); paintCal(); paintTabs(); cal.show(plan.days.length); }
   function dropDay() {
     const gone = plan.days.pop();
     const redraw = () => { save(); paintCal(); paintTabs(); list?.render(); };

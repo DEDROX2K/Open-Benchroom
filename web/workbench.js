@@ -259,8 +259,12 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const more = sc => sc.classList.toggle('more', !!embed && sc.scrollWidth - sc.clientWidth - sc.scrollLeft > 2);
   const slideWatch = new ResizeObserver(() => sheet.querySelectorAll('.group .scroll').forEach(sc => {
     more(sc); sc.onscroll = () => more(sc);
-    sc.classList.toggle('is-wide', sc.scrollWidth - sc.clientWidth > 2 && (S.colOrder[0] === 'name' || isPhone()));
-    sc.style.setProperty('--view', `${sc.clientWidth}px`);
+    // Measure the table without the class: the class itself holds the section's head at the room's width, so asking
+    // whether the box scrolls would keep saying yes after the window grew, and scroll into nothing (user, 2026-12-31).
+    sc.classList.remove('is-wide');
+    const cs = getComputedStyle(sc), room = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    sc.style.setProperty('--view', `${room}px`);
+    sc.classList.toggle('is-wide', !!sc.firstElementChild && sc.firstElementChild.offsetWidth - room > 2);   // not scrollWidth: the delete button past a row is not the table
   }));
   function watchWidth() {
     slideWatch.disconnect();
@@ -338,6 +342,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       for (const [k, w] of [['--w-status', 164], ['--w-label', 112], ['--w-priority', 96], ['--w-date', 120]]) if (chosen.includes(k.slice(4))) { fixed -= d[k] - w; d[k] = w; }
       d['--dw-name'] = Math.max(240, Math.min(360, room - fixed));
     }
+    // on a wide window the tasks take three quarters of it (user's design, 2026-12-31), the spare room going to the names
+    else if (!embed) d['--dw-name'] = Math.max(360, Math.min(room, root.clientWidth * .75, 1600) - fixed);
     // inside another file the name takes whatever room is left, so the table is as wide as its side
     if (embed) d['--dw-name'] = Math.max(188, root.clientWidth - 24 - fixed);
     d['--tbl-w'] = fixed + d['--dw-name'];
@@ -519,7 +525,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         <span class="spine"></span>
         <label class="cb"><input type="checkbox" data-act="selall" data-g="${g.id}" ${allSel ? 'checked' : ''} aria-label="Select all in group"></label>
       </div>
-      <div class="row row--colhead">${S.colOrder.map(c => `<span class="ch col-${c}" data-col="${c}" title="Drag to move the ${COL_NAMES[c]} column" aria-label="Move the ${COL_NAMES[c]} column">${icon('grip', 16)}<span class="ch__t">${c === 'name' ? 'Task' : COL_NAMES[c]}</span></span>`).join('')}</div>
+      <div class="row row--colhead">${S.colOrder.map(c => `<span class="ch col-${c}" data-col="${c}"${c === 'name' ? '' : ` title="Drag to move the ${COL_NAMES[c]} column" aria-label="Move the ${COL_NAMES[c]} column"`}>${c === 'name' ? '' : icon('grip', 16)}<span class="ch__t">${c === 'name' ? 'Task' : COL_NAMES[c]}</span></span>`).join('')}</div>
       ${shown.map(i => rowHtml(g, i)).join('')}
       <div class="row row--add"><span class="addplus">${icon('plus', 16)}</span><input class="add-input" data-field="add" data-g="${g.id}" placeholder="Add here" aria-label="Add task to ${esc(g.name)}"></div>
       ${sum}`}
@@ -587,9 +593,11 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     pager?.paint();
     sheet.innerHTML = `
     ${embed ? '' : `<header class="wb-head"><button class="wb-back" data-act="back" aria-label="Back to Home">${icon('chevron-left', 20)}</button><input class="wb-title" data-field="title" value="${esc(S.title)}" placeholder="Untitled tasks" aria-label="Tasks name">${collapseHtml()}<span class="wb-saved" id="saved" data-s="${dirty ? 'Saving…' : 'Saved'}">${dirty ? clip('saving', { size: 14, loop: true }) : ''}</span>${toolsHtml()}</header>`}
+    ${embed ? '' : descHtml()}
     ${view === 'cal' ? '<div class="wb-cal"></div>' : pageGroups().length ? pageGroups().map(groupHtml).join('') : `<div class="empty">${art('bench', 6)}<b>No sections yet</b>Create a section to start listing work.</div>`}
     <button class="add-group" data-act="addgroup"><span class="add-group__plus">${icon('plus', 20)}</span><span class="add-group__txt">Create Section</span></button>
   `;
+    fitDesc();
     paintMonth();
     screen.scrollTop = scrollTop;
     paintDock();
@@ -1047,6 +1055,42 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       if (!instant && !isPhone()) ed.focus();   // on a phone, opening is for reading: the keyboard comes up on a tap
     } catch (e) { el.textContent = 'The editor didn’t load: ' + e.message; }
   }
+  // ---------- the list's description (user, 2026-12-31): read under the title, written in the one writing box ----------
+  let descEd = null, descOpen = false;
+  function descHtml() {
+    if (descEd) return '<div class="wb-desc is-editing"><slot name="desc"></slot></div>';
+    const text = S.description || '';
+    if (!text.trim()) return '<div class="wb-desc is-empty"><button type="button" class="wb-desc__add" data-act="descedit">Add a description</button></div>';
+    return `<div class="wb-desc${descOpen ? ' is-open' : ''}"><div class="wb-desc__text" data-act="descedit" tabindex="0" role="button" aria-label="Edit the description">${markdown(text)}</div><button type="button" class="wb-desc__more" data-act="descmore" aria-expanded="${descOpen}">${descOpen ? 'Show less' : 'Show more'}${icon('chevron-down', 14)}</button></div>`;
+  }
+  // only a text too long for its few lines is cut off and offers the rest
+  function fitDesc() {
+    const box = sheet.querySelector('.wb-desc__text');
+    if (box) box.parentElement.classList.toggle('is-long', descOpen || box.scrollHeight > box.clientHeight + 2);
+  }
+  async function editDesc() {
+    if (descEd) return;
+    const el = document.createElement('div');
+    el.slot = 'desc';
+    const mine = descEd = { el, ed: null };
+    screen.append(el);
+    render();
+    try {
+      const ed = await mountWriter(el, { value: S.description || '', placeholder: 'What this list is for. / for blocks', simple: true, onChange: md => { S.description = md; save(); } });
+      if (descEd !== mine) return ed.destroy();
+      mine.ed = ed; ed.focus();
+    } catch (e) { el.textContent = 'The editor didn’t load: ' + e.message; }
+  }
+  function endDesc() {
+    if (!descEd) return;
+    descEd.ed?.destroy(); descEd.el.remove(); descEd = null;
+    render();
+  }
+  // a press elsewhere on the list puts the writing away; the box's own menus live outside the list, so they don't
+  shadow.addEventListener('pointerdown', e => { if (descEd && !e.composedPath().some(n => n === descEd.el || n.classList?.contains('wb-desc'))) setTimeout(endDesc, 0); });
+  shadow.addEventListener('keydown', e => { if (e.target.matches?.('.wb-desc__text') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); editDesc(); } });
+  screen.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && descEd && e.composedPath().includes(descEd.el)) endDesc(); });
+
   const DRAWER_KEY = 'benchroom.drawerWidth3';
   // one notes box at a time: a box still loading is taken out too, and mountNotes then drops it
   function closeDrawer() { notesEd?.destroy(); notesEd = null; screen.querySelectorAll(':scope > [slot="notes"]').forEach(el => el.remove()); $('.drawer-wrap')?.remove(); drawerId = null; }
@@ -1431,6 +1475,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const others = d.order.filter(c => c !== d.col);
     const mids = others.map(c => { const rs = colCells(d.gEl, c).map(el => el.getBoundingClientRect()); return (Math.min(...rs.map(r => r.left)) + Math.max(...rs.map(r => r.right))) / 2; });
     let at = mids.findIndex(m => cx < m); if (at < 0) at = others.length;
+    if (others[0] === 'name') at = Math.max(1, at);   // nothing goes in front of it
     const next = [...others.slice(0, at), d.col, ...others.slice(at)];
     if (next.join() === d.order.join()) return;
     flipCols(() => { d.order = next; applyColVars(next); });
@@ -1458,7 +1503,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   }
   shadow.addEventListener('pointerdown', e => {
     const ch = e.composedPath()[0]?.closest?.('.ch[data-col]');
-    if (ch) startColDrag(e, ch);
+    if (ch && ch.dataset.col !== 'name') startColDrag(e, ch);   // the Task column never moves (a rule, CLAUDE.md)
   });
 
   function onClick(e) {
@@ -1538,6 +1583,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         S.groups.forEach(gg => { gg.items.forEach((item, idx) => { if (sel.has(item.id)) removed.push({ gid: gg.id, idx, item }); }); gg.items = gg.items.filter(i => !sel.has(i.id)); });
         sel.clear(); save(); play('delete'); goneBy(rowsOf(removed.map(x => x.item.id))); toast(`Deleted ${n} ${n === 1 ? 'task' : 'tasks'}`, { label: 'Undo', run: () => restoreItems(removed) }); break;
       }
+      case 'descedit': if (!e.target.closest('a')) editDesc(); break;
+      case 'descmore': descOpen = !descOpen; render(); break;
       case 'collapse': setFold([g], !g.collapsed); break;
       case 'addtask': { if (g.collapsed) { g.collapsed = false; save(); } render(() => addBox(g.id)); break; }
       case 'collapseall': setFold(pageGroups(), pageGroups().some(x => !x.collapsed)); break;
@@ -1747,6 +1794,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     clearTimeout(dockWait); document.removeEventListener('click', onTap, true);
     roomWatch?.disconnect();
     notesEd?.destroy(); notesEd = null;
+    descEd?.ed?.destroy(); descEd?.el.remove(); descEd = null;
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('pointerdown', onDocDown, true); document.removeEventListener('pointerdown', onColorOutside, true); document.removeEventListener('keydown', onColorKey, true);
     document.removeEventListener('visibilitychange', onHide);

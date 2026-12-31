@@ -22,6 +22,7 @@ import { canBuzz, hapticsOn, setHaptics } from './haptics.js';
 import { pickImport } from './import.js';
 import { installAiButton } from './ai-button.js';
 import { isFolder } from './folders.js';
+import { inSpace } from './spaces.js';
 import { FOLDER_COLOURS } from './folder-art.js';
 import { still } from './game.js';
 
@@ -58,8 +59,7 @@ export function mountChrome(host) {
   const navBtn = h('button.nav-toggle', { type: 'button', 'aria-label': 'Expand sidebar', 'aria-expanded': 'false', 'aria-controls': 'nv', on: { click: () => toggleNav() } },
     h('span.nav-ic', { html: icon('panel-open', 20) }));
   const wordmark = h('button.bar-mark', { type: 'button', title: 'Home', 'aria-label': 'Home', on: { click: () => goHome() } },
-    h('span.bar-house', { 'aria-hidden': 'true', html: icon('home', 14) }),
-    h('span.bar-logo', { html: logoSvg({ height: 24, fill: 'var(--ink)' }) }));
+    h('span.bar-house', { 'aria-hidden': 'true', html: icon('home', 14) }));
   // on Home already and inside a folder, Home means out of the folder (user, 2026-12-29)
   const goHome = () => { if (/^#?\/?$/.test(location.hash) && document.querySelector('.home-folders .hf-back')) dispatchEvent(new Event('benchroom-home')); else host.navigate('#/'); };
   // The browser tab's icon says where you are (user): the kind of file you are in, red in Compass, else the app's green.
@@ -73,10 +73,6 @@ export function mountChrome(host) {
   };
   paintMark(); host.on('routed', paintMark);
   new MutationObserver(paintMark).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  // the house and the logo take turns, five seconds each (user), whole frames
-  wordmark.classList.add('is-house');
-  setInterval(() => { if (!document.hidden) wordmark.classList.toggle('is-house'); }, 5000);
-
   const win = window.benchroomWindow;
   const winBox = windowButtons();
 
@@ -383,7 +379,8 @@ export function mountChrome(host) {
     };
     function paintFiles() {
       if (!navFiles) return;
-      const ok = navFiles.filter(f => drive.kindOf(f.name));
+      const here_ = inSpace(navFiles); // the panel shows the workspace you are in
+      const ok = here_.filter(f => drive.kindOf(f.name));
       const favs = ok.filter(drive.isFavourite);
       starSec.hidden = !favs.length;
       starSec.replaceChildren(h('div.nv-sec', 'Starred'), ...favs.map(f => fileRow(f)));
@@ -400,7 +397,7 @@ export function mountChrome(host) {
         } } }, h('span.nv-ic', { html: icon(open ? 'chevron-down' : 'chevron-right', 14) }), colour ? h('i.nv-mark', { style: `background:${colour}` }) : null, h('span.grow', label), h('span.nv-meta', String(mine.length)));
         return open ? [head, h('div.nv-kids', ...(mine.length ? mine.map(f => fileRow(f, true)) : [h('div.nv-empty', none)]))] : [head];
       };
-      const folders = navFiles.filter(isFolder).sort((a, b) => a.name.localeCompare(b.name));
+      const folders = here_.filter(isFolder).sort((a, b) => a.name.localeCompare(b.name));
       const list = view === 'files'
         ? TYPES.flatMap(([kind, label]) => group(kind, label, ok.filter(f => drive.kindOf(f.name) === kind), `No ${label.toLowerCase()} yet.`))
         : folders.length ? folders.flatMap(f => group(f.id, f.name.replace(/\.folder$/, ''), ok.filter(x => x.appProperties?.folder === f.id), 'This folder is empty.', (FOLDER_COLOURS[f.appProperties?.colour] || FOLDER_COLOURS.yellow).y))
@@ -426,6 +423,7 @@ export function mountChrome(host) {
   const KNOWN_ICON = { home: 'home', file: 'file', journal: 'journal', chat: 'chat', model: 'sparkles', settings: 'settings', calendar: 'calendar' };
   // A docked panel stays as you move between screens (and refreshes what is open); a panel over the page closes.
   host.on('routed', () => { if (!nav) return; if (navDocked) fillNav(); else closeNav(); });
+  addEventListener('benchroom-space', () => { navFetched = 0; fillNav(); });
   narrow.addEventListener('change', () => { if (nav && navDocked && overlayNav()) closeNav(true); });
 
   // ---------- command menu ----------

@@ -19,6 +19,8 @@ import { isPhone, noAi } from './device.js';
 import * as drive from './drive.js';
 import { seedStarter } from './starter.js';
 import { createFolders } from './folders.js';
+import { createSwitcher } from './space-switch.js';
+import { inSpace } from './spaces.js';
 import * as auth from './auth.js';
 import { KINDS, createNew, fileName, cleanTitle } from './files.js';
 import { watching } from './live.js';
@@ -177,7 +179,8 @@ export async function renderHome(root, host) {
   }
 
   // ---------- files ----------
-  const shown = () => (files || []).filter(f => drive.kindOf(f.name) && !(phone && drive.kindOf(f.name) === 'canvas'))
+  const mine = () => inSpace(files || []); // the workspace you are in
+  const shown = () => mine().filter(f => drive.kindOf(f.name) && !(phone && drive.kindOf(f.name) === 'canvas'))
     .sort((a, b) => (oldest ? -1 : 1) * (b.modifiedTime || '').localeCompare(a.modifiedTime || ''));
 
   const fileRow = f => {
@@ -248,14 +251,19 @@ export async function renderHome(root, host) {
   };
   /** Only the kinds you have files of get a filter; with none there is no row at all. */
   function paintChips() {
-    for (const c of chips) c.hidden = !(files || []).some(f => drive.kindOf(f.name) === c.dataset.kind);
+    for (const c of chips) c.hidden = !mine().some(f => drive.kindOf(f.name) === c.dataset.kind);
     for (const kind of [...off]) if (files && chips.find(c => c.dataset.kind === kind)?.hidden) off.delete(kind);
     const seen = chips.filter(c => !c.hidden);
     for (const c of chips) { c.classList.toggle('first', c === seen[0]); c.classList.toggle('last', c === seen.at(-1)); }
   }
   const starred = h('button.home-starred', { type: 'button', title: 'Starred only', 'aria-label': 'Starred only', html: icon('star', 16), on: { click: () => { favOnly = !favOnly; paintFiles(); } } });
-  const all = h('button.home-all', { type: 'button', on: { click: () => { off.clear(); favOnly = false; find.value = q = ''; paintToday(); paintFiles(); folders.leave(); } } },
-    h('span.home-coin', { 'aria-hidden': 'true', html: clip('loading-coin', { size: 21, loop: true }) }), 'All files');
+  const clear = () => { off.clear(); favOnly = false; find.value = q = ''; paintToday(); };
+  // the workspace's name, and the arrow beside it that changes workspace (space-switch.js)
+  const switcher = createSwitcher({
+    files: () => files, changed: () => paintFiles(),
+    moved: () => { clear(); folders.reset(); paintFiles(); build(list.children, 0, BEAT / 2); },
+    pressed: () => { clear(); paintFiles(); folders.leave(); },
+  });
   // with one kind picked, a way to make one more of it (user, 2026-12-27)
   const addKind = h('button.home-add', { type: 'button', hidden: true, on: { click: e => make(addKind.dataset.kind)(e) } });
   const paintAdd = () => {
@@ -265,7 +273,7 @@ export async function renderHome(root, host) {
     addKind.dataset.kind = kind;
     addKind.replaceChildren(h('span.home-pic', { html: icon('plus', 14) }), `Create ${kind === 'workbench' ? 'tasks' : KINDS[kind].label.toLowerCase()}`);
   };
-  const band = h('div.home-band', h('i'), starred, all, h('i'), h('div.home-chips', chips), h('i'));
+  const band = h('div.home-band', h('i'), starred, switcher.el, h('i'), h('div.home-chips', chips), h('i'));
   const filesBar = h('div.home-tools', h('div.home-line2', h('label.home-search', find), synced, addKind,
     phone ? h('button.home-import.home-filter', { type: 'button', 'aria-label': 'Filter and sort', title: 'Filter and sort', 'aria-haspopup': 'menu', html: icon('filter', 14), on: { click: pickFilter } }) : h('button.home-import', { type: 'button', title: 'A new folder for your files', on: { click: () => folders.create() } }, h('span.home-pic', { html: icon('folder-open', 14) }), 'Create folder')));
 
@@ -274,7 +282,8 @@ export async function renderHome(root, host) {
     paintAdd();
     folders.paint();
     const inside = folders.inside;
-    all.classList.toggle('is-away', !!inside); // in a folder this is not all your files, so it folds away
+    switcher.paint();
+    switcher.el.classList.toggle('is-away', !!inside); // in a folder this is not the whole workspace, so it folds away
     // a kind, the star or a search looks everywhere; otherwise what is in a folder is only there
     const here = f => (inside ? f.appProperties?.folder === inside : !!(off.size || favOnly || q) || !f.appProperties?.folder || !(files || []).some(x => x.id === f.appProperties.folder));
     starred.classList.toggle('on', favOnly); starred.setAttribute('aria-pressed', String(favOnly));

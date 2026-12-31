@@ -1,64 +1,98 @@
-// The Life timeline (user, 2026-12-27: "redesign it for better UX"): your life left to right, on named lines. A moment
-// is a card that says what it is; cards never sit on top of each other (a line grows taller instead), and a stretch of
-// time draws its length under its card. Beside the lines is one panel: every moment in order, or the one being written,
-// with its dates, how it felt, a picture and its line. Press a line to add one, drag along it for a stretch, drag a card
-// to move it. On a phone the panel is the whole screen. Game feel: ../game.js. Data: life-data.js.
-import { h, icon, toast, dropdown } from '../ui.js';
+// The Life timeline (user's design, 2026-12-31): a life on lines, and nothing else on the screen. A thin line with an
+// arrow at each end for every part of the life; on it points (diamond, circle, scallop, star) and hatched stretches, each
+// with a tag in its colour joined by a thin leader. Press a line for a moment, drag along it for a stretch: it is drawn
+// dashed, with its date under it and its name written in the tag, and the round handle opens colour, shape and dates.
+// Drag a mark to move it in time or to another line, a stretch's end ticks to resize it, a tag to put it somewhere else.
+// The wheel moves as on a canvas (../canvas-input.js). On a phone the chart slides sideways and the writing sits at the
+// bottom. Game feel: ../game.js. Data: life-data.js.
+import { h, icon, menu, toast, dropdown } from '../ui.js';
 import { backButton } from './back.js';
 import { play as sound } from '../sound.js';
-import { game, late, show, away } from '../game.js';
-import { ALL_ICONS } from '../icons-all.js';
-import { COLORS, FEELINGS, LIGHT, ICONS, MAX_LANES, LINE_NAMES, liveMoments, snap, dateLabel, rangeFor } from './life-data.js';
+import { game, late, show, away, build } from '../game.js';
+import { textTag } from '../text-tag.js';
+import { wheelMove } from '../canvas-input.js';
+import { inkOn } from '../shapes.js';
+import { COLORS, FEELINGS, SHAPE_NAMES, MAX_LANES, LINE_NAMES, liveMoments, snap, dateLabel, rangeFor } from './life-data.js';
 
 const NOW = new Date().getFullYear();
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH = 1 / 12;
+const PAD = 28;                       // from a lane's edge to the first and the last year
+const LINE = 112, TALL = 192;         // a lane: where its line is, and how tall it is until it needs more
+const BELOW = 96;                     // never less room than this under the line
+const LOW_LINE = 48, LOW_TALL = 96;   // collapsed: still tall enough to read the line's name
+const STEP = 8;                       // a stretch that overlaps another sits this much lower
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const parts = year => { const m = Math.round(year * 12); return { y: Math.floor(m / 12), m: ((m % 12) + 12) % 12 }; };
 const at = (y, m) => (y * 12 + m) / 12;
 const monthName = year => `${MONTHS[parts(year).m]} ${parts(year).y}`;
-const picture = name => (ALL_ICONS[name = name === 'first-aid' ? 'apple' : name] ? `<svg class="ic lt-pic" data-i="${name}" viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="${ALL_ICONS[name]}"/></svg>` : '');
-// ready-made first moments: what happened, and about how old you were
-const STARTERS = [['I started school', 5], ['We moved home', 10], ['My first job', 21], ['I met someone', 24], ['Something hard happened', 16]];
+const ring = (n, r, a) => Array.from({ length: 96 }, (_, i) => { const t = (i / 96) * Math.PI * 2, d = r + a * Math.cos(n * t); return `${(12 + d * Math.sin(t)).toFixed(1)},${(12 - d * Math.cos(t)).toFixed(1)}`; }).join(' ');
+const spikes = (n, out, inn) => Array.from({ length: n * 2 }, (_, i) => { const t = (i / (n * 2)) * Math.PI * 2, d = i % 2 ? inn : out; return `${(12 + d * Math.sin(t)).toFixed(1)},${(12 - d * Math.cos(t)).toFixed(1)}`; }).join(' ');
+const PATHS = {
+  circle: '<circle cx="12" cy="12" r="9.5"/>', dot: '<circle cx="12" cy="12" r="6.5"/>',
+  diamond: '<path class="soft" d="M12 3 21 12 12 21 3 12Z"/>', burst: `<polygon points="${ring(12, 10, 0.9)}"/>`,
+  star: `<polygon class="soft" points="${spikes(5, 11, 6)}"/>`, blob: `<polygon points="${ring(4, 9.4, 1.5)}"/>`, flower: `<polygon points="${ring(6, 9.4, 1.4)}"/>`,
+  hexagon: `<polygon points="${spikes(3, 10.5, 10.5)}"/>`, triangle: '<path class="soft" d="M12 3 21.5 20H2.5Z"/>',
+};
+const glyph = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${PATHS[name] || PATHS.circle}</svg>`;
 
-/** `io`: { data(), born(year), lanes(n), name(line, words), save(moment), remove(id), back() }. Returns { el, update(), leave(), destroy() }. */
+/** `io`: { data(), born(year), lanes(n), name(line, words), title(words), save(moment), remove(id), back() }. Returns { el, update(), leave(), destroy() }. */
 export function createLife(io) {
   const g = game(), { beat, alive } = g;
-  let choice = null, view = null, editing = null, arrived = false, busy = false, side = null;
+  let choice = null, view = null, editing = null, arrived = false, busy = false, collapsed = false, say = null;
+  const phone = matchMedia('(max-width: 700px)');
   const born = () => io.data().born;
   const end = () => NOW + 1;
   const range = () => view || rangeFor(choice, born(), NOW);
   const find = id => io.data().moments.find(m => m.id === id);
   const lineName = i => io.data().names?.[i] || LINE_NAMES[i] || `Line ${i + 1}`;
-  const age = year => Math.max(0, parts(year).y - born());
   const when = m => (m.to == null ? monthName(m.from) : `${monthName(m.from)} – ${m.to >= end() - 1e-6 ? 'now' : monthName(m.to - MONTH)}`);
+  /** The date under a mark: years, or months once those are what the ruler shows. */
+  const under = m => (inMonths() ? when(m) : dateLabel(m));
 
   // ---------- the head ----------
   const back = late(backButton(() => io.back()));
-  const title = late(h('h2.tc-title', 'Life Timeline'));
-  const count = h('span.lt-count');
-  const addButton = h('button.lt-new', { type: 'button', on: { click: () => create(0, snap(end() - 1)) } }, h('span', { html: icon('plus', 16) }), h('span', 'Add a moment'));
-  const bar = late(h('div.lt-bar', count, addButton));
+  const name = h('input.lt-head', { type: 'text', maxlength: 40, placeholder: 'Untitled', 'aria-label': 'Name of this timeline' });
+  name.addEventListener('change', () => io.title(name.value.trim()));
+  name.addEventListener('keydown', e => { if (e.key === 'Enter') name.blur(); });
+  const title = late(h('h2.tc-title', name));
+  const bar = late(h('div.lt-blank'));
+  const ZOOMS = [['Whole life', null], ['10 years', 10], ['5 years', 5], ['1 year', 1]];
+  const zooms = ZOOMS.map(([word, years]) => late(h('button', { type: 'button', on: { click: () => setRange(years) } }, word)));
+  const zoomRow = h('div.lt-zoom', { role: 'group', 'aria-label': 'How much to show' }, zooms);
   const ageButton = h('button.lt-age', { type: 'button', title: 'Change the year you were born', hidden: true, on: { click: () => ask() } });
   document.body.append(ageButton);
 
-  // ---------- how much of the life is on show ----------
-  const ZOOMS = [['Whole life', null], ['10 years', 10], ['5 years', 5], ['1 year', 1]];
-  const zooms = ZOOMS.map(([word, years]) => h('button', { type: 'button', on: { click: () => setRange(years) } }, word));
-  const prev = h('button.lt-pan', { type: 'button', on: { click: () => pan(-1) } }, h('span', { html: icon('chevron-left', 16) }), h('span', 'Earlier'));
-  const next = h('button.lt-pan', { type: 'button', on: { click: () => pan(1) } }, h('span', 'Later'), h('span', { html: icon('chevron-right', 16) }));
-  const showing = h('span.lt-showing');
-  const addLine = h('button.lt-addline', { type: 'button', on: { click: addLane } }, h('span', { html: icon('plus', 16) }), h('span', 'Add a line'));
-  const tools = late(h('div.lt-tools', h('div.lt-zoom', { role: 'group', 'aria-label': 'How much to show' }, zooms), prev, showing, next, addLine));
+  // ---------- the three controls above the ruler ----------
+  const foldWord = h('span', 'Collapse');
+  const fold = late(h('button.lt-fold', { type: 'button', 'aria-pressed': 'false', on: { click: collapse } }, foldWord, h('i.lt-caret')));
+  const star = late(h('button.lt-star', { type: 'button', 'aria-label': 'Coming later', title: 'Coming later', html: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="${spikes(6, 11, 5.5)}"/></svg>` }));
+  const rangeWord = h('span', 'Select Range');
+  const pickRange = late(h('button.lt-range', { type: 'button', 'aria-haspopup': 'menu', on: { click: () => menu(pickRange, [
+    ...ZOOMS, ['Past 3 years', 3],
+  ].map(([label, years]) => ({ label: label + (!view && choice === years ? '  ✓' : ''), run: () => setRange(years) })).concat({ label: 'Custom range…', run: () => { custom.hidden = false; custom.querySelector('input').focus(); } })) } }, rangeWord, h('i.lt-caret')));
+  const fields = ['From', 'To'].map(label => h('input', { type: 'text', inputmode: 'numeric', maxlength: 4, 'aria-label': `${label} year`, placeholder: label }));
+  const custom = h('form.lt-custom', { hidden: true, on: { submit: e => {
+    e.preventDefault();
+    const [a, b] = fields.map(f => Number(f.value));
+    if (![a, b].every(y => Number.isInteger(y) && y >= born() && y <= NOW)) return toast(`Type two years between ${born()} and ${NOW}.`);
+    custom.hidden = true;
+    setRange([a, b]);
+  } } }, fields, h('button', { type: 'submit' }, 'Show'));
+  const tools = h('div.lt-tools', custom, fold, star, pickRange);
 
+  // ---------- the chart ----------
+  const today = h('i.lt-now', h('b', 'Today'));
   const axis = late(h('div.lt-axis'));
   const lanes = h('div.lt-lanes');
-  const now = h('i.lt-now');
-  const stage = h('div.lt-stage', axis, lanes);
-  const panel = late(h('aside.lt-side'));
-  const main = h('div.lt-main', tools, h('div.lt-body', stage, panel));
+  const addLine = late(h('button.lt-addline', { type: 'button', 'aria-label': 'Add a line', title: 'Add a line', html: icon('plus', 16), on: { click: addLane } }));
+  const wide = h('div.lt-wide', axis, lanes, today);
+  const scroll = h('div.lt-scroll', wide);
+  const tray = h('div.lt-tray', { hidden: true });
+  const dock = h('div.lt-dock');
+  const main = h('div.lt-main', h('div.lt-chart', tools, scroll, h('div.lt-under', addLine)), tray);
   const question = h('div.lt-question', { hidden: true });
-  const el = h('div.tc.lt', h('header.tc-top', back, title, bar), question, main);
+  const el = h('div.tc.lt', h('header.tc-top', back, title, bar, zoomRow), question, main, dock);
 
   // ---------- the year you were born: asked once ----------
   function ask() {
@@ -71,37 +105,45 @@ export function createLife(io) {
       if (!Number.isInteger(y) || y < 1900 || y > NOW) return toast(`Type a year between 1900 and ${NOW}.`);
       io.born(y); choice = null; view = null;
       question.hidden = true; main.hidden = false;
-      buildList(); paint(); arrive();
+      paint(); arrive();
     } } }, words, input, h('button', { type: 'submit' }, 'Start')));
-    question.hidden = false; main.hidden = true; ageButton.hidden = true; addButton.hidden = true;
+    question.hidden = false; main.hidden = true; ageButton.hidden = true;
     words.enter();
     input.focus({ preventScroll: true });
   }
 
-  // ---------- the lines and their cards ----------
-  const track = () => lanes.querySelector('.lt-track');
-  const width = () => track()?.clientWidth || Math.max(320, stage.clientWidth - 144);
-  const x = year => { const [a, b] = range(); return ((year - a) / (b - a)) * width(); };
-  const yearAt = (node, clientX) => { const r = node.getBoundingClientRect(), [a, b] = range(); return clamp(snap(a + ((clientX - r.left) / r.width) * (b - a)), a, snap(b - MONTH)); };
+  // ---------- where things are ----------
+  const width = () => lanes.querySelector('.lt-track')?.clientWidth || Math.max(320, wide.clientWidth - 60);
+  const plot = () => width() - 2 * PAD;
+  const x = year => { const [a, b] = range(); return PAD + ((year - a) / (b - a)) * plot(); };
+  const inMonths = () => { const [a, b] = range(); return plot() / ((b - a) * 12) >= 40; };
+  const yearAt = (track, clientX) => { const r = track.getBoundingClientRect(), [a, b] = range(); return clamp(snap(a + ((clientX - r.left - PAD) / (r.width - 2 * PAD)) * (b - a)), a, snap(b - MONTH)); };
 
+  // ---------- a moment on its line: leader, mark, tag, date ----------
   const nodes = new Map();
 
-  function card(id) {
-    const node = h('div.lt-card.fresh', { tabindex: 0, role: 'button', 'data-id': id },
-      h('span.lt-face', h('i.lt-chip'), h('span.lt-text'), h('span.lt-date')),
-      h('span.lt-span', h('i.lt-end.a'), h('i.lt-end.b')));
+  function make(id, long) {
+    const mark = long
+      ? h('div.lt-bar', h('i.lt-end.a'), h('i.lt-end.b'))
+      : h('div.lt-point');
+    mark.classList.add('lt-mark');
+    mark.tabIndex = 0;
+    mark.setAttribute('role', 'button');
+    const node = h(`div.lt-m.fresh.${long ? 'long' : 'short'}`, { 'data-id': id }, mark, textTag('', { padX: 6, padY: 2 }), h('span.lt-when'));
+    node.querySelector('.tt').classList.add('lt-tag');
+    node.insertAdjacentHTML('afterbegin', '<svg class="lt-lead" width="1" height="1" aria-hidden="true"><path class="l"/><path class="n"/></svg>');
     setTimeout(() => node.classList.remove('fresh'), 600);
-    node.addEventListener('keydown', e => {
+    mark.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return open(id); }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return remove(id); }
       const step = e.key === 'ArrowLeft' ? -MONTH : e.key === 'ArrowRight' ? MONTH : 0;
       if (!step) return;
       e.preventDefault();
       const m = find(id);
-      if (e.shiftKey) m.to = snap(Math.max(m.from + MONTH, (m.to ?? m.from + MONTH) + step));
+      if (e.shiftKey && m.to != null) m.to = snap(clamp(m.to + step, m.from + MONTH, end()));
       else shift(m, step);
-      io.save(m); paintLanes(); syncPanel();
-      nodes.get(id)?.focus();
+      io.save(m); paintLanes(); syncTray();
+      nodes.get(id)?.querySelector('.lt-mark').focus();
     });
     return node;
   }
@@ -112,122 +154,198 @@ export function createLife(io) {
     m.from = from;
   }
 
-  function dress(node, m) {
-    const color = m.color || COLORS[0];
-    node.classList.toggle('on', editing === m.id);
-    node.classList.toggle('long', m.to != null);
-    node.classList.toggle('light', LIGHT.includes(color));
+  /** A moment's colour: on the node, with the words that read on it and the darker edge of it. */
+  function colour(node, color) {
+    node.classList.toggle('plain', color === COLORS[0]);
+    node.classList.toggle('ink', color === '#000000' || color === '#2D2D2D'); // black follows the theme (compass.css)
     node.style.setProperty('--c', color);
-    const chip = node.querySelector('.lt-chip'), look = m.icon || '';
-    if (chip.dataset.look !== look) { chip.dataset.look = look; chip.innerHTML = picture(look); }
-    node.querySelector('.lt-text').textContent = m.text || 'Untitled';
-    node.querySelector('.lt-text').classList.toggle('empty', !m.text);
-    node.querySelector('.lt-date').textContent = m.to == null ? monthName(m.from) : when(m);
-    node.setAttribute('aria-label', `${m.text || 'Untitled moment'}, ${when(m)}, on ${lineName(m.lane)}. Enter to edit, arrows to move, Delete to remove`);
+    node.style.setProperty('--on', inkOn(color));
+    node.style.setProperty('--edge', `color-mix(in srgb, ${color} 78%, black)`);
   }
 
-  /** Put a line's cards where their dates are, on as many rows as it takes for none to cover another. */
-  function pack(line, list) {
-    const [a, b] = range(), wide = width(), rows = [];
-    for (const m of list) {
-      const node = nodes.get(m.id);
-      node.style.width = '';
-      const from = x(Math.max(a, m.from));
-      const long = m.to == null ? 0 : Math.max(8, x(Math.min(b, m.to)) - from);
-      const size = Math.min(wide, Math.max(node.offsetWidth, long));
-      const left = clamp(from, 0, Math.max(0, wide - size)); // near the right edge the card stays inside
-      let row = rows.findIndex(edge => edge + 4 <= left);
-      if (row < 0) row = rows.length;
-      rows[row] = left + size;
-      node.style.left = `${left}px`; node.style.width = `${size}px`; node.style.top = `${8 + row * 48}px`;
-      const span = node.querySelector('.lt-span');
-      span.style.marginLeft = `${from - left}px`; span.style.width = `${long}px`;
+  function dress(node, m) {
+    colour(node, m.color || COLORS[0]);
+    node.classList.toggle('on', editing === m.id);
+    const mark = node.querySelector('.lt-mark');
+    if (m.to == null && mark.dataset.shape !== (m.shape || 'circle')) { mark.dataset.shape = m.shape || 'circle'; mark.innerHTML = glyph(mark.dataset.shape); }
+    const text = node.querySelector('.tt-text'), words = m.text || 'Untitled';
+    if (text.textContent !== words) text.textContent = words;
+    node.querySelector('.lt-when').textContent = under(m);
+    mark.setAttribute('aria-label', `${words}, ${when(m)}, on ${lineName(m.lane)}. Enter to edit, arrows to move, Delete to remove`);
+  }
+
+  const hits = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+  /**
+   * Everything on one line, measured from the line itself (up is negative). Stretches that overlap step down; a point on
+   * a stretch stands on top of it; each tag takes the nearest free height, above first, unless it was put by hand.
+   */
+  function layout(row, list) {
+    const [a, b] = range(), wideness = width(), ends = [], items = [], taken = [];
+    for (const m of list.filter(m => m.to != null)) {
+      const x0 = x(Math.max(a, m.from)), x1 = Math.max(x0 + 8, x(Math.min(b, m.to)));
+      let lane = ends.findIndex(edge => edge <= x0 + 1);
+      if (lane < 0) lane = ends.length;
+      ends[lane] = x1;
+      items.push({ m, x0, x1, ax: (x0 + x1) / 2, y: lane * STEP, lane });
     }
-    line.style.minHeight = `${Math.max(2, rows.length) * 48 + 8}px`;
+    for (const m of list.filter(m => m.to == null)) {
+      const ax = x(m.from), over = items.some(i => i.m.to != null && !i.lane && ax >= i.x0 && ax <= i.x1);
+      items.push({ m, x0: ax - 10, x1: ax + 10, ax, y: over ? -12 : 0, lane: 0 });
+    }
+    for (const i of items) { const half = i.m.to == null ? 9 : 4; taken.push({ x0: i.x0, x1: i.x1, y0: i.y - half, y1: i.y + half }); }
+    let top = 0, bottom = 0;
+    // points first: each is one place in time, while a stretch's tag can stand to one side of its middle
+    for (const i of items.sort((p, q) => (p.m.to != null) - (q.m.to != null) || p.ax - q.ax)) {
+      const node = nodes.get(i.m.id), tag = node.querySelector('.tt'), w = tag.offsetWidth, hgt = tag.offsetHeight;
+      const half = i.m.to == null ? 9 : 4, clampX = cx => clamp(cx, w / 2, Math.max(w / 2, wideness - w / 2));
+      const boxes = (cx, cy) => {
+        const up = cy < i.y, edge = cy + (up ? hgt / 2 : -hgt / 2), mark = i.y + (up ? -half : half);
+        const y0 = Math.min(edge, mark), y1 = Math.max(edge, mark) - 1, bend = mark + (up ? -9 : 9);
+        // the tag, then its leader: down from the tag and, when it stands to one side, across just before the mark
+        return [{ x0: cx - w / 2 - 4, x1: cx + w / 2 + 4, y0: cy - hgt / 2 - 2, y1: cy + hgt / 2 + 2 }, { x0: cx - 1, x1: cx + 1, y0, y1 }, { x0: Math.min(cx, i.ax) - 1, x1: Math.max(cx, i.ax) + 1, y0: bend - 3, y1: bend + 3 }];
+      };
+      let cx, cy;
+      if (i.m.tag) { cx = clampX(i.ax + i.m.tag[0]); cy = i.m.tag[1]; }
+      else {
+        // above, straight or with a bend, before below; a stretch that stepped down has its tag below
+        const above = (i.lane ? [-56, -82] : [-32, -56, -82, -108]).map(dy => dy + i.y * !i.lane), below = i.lane ? [44, 68, 92] : [36, 60, 84];
+        const sides = [0, w / 2 + 8, -w / 2 - 8];
+        const spots = (i.lane ? [below, above] : [above, below]).flatMap(levels => sides.flatMap(dx => levels.map(dy => [dx, dy])));
+        const free = ([dx, dy]) => { const [t, ...lead] = boxes(clampX(i.ax + dx), dy); return !taken.some(o => hits(t, o)) && !taken.some(o => o.tag && lead.some(l => hits(l, o))); };
+        const found = spots.find(free);
+        [cx, cy] = found ? [clampX(i.ax + found[0]), found[1]] : [clampX(i.ax), i.lane ? below[0] : above[0]];
+      }
+      const [box, ...lead] = boxes(cx, cy);
+      box.tag = true;
+      taken.push(box, ...lead);
+      Object.assign(i, { node, tag, cx, cy, w, hgt, half });
+      top = Math.min(top, i.m.id === editing ? Math.min(-72, box.y0) : box.y0);
+      bottom = Math.max(bottom, box.y1, i.y + half + (i.m.id === editing ? 24 : 0));
+    }
+    const line = collapsed ? LOW_LINE : Math.max(LINE, 8 - top);
+    const tall = collapsed ? LOW_TALL + Math.max(0, ends.length - 1) * STEP : Math.max(TALL, line + Math.max(BELOW, bottom + 16));
+    row.style.height = `${tall}px`;
+    row.style.setProperty('--line', `${line}px`);
+    for (const i of items) place(i, line);
   }
 
-  function laneRow(i) {
-    const name = h('input.lt-name', { type: 'text', maxlength: 24, 'aria-label': `Name of line ${i + 1}`, title: 'Rename this line' });
-    name.addEventListener('change', () => { io.name(i, name.value.trim()); name.value = lineName(i); syncPanel(true); });
-    name.addEventListener('keydown', e => { if (e.key === 'Enter') name.blur(); });
-    const drop = h('button.lt-drop', { type: 'button', 'aria-label': 'Remove this line', title: 'Remove this line', html: icon('trash', 14), on: { click: async () => { await away([['wipe', drop.closest('.lt-lane')]]); io.lanes(io.data().lanes - 1); paint(); syncPanel(true); } } });
-    const ghost = h('span.lt-ghost', { hidden: true });
-    const line = h('div.lt-track', ghost);
-    line.addEventListener('pointerdown', e => press(e, line, i));
-    line.addEventListener('pointermove', e => {
-      if (e.target !== line || e.buttons) { if (!e.buttons) ghost.hidden = true; return; }
-      const year = yearAt(line, e.clientX);
-      ghost.hidden = false; ghost.style.width = '';
-      ghost.textContent = `+ ${monthName(year)}`;
-      ghost.style.left = `${clamp(x(year), 0, width() - ghost.offsetWidth)}px`;
-    });
-    line.addEventListener('pointerleave', () => { ghost.hidden = true; });
-    return h('div.lt-lane', h('div.lt-label', name, drop), line);
+  function place(i, line) {
+    const { node, tag, ax, cx, hgt, half } = i, mark = node.querySelector('.lt-mark'), y = line + i.y;
+    const own = node.querySelector('.lt-say');
+    const cy = own ? line + (i.m.tag ? i.m.tag[1] : i.lane ? 44 : -40) : line + i.cy;
+    if (i.m.to == null) mark.style.left = `${ax}px`;
+    else { mark.style.left = `${i.x0}px`; mark.style.width = `${i.x1 - i.x0}px`; }
+    mark.style.top = `${y}px`;
+    tag.style.left = `${cx - i.w / 2}px`; tag.style.top = `${cy - hgt / 2}px`;
+    const date = node.querySelector('.lt-when');
+    date.style.left = `${ax}px`; date.style.top = `${y + half + 8}px`;
+    let tall = hgt, across = cx;
+    if (own) {
+      const w = own.offsetWidth;
+      across = clamp(cx, w / 2, Math.max(w / 2, width() - w / 2));
+      own.style.left = `${across - w / 2}px`; own.style.top = `${cy - own.offsetHeight / 2}px`;
+      tall = own.offsetHeight;
+    }
+    // the leader: straight down from the tag, and if the tag stands to one side, a short slant just before the mark
+    const up = cy < y, s = up ? 1 : -1, from = cy + (s * tall) / 2, to = y - s * (i.m.to == null ? half - 2 : half);
+    let d = '';
+    if (s * (to - from) > 0) d = Math.abs(across - ax) < 1 || s * (to - from) < 12 ? `M${across} ${from}L${ax} ${to}` : `M${across} ${from}V${to - s * 12}L${ax} ${to - s * 6}V${to}`;
+    node.querySelector('.lt-lead .l').setAttribute('d', d);
+    node.querySelector('.lt-lead .n').setAttribute('d', i.m.to != null && d ? `M${ax - 3} ${to}L${ax + 3} ${to}L${ax} ${to - s * 5}Z` : '');
   }
+
+  // ---------- the lines ----------
+  function laneRow(i) {
+    const label = h('input.lt-name', { type: 'text', maxlength: 24, 'aria-label': `Name of line ${i + 1}`, title: 'Rename this line' });
+    label.addEventListener('input', () => { label.size = Math.max(1, label.value.length); });
+    label.addEventListener('change', () => { io.name(i, label.value.trim()); paintLanes(); });
+    label.addEventListener('keydown', e => { if (e.key === 'Enter') label.blur(); });
+    const dot = h('button.lt-handle', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'This line', title: 'Rename or remove this line', on: { click: () => menu(dot, [
+      { label: 'Rename', run: () => { label.focus(); label.select(); } },
+      { label: 'Remove line', danger: true, disabled: !removable(i), run: async () => { await away([['wipe', dot.closest('.lt-lane')]]); io.lanes(io.data().lanes - 1); paint(); syncTray(true); } },
+    ]) } });
+    const ghost = h('span.lt-ghost', { hidden: true });
+    const track = h('div.lt-track', { tabindex: 0, 'aria-label': `Line ${i + 1}. Press to add a moment, drag along for a stretch of time` }, h('i.lt-line'), ghost);
+    track.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === track) { e.preventDefault(); create(i, snap(range()[1] - MONTH)); } });
+    track.addEventListener('pointerdown', e => press(e, track, i));
+    track.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || e.buttons || editing || !(e.target === track || e.target.classList.contains('lt-line'))) { ghost.hidden = true; return; }
+      const year = yearAt(track, e.clientX);
+      ghost.hidden = false; ghost.textContent = monthName(year); ghost.style.left = `${x(year)}px`;
+    });
+    track.addEventListener('pointerleave', () => { ghost.hidden = true; });
+    return h('div.lt-lane', h('div.lt-label', label, dot), track, h('div.lt-squares', { 'aria-hidden': 'true' }, Array.from({ length: 6 }, (_, k) => h('i', { style: `animation-delay:${((i + 1) * (k + 3) % 11) * 320}ms` }))));
+  }
+  const removable = i => i > 0 && i === io.data().lanes - 1 && !liveMoments(io.data()).some(m => m.lane >= i);
 
   function paintLanes() {
     const total = io.data().lanes, moments = liveMoments(io.data()), [a, b] = range(), shown = new Set();
     while (lanes.children.length > total) lanes.lastChild.remove();
     while (lanes.children.length < total) { const row = laneRow(lanes.children.length); lanes.append(arrived ? row : late(row)); }
     [...lanes.children].forEach((row, i) => {
-      const line = row.querySelector('.lt-track'), name = row.querySelector('.lt-name');
-      if (document.activeElement !== name) name.value = lineName(i);
-      const list = moments.filter(m => Math.min(m.lane, total - 1) === i && (m.to == null ? m.from >= a && m.from < b : m.to > a && m.from < b));
+      const track = row.querySelector('.lt-track'), label = row.querySelector('.lt-name');
+      if (document.activeElement !== label) { label.value = lineName(i); label.size = Math.max(1, label.value.length); }
+      const list = moments.filter(m => Math.min(m.lane, total - 1) === i && (m.to == null ? m.from >= a && m.from <= b : m.to > a && m.from < b));
       for (const m of list) {
         let node = nodes.get(m.id);
-        if (!node) nodes.set(m.id, node = card(m.id));
+        if (node && node.classList.contains('long') !== (m.to != null)) { node.remove(); node = null; }
+        if (!node) nodes.set(m.id, node = make(m.id, m.to != null));
         dress(node, m);
-        if (node.parentNode !== line) line.append(node);
+        if (node.parentNode !== track) track.append(node);
+        if (say && editing === m.id) (phone.matches ? dock : node).append(say.el);
         shown.add(m.id);
       }
-      pack(line, list);
-      row.querySelector('.lt-drop').hidden = !(i >= 2 && i === total - 1 && !moments.some(m => m.lane >= i));
+      layout(row, list);
     });
     for (const [id, node] of nodes) if (!shown.has(id)) { node.remove(); nodes.delete(id); }
     addLine.disabled = total >= MAX_LANES;
+    el.classList.toggle('drafting', !!editing);
+    placeTray();
   }
 
-  /** The years along the top, with how old you were; and where today is. */
+  /** The years along the top, a tick on each; and where today is. */
   function paintAxis() {
-    const [a, b] = range(), wide = width(), months = wide / ((b - a) * 12) >= 40;
-    const unit = months ? 12 : 1, room = wide / ((b - a) * unit), every = Math.max(1, Math.ceil((months ? 40 : 56) / room));
+    const [a, b] = range(), months = inMonths(), unit = months ? 12 : 1;
+    const room = plot() / ((b - a) * unit), every = Math.max(1, Math.ceil((months ? 36 : 44) / room));
     const marks = [];
-    for (let i = Math.ceil(a * unit - 1e-6); i < b * unit - 1e-6; i++) {
+    for (let i = Math.ceil(a * unit - 1e-6); i <= b * unit + 1e-6; i++) {
       const jan = months && i % 12 === 0;
       if (i % every && !jan) continue;
-      const year = i / unit;
-      marks.push(h('span', { style: `left:${x(year)}px` }, h('b', !months ? String(i) : jan ? String(year) : MONTHS[i % 12]), h('small', !months || jan ? `age ${age(year)}` : '')));
+      marks.push(h('span', { style: `left:${x(i / unit)}px` }, !months ? String(i) : jan ? String(i / 12) : MONTHS[i % 12]));
     }
     axis.replaceChildren(h('div.lt-years', marks));
-    const today = NOW + new Date().getMonth() / 12;
-    now.hidden = today < a || today >= b;
-    now.style.left = `${x(today)}px`;
-    axis.firstChild.append(now);
-    prev.disabled = a <= born() + 1e-6;
-    next.disabled = b >= end() - 1e-6;
-    showing.textContent = b - a <= 2 ? `${monthName(a)} – ${monthName(b - MONTH)}` : `${parts(a).y} – ${parts(b - MONTH).y}`;
+    // the faint upright line under each tick, the same in every lane
+    const step = (plot() / ((b - a) * unit)) * every, first = x((Math.ceil((a * unit) / every - 1e-6) * every) / unit);
+    lanes.style.setProperty('--step', `${step}px`);
+    lanes.style.setProperty('--first', `${first}px`);
+    lanes.style.setProperty('--last', `${x(b)}px`);
+    const d = new Date(), now = NOW + (d - new Date(NOW, 0, 1)) / (new Date(NOW + 1, 0, 1) - new Date(NOW, 0, 1));
+    today.hidden = now < a || now > b;
+    today.style.setProperty('--x', `${x(now)}px`);
     zooms.forEach((button, i) => button.setAttribute('aria-pressed', String(!view && choice === ZOOMS[i][1])));
+    const custom_ = view || Array.isArray(choice);
+    rangeWord.textContent = !custom_ ? 'Select Range' : b - a <= 2 ? `${monthName(a)} – ${monthName(b - MONTH)}` : `${parts(a).y} – ${parts(b - MONTH).y}`;
   }
 
   function paint() {
-    const moments = liveMoments(io.data());
     ageButton.replaceChildren(`Age ${NOW - born()} · Are you happy now?`);
-    ageButton.hidden = false; addButton.hidden = false;
-    count.textContent = moments.length === 1 ? '1 moment' : `${moments.length} moments`;
+    ageButton.hidden = false;
+    if (document.activeElement !== name) name.value = io.data().title || '';
     paintLanes(); paintAxis(); paintLanes(); // the second time with the width the first one settled
   }
 
-  // ---------- zoom and slide ----------
-  function setRange(years) {
+  // ---------- how much of the life is on show ----------
+  function setRange(value) {
     if (busy) return;
-    choice = years; view = null;
+    choice = value; view = null;
     // zooming in goes to the moment you are on, if there is one
     const m = editing && find(editing);
-    if (years && m) view = fit(m.from - years / 2, years);
+    if (typeof value === 'number' && m) view = fit(m.from - value / 2, value);
     paintAxis(); paintLanes();
   }
   function fit(from, span) {
-    const all = end() - born(), s = clamp(snap(span), Math.min(1, all), all), f = clamp(snap(from), born(), end() - s);
+    const all = end() - born(), s = clamp(span, Math.min(1, all), all), f = clamp(from, born(), end() - s);
     return [f, f + s];
   }
   function move(from, span) {
@@ -235,215 +353,233 @@ export function createLife(io) {
     if (Math.abs(a - was) < 1e-6 && Math.abs(b - to) < 1e-6) return;
     view = [a, b]; choice = undefined;
     paintAxis(); paintLanes();
-    sound('select');
   }
-  function pan(dir) {
-    const [a, b] = range(), span = b - a, step = span <= 2 ? Math.max(MONTH, snap(span / 6)) : Math.max(1, Math.round(span / 6));
-    move(a + dir * step, span);
-  }
-  // one step for each notch of the wheel; over the lines it scrolls them instead when there are more than fit
-  let rolled = 0, last = 0;
-  stage.addEventListener('wheel', e => {
+  scroll.addEventListener('wheel', e => {
     if (busy || !born()) return;
-    const sideways = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
-    if (!sideways && !e.ctrlKey && !axis.contains(e.target) && lanes.scrollHeight > lanes.clientHeight) return;
+    const asks = wheelMove(e), [a, b] = range();
     e.preventDefault();
-    rolled += sideways ? e.deltaX || e.deltaY : e.deltaY;
-    if (Math.abs(rolled) < 40 || performance.now() - last < 80) return;
-    const dir = Math.sign(rolled);
-    rolled = 0; last = performance.now();
-    if (sideways) return pan(dir);
-    const r = (track() || axis).getBoundingClientRect(), [a, b] = range();
-    const k = clamp((e.clientX - r.left) / r.width, 0, 1), span = (b - a) * (dir > 0 ? 1.4 : 1 / 1.4);
-    move(a + (b - a) * k - span * k, span);
+    if (asks.zoom) {
+      const r = (lanes.querySelector('.lt-track') || axis).getBoundingClientRect();
+      const k = clamp((e.clientX - r.left - PAD) / (r.width - 2 * PAD), 0, 1), span = (b - a) / asks.zoom;
+      return move(a + (b - a) * k - span * k, span);
+    }
+    scroll.scrollTop += asks.dy;
+    if (asks.dx) move(a + (asks.dx / plot()) * (b - a), b - a);
   }, { passive: false });
+  scroll.addEventListener('scroll', () => placeTray());
+
+  async function collapse() {
+    if (busy) return;
+    busy = true; closeEditor();
+    const closing = !collapsed;
+    const gone = closing ? await away([['wipe', [...lanes.querySelectorAll('.lt-tag')]]]) : null;
+    collapsed = closing;
+    el.classList.toggle('collapsed', collapsed);
+    paintLanes();
+    gone?.();
+    fold.setAttribute('aria-pressed', String(collapsed));
+    foldWord.textContent = collapsed ? 'Expand' : 'Collapse';
+    busy = false;
+  }
 
   function addLane() {
     const total = io.data().lanes;
     if (total >= MAX_LANES) return;
-    io.lanes(total + 1); paint(); syncPanel(true);
-    const name = lanes.lastChild.querySelector('.lt-name');
-    name.focus(); name.select();
+    closeEditor();
+    io.lanes(total + 1); paint(); sound('add');
+    const label = lanes.lastChild.querySelector('.lt-name');
+    label.focus(); label.select();
   }
 
   // ---------- making and moving ----------
-  function create(lane, from, to = null, text = '') {
-    const m = { id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, lane: Number(lane), from, to, text, shape: 'blob', color: COLORS[0] };
+  function create(lane, from, to = null) {
+    const m = { id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, lane: Number(lane), from, to, text: '', shape: 'circle', color: COLORS[0] };
     io.save(m);
     sound('add');
     open(m.id);
   }
 
-  function press(e, line, lane) {
-    if (e.button !== 0 || busy) return;
-    const node = e.target.closest('.lt-card');
-    const startX = e.clientX, start = yearAt(line, startX), m = node ? { ...find(node.dataset.id) } : null;
-    const handle = e.target.closest('.lt-end'), end_ = handle ? (handle.classList.contains('a') ? 'from' : 'to') : null;
+  function press(e, track, lane) {
+    if (e.button !== 0 || busy || e.target.closest('.lt-say')) return;
+    const node = e.target.closest('.lt-m'), tag = e.target.closest('.lt-tag'), handle = e.target.closest('.lt-end');
+    const startX = e.clientX, startY = e.clientY, start = yearAt(track, startX), m = node ? { ...find(node.dataset.id) } : null;
+    const side = handle ? (handle.classList.contains('a') ? 'from' : 'to') : null;
+    // a finger on an empty line slides the chart; only a tap makes a moment there
+    const slides = !m && e.pointerType === 'touch';
     let moved = false, ghost = null, result = null;
-    line.querySelector('.lt-ghost').hidden = true;
+    const tagWas = tag ? [tag.offsetLeft + tag.offsetWidth / 2 - x(m.to == null ? m.from : (m.from + m.to) / 2), tag.offsetTop + tag.offsetHeight / 2 - parseFloat(track.closest('.lt-lane').style.getPropertyValue('--line'))] : null;
+    track.querySelector('.lt-ghost').hidden = true;
     const drag = ev => {
-      if (!moved && Math.abs(ev.clientX - startX) < 4 && !(m && Math.abs(ev.clientY - e.clientY) >= 4)) return;
+      if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
       moved = true;
-      const t = yearAt(line, ev.clientX);
+      if (slides) return;
+      const t = yearAt(track, ev.clientX);
       if (!m) {
-        ghost ||= line.appendChild(h('span.lt-ghost.wide'));
-        const lo = Math.min(start, t), hi = Math.max(start, t) + MONTH;
+        const lo = Math.min(start, t), hi = snap(Math.max(start, t) + MONTH);
+        result = [lo, hi];
+        if (!ghost) { ghost = h('div.lt-draft', h('i.lt-end.a'), h('i.lt-end.b'), h('span.lt-when')); track.append(ghost); el.classList.add('drafting'); }
         ghost.style.left = `${x(lo)}px`; ghost.style.width = `${x(hi) - x(lo)}px`;
-        ghost.textContent = `${monthName(lo)} – ${monthName(hi - MONTH)}`;
-        result = [snap(lo), snap(hi)];
+        ghost.querySelector('.lt-when').textContent = under({ from: lo, to: hi });
         return;
+      }
+      if (tag) {
+        result = { ...m, tag: [Math.round(tagWas[0] + ev.clientX - startX), Math.round(tagWas[1] + ev.clientY - startY)] };
+        Object.assign(find(m.id), { tag: result.tag });
+        return paintLanes();
       }
       const by = snap(t - start);
       result = { ...m };
-      if (end_ === 'from') result.from = clamp(snap(m.from + by), born(), snap(m.to - MONTH));
-      else if (end_ === 'to') result.to = clamp(snap(m.to + by), snap(m.from + MONTH), end());
+      if (side === 'from') result.from = clamp(snap(m.from + by), born(), snap(m.to - MONTH));
+      else if (side === 'to') result.to = clamp(snap(m.to + by), snap(m.from + MONTH), end());
       else {
         shift(result, by);
         const over = document.elementsFromPoint(ev.clientX, ev.clientY).find(n => n.classList.contains('lt-lane'));
         if (over) result.lane = [...lanes.children].indexOf(over);
       }
-      node.classList.add('held');
-      node.style.left = `${clamp(x(result.from), 0, width() - node.offsetWidth)}px`;
-      node.style.translate = `0 ${ev.clientY - e.clientY}px`;
-      if (end_) node.querySelector('.lt-span').style.width = `${x(result.to) - x(result.from)}px`;
-      node.querySelector('.lt-date').textContent = result.to == null ? monthName(result.from) : when(result);
+      Object.assign(find(m.id), { from: result.from, to: result.to });
+      paintLanes();
+      // over another line it follows the pointer, and lands there when let go
+      nodes.get(m.id).style.translate = result.lane === m.lane ? '' : `0 ${ev.clientY - startY}px`;
     };
     const up = ev => {
       removeEventListener('pointermove', drag); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       ghost?.remove();
-      if (node) { node.classList.remove('held'); node.style.translate = ''; }
-      if (ev.type === 'pointercancel') return paintLanes();
+      el.classList.toggle('drafting', !!editing);
+      if (node) node.style.translate = '';
+      if (ev.type === 'pointercancel') { if (m) Object.assign(find(m.id), { from: m.from, to: m.to, tag: m.tag }); return paintLanes(); }
       if (!m) {
-        if (moved && result) return create(lane, ...result);
+        if (slides && moved) return;
+        if (moved && result) { closeEditor(); return create(lane, ...result); }
         if (editing) return closeEditor();
         return create(lane, start);
       }
-      if (!moved) return open(m.id);
-      io.save(Object.assign(find(m.id), { from: result.from, to: result.to, lane: result.lane }));
+      if (!moved || !result) return open(m.id);
+      io.save(Object.assign(find(m.id), { lane: result.lane }));
       sound('drop');
-      paintLanes(); syncPanel();
+      paintLanes(); syncTray();
     };
-    e.preventDefault();
+    if (!slides) e.preventDefault();
     addEventListener('pointermove', drag); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
 
-  // ---------- the panel: every moment in order, or the one you are writing ----------
+  // ---------- writing on a moment: its tag is where you write ----------
   /** One left without words is not kept (user, 2026-12-27). */
   const dropEmpty = id => { const m = find(id); if (m && !m.text.trim()) io.remove(id); };
+
   function open(id) {
-    if (editing && editing !== id) dropEmpty(editing);
+    if (editing === id) return say?.text.focus({ preventScroll: true });
+    if (editing) closeEditor();
     editing = id;
-    const m = find(id);
-    // one that is off to the side is brought into view
-    const [a, b] = range();
-    if (m.from >= b || (m.to ?? m.from) < a) view = fit(m.from - (b - a) / 2, b - a);
-    buildEditor(m);
+    const m = find(id), [a, b] = range();
+    if (m.from > b || (m.to ?? m.from) < a) view = fit(m.from - (b - a) / 2, b - a);
+    const text = h('input', { type: 'text', maxlength: 160, 'aria-label': 'What happened', placeholder: 'What happened?', value: m.text });
+    const size = () => { text.size = clamp((text.value || text.placeholder).length, 8, 32); };
+    text.addEventListener('input', () => { m.text = text.value; size(); io.save(m); paintLanes(); });
+    text.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeEditor(); } });
+    size();
+    const dot = h('button.lt-handle', { type: 'button', 'aria-label': 'Colour, shape and dates', title: 'Colour, shape and dates', 'aria-expanded': 'false', on: { click: () => {
+      tray.hidden = !tray.hidden;
+      dot.setAttribute('aria-expanded', String(!tray.hidden));
+      if (!tray.hidden) { buildTray(m); placeTray(); }
+    } } });
+    say = { el: h('div.lt-say', text, dot), text };
     paint();
-    side.text.focus({ preventScroll: true });
+    say.el.style.setProperty('--c', m.color || COLORS[0]);
+    text.focus({ preventScroll: true });
+    nodes.get(id)?.querySelector('.lt-mark').scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function closeEditor() {
     if (!editing) return;
-    dropEmpty(editing);
-    editing = null; side = null;
-    buildList(); paint();
+    const id = editing;
+    editing = null; say?.el.remove(); say = null; tray.hidden = true;
+    dropEmpty(id);
+    paint();
   }
 
   /** It goes at once; one with words can be brought back. */
   function remove(id) {
     const was = { ...find(id) };
-    if (editing === id) { editing = null; side = null; }
-    io.remove(id); buildList(); paint();
-    if (was.text) toast('Moment removed', { label: 'Undo', run: () => { io.save({ ...was, gone: false }); buildList(); paint(); } });
+    if (editing === id) { editing = null; say?.el.remove(); say = null; tray.hidden = true; }
+    io.remove(id); paint();
+    if (was.text) toast('Moment removed', { label: 'Undo', run: () => { io.save({ ...was, gone: false }); paint(); } });
     sound('delete');
   }
 
-  function buildList() {
-    if (!born()) return;
-    const moments = liveMoments(io.data());
-    const rows = moments.map(m => h('button.lt-row', { type: 'button', style: `--c:${m.color || COLORS[0]}`, on: { click: () => open(m.id) } },
-      h('span.lt-when', h('b', dateLabel(m)), h('small', `age ${age(m.from)}`)), h('i.lt-chip', { html: picture(m.icon) }),
-      h('span.lt-what', h(`span${m.text ? '' : '.empty'}`, m.text || 'Untitled'), h('small', lineName(m.lane)))));
-    const starters = STARTERS.filter(([text, years]) => born() + years <= NOW && !moments.some(m => m.text === text));
-    panel.replaceChildren(
-      h('h3', moments.length ? 'Your moments' : 'Start your story'),
-      h('p.lt-help', ...(moments.length ? ['Press one to change it.', h('span.lt-wide', ' On the lines: press to add, drag along for a stretch, drag a card to move it.')] : [h('span.lt-wide', 'Press a line where something happened, or start '), h('span.lt-narrow', 'Start '), 'with one of these and fix the date.'])),
-      h('div.lt-list', rows, moments.length < 3 ? starters.map(([text, years]) => h('button.lt-starter', { type: 'button', on: { click: () => create(0, born() + years, null, text) } }, h('span', { html: icon('plus', 16) }), h('span', text))) : null));
-  }
-
+  // ---------- behind the round handle: colour, shape, dates ----------
   /** A date as a month to pick and a year to type. */
   function dateField(label, value, set) {
     const month = dropdown({ options: MONTHS.map((word, i) => ({ value: String(i), label: word })), value: String(parts(value()).m), onChange: v => set(at(parts(value()).y, Number(v))) });
     month.setAttribute('aria-label', `${label}: month`);
-    const year = h('input.lt-year', { type: 'text', inputmode: 'numeric', maxlength: 4, 'aria-label': `${label}: year` });
+    const year = h('input.lt-year', { type: 'text', inputmode: 'numeric', maxlength: 4, 'aria-label': `${label}: year`, value: parts(value()).y });
     year.addEventListener('change', () => {
       const y = Number(year.value);
       if (!Number.isInteger(y) || y < born() || y > NOW) { toast(`Type a year between ${born()} and ${NOW}.`); year.value = parts(value()).y; return; }
       set(at(y, parts(value()).m));
     });
     year.addEventListener('keydown', e => { if (e.key === 'Enter') year.blur(); });
-    return { el: h('div.lt-date-row', h('span.lt-key', label), month, year), sync: () => { month.value = String(parts(value()).m); if (document.activeElement !== year) year.value = parts(value()).y; } };
+    return h('div.lt-date-row', h('span', label), month, year);
   }
 
-  function buildEditor(m) {
-    const change = patch => { Object.assign(m, patch); io.save(m); paint(); syncPanel(); };
-    const text = h('input.lt-title', { type: 'text', maxlength: 160, 'aria-label': 'What happened', placeholder: 'What happened?', value: m.text });
-    text.addEventListener('input', () => { m.text = text.value; io.save(m); paintLanes(); });
-    text.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeEditor(); } });
-
-    const from = dateField(m.to == null ? 'When' : 'From', () => m.from, value => {
-      const start = clamp(value, born(), snap(end() - MONTH));
-      change({ from: start, to: m.to == null ? null : Math.max(m.to, snap(start + MONTH)) });
-    });
-    const until = dateField('Until', () => (m.to ?? m.from + MONTH) - MONTH, value => change({ to: clamp(snap(value + MONTH), snap(m.from + MONTH), end()) }));
-    const long = h('button.lt-long', { type: 'button', on: { click: () => { change({ to: m.to == null ? clamp(snap(m.from + 1), snap(m.from + MONTH), end()) : null }); buildEditor(m); } } }, h('i'), h('span', 'It lasted a while'));
-    long.setAttribute('aria-pressed', String(m.to != null));
-    const toNow = h('button.lt-tonow', { type: 'button', on: { click: () => change({ to: end() }) } }, 'Still going');
-
-    const feelings = FEELINGS.map(([color, word]) => h('button', { type: 'button', style: `--c:${color}`, 'data-color': color, on: { click: () => change({ color }) } }, h('i'), h('span', word)));
-    const pictures = ['', ...ICONS].map(name => h('button', { type: 'button', 'data-icon': name, title: name ? name.replace('-', ' ') : 'No picture', 'aria-label': name ? name.replace('-', ' ') : 'No picture', html: name ? picture(name) : icon('x', 16), on: { click: () => change({ icon: name }) } }));
-    const lines = h('div.lt-lines');
-
-    panel.replaceChildren(
-      h('div.lt-top', h('button.lt-back', { type: 'button', on: { click: closeEditor } }, h('span', { html: icon('chevron-left', 16) }), h('span', 'All moments'))),
-      h('div.lt-form', text, from.el, long, m.to == null ? null : until.el, m.to == null ? null : toNow,
-        h('span.lt-key', 'How it felt'), h('div.lt-feels', feelings),
-        h('span.lt-key', 'On which line'), lines,
-        h('span.lt-key', 'Picture'), h('div.lt-pics', pictures)),
-      h('div.lt-acts', h('button.lt-done', { type: 'button', on: { click: closeEditor } }, 'Done'), h('button.lt-delete', { type: 'button', on: { click: () => remove(m.id) } }, h('span', { html: icon('trash', 14) }), h('span', 'Delete'))));
-
-    side = { id: m.id, text, sync(rebuild) {
-      from.sync(); until.sync();
-      for (const b of feelings) b.setAttribute('aria-pressed', String(b.dataset.color === (m.color || COLORS[0])));
-      for (const b of pictures) b.setAttribute('aria-pressed', String(b.dataset.icon === (m.icon || '')));
-      if (rebuild || lines.children.length !== io.data().lanes) lines.replaceChildren(...Array.from({ length: io.data().lanes }, (_, i) => h('button', { type: 'button', on: { click: () => change({ lane: i }) } }, lineName(i))));
-      [...lines.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === m.lane)));
-    } };
-    side.sync(true);
+  function buildTray(m) {
+    const change = patch => {
+      Object.assign(m, patch); io.save(m); paintLanes();
+      say?.el.style.setProperty('--c', m.color || COLORS[0]);
+      buildTray(m); placeTray();
+    };
+    const long = m.to != null;
+    tray.replaceChildren(
+      h('div.lt-swatches', { role: 'group', 'aria-label': 'Colour' }, FEELINGS.map(([c, word]) => h('button', { type: 'button', style: `--s:${c}`, title: word, 'aria-label': word, 'aria-pressed': String(c === (m.color || COLORS[0])), on: { click: () => change({ color: c }) } }))),
+      long ? '' : h('div.lt-shapes', { role: 'group', 'aria-label': 'Shape' }, Object.entries(SHAPE_NAMES).map(([key, label]) => h('button', { type: 'button', title: label, 'aria-label': label, 'aria-pressed': String(key === (m.shape || 'circle')), html: glyph(key), on: { click: () => change({ shape: key }) } }))),
+      dateField(long ? 'From' : 'When', () => m.from, value => {
+        const start = clamp(value, born(), snap(end() - MONTH));
+        change({ from: start, to: m.to == null ? null : Math.max(m.to, snap(start + MONTH)) });
+      }),
+      long ? dateField('Until', () => m.to - MONTH, value => change({ to: clamp(snap(value + MONTH), snap(m.from + MONTH), end()) })) : '',
+      h('div.lt-acts',
+        h('button', { type: 'button', 'aria-pressed': String(long), on: { click: () => change({ to: long ? null : clamp(snap(m.from + 1), snap(m.from + MONTH), end()) }) } }, 'It lasted a while'),
+        long ? h('button', { type: 'button', on: { click: () => change({ to: end() }) } }, 'Still going') : '',
+        h('button.lt-delete', { type: 'button', 'aria-label': 'Delete', title: 'Delete', html: icon('trash', 14), on: { click: () => remove(m.id) } })));
   }
-  const syncPanel = rebuild => { if (side) side.sync(rebuild); else buildList(); };
+  const syncTray = () => { if (editing && !tray.hidden) buildTray(find(editing)); };
 
+  /** The tray stands over the tag, or under it when there is no room; on a phone it is in the dock. */
+  function placeTray() {
+    if (tray.hidden || !say) return;
+    if (phone.matches) { if (tray.parentNode !== dock) dock.prepend(tray); tray.style.left = tray.style.top = ''; return; }
+    if (tray.parentNode !== main) main.append(tray);
+    const r = say.el.getBoundingClientRect(), box = main.getBoundingClientRect(), w = tray.offsetWidth, tall = tray.offsetHeight;
+    const above = r.top - box.top - tall - 8;
+    tray.style.left = `${clamp(r.left + r.width / 2 - box.left - w / 2, 8, Math.max(8, box.width - w - 8))}px`;
+    tray.style.top = `${above >= 8 ? above : Math.max(8, Math.min(r.bottom - box.top + 8, box.height - tall - 8))}px`;
+  }
+
+  const outside = e => { if (editing && !e.target.closest?.('.lt-say, .lt-tray, .lt-track, .lt-zoom, .lt-range, .toast, .menu')) closeEditor(); };
   const keys = e => {
-    if (e.key !== 'Escape' || !el.isConnected || !editing || document.querySelector('.menu')) return;
+    if (e.key !== 'Escape' || !el.isConnected || document.querySelector('.menu') || !(editing || !custom.hidden)) return;
     e.preventDefault(); e.stopPropagation();
-    closeEditor();
+    if (!custom.hidden) custom.hidden = true; else closeEditor();
   };
+  addEventListener('pointerdown', outside);
   addEventListener('keydown', keys, true);
 
   let seen = 0;
-  const watcher = new ResizeObserver(() => { if (born() && stage.clientWidth !== seen) { seen = stage.clientWidth; paintLanes(); paintAxis(); paintLanes(); } });
-  watcher.observe(stage);
-  g.onEnd(() => { removeEventListener('keydown', keys, true); watcher.disconnect(); ageButton.remove(); });
+  const watcher = new ResizeObserver(() => { if (born() && scroll.clientWidth !== seen) { seen = scroll.clientWidth; paintLanes(); paintAxis(); paintLanes(); } });
+  watcher.observe(scroll);
+  document.fonts.ready.then(() => { if (alive() && born()) paintLanes(); });
+  g.onEnd(() => { removeEventListener('pointerdown', outside); removeEventListener('keydown', keys, true); watcher.disconnect(); ageButton.remove(); });
 
   async function arrive() {
-    for (const part of [tools, axis, ...lanes.children, panel]) { show(part); await beat(); if (!alive()) return; }
+    for (const part of [...zooms, fold, star, pickRange, axis, ...lanes.children, addLine]) { show(part); await beat(); if (!alive()) return; }
     arrived = true;
+    scroll.scrollLeft = scroll.scrollWidth; // where the chart slides (a phone), it opens at today
+    build(lanes.querySelectorAll('.lt-mark, .lt-tag'));
     g.showOff(el);
   }
 
   async function start() {
     for (const part of [back, title, bar]) { show(part); await beat(); if (!alive()) return; }
-    if (!born()) return ask();
+    if (!born()) { for (const z of zooms) show(z); return ask(); }
     arrive();
   }
 
@@ -454,20 +590,21 @@ export function createLife(io) {
     update() {
       if (!started) {
         started = true;
-        if (born()) { buildList(); paint(); } else { main.hidden = true; addButton.hidden = true; }
+        if (born()) paint(); else main.hidden = true;
         start();
         return;
       }
       if (born() && question.hidden && !busy) {
-        if (editing && (!find(editing) || find(editing).gone)) { editing = null; side = null; }
-        if (!side) buildList(); else side.sync(true);
+        main.hidden = false; // the data may have come from Drive after the screen did
+        if (editing && (!find(editing) || find(editing).gone)) { editing = null; say?.el.remove(); say = null; tray.hidden = true; }
         paint();
       }
     },
     async leave() {
       busy = true;
+      closeEditor();
       el.style.pointerEvents = 'none'; ageButton.hidden = true;
-      await away([['wipe', [back, title, bar]], ['wipe', [tools, axis, ...lanes.children, panel, question]], ['shrink', [...lanes.querySelectorAll('.lt-card')]]]);
+      await away([['wipe', [back, title, bar, ...zooms]], ['wipe', [fold, star, pickRange, axis, ...lanes.children, addLine, question]], ['shrink', [...lanes.querySelectorAll('.lt-mark, .lt-tag')]]]);
     },
     destroy() { g.destroy(); el.remove(); },
   };

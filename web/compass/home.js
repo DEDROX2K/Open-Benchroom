@@ -84,10 +84,10 @@ export function createHome(on) {
       state.startNext ? link('Start the next cycle', 'right', on.next, '.go') : null,
     ].filter(Boolean));
     foot.replaceChildren(...[
-      link('Dates and check-in day', 'calendar-check', on.timeline),
+      state.dates ? link('Dates and check-in day', 'calendar-check', on.timeline) : null,
       link(state.paused ? 'Resume Compass' : 'Pause Compass', state.paused ? 'right' : 'pause', on.pause),
       ...state.cycles.map(c => link(c.label, 'back', () => on.cycle(c.id))),
-    ]);
+    ].filter(Boolean));
   }
 
   let run = 0, undo = null;

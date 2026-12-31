@@ -13,8 +13,8 @@ const uid = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice
 export const emptyPlan = (title = 'Untitled') => ({ kind: 'benchroom-plan', version: 1, title, start: null, days: [], book: null, checklist: [] });
 export const emptyDay = () => ({ name: '' });
 const minute = v => Number.isInteger(v) && v >= 0 && v <= 1440;
-/** When that day starts and ends, in minutes, if it was moved (the calendar's two orbs). */
-const restOf = d => ({ ...(minute(d?.wake) && { wake: d.wake }), ...(minute(d?.sleep) && { sleep: d.sleep }) });
+/** When that day starts and ends, in minutes, if it was moved (the calendar's orbs). */
+const restOf = d => ({ ...(minute(d?.wake) && { wake: d.wake }), ...(minute(d?.sleep) && { sleep: d.sleep }), ...(minute(d?.lunch) && { lunch: d.lunch }) });
 export const newCheck = (text, day = null) => ({ id: uid(), text: str(text, 300).trim(), done: false, day }); // day: 0 for the first, null for none
 export const newBook = () => normalizeWorkbench({ title: 'Tasks', colOrder: ['name', 'priority', 'status', 'date', 'time'], groups: [{ ...newGroup(0), name: 'Tasks' }] });
 
@@ -52,9 +52,9 @@ export function settle(plan) {
   plan.days.forEach((day, i) => {
     const all = tasksOn(plan, i), taken = all.filter(t => t.time).map(t => minutesOf(t.time));
     for (const t of all.filter(x => !x.time)) {
-      const wake = day.wake ?? 360;
+      const wake = day.wake ?? 360, lunch = day.lunch ?? 720;
       let at = Math.ceil(wake / BLOCK) * BLOCK;
-      while (at < 1440 - BLOCK && taken.some(m => Math.abs(m - at) < BLOCK)) at += BLOCK;
+      while (at < 1440 - BLOCK && (Math.abs(lunch - at) < BLOCK || taken.some(m => Math.abs(m - at) < BLOCK))) at += BLOCK;
       t.time = timeOf(at); taken.push(at); did = true;
     }
   });

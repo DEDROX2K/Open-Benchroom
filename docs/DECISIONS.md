@@ -160,6 +160,7 @@ Also: **fresh rewrite** (the old app is kept in `legacy/` and its pages are impo
 - **Loop map** (user's picture, 2026-12-24, `web/compass/loopmap.js`): the first space built. Rows live in `Compass.compass` (`loops`). Collapse shows the habits only. The home lost its card-and-squares strip; spaces not built yet say Soon.
 - **Trait calibration** (user's pictures and "Trait calibration" page, 2026-12-24, `web/compass/calibrate.js`): since 2026-12-25 sixty statements over thirty facets (the user's longer page), one at a time in five stops of twelve with a rest between, each facet with a colour and a place on the body (`body.png`, cut from the user's drawing), an optional written why, then the trait chart, patterns, faults and virtues. Nothing advances by itself, so there is time to write why. Saved in `Compass.compass` (`calibration`); nothing is sent to the AI.
 - **Sector grid** (user's "Life sector audit" page, 2026-12-24, `web/compass/sectors.js`): eight parts of life one at a time, now and ideal side by side with ten squares each to rate (no native slider, nothing pre-rated), one step a week; a board of squares fills as you go, then the whole grid with widest gaps, steps and Copy summary. Saved in `Compass.compass` (`sectors`).
+- **Life timeline, the chart alone** (user's design, 2026-12-31, replaces the 2026-12-27 cards and side panel): thin lines with arrow ends, points and hatched stretches, tags joined by thin leaders (drawn by the chart, not `web/wires.js`, as the design shows them), the range buttons in the header, Collapse, the star (still does nothing) and Select Range above the ruler. A moment is written in its tag; the round handle opens colour, shape and dates. Tags place themselves and can be dragged (`tag` on the moment). The timeline has a name (`title`). One line to begin. Pictures inside points are no longer drawn (the data is kept).
 - **Life timeline** (user's pictures, 2026-12-25, `web/compass/life.js`): lines of years from the year you were born (asked once; shown as your age in the top bar). Two lines to begin, up to eight. Click for a moment, drag for a stretch, drag to move, drag a stretch's ends to resize; shapes, icons and colours (grey until chosen); written on in the white space above the line, no box; Escape removes (no buttons); titles show unless Collapse, and crowded ones wait for the pointer. Ranges: all, past 3, 5, 10, custom. The star button does nothing yet (the user will say). Saved in `Compass.compass` (`timeline`).
 - **Loading screen** (user's picture, 2026-12-25, `web/loading.js`): one for the whole app, titled with whatever is loading; light for now, dark when the app gets a dark mode. The app is quick, so it shows only on a real wait (starting up after sign-in; a Compass screen whose files aren't here yet) and, briefly, when going from Compass back to Benchroom.
 - **Fear** (user's pictures, 2026-12-25, `web/compass/fear.js`): recorded in three stages, each part showing once the one before is written (the heading brings the kinds, the description the heat 1 to 5, the heat the body question). Then "five minutes after", what makes it weaker and stronger, and a downward chain whose lower boxes stay faint until the one above is written. Registered fears make the list (search, expand, change, remove with Undo). Saved in `Compass.compass` (`fears`); a half-written one is picked up again; the crisis check runs on what is written, as elsewhere; nothing is sent to the AI.
@@ -366,3 +367,18 @@ at once, with no leaving animation.
 - 2026-12-30 (user): floating words (hints and the like) always wear the wrapped background (`web/text-tag.js`). In `createMonth()` weekdays sit on a box like the weekend does, and the weekend's is a warm tone, not the pale green.
 
 - 2026-12-30 (user): the app's messages (`toast()`) wear the wrapped background too.
+
+## 2026-12-31: tasks, wider, with a description (user)
+
+- On a wide window the task list fills it, up to 1720px, the spare room going to the names.
+- A list has a description under its title, written in the one writing box. A long one shows a few lines and Show more.
+
+## 2026-12-31: tasks, after the design (user)
+
+- Only the tasks are wide (three quarters of the window); the title and description keep a narrower column.
+- The Task column never moves (a rule, in CLAUDE.md).
+- The line over a section's totals starts after the Task column.
+
+- 2026-12-31 (user): workspaces are a level above folders (`web/spaces.js`; a `.space` file, `appProperties.space` on files and folders). The top left is always the house, and Benchroom and Compass are a two-sided switch. A plan's calendar shows whole days only, two at least.
+
+- 2026-12-31 (user): "Your story" on the Compass home is the way into Throughline: name, what you will do, how the cards work (the ? scenes, in the same look), the four days, then the board. The "Start a cycle" screen is gone; cycles already made keep their Past, Present, Future and check-ins.

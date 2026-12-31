@@ -1,8 +1,11 @@
-// The way into Compass after the name (user's pictures, 2026-12-24): what you will do, then the timeline, then Compass.
+// The way into Throughline (user's pictures, 2026-12-24; to Throughline since 2026-12-31): your name, what you will
+// do, how the cards work, the four days, then the board.
 // Played with the game-feel kit (../game.js, docs/GAME-FEEL.md).
 import { h, icon } from '../ui.js';
 import { game, late, show, still, BEAT } from '../game.js';
-import { addDays, addMonths, fromYmd, ymd } from './model.js';
+import { addDays, fromYmd, ymd } from './model.js';
+import { createIntro } from './map-intro.js';
+import { wingHead } from './ob-head.js';
 import { startIntro } from './intro.js';
 
 const HOLD_STEPS = 15;     // frames a hold takes: about 1.2 seconds
@@ -30,15 +33,16 @@ const SHAPES = [
 ];
 /** Past, present, future, in that order. */
 export const STAGE_SHAPES = SHAPES.map(([, shape]) => shape);
-const WING = ['010011010101', '101101011101', '010011110100']; // the little squares beside the title
 
-/** `onNo()` leaves Compass, `onName(name)` keeps the name, `onDone()` opens Compass. Returns { el, destroy }. */
+/** `onNo()` leaves Compass, `onName(name)` keeps the name, `onDone()` opens Throughline. Returns { el, destroy }. */
 export function startOnboarding({ name = '', onNo, onName, onDone }) {
   const el = h('div.ob');
   let screen = null, who = name, agreed = false;
   const put = next => { screen?.destroy(); screen = next; el.replaceChildren(next.el); };
-  const about = () => put(aboutScreen({ name: who, agreed, onAgree: v => { agreed = v; }, onBack: ask, onNext: timeline }));
-  const timeline = () => put(timelineScreen({ onBack: about, onNext: onDone }));
+  const about = () => put(aboutScreen({ name: who, agreed, onAgree: v => { agreed = v; }, onBack: ask, onNext: how }));
+  // the ? button's scenes, without "one part a day": the chart after them says that
+  const how = () => { const intro = createIntro(timeline, { back: about, leave: onNo, days: false }); put(intro); intro.start(); };
+  const timeline = () => put(timelineScreen({ onBack: how, onNext: onDone }));
   const ask = () => put(startIntro({ name: who, onNo, onName: value => { who = value; onName(value); about(); } }));
   ask();
   return { el, destroy() { screen?.destroy(); el.remove(); } };
@@ -66,13 +70,8 @@ function leaver(g, el) {
 function aboutScreen({ name, agreed, onAgree, onBack, onNext }) {
   const g = game(), { beat, alive } = g;
 
-  const wing = cls => {
-    const cells = [...WING[0]].map((_, x) => h('div', WING.map(row => late(h(row[x] === '1' ? 'i' : 'i.no')))));
-    return h(`div.ob-wing.${cls}`, { 'aria-hidden': 'true' }, cells);
-  };
-  const left = wing('left'), right = wing('right');
   const title = g.say('h2', `${name}... You will write about your`);
-  const head = h('div.ob-head', left, late(h('div.ob-title', title)), right);
+  const head = wingHead(g, title);
 
   const stops = SHAPES.map(([label, shape], i) => late(h(`div.ob-stop${i ? '' : '.now'}`, h('span', label), h('i', { html: shape }))));
   const dashes = Array.from({ length: 7 }, (_, i) => late(h(i < 2 ? 'i.on' : 'i')));
@@ -94,7 +93,7 @@ function aboutScreen({ name, agreed, onAgree, onBack, onNext }) {
   const hold = g.button('button.ob-hold', null, 'Hold to enter', {}, { lead: fill, trail: h('span.ob-star', { html: icon('send', 16) }) });
   const nav = arrows(() => leave(onBack), () => leave(onNext));
 
-  const el = h('div.gm-stage.ob-screen.ob-about', head, h('div.ob-middle', path, columns, h('div.ob-enter', check, hold)), nav.el);
+  const el = h('div.gm-stage.ob-screen.ob-about', head.el, h('div.ob-middle', path, columns, h('div.ob-enter', check, hold)), nav.el);
   const leave = leaver(g, el);
 
   // the tick is drawn in three frames, and undrawn the same way; an already ticked box is simply ticked
@@ -141,18 +140,10 @@ function aboutScreen({ name, agreed, onAgree, onBack, onNext }) {
   async function write() {
     for (let i = 0; alive() && i < words.length; i += WORDS) { words.slice(i, i + WORDS).forEach(show); await beat(); }
   }
-  async function wings() {
-    const cols = [...left.children].reverse().map((c, i) => [c, right.children[i]]);
-    for (const [a, b] of cols) { if (!alive()) return; [...a.children, ...b.children].forEach(show); await beat(); }
-    if (still()) return;
-    const cells = [...el.querySelectorAll('.ob-wing i:not(.no)')];
-    let dark = [];
-    g.every(700, () => { dark.forEach(c => c.classList.remove('gm-off')); dark = [0, 1, 2].map(() => cells[Math.floor(Math.random() * cells.length)]); dark.forEach(c => c.classList.add('gm-off')); });
-  }
   async function open() {
     await beat(); if (!alive()) return;
-    show(head.children[1]); await beat(2);
-    wings();
+    show(head.box); await beat(2);
+    head.open();
     await title.enter(); if (!alive()) return;
     for (const part of [stops[0], ...dashes, stops[1], line, stops[2]]) { show(part); await beat(); if (!alive()) return; }
     show(nav.back);
@@ -169,42 +160,26 @@ function aboutScreen({ name, agreed, onAgree, onBack, onNext }) {
   return { el, destroy() { g.destroy(); el.remove(); } };
 }
 
-/** Where things sit on the timeline: this month, the next two, then three months on, evenly spaced. */
+/** The four days on the chart: each part has a day of its own, evenly spaced from today. */
 export function timeline(now = new Date()) {
-  const today = ymd(now), first = `${today.slice(0, 7)}-01`;
-  const months = [0, 1, 2, 5].map((n, i) => ({ at: 17 + i * 22, date: fromYmd(addMonths(first, n)) }));
-  const deadline = addDays(addMonths(today, 1), -1);
-  const at = s => {
-    const d = fromYmd(s), m = (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth();
-    const days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-    return 17 + (m + (d.getDate() - 1) / days) * 22;
-  };
-  return { months, from: at(today), to: at(deadline), deadline: fromYmd(deadline) };
+  const today = ymd(now);
+  return ['Past', 'Present', 'Future', 'Reckoning'].map((label, i) => ({ label, date: fromYmd(addDays(today, i)), at: 10 + i * 20 }));
 }
 
 function timelineScreen({ onBack, onNext }) {
   const g = game(), { beat, alive } = g;
-  const { months, from, to, deadline } = timeline();
-  const nth = n => `${n}${[, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
+  const days = timeline();
   const month = d => d.toLocaleDateString('en-GB', { month: 'short' });
-
   const sliver = late(h('div.gm-sliver', { 'aria-hidden': 'true' }));
-  const lines = [g.say('h2', 'You write about your past, present and future.'), g.say('h2', 'No strict schedule. Do at your pace.')];
+  const lines = [g.say('h2', 'One part a day.'), g.say('h2', 'On the fourth you choose one thing to do. Skip ahead if you like.')];
   const card = late(h('div.gm-card.answered', h('div', lines)));
   const squares = g.squares();
 
   const band = late(h('div.ob-band', h('i')));
-  const ticks = months.map(m => late(h('div.ob-month', { style: `--at:${m.at}%` }, h('b', month(m.date)), h('small', String(m.date.getFullYear())))));
-  // the three blocks share the room between today and the deadline, one after the other
-  let start = 0;
-  const blocks = [['Past', 26], ['Present', 39], ['Future', 35]].map(([label, share], i) => {
-    const el = late(h(`div.ob-block.b${i}`, { style: `--at:${from + (to - from) * start / 100}%; --len:${(to - from) * share / 100}%` }, label));
-    start += share;
-    return el;
-  });
-  const mark = (cls, at, ...label) => late(h(`div.ob-mark.${cls}`, { style: `--at:${at}%` }, h('span', label)));
-  const today = mark('today', from, 'Today'), last = mark('deadline', to, h('span', 'Deadline'), h('b', `${month(deadline)} ${nth(deadline.getDate())}`));
-  const chart = h('div.ob-chart', { role: 'img', 'aria-label': `Past, then present, then future, between today and ${deadline.toDateString()}` }, band, ticks, today, blocks, last);
+  const ticks = days.map((day, i) => late(h('div.ob-month', { style: `--at:${day.at}%` }, h('b', `Day ${i + 1}`), h('small', `${day.date.getDate()} ${month(day.date)}`))));
+  const blocks = days.map((day, i) => late(h(`div.ob-block.b${i}`, { style: `--at:${day.at}%; --len:20%` }, day.label)));
+  const mark = late(h('div.ob-mark.today', { style: `--at:${days[0].at}%` }, h('span', 'Today')));
+  const chart = h('div.ob-chart', { role: 'img', 'aria-label': 'Past, Present, Future and the Reckoning, one a day from today' }, band, ticks, mark, blocks);
 
   const nav = arrows(() => leave(onBack), () => leave(onNext));
   const el = h('div.gm-stage.ob-screen.ob-time', h('div.gm-strip', sliver, card, squares.el), chart, nav.el);
@@ -217,7 +192,7 @@ function timelineScreen({ onBack, onNext }) {
     squares.pattern();
     show(nav.back); show(nav.next); // the way on is there while the timeline draws
     show(band); await beat(3);
-    for (const part of [...ticks, today, ...blocks, last]) { if (!alive()) return; show(part); await beat(part.classList.contains('ob-block') ? 3 : 1); }
+    for (const part of [...ticks, mark, ...blocks]) { if (!alive()) return; show(part); await beat(part.classList.contains('ob-block') ? 3 : 1); }
     g.showOff(el);
   }
 

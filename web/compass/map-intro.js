@@ -4,6 +4,7 @@ import { h, icon } from '../ui.js';
 import { game, late, show, build } from '../game.js';
 import { ALL_ICONS } from '../icons-all.js';
 import { TYPES, ZONES } from './map-data.js';
+import { wingHead } from './ob-head.js';
 
 const SEEN = 'benchroom.compass.map.intro';
 export const introSeen = () => { try { return !!localStorage.getItem(SEEN); } catch { return true; } };
@@ -32,36 +33,39 @@ const SCENES = [
   },
 ];
 
-export function createIntro(done) {
-  // the same stage as the way into Compass: a card and its squares, the drawing under it, the arrows at the bottom
+/** `back()` and `leave()`: where Back on the first scene and Escape go, when it is one step of the way in (`days: false`
+ *  drops "One part a day", which the next screen draws). Without them it simply closes. */
+export function createIntro(done, { back: before = null, leave = null, days = true } = {}) {
+  const scenes = days ? SCENES : SCENES.slice(0, 2);
+  // the same screen as the way in: the title between its squares, the drawing under it, the arrows at the bottom
   const g = game(), { beat, alive } = g;
   let at = 0, turn = 0;
   const art = h('div.ni-art', { 'aria-hidden': 'true' });
-  const sliver = late(h('div.gm-sliver', { 'aria-hidden': 'true' }));
-  const words = h('div.ni-words'), card = late(h('div.gm-card', words)), squares = g.squares();
+  const name = h('div.ni-name'), head = wingHead(g, name), words = h('div.ni-words');
   const arrow = (cls, name, label, run) => late(h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label, html: icon(name, 21), on: { click: run } }));
-  const back = arrow('ob-prev', 'back', 'Back', () => (at ? go(at - 1) : close()));
-  const next = arrow('ob-next', 'right', 'Next', () => (at === SCENES.length - 1 ? close() : go(at + 1)));
+  const back = arrow('ob-prev', 'back', 'Back', () => (at ? go(at - 1) : before ? before() : close()));
+  const next = arrow('ob-next', 'right', 'Next', () => (at === scenes.length - 1 ? close() : go(at + 1)));
   const el = h('div.gm-stage.ob-screen.nm-way.nm-how', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'How Throughline works', on: { keydown: e => {
     if (e.key === 'ArrowRight') go(at + 1);
     else if (e.key === 'ArrowLeft') go(at - 1);
-    else if (e.key === 'Escape') close();
+    else if (e.key === 'Escape') (leave || close)();
     else if (e.key === 'Tab') { // the keyboard stays in here
       const all = [...el.querySelectorAll('button:not(:disabled)')], i = all.indexOf(document.activeElement);
       e.preventDefault(); all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
     } else return;
     e.preventDefault(); e.stopPropagation();
-  } } }, h('div.gm-strip', sliver, card, squares.el), art, h('div.ob-arrows', back, next));
+  } } }, head.el, h('div.ni-middle', art, words), h('div.ob-arrows', back, next));
 
   async function go(to) {
-    at = Math.max(0, Math.min(SCENES.length - 1, to));
-    const scene = SCENES[at], mine = ++turn;
+    at = Math.max(0, Math.min(scenes.length - 1, to));
+    const scene = scenes[at], mine = ++turn;
     const title = g.say('h2', scene.title), text = g.say('p', scene.text);
-    words.replaceChildren(h('small', `${at + 1} of ${SCENES.length}`), title, text);
+    name.replaceChildren(title);
+    words.replaceChildren(h('small', `${at + 1} of ${scenes.length}`), text);
     art.replaceChildren(...scene.art());
     build(art.children, 160, 240);
-    back.title = at ? 'Back' : 'Exit'; back.setAttribute('aria-label', back.title);
-    next.title = at === SCENES.length - 1 ? 'Start' : 'Next'; next.setAttribute('aria-label', next.title);
+    back.title = at || before ? 'Back' : 'Exit'; back.setAttribute('aria-label', back.title);
+    next.title = at === scenes.length - 1 && !before ? 'Start' : 'Next'; next.setAttribute('aria-label', next.title);
     next.focus({ preventScroll: true });
     await title.enter(); if (mine !== turn || !alive()) return;
     await text.enter();
@@ -75,8 +79,8 @@ export function createIntro(done) {
     el,
     async start() {
       await beat(); if (!alive()) return;
-      show(sliver); await beat(); show(card); show(back); show(next); await beat(2);
-      squares.pattern();
+      show(head.box); show(back); show(next); await beat(2);
+      head.open();
       go(0);
     },
     destroy() { g.destroy(); el.remove(); },

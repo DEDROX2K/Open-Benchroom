@@ -9,6 +9,7 @@ import { still } from './game.js';
 import { cleanTitle } from './files.js';
 import { folderSvg, fileSvg, appIconPath, frames, FOLDER_COLOURS } from './folder-art.js';
 import * as drive from './drive.js';
+import { current as spaceNow, spaceOf, spaces } from './spaces.js';
 import * as auth from './auth.js';
 
 export const isFolder = f => /\.folder$/.test(f?.name || '');
@@ -29,7 +30,7 @@ export function createFolders({ files, changed, forget, rows }) {
   const el = h('div.home-folders', { hidden: true });
   let inside = sessionStorage.getItem(SEEN) || '', draft = null, gone = false, picker = null;
   const born = new Set(); // folders that are to build themselves when drawn
-  const all = () => (files() || []).filter(isFolder).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const all = () => (files() || []).filter(f => isFolder(f) && spaceOf(f, files()) === spaceOf({ appProperties: { space: spaceNow() } }, files())).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   const current = () => all().find(f => f.id === inside) || null;
   const membersOf = id => (files() || []).filter(f => !isFolder(f) && f.appProperties?.folder === id);
 
@@ -275,13 +276,25 @@ export function createFolders({ files, changed, forget, rows }) {
     try { await drive.setProps(f.id, { folder: id || null }); }
     catch (e) { if (old) f.appProperties.folder = old; else delete f.appProperties.folder; changed(); oops('move it', e); }
   }
+  /** To another workspace: it leaves its folder behind, which belongs to the one it was in. */
+  async function send(f, id) {
+    const old = { ...f.appProperties };
+    f.appProperties = { ...old }; delete f.appProperties.folder;
+    if (id) f.appProperties.space = id; else delete f.appProperties.space;
+    play('swipe'); changed();
+    try { await drive.setProps(f.id, { folder: null, space: id || null }); }
+    catch (e) { f.appProperties = old; changed(); oops('move it', e); }
+  }
   /** Without dragging (a phone, the keyboard): a menu of where it can go. */
   function moveMenu(anchor, f) {
     const at = f.appProperties?.folder || '';
     const to = all().filter(x => x.id !== at).map(x => ({ label: nameOf(x), icon: 'folder', run: () => move(f, x.id) }));
     if (at) to.unshift({ label: 'Out of the folder', icon: 'back', run: () => move(f, '') });
-    if (!to.length) return create();
-    menu(anchor, [{ head: 'Move to' }, ...to]);
+    const here = spaceOf(f, files() || []);
+    const away = spaces(files() || []).filter(s => s.id !== here).map(s => ({ label: s.name, icon: 'grid', run: () => send(f, s.id) }));
+    if (!to.length && !away.length) return create();
+    if (!to.length) to.push({ label: 'New folder', icon: 'folder-open', run: create });
+    menu(anchor, [{ head: 'Move to' }, ...to, ...(away.length ? [{ head: 'Another workspace' }, ...away] : [])]);
   }
   /** A file's row is lifted and carried to a folder. */
   function grab(e, f, row) {
@@ -343,6 +356,8 @@ export function createFolders({ files, changed, forget, rows }) {
 
   return {
     el, paint, take,
+    /** Out of any folder at once, for when the workspace changes. */
+    reset() { closePicker(); draft = null; inside = ''; sessionStorage.removeItem(SEEN); },
     // offered to the other ways of making a file (the command menu, the tab bar) while this Home is up
     open() { takeIn = () => (current() ? take : null); }, create, moveMenu, grab,
     get inside() { return current() ? inside : ''; },

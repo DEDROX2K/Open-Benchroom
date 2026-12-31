@@ -1,6 +1,6 @@
 // Choosing a plan's days (user's design, 2026-12-26): a strip of dates with a pair of brackets round the ones picked.
-// Drag a bracket to make the plan longer or shorter, drag the picked days to move them, drag anywhere else to slide the
-// strip along, or tap a date to reach to it. It starts on today; the past can't be planned.
+// Drag a bracket to make the plan longer or shorter, drag anywhere else to scrub the strip along (the days picked stay
+// picked, user 2026-12-31), or tap a date to reach to it. It starts on today; the past can't be planned.
 import { h, icon } from './ui.js';
 import { play } from './sound.js';
 import { late, show, build, still, OPEN, BEAT } from './game.js';
@@ -118,13 +118,10 @@ export function createStrip({ today, picked, changed }) {
     e.preventDefault();
     halt();
     const side = e.target.closest('.pl-bracket')?.dataset.edge, at = under(e.clientX);
-    const what = side || (e.target.closest('.pl-day.on') ? 'range' : 'strip');
-    const from = { x: e.clientX, offset, at, start: picked.start, count: picked.count };
+    const what = side || 'strip';
+    const from = { x: e.clientX, offset };
     let moved = false, x = e.clientX, rolling = null;
-    const apply = () => {
-      if (what === 'range') { const start = Math.max(0, from.start + under(x) - from.at); pick(start, start + from.count - 1); }
-      else reach(what, under(x));
-    };
+    const apply = () => reach(what, under(x));
     // held near an end, the strip rolls along under the pointer
     const roll = () => {
       const r = band.getBoundingClientRect(), dir = x > r.right - 96 ? 1 : x < r.left + 96 ? -1 : 0;
