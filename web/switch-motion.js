@@ -1,4 +1,5 @@
-// Going between Benchroom and Compass: the motion bench's transitions, taking turns (user, 2027-01-01: all of them).
+// Going between Benchroom and Compass, and to and from Notes, Quotes and Settings: the motion bench's transitions,
+// taking turns (user, 2027-01-01: all of them).
 // The browser holds a picture of the side being left (a view transition) and the new side opens over it in whole
 // frames, with its lines drawn while it changes, never before. Where the browser can't, the switch is simply made.
 // Styles in compass.css.
@@ -108,10 +109,14 @@ export function blindsSwitch(from, change, { back = false } = {}) {
   // the lifts move the screens under a bar that stays where it is
   const lifting = code === 'T5' || code === 'T8';
   if (bar && lifting) bar.style.viewTransitionName = 'switch-bar';
-  const transition = document.startViewTransition(() => {
-    change();
+  const ready = () => {
     frames = ALL[code]({ from: { x: a.left, y: a.top, w: a.width, h: a.height }, back, make });
     if (window.benchroomDemo) tell(code);
+  };
+  // a screen that has to fetch is waited for a moment only: the window holds still until then
+  const transition = document.startViewTransition(() => {
+    const made = change();
+    return made?.then ? Promise.race([made, new Promise(r => setTimeout(r, 600))]).then(ready) : ready();
   });
   transition.ready.then(() => {
     const [count, frame] = frames;

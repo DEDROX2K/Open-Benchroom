@@ -24,7 +24,7 @@ import { guideDemos, wrappedDemo } from './motion-bench-guide.js';
 // code -> where it goes in the app
 const PLACED = {
   S4: 'Every star: Home rows, the left panel and board cards (web/pop-squares.js)',
-  ...Object.fromEntries(['T1', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'].map(c => [c, 'Benchroom to Compass and back, taking turns (web/switch-motion.js)'])),
+  ...Object.fromEntries(['T1', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'].map(c => [c, 'Benchroom to Compass, and to and from Notes, Quotes and Settings, taking turns (web/switch-motion.js)'])),
   H1: 'Compass home: the cards and tiles you go in by, faint (web/focus.js)',
 };
 

@@ -1,4 +1,5 @@
 // Shell: router, live events from the server, and the host that module web files plug into.
+import { blindsSwitch } from './switch-motion.js';
 import './focus-ring.js';
 import './press.js';
 import { installIconLife, navigating } from './icon-life.js';
@@ -276,7 +277,22 @@ function pointOut(view, parts, stale) {
   if (id) view.cleanup.locate(id, stale).catch(e => console.error(e));
 }
 // A new file's loading screen goes up at the press (loading.js `opening`) and comes down once its screen is here.
-addEventListener('hashchange', () => route().finally(arrivedAt));
+// Notes, Quotes and Settings open and close by a transition, out of whatever was pressed (user, 2027-01-01). Without a
+// press (the browser's back, a reload) they are simply there.
+const MOVING = new Set(['notes', 'quotes', 'settings']);
+const screenOf = url => (url.split('#/')[1] || '').split(/[/?]/)[0];
+let press = null;
+addEventListener('click', e => {
+  const el = e.composedPath().find(n => n.matches?.('button, a[href], [role="button"], [role="menuitem"]'));
+  if (!el) return;
+  const rect = el.getBoundingClientRect(); // kept now: a menu's row is gone by the time the screen changes
+  press = { at: Date.now(), getBoundingClientRect: () => rect };
+}, true);
+addEventListener('hashchange', e => {
+  const from = screenOf(e.oldURL), to = screenOf(e.newURL), go = () => route().finally(arrivedAt);
+  if (from === to || !(MOVING.has(from) || MOVING.has(to))) return go();
+  blindsSwitch(press && Date.now() - press.at < 1000 ? press : null, go, { back: !MOVING.has(to) });
+});
 
 /* ---------- live: the same file open somewhere else (user, 2026-12-28) ---------- */
 // Drive can't tell us, so the screen you're on asks every second and a half, and at once when you come back to the

@@ -433,7 +433,7 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
   .writer .doc-editor { padding-left: 0; }
   .writer .bn-side-menu { display: none; }
   .writer[slot="notes"] .doc-editor { padding-inline: 16px; }
-  .set-writer.writer { padding-left: 8px; }
+  .set-writer.writer { padding-inline: 8px; }
 }
 .nb-writer { margin: 4px 10px; min-height: 60px; max-height: 420px; overflow: auto; }
 .nb-writer .doc-editor { padding: 4px 4px 0; }
@@ -471,7 +471,8 @@ body.doc-focus .focus-hint { display: block; position: fixed; right: 16px; botto
 .app-chat .cp-quote { margin: 0 8px 8px; max-height: 64px; overflow: hidden; }
 
 /* Settings → Instructions: each writing box on its own white ground */
-.set-writer { min-height: 64px; padding: 8px 8px 8px 40px; border: 1px solid #E2E2E7; border-radius: 4px; background: #fff; }
+.set-writer { min-height: 64px; padding: 8px 40px; border: 1px solid #E2E2E7; border-radius: 4px; background: #fff; }
+.set-writer .doc-editor { padding-left: 0; }
 .set-writer .doc-editor, .set-writer .doc-editor .bn-container, .set-writer .doc-editor .bn-editor { min-height: 0 !important; padding-bottom: 0 !important; }
 
 .cp-body hr { border: 0; border-top: 1px solid #D9D9D9; margin: 8px 0; }

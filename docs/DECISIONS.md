@@ -395,3 +395,5 @@ at once, with no leaving animation.
 - 2027-01-01 (user): not one but all the transitions: the Benchroom and Compass switch takes turns through T7, T1, T4, T5, T6, T8, T9, T10, T11 and T12, there and back by the same one. The demo names the one playing.
 
 - 2027-01-01 (user): a star pops squares (motion bench S4, `web/pop-squares.js`) on Home rows, the left panel and board cards.
+
+- 2027-01-01 (user): Notes, Quotes and Settings open and close by the same transitions. Home's Workspace button and its arrow touch. The Settings writing box has the same gutter on both sides.
