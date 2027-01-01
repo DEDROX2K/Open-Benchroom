@@ -413,3 +413,4 @@ at once, with no leaving animation.
 - 2027-01-01 (user): the motion bench page has two views, switched in the middle of its top bar: Motion, and Components (the app's own buttons and parts, `motion-bench.html#components`).
 
 - 2027-01-01 (user): the drawing behind a screen is a component, `.bg-wall` (`web/wall.css`, `web/wall.svg`, the user's drawing). The plan uses it with its own shorter cut. Which website screen gets it is still to be said.
+- 2027-01-01 (user): Blindspot's logo is their drawing of an eye with rays (replaces the eye with lashes); the eyeball still looks about.
