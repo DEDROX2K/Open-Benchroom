@@ -401,3 +401,5 @@ at once, with no leaving animation.
 - 2027-01-01 (user): the brand accent is lime, #AEF25F, with #1E3A05 ink on it; the teal (#14D3A8, #06503F, #06705A) is gone. Lime is never ink or a thin line on the light ground: there it is #3F6B0A (words) or #5C9410 (lines). Colours people pick for their own things (status, groups, folders) stay.
 
 - 2027-01-01 (user): the website opens with four frames (blue picture, shrunk with black corners, “Welcome to Benchroom” between lime blocks, what it is with Enter). Benchroom and Compass, in the app and on the website, switch by the same cut (`web/welcome-cut.js`), which replaces the transitions taking turns; Notes, Quotes and Settings keep those.
+
+- 2027-01-01 (user): on a phone or tablet the welcome cut is an overlay that touches pass through, never a view transition (on a real phone it filled the screen and touch stopped).

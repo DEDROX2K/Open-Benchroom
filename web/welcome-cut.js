@@ -2,6 +2,9 @@
 // each corner, carries on up into a grey band, lime blocks slide in from both sides around "Welcome to ...", and the new
 // screen opens from the middle. It is the website's way in (site/kit/ holds the copy; test/site-sound.test.js) and the
 // switch between Benchroom and Compass. Whole 80ms frames, nothing tweened. Styles in welcome-cut.css.
+// A phone or tablet never gets the picture of the old screen: a browser's view transition takes every touch while it
+// runs, and on a real phone it filled the screen and stayed (user, 2027-01-01). There the cut is an overlay that
+// touches pass through.
 import { h } from './ui.js';
 import { BEAT, still } from './game.js';
 
@@ -33,19 +36,49 @@ const OPENED = [38, 18, 0]; // per cent still shut at each side
 
 let running = false;
 
-/** Make the `change` behind the cut. Where the browser can't hold a picture of the screen, it is simply made. */
-export function welcomeCut(change, { name }) {
-  if (running || still() || !document.startViewTransition || document.hidden) return change();
-  running = true;
-  const root = document.documentElement;
+const touch = () => matchMedia('(hover: none), (pointer: coarse)').matches;
+const parts = name => {
   const stage = welcomeStage(name);
   const marks = [0, 1, 2, 3].map(i => h(`i.wc-mark.m${i}`));
   // the top band is in two halves, leaving room between them for the small picture
   const bands = [h('i.wc-band.l'), h('i.wc-band.r'), h('i.wc-band.b')];
-  const el = h('div.wc', { 'aria-hidden': 'true' }, bands, stage.el, marks);
+  return { stage, bands, el: h('div.wc', { 'aria-hidden': 'true' }, bands, stage.el, marks) };
+};
+
+/** Without a picture of the old screen: the ground covers, the change is made under it, and it opens from the middle. */
+function flat(change, name) {
+  running = true;
+  const { stage, el } = parts(name);
+  el.classList.add('flat', 'banded');
+  el.style.setProperty('--wc-ratio', '0'); // no picture, so the top band is whole
+  document.body.append(el);
+  const frames = [...IN.map(p => () => stage.slide(p)), ...Array(HOLD).fill(() => {}), ...[...IN].reverse().slice(1).map(p => () => stage.slide(p)),
+    ...OPENED.map(shut => () => {
+      // a hole with the new screen in it, growing from the middle
+      const a = shut, b = 100 - a;
+      stage.slide(0);
+      el.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${a}% ${a}%, ${b}% ${a}%, ${b}% ${b}%, ${a}% ${b}%, ${a}% ${a}%)`;
+    })];
+  let i = 0;
+  (function draw() {
+    if (i >= frames.length) { el.remove(); running = false; return; }
+    frames[i++]();
+    setTimeout(draw, BEAT);
+  })();
+  return change(); // at once, so a second press can't be overtaken by this one
+}
+
+/** Make the `change` behind the cut. */
+export function welcomeCut(change, { name }) {
+  if (running || still() || document.hidden) return change();
+  if (touch() || !document.startViewTransition) return flat(change, name);
+  running = true;
+  const root = document.documentElement;
+  const { stage, bands, el } = parts(name);
   const sheet = h('style', { 'data-theme-own': '' }); // it holds no colours
   el.style.setProperty('--wc-ratio', String(innerWidth / innerHeight));
-  const done = () => { el.remove(); sheet.remove(); root.classList.remove('wc-switching'); running = false; };
+  let guard = 0;
+  const done = () => { clearTimeout(guard); el.remove(); sheet.remove(); root.classList.remove('wc-switching'); running = false; };
   const band = () => bands.forEach(b => { b.style.visibility = ''; });
   root.classList.add('wc-switching');
   bands.forEach(b => { b.style.visibility = 'hidden'; });
@@ -56,6 +89,8 @@ export function welcomeCut(change, { name }) {
     // a screen that has to fetch is waited for a moment only: the window holds still until then
     return made?.then ? Promise.race([made, new Promise(r => setTimeout(r, 600))]) : undefined;
   });
+  // it takes every press while it runs, so it is never allowed to stay
+  guard = setTimeout(() => { transition.skipTransition(); done(); }, 5000);
   transition.ready.then(() => {
     const tall = bands[2].offsetHeight || 48, small = tall / innerHeight;
     const frames = [];

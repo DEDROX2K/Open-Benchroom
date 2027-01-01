@@ -22,6 +22,8 @@ html.wc-switching::view-transition { background: var(--ground, #EDEDEF); }
 html.wc-switching::view-transition-group(wc) { z-index: 1; }
 .wc { position: fixed; inset: 0; z-index: 1000; view-transition-name: wc; pointer-events: none; }
 .wc i { position: absolute; display: block; }
+/* on a phone or tablet: no picture of the old screen, just the ground, and touches go straight through */
+.wc.flat { background: var(--ground, #EDEDEF); }
 .wc-band { height: clamp(40px, 9vh, 64px); background: var(--block, #D9D9D9); }
 .wc-band.b { left: 0; right: 0; bottom: 0; }
 /* half the top band each side of the small picture, which is as wide as the window is, shrunk to the band's height */
