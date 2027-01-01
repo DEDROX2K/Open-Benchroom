@@ -1,6 +1,7 @@
 // Benchroom server: one local HTTP server on 127.0.0.1 for the API and the web UI.
 // The desktop app is electron/main.js (`npm start`), which runs this server in-process.
 // `npm run dev` (= node server/index.js --open) also opens the local build in your browser; `node server/index.js` runs the server alone (dev); `--app` also opens an Edge app window as a fallback.
+import os from 'node:os';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -213,7 +214,7 @@ async function api(app, req, res, url, p, m) {
   }
   if (p === '/api/model/refresh' && m === 'POST') return send(res, 200, await gateway.refresh());
   // Starting the model runs in the background; the Model screen follows it (GET, and 'model.start' events).
-  if (p === '/api/model/start' && m === 'GET') return send(res, 200, { job: app.starter.snapshot(), status: gateway.status, lms: app.starter.lms });
+  if (p === '/api/model/start' && m === 'GET') return send(res, 200, { job: app.starter.snapshot(), status: gateway.status, lms: app.starter.lms, memory: { total: os.totalmem(), free: os.freemem() } });
   if (p === '/api/model/list' && m === 'GET') return send(res, 200, await app.starter.listDownloaded());
   if (p === '/api/model/start' && m === 'POST') {
     // Optional { model }: load that one and remember it as the model to use.

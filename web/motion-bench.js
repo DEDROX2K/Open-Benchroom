@@ -479,7 +479,7 @@ function show(view) {
   players = made[view].players;
 }
 for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => { location.hash = b.dataset.view; });
-const viewNow = () => (location.hash === '#components' ? 'components' : 'motion');
+const viewNow = () => (PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'motion');
 addEventListener('hashchange', () => { show(viewNow()); scrollTo(0, 0); });
 
 const playAll = () => players.forEach(p => p.play());
@@ -487,6 +487,7 @@ const draw = (id, name) => { document.getElementById(id).innerHTML = icon(name, 
 const themeIcon = () => draw('theme', theme() === 'dark' ? 'theme-light' : 'theme-dark');
 addEventListener('benchroom:theme', themeIcon);
 themeIcon(); draw('hover', 'mute'); draw('all', 'refresh');
+for (const b of document.querySelectorAll('[data-view]')) b.innerHTML = icon(b.dataset.view === 'motion' ? 'step' : 'grid', 14);
 document.getElementById('all').addEventListener('click', playAll);
 document.getElementById('hover').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.classList.toggle('primary', on); draw('hover', on ? 'sound' : 'mute'); });
 const speed = ms => { MS = ms; for (const b of document.querySelectorAll('[data-ms]')) b.classList.toggle('primary', +b.dataset.ms === ms); };

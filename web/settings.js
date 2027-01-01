@@ -51,6 +51,25 @@ export async function renderSettings(root, host, wanted) {
     return b;
   };
   const num = (val, on, attrs = {}) => h('input.tk-input.num', { type: 'number', value: val ?? '', ...attrs, on: { change: e => on(e.target.value === '' ? null : Number(e.target.value)) } });
+  // The number, and a few words that fill it in (user, 2027-01-01). The box is typed in directly; a word is pressed only
+  // while the box holds exactly its number.
+  const pick = (val, on, label, choices, attrs) => {
+    const field = num(val, v => { if (v === null) return; press(v); on(v); }, { ...attrs, 'aria-label': label });
+    const buttons = choices.map(([name, v]) => h('button.tk-block.set-pick', { type: 'button', on: { click: () => { field.value = v; press(v); on(v); } } }, name));
+    const press = n => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(choices[i][1] === n)));
+    press(val);
+    return h('div.set-picks', { role: 'group', 'aria-label': label }, field, buttons);
+  };
+  /** A length of time, as minutes and seconds: "5 min 20 sec". Never under `least` seconds. */
+  const time = (val, on, label, least) => {
+    const box = (unit, max) => h('input.tk-input.num.set-time', { type: 'number', min: 0, ...(max ? { max } : {}), 'aria-label': `${label}, ${unit}`, on: { change: () => change() } });
+    const mins = box('minutes'), secs = box('seconds', 59);
+    const show = n => { mins.value = Math.floor(n / 60); secs.value = Math.round(n % 60); };
+    // 90 in the seconds box reads back as 1 min 30 sec
+    const change = () => { const n = Math.max(least, Math.round((Number(mins.value) || 0) * 60 + (Number(secs.value) || 0))); show(n); on(n); };
+    show(val);
+    return h('div.set-picks', { role: 'group', 'aria-label': label }, mins, h('span.set-unit', 'min'), secs, h('span.set-unit', 'sec'));
+  };
   const text = (val, on, attrs = {}) => h('input.tk-input', { type: 'text', value: val ?? '', spellcheck: false, ...attrs, on: { change: e => on(e.target.value) } });
   const act = (label, run, cls = '') => h(`button.tk-block.set-act${cls}`, { type: 'button', on: { click: run } }, label);
 
@@ -225,13 +244,13 @@ export async function renderSettings(root, host, wanted) {
         row('Model for replies', picker, m.state === 'offline' ? 'LM Studio is offline, so the list of models can’t be read.' : m.missing ? 'The configured model isn’t in LM Studio. Pick one from the list.' : `State: ${m.state || 'unknown'}`),
         row('Max concurrent requests', num(s.lmStudio.maxConcurrent, v => save({ lmStudio: { maxConcurrent: v } }), { min: 1, max: 8 })),
         row('Retry attempts', num(s.retry.maxAttempts, v => save({ retry: { maxAttempts: v } }), { min: 1, max: 10 }), `Waits between attempts: ${s.retry.backoffMs.map(x => x / 1000 + ' s').join(', ')}`),
-        row('First-token timeout (s)', num(s.timeouts.firstTokenMs / 1000, v => save({ timeouts: { firstTokenMs: v * 1000 } }), { min: 5 })),
-        row('Total timeout (s)', num(s.timeouts.totalMs / 1000, v => save({ timeouts: { totalMs: v * 1000 } }), { min: 10 })),
+        row('First-token timeout', time(s.timeouts.firstTokenMs / 1000, v => save({ timeouts: { firstTokenMs: v * 1000 } }), 'First-token timeout', 5)),
+        row('Total timeout', time(s.timeouts.totalMs / 1000, v => save({ timeouts: { totalMs: v * 1000 } }), 'Total timeout', 10)),
         row('Context token limit', num(s.contextTokenLimit, v => save({ contextTokenLimit: v }), { min: 512, step: 512, placeholder: m.contextLength ? `${m.contextLength}` : 'Not set' }),
           m.contextLength ? `LM Studio reports ${m.contextLength} for the loaded model. Leave empty to use that.` : 'Set this to the context length the model is loaded with in LM Studio. It isn’t guessed.'));
       section('ai', 'Replies',
-        row('Temperature', num(s.defaults.temperature, v => save({ defaults: { temperature: v } }), { min: 0, max: 2, step: 0.05 })),
-        row('Max tokens', num(s.defaults.maxTokens, v => save({ defaults: { maxTokens: v } }), { min: 16, step: 50 })),
+        row('Creativity', pick(s.defaults.temperature, v => save({ defaults: { temperature: v } }), 'Creativity', [['Steady', 0.3], ['Balanced', 0.7], ['Imaginative', 1.1]], { min: 0, max: 2, step: 0.05 }), 'Steady keeps to what is likely. Imaginative takes more chances with its words and ideas.'),
+        row('Reply length', pick(s.defaults.maxTokens, v => save({ defaults: { maxTokens: v } }), 'Reply length', [['Short', 300], ['Medium', 800], ['Long', 2000]], { min: 16, step: 50 }), 'The most a reply can run to: Short is 300 tokens, Medium 800, Long 2000. The box takes any number of your own.'),
         row('Thinking', toggle(s.defaults.thinking, v => save({ defaults: { thinking: v } }), 'Thinking'), 'Off sends reasoning_effort "none". On lets the model reason first: deeper, much slower on this PC.'));
       if (host.has('quick-chat')) {
         const hk = status?.hotkey;

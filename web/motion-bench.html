@@ -30,7 +30,7 @@
     body { overflow: auto; background: #EDEDEF; color: #0F0F0A; font: 400 12px/16px var(--mono); }
     .mb-top { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 16px; background: #EDEDEF; border-bottom: 2px solid #0F0F0A; }
     .mb-top { display: grid; grid-template-columns: 1fr auto 1fr; } /* the two pages, in the middle */
-    .mb-which { width: 240px; }
+    .mb-which { width: 96px; }
     .mb-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
     .mb-tools .ds-btn.sm { padding-inline: 8px; }
     .mb-speed { display: contents; }
@@ -119,8 +119,8 @@
   <header class="mb-top">
     <h1 id="title">Motion bench</h1>
     <div class="nv-views mb-which">
-      <button class="nv-view" type="button" data-view="motion">Motion</button>
-      <button class="nv-view" type="button" data-view="components">Components</button>
+      <button class="nv-view" type="button" data-view="motion" title="Motion" aria-label="Motion"></button>
+      <button class="nv-view" type="button" data-view="components" title="Components" aria-label="Components"></button>
     </div>
     <div class="mb-tools">
     <div class="mb-speed" id="speed">

@@ -1,0 +1,72 @@
+/* The model's states (model-load.js). Blocks and squares only; every frame is swapped whole. */
+.ml { display: flex; flex-direction: column; gap: 8px; max-width: 960px; margin: 0 auto; color: #0F0F0A; font: 400 var(--ds-fs-md)/20px var(--mono); }
+.ml h2, .ml h3, .ml p, .ml ol { margin: 0; padding: 0; list-style: none; }
+.ml h2 { font: 400 var(--ds-fs-xl)/28px var(--mono); overflow-wrap: anywhere; }
+.ml h3 { font: 400 var(--ds-fs-md)/20px var(--mono); }
+.ml-head { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.ml-who { flex: 1 1 240px; min-width: 0; padding: 12px 16px; border-radius: 4px; background: #fff; }
+.ml-file, .ml-count, .ml-fine { color: #6E6E73; font-size: var(--ds-fs-sm); }
+.ml-word { display: flex; align-items: center; justify-content: center; min-width: 176px; padding: 0 16px; border-radius: 4px; background: #D9D9D9; font-size: var(--ds-fs-lg); }
+.ml[data-state="running"] .ml-word { background: #AEF25F; color: #1E3A05; }
+.ml-go { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 176px; min-height: 44px; border: 0; border-radius: 4px; background: #AEF25F; color: #1E3A05; font: 400 var(--ds-fs-md)/20px var(--mono); cursor: var(--cur-pointer, pointer); }
+.ml-go.stop { background: #E03C34; color: #fff; }
+.ml-go:disabled { background: #D9D9D9; color: #6E6E73; cursor: var(--cur-default, auto); }
+
+/* the six steps: done is lime, the one being done is black with a blinking square */
+.ml-stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.ml-stage { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-content: start; min-height: 56px; padding: 8px; border-radius: 4px; background: #fff; font-size: var(--ds-fs-sm); line-height: 16px; color: #6E6E73; }
+.ml-stage i { grid-column: 2; grid-row: 1; justify-self: end; width: 8px; height: 8px; background: #D9D9D9; }
+.ml-stage .ml-n { grid-column: 1; grid-row: 1; }
+.ml-stage span:last-child { grid-column: 1 / -1; }
+.ml-stage[data-is="done"] { background: #AEF25F; color: #1E3A05; }
+.ml-stage[data-is="done"] i { background: #1E3A05; }
+.ml-stage[data-is="now"] { background: #0F0F0A; color: #fff; }
+.ml-stage[data-is="now"] i { background: #AEF25F; animation: ml-blink .64s steps(1, end) infinite; }
+@keyframes ml-blink { 50% { visibility: hidden; } }
+
+.ml-trays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ml-tray, .ml-block { padding: 12px 16px; border-radius: 4px; background: #fff; }
+.ml-tray header, .ml-block header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.ml-cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; max-width: 232px; margin: 0 auto; }
+.ml-cells i { aspect-ratio: 1; border-radius: 4px; background: #EDEDEF; }
+.ml-tray.disk i.on { background: #0F0F0A; }
+.ml-tray.gpu i.on { background: #AEF25F; }
+.ml-tray.ram i.on { background: #55CDDA; }
+.ml-cells i.on.new { animation: ml-land .24s steps(1, end); }
+@keyframes ml-land { 0% { scale: .25; background: #0F0F0A; } 34% { scale: 1.25; } 67% { scale: 1; } }
+.ml-cells i.wink { background: #D9D9D9 !important; }
+.ml-tray.none { color: #6E6E73; }
+.ml-tray.none i { background: none; box-shadow: inset 0 0 0 2px #EDEDEF; }
+
+.ml-bar { display: flex; height: 24px; overflow: hidden; border-radius: 4px; background: #EDEDEF; }
+.ml-bar i { height: 100%; }
+.ml-keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: var(--ds-fs-sm); }
+.ml-key { display: flex; align-items: center; gap: 8px; }
+.ml-key i { width: 8px; height: 8px; }
+.ml-key b { font-weight: 400; color: #6E6E73; }
+.ml i.base { background: #979797; }
+.ml i.weights { background: #55CDDA; }
+.ml i.context { background: #D98BC9; }
+.ml i.scratch { background: #FFAC2F; }
+
+.ml-slots { display: grid; grid-template-columns: repeat(32, 1fr); gap: 2px; margin-bottom: 8px; }
+.ml-slots i { height: 24px; border-radius: 4px; background: #EDEDEF; }
+.ml-slots i.on { background: #D98BC9; }
+.ml-words { min-height: 28px; font-size: var(--ds-fs-xl); line-height: 28px; }
+.ml-said.quiet { color: #9A9A9E; font-size: var(--ds-fs-md); }
+.ml-tail { display: flex; align-items: center; gap: 8px; }
+.ml-line { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--ds-fs-sm); }
+.ml-more { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 4px; background: #EDEDEF; color: #0F0F0A; font: 400 var(--ds-fs-sm)/1 var(--mono); cursor: var(--cur-pointer, pointer); }
+.ml-log { height: 160px; overflow: auto; margin-top: 8px !important; font-size: var(--ds-fs-sm); color: #6E6E73; }
+
+@media (max-width: 700px) {
+  .ml-who { flex-basis: 100%; }
+  .ml-word, .ml-go { flex: 1 1 0; min-width: 0; min-height: 44px; }
+  .ml-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ml-trays { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .ml-tray { padding: 8px; }
+  .ml-tray h3 { font-size: var(--ds-fs-sm); }
+  .ml-cells { gap: 2px; }
+  .ml-slots { grid-template-columns: repeat(16, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .ml * { animation: none !important; } }

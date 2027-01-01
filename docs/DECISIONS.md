@@ -414,3 +414,15 @@ at once, with no leaving animation.
 
 - 2027-01-01 (user): the drawing behind a screen is a component, `.bg-wall` (`web/wall.css`, `web/wall.svg`, the user's drawing). The plan uses it with its own shorter cut. Which website screen gets it is still to be said.
 - 2027-01-01 (user): Blindspot's logo is their drawing of an eye with rays (replaces the eye with lashes); the eyeball still looks about.
+
+- 2027-01-01 (user): Settings, replies: words, not numbers. Creativity is Steady, Balanced or Imaginative (temperature 0.3, 0.7, 1.1); reply length is Short, Medium, Long or Edit (300, 800, 2000 tokens); the two timeouts read as seconds, with Edit showing the number.
+
+- 2027-01-01 (user): the number always shows and is typed in directly: no Edit buttons. Creativity and reply length have their box beside the words; the timeouts are a box for minutes and one for seconds.
+
+- 2027-01-01 (user): the model screen is being redesigned: nothing loaded, loading, running, unloading. First version to judge on the bench (`motion-bench.html#model`, `web/model-load.js`), with made-up numbers: the 36 layers are squares that move from disk to graphics card and memory. Not in Settings yet.
+
+- 2027-01-01 (user): the model screen keeps the made-up numbers, unlabelled (it is a game). Fewer squares: the heart and its bay (`model-stage.js`) are back in the middle.
+
+- 2027-01-01 (user): the heart on the new model screen was not liked: back to the three trays of squares.
+
+- 2027-01-01 (user): the new model screen (three trays of squares) is in Settings → AI and model and off the motion bench; the old bay with the heart (`model-stage.js`) is removed. The motion bench's top switches are icons, not words.
