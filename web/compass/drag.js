@@ -1,4 +1,4 @@
-// Lift and drag, the app's one way of moving things (docs/DESIGN-SYSTEM.md, "Moving things"), for Compass's cards.
+// Lift and drag, the app's one way of moving things (docs/DESIGN-SYSTEM.md, "Moving things"), for Blindspot's cards.
 const EASE = 'cubic-bezier(.2, .8, .2, 1)';
 
 function flip(list, skip, change) {

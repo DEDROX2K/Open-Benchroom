@@ -403,3 +403,13 @@ at once, with no leaving animation.
 - 2027-01-01 (user): the website opens with four frames (blue picture, shrunk with black corners, “Welcome to Benchroom” between lime blocks, what it is with Enter). Benchroom and Compass, in the app and on the website, switch by the same cut (`web/welcome-cut.js`), which replaces the transitions taking turns; Notes, Quotes and Settings keep those.
 
 - 2027-01-01 (user): on a phone or tablet the welcome cut is an overlay that touches pass through, never a view transition (on a real phone it filled the screen and touch stopped).
+
+- 2027-01-01 (user): Compass is renamed **Blindspot** everywhere it is read, with an eye for its icon. Inside the code, the module id, folder, class names and Drive file names stay `compass`, so nothing anyone wrote is lost.
+- 2027-01-01 (user): on the website a Blindspot card never leaves the site and shows no count; it opens a description poster (site/brief.js, from the user's reference). Tried on the website first; a shared component for the apps only once the user likes it.
+- 2027-01-01 (user): the Blindspot eye is the one icon not drawn in pixels: smooth lines, lashes, and an eyeball that looks about all the time in steps.
+
+- 2027-01-01 (user): a loading component from their drawing, `web/pie-loader.js`: a turning line lays orange down and takes it up again. On the motion bench as A19; no screen uses it yet.
+
+- 2027-01-01 (user): the motion bench page has two views, switched in the middle of its top bar: Motion, and Components (the app's own buttons and parts, `motion-bench.html#components`).
+
+- 2027-01-01 (user): the drawing behind a screen is a component, `.bg-wall` (`web/wall.css`, `web/wall.svg`, the user's drawing). The plan uses it with its own shorter cut. Which website screen gets it is still to be said.

@@ -1,0 +1,4 @@
+/* The wall (user's drawing, 2027-01-01): the looping bar drawn large behind a screen. `.bg-wall` is the component:
+   give it a place and a width; its height follows. The drawing is a mask, so its colour is ours (and turns with dark
+   mode). Another cut of it: override mask-image and aspect-ratio, as the plan does. */
+.bg-wall { aspect-ratio: 1571 / 818; background: #F4F4F4; pointer-events: none; -webkit-mask: url(wall.svg) center / 100% 100% no-repeat; mask: url(wall.svg) center / 100% 100% no-repeat; }

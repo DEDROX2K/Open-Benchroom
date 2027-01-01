@@ -271,7 +271,7 @@ export function createCalibration(io) {
   }
 
   function copy(r) {
-    const lines = ['Compass: Trait calibration', ''];
+    const lines = ['Blindspot: Trait calibration', ''];
     for (const t of ORDER) {
       lines.push(`${TRAITS[t].name}: ${r.scores[t].toFixed(1)} / 7 (${band(r.scores[t])}). Practise in: ${FILES[t].join(', ')}`);
       for (const f of FACETS.filter(f => f.trait === t)) lines.push(`  • ${f.name}: ${facetScore(answers(), f.key).toFixed(1)}`);

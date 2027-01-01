@@ -2,7 +2,7 @@
 
 # Benchroom (alpha)
 
-A thinking bench for the model running on your own PC: pages, tasks, boards, a calendar and Compass, with an AI that stays on your computer.
+A thinking bench for the model running on your own PC: pages, tasks, boards, a calendar and Blindspot, with an AI that stays on your computer.
 
 This is an early alpha. Things will change and some will break. Keep a copy of anything you can't lose.
 
@@ -32,7 +32,7 @@ Optional: right-click `install-shortcut.ps1` → Run with PowerShell for Start m
 
 | What | Where |
 |---|---|
-| Pages, tasks, boards, calendar, Compass | A hidden folder for this app in your Google Drive. The app can't see the rest of your Drive. |
+| Pages, tasks, boards, calendar, Blindspot | A hidden folder for this app in your Google Drive. The app can't see the rest of your Drive. |
 | Settings, app log, backups of the local folder | `%USERPROFILE%\Benchroom` on your PC |
 | What you and the AI say to each other | Not recorded. It goes to LM Studio on your computer and the reply comes back. Anything you choose to save becomes your own file. |
 

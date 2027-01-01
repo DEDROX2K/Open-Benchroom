@@ -35,12 +35,10 @@
 .xo-card.compass .xo-body { border-left: 6px solid var(--side); border-top-left-radius: 0; }
 .xo-card:hover .xo-body { background: var(--side); color: #0F0F0A; }
 
-.xo-next { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; align-items: center; justify-content: space-between; height: 16px; padding: 0 22px; background: #D9D9D9; color: #fff; }
 
 :root[data-theme="dark"] .xo-body { background: var(--top); }
 :root[data-theme="dark"] .xo-line { stroke: var(--block); }
 :root[data-theme="dark"] .xo-cross { fill: var(--block); }
-:root[data-theme="dark"] .xo-next { background: var(--block); color: var(--ground); }
 :root[data-theme="dark"] .xo-card:hover .xo-body { background: var(--side); color: #0F0F0A; }
 
 /* narrow: one column, the figure and then the two cards, wired down the sides of the screen */

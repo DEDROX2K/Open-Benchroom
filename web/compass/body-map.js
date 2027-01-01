@@ -1,9 +1,9 @@
-// The top of the Compass home (user's design, 2026-12-26): a figure that wakes and blinks, "Open Your Brain" wired into
+// The top of the Blindspot home (user's design, 2026-12-26): a figure that wakes and blinks, "Open Your Brain" wired into
 // its head, and six cards each wired to a place on its body. A card is one bar (how many are inside it, its icon, its
 // name). Each says what it is as it arrives, falls quiet after a while, and says it again when pointed at. The eye has
 // three looks (user, 2026-12-28): half open and blinking often on its own, wide open while the figure is pointed at,
 // and, tapped, wide with shock and then blinking fast at half. "Open Your Brain" is a secret way into Calibration. Everything sits where it does in the drawing: the numbers here are
-// the drawing's own, and the whole thing scales with the page. Until something has been finished in Compass the figure
+// the drawing's own, and the whole thing scales with the page. Until something has been finished in Blindspot the figure
 // sits curled up (user, 2026-12-29), its lines ending on that body; after that it stands stretched out.
 import { h, icon } from '../ui.js';
 import { ALL_ICONS } from '../icons-all.js';

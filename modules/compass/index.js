@@ -1,4 +1,4 @@
-// Compass's use of the model: one follow-up question, or a few new questions. The screens are in web/compass/, so the
+// Blindspot's use of the model: one follow-up question, or a few new questions. The screens are in web/compass/, so the
 // hosted web app has them too. Nothing written is logged, and text that mentions self-harm never reaches the model.
 import { hasCrisis } from '../../web/compass/safety.js';
 import { messages as rehearsal, unsafe, REPLY } from '../../web/compass/rehearse-data.js';

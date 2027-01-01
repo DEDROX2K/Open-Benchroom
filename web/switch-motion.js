@@ -1,4 +1,4 @@
-// Going between Benchroom and Compass, and to and from Notes, Quotes and Settings: the motion bench's transitions,
+// Going between Benchroom and Blindspot, and to and from Notes, Quotes and Settings: the motion bench's transitions,
 // taking turns (user, 2027-01-01: all of them).
 // The browser holds a picture of the side being left (a view transition) and the new side opens over it in whole
 // frames, with its lines drawn while it changes, never before. Where the browser can't, the switch is simply made.

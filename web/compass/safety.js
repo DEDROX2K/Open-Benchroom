@@ -1,4 +1,4 @@
-// Words that pause Compass. Checked on this computer, before anything is sent anywhere. English only.
+// Words that pause Blindspot. Checked on this computer, before anything is sent anywhere. English only.
 const PATTERNS = [
   /\bsuicid(e|al)\b/g,
   /\bself[\s-]?harm(ed|ing)?\b/g,

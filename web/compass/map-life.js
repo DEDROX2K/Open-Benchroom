@@ -8,7 +8,7 @@ import { whenText, yearsOf } from './map-data.js';
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(undefined, { month: 'long' }));
 
 /**
- * The first screen, played as the way into Compass is (intro.js): the question on its card, the squares, the answer
+ * The first screen, played as the way into Blindspot is (intro.js): the question on its card, the squares, the answer
  * underneath. The year is written, then the month is pressed. done({ y, m }) or done(null) for "not now".
  */
 export function createBirth({ today, done }) {

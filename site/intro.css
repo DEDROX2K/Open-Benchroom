@@ -37,9 +37,15 @@ html.intro-boot body > :not(.in) { visibility: hidden; }
 .in-edge { flex: none; width: 28px; margin-right: 4px; border-radius: 0 4px 4px 0; background: var(--top, #fff); }
 .in-card { flex: none; box-sizing: border-box; width: min(600px, calc(100% - 64px)); padding: 24px 32px; border-radius: 4px; background: var(--top, #fff); }
 .in-card p { font-size: 20px; line-height: 24px; }
-.in-squares { flex: 1; margin-left: 2px; background: conic-gradient(from 90deg at 3px 3px, var(--top, #fff) 90deg, transparent 0) 0 0 / 14px 14px; }
+.in .in-squares { display: flex; flex: 1; gap: 3px; min-width: 0; margin-left: 2px; overflow: hidden; contain: size; }
+.in-squares b { display: flex; flex: none; flex-direction: column; gap: 3px; width: 11px; }
+.in .in-squares i { flex: none; width: 11px; height: 11px; background: var(--top, #fff); }
+.in .in-squares i.gm-off { visibility: hidden; }
 .in-under { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: min(600px, calc(100% - 64px)); margin: 16px 0 0 32px; }
 .in-star { line-height: 0; }
+/* seven points, two of them a round, so it loops cleanly (kit/game.css's si-spin) */
+.in-star svg { animation: si-spin .8s steps(4, end) infinite; }
+.in.said :is(.in-card, .in-caps) { user-select: text; cursor: var(--cur-text, text); }
 .in-go { display: flex; gap: 2px; }
 .in-go button { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; height: var(--ds-h-md); padding: 0 16px; border: 0; font: 400 14px/1 var(--mono); }
 .in-go button::after { content: ''; position: absolute; inset: -4px 0; } /* 44px to touch */

@@ -9,7 +9,7 @@ const USED = {
   type: 'typing', add: 'something is made', delete: 'deleted', undo: 'undo and redo', complete: 'a task done; a fear saved; calibration finished', achievement: 'a fear resolved',
   success: 'saved, imported, downloaded; signed in', failure: 'it failed; a model will not load', error: 'something is missing', warning: 'careful',
   info: 'a message', copy: 'copied', like: 'favourited', send: 'sent to the AI', receive: 'the AI answers', notify: 'a reminder',
-  lift: 'picked up', drop: 'put down; pasted; pinned', progress: 'a loading step; an answer in Compass', refresh: 'a folder opens; switching models', swipe: 'a file into a folder; the pages spread out', shutter: 'turning or adding a page',
+  lift: 'picked up', drop: 'put down; pasted; pinned', progress: 'a loading step; an answer in Blindspot', refresh: 'a folder opens; switching models', swipe: 'a file into a folder; the pages spread out', shutter: 'turning or adding a page',
   connect: 'the AI server is back', disconnect: 'the AI server is lost; a model unloaded',
 };
 
@@ -32,7 +32,7 @@ function section(title, rows) {
 }
 const pack = Object.keys(tonette.sounds);
 const one = name => [name, USED[name] || 'not used yet', () => play(name)];
-section('Ours', [['arrival', 'Home once a session, Compass, notifications, quotes, a new quote', arrive]]);
+section('Ours', [['arrival', 'Home once a session, Blindspot, notifications, quotes, a new quote', arrive]]);
 section('Used by the app', pack.filter(k => USED[k] && SOUNDS[k]).map(one));
 section('In the pack, not used', pack.filter(k => !USED[k]).map(one));
 

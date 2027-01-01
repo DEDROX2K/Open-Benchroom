@@ -1,4 +1,4 @@
-// The figure from the app's Compass home, at the top of the website too: the title wired into its head, coming through
+// The figure from the app's Blindspot home, at the top of the website too: the title wired into its head, coming through
 // a cover of squares, waking and blinking. Press it and it looks at you. The drawing and its numbers are the app's
 // (web/compass/body-map.js); site/img/figure.png is a copy of web/compass/figure.png.
 import { h } from './kit/ui.js';

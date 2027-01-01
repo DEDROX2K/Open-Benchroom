@@ -63,7 +63,7 @@ export function mountChrome(host) {
     h('span.bar-house', { 'aria-hidden': 'true', html: icon('home', 14) }));
   // on Home already and inside a folder, Home means out of the folder (user, 2026-12-29)
   const goHome = () => { if (/^#?\/?$/.test(location.hash) && document.querySelector('.home-folders .hf-back')) dispatchEvent(new Event('benchroom-home')); else host.navigate('#/'); };
-  // The browser tab's icon says where you are (user): the kind of file you are in, red in Compass, else the app's green.
+  // The browser tab's icon says where you are (user): the kind of file you are in, red in Blindspot, else the app's green.
   // Only the tab: the logo in the bar stays as it is.
   const GROUND = { workbench: '#FFAC2F', page: '#55CDDA', canvas: '#D98BC9', plan: '#57DB87' };
   const paintMark = () => {
@@ -95,7 +95,7 @@ export function mountChrome(host) {
       const sect = (title, list) => list.length ? [h('div.nhead', title), ...list] : [];
       const recent = recentLeft().map(r => h('button.nrow', { on: { click: () => { closePanel(); if (r.href) host.navigate(r.href); } } }, h('span.tag', new Date(r.at).toTimeString().slice(0, 5)), h('span.grow', r.text)));
       const other = othersLeft().map(x => h('button.nrow', { on: { click: () => { closePanel(); x.run(); } } }, h('span.tag', { html: icon('compass', 14) }), h('span.grow', h('b', x.title), h('span.meta', x.meta))));
-      const body = [...sect('Compass', other), ...sect('Overdue', d.overdue.map(i => row(i, '.late'))), ...sect('Due today', d.today.map(i => row(i, ''))), ...sect('This session', recent)];
+      const body = [...sect('Blindspot', other), ...sect('Overdue', d.overdue.map(i => row(i, '.late'))), ...sect('Due today', d.today.map(i => row(i, ''))), ...sect('This session', recent)];
       panel.querySelector('.nbody').replaceChildren(...(body.length ? body : [h('div.nempty', { html: `${clip('empty-shrug')}<span>Nothing needs you right now.</span>` })]));
     };
     const again = h('button.icon-btn', { type: 'button', title: 'Check again', 'aria-label': 'Check again', html: icon('refresh', 14), on: { click: async () => { again.disabled = true; try { await scanAll(true); } catch { /* offline */ } paint(); again.disabled = false; } } });
@@ -363,7 +363,7 @@ export function mountChrome(host) {
     const base = baseItems(), pick = l => base.find(i => i.label === l);
     const link = (ic, label, on) => { const it = pick(label); return it ? item(KNOWN_ICON[ic], label, it.run, { on }) : null; };
     const links = [link('home', 'Home', !here && !route), link('calendar', 'Calendar', route === 'calendar'), link('chat', 'Quick chat', false)].filter(Boolean);
-    if (host.compass) links.push(item('compass', 'Compass', () => host.compass.show()));
+    if (host.compass) links.push(item('compass', 'Blindspot', () => host.compass.show()));
     const settings = link('settings', 'Settings', route === 'settings');
     const newBtn = h('button.nv-new', { type: 'button', title: 'New plan, page, tasks or board', html: `${icon('plus', 16)}<span>New</span>`, on: { click: go(openCmd) } });
     const starSec = h('div.nv-group'), tree = h('div.nv-group', h('div.nv-empty', { html: `${clip('loading-walk', { loop: true })} Loading…` }));

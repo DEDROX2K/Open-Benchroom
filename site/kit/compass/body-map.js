@@ -1,4 +1,4 @@
-// The top of the Compass home (user's design, 2026-12-26): a figure that wakes and blinks, "Open Your Brain" wired into
+// The top of the Blindspot home (user's design, 2026-12-26): a figure that wakes and blinks, "Open Your Brain" wired into
 // its head, and six cards each wired to a place on its body. A card is one bar (how many are inside it, its icon, its
 // name). Each says what it is as it arrives, falls quiet after a while, and says it again when pointed at. Click the
 // figure and it blinks hard and looks at you. Everything sits where it does in the drawing: the numbers here are

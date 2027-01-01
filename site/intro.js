@@ -11,7 +11,7 @@ import { ARROW } from './kit/target.js';
 import { welcomeCut, welcomeStage } from './kit/welcome-cut.js';
 import { arrive } from './motion.js';
 
-const WHAT = 'Benchroom is a thinking bench with two sides: one for getting things done, and one, called Compass, for working out what is worth doing. Link them to your Local AI model and it’s free';
+const WHAT = 'Benchroom is a thinking bench with two sides: one for getting things done, and one, called Blindspot, for working out what is worth doing. Link them to your Local AI model and it’s free';
 
 // the picture, on the frame's own numbers: 912 across, 471 down
 const RATIO = 912 / 471;
@@ -37,6 +37,7 @@ export function intro(land) {
   const captions = late(h('p.in-caps', h('span', '1// FREE AND COMPLETELY PRIVATE'), h('span', '7// EVERYTHING SAVED IN YOUR DRIVE')));
   const card = late(h('div.in-card', h('p', WHAT)));
   const squares = late(h('i.in-squares', { 'aria-hidden': 'true' }));
+  let blinking = 0;
   const edge = late(h('i.in-edge', { 'aria-hidden': 'true' }));
   const star = late(h('span.in-star', { 'aria-hidden': 'true', html: STAR }));
   const back = late(h('button.in-back', { type: 'button', disabled: true, 'aria-label': 'Back', html: ARROW }));
@@ -83,6 +84,24 @@ export function intro(land) {
     place(box('full'));
     addEventListener('resize', layout);
 
+    /** The squares beside the words fill column by column, then some blink off now and then, as the game's do. */
+    async function fill() {
+      const pitch = 14, cols = Math.ceil(squares.clientWidth / pitch), rows = Math.floor((squares.clientHeight + 3) / pitch);
+      const lines = Array.from({ length: cols }, () => Array.from({ length: rows }, () => late(h('i'))));
+      squares.replaceChildren(...lines.map(line => h('b', line)));
+      const step = Math.ceil(cols / 7);
+      for (let i = 0; i < cols && el.isConnected; i += step) { lines.slice(i, i + step).flat().forEach(c => c.classList.remove('gm-later')); await new Promise(r => setTimeout(r, still() ? 0 : BEAT)); }
+      if (still()) return;
+      const cells = lines.flat();
+      let dark = [];
+      clearInterval(blinking);
+      blinking = setInterval(() => {
+        dark.forEach(c => c.classList.remove('gm-off'));
+        dark = Array.from({ length: Math.ceil(cells.length * .05) }, () => cells[Math.floor(Math.random() * cells.length)]);
+        dark.forEach(c => c.classList.add('gm-off'));
+      }, 700);
+    }
+
     /** The last screen: what it is, and Enter. */
     async function tell() {
       if (said) return;
@@ -95,6 +114,7 @@ export function intro(land) {
       stage.slide(0);
       layout();
       for (const part of [captions, card, edge, squares, strip]) { arrive(part); await new Promise(r => setTimeout(r, still() ? 0 : BEAT)); }
+      fill();
       for (const part of [star, back, enter]) arrive(part, 'grow');
       BLEEPS.born();
       enter.focus({ preventScroll: true });
@@ -105,6 +125,7 @@ export function intro(land) {
       leaving = true;
       removeEventListener('keydown', key);
       removeEventListener('resize', layout);
+      clearInterval(blinking);
       sing(); // coming in, like arriving at Home
       welcomeCut(() => {
         el.remove();

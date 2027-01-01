@@ -25,7 +25,7 @@ const PARTS = [
     'Try dark mode',
   ]],
   ['Look inward', [
-    'Open Compass, top bar',
+    'Open Blindspot, top bar',
     'Do the Calibration',
     'Keep a line in Quotes',
   ]],

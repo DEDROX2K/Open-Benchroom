@@ -1,0 +1,70 @@
+/* A space's description (brief.js). The same in both themes: it is a poster in the card's own colour. */
+.bf { --on: #fff; width: min(960px, calc(100vw - 32px)); max-width: none; max-height: calc(100svh - 32px); margin: auto; padding: 24px 16px; border: 0; background: none; color: var(--on); overflow: auto; overscroll-behavior: contain; }
+.bf.light { --on: #14140F; }
+.bf::backdrop { background: rgb(15 15 10 / .92); }
+.bf-slab { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 240px; background: var(--bf); }
+
+/* the silhouette: a stub standing out of each corner, two tabs down each side */
+.bf-stub { position: absolute; width: 40px; height: 24px; background: var(--bf); }
+.bf-stub::before { content: ''; position: absolute; left: 17px; top: 9px; width: 6px; height: 6px; background: #0F0F0A; }
+.bf-stub::after { content: ''; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.bf-stub.s0, .bf-stub.s1 { top: -24px; border-radius: 4px 4px 0 0; }
+.bf-stub.s2, .bf-stub.s3 { bottom: -24px; border-radius: 0 0 4px 4px; }
+.bf-stub.s0, .bf-stub.s2 { left: 0; }
+.bf-stub.s1, .bf-stub.s3 { right: 0; }
+.bf-stub.s0::after { left: 6px; top: 30px; }
+.bf-stub.s1::after { right: 6px; top: 30px; }
+.bf-stub.s2::after { left: 6px; bottom: 30px; }
+.bf-stub.s3::after { right: 6px; bottom: 30px; }
+.bf-tab { position: absolute; width: 8px; height: 22%; background: var(--bf); }
+.bf-tab.t0, .bf-tab.t1 { top: 18%; }
+.bf-tab.t2, .bf-tab.t3 { bottom: 18%; }
+.bf-tab.t0, .bf-tab.t2 { right: 100%; border-radius: 4px 0 0 4px; }
+.bf-tab.t1, .bf-tab.t3 { left: 100%; border-radius: 0 4px 4px 0; }
+
+.bf-body { min-width: 0; padding: 32px; }
+.bf-meta { margin: 0 0 16px; font: 12px/16px var(--mono); }
+.bf-title { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 4px; background: #fff; color: #14140F; font: 700 40px/48px var(--head); text-transform: uppercase; }
+.bf-line { max-width: 44ch; margin: 16px 0 32px; font: 16px/24px var(--mono); }
+.bf-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0 0 40px; padding: 0; list-style: none; font: 14px/20px var(--mono); }
+.bf-tile { position: relative; display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 16px; background: #AEF25F; color: #1E3A05; }
+.bf.light .bf-tile { background: #fff; color: #14140F; }
+.bf-corner { position: absolute; width: 8px; height: 8px; background: inherit; }
+.bf-corner.c0, .bf-corner.c1 { top: -4px; }
+.bf-corner.c2, .bf-corner.c3 { bottom: -4px; }
+.bf-corner.c0, .bf-corner.c2 { left: -4px; }
+.bf-corner.c1, .bf-corner.c3 { right: -4px; }
+
+.bf-actions { display: flex; flex-wrap: wrap; gap: 16px; }
+.bf-btn { min-height: 44px; padding: 0 24px; border: 0; border-radius: 4px; background: #14140F; color: #fff; font: 700 14px/20px var(--mono); }
+.bf-btn.main { min-width: 180px; background: #fff; color: #14140F; }
+.bf-btn:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+
+/* the icon, cut out of the slab down to the dark behind it */
+.bf-cut { position: relative; align-self: center; margin-right: 32px; color: #121209; }
+.bf-cut span, .bf-cut svg { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.bf-cross { position: absolute; width: 20px; height: 20px; color: #fff; background: currentColor; transform: rotate(15deg);
+  clip-path: polygon(25% 0, 40% 0, 40% 25%, 60% 25%, 60% 0, 75% 0, 75% 25%, 100% 25%, 100% 40%, 75% 40%, 75% 60%, 100% 60%, 100% 75%, 75% 75%, 75% 100%, 60% 100%, 60% 75%, 40% 75%, 40% 100%, 25% 100%, 25% 75%, 0 75%, 0 60%, 25% 60%, 25% 40%, 0 40%, 0 25%, 25% 25%); }
+.bf.light .bf-cross { color: #14140F; }
+.bf-cross.x0, .bf-cross.x1 { top: -32px; }
+.bf-cross.x2, .bf-cross.x3 { bottom: -32px; }
+.bf-cross.x0, .bf-cross.x2 { left: -10px; }
+.bf-cross.x1, .bf-cross.x3 { right: -10px; }
+
+/* a phone: one column, the facts as rows, no cut-out */
+@media (max-width: 700px) {
+  .bf { width: calc(100vw - 16px); max-height: calc(100svh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 24px 8px; }
+  .bf-slab { grid-template-columns: minmax(0, 1fr); }
+  .bf-cut { display: none; }
+  .bf-body { padding: 24px 16px; }
+  .bf-title { font-size: 24px; line-height: 32px; }
+  .bf-line { margin-bottom: 24px; font-size: 14px; line-height: 20px; }
+  .bf-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 24px; }
+  .bf-facts li { display: flex; align-items: center; gap: 16px; }
+  .bf-tile { flex: none; width: 44px; height: 44px; margin: 0 0 0 4px; }
+  .bf-actions { flex-direction: column; gap: 8px; }
+}
+
+/* on the website's own figure the cards say what a space is: no counts, no way into the app */
+.site-map .cmb-count { display: grid; place-items: center; }
+.site-map .cmb-justify { display: none !important; }

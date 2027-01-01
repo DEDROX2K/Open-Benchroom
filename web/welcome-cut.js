@@ -1,7 +1,7 @@
 // The welcome cut (user's four frames, 2027-01-01): the screen you are on shrinks into the middle with a black square in
 // each corner, carries on up into a grey band, lime blocks slide in from both sides around "Welcome to ...", and the new
 // screen opens from the middle. It is the website's way in (site/kit/ holds the copy; test/site-sound.test.js) and the
-// switch between Benchroom and Compass. Whole 80ms frames, nothing tweened. Styles in welcome-cut.css.
+// switch between Benchroom and Blindspot. Whole 80ms frames, nothing tweened. Styles in welcome-cut.css.
 // A phone or tablet never gets the picture of the old screen: a browser's view transition takes every touch while it
 // runs, and on a real phone it filled the screen and stayed (user, 2027-01-01). There the cut is an overlay that
 // touches pass through.

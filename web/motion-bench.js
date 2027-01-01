@@ -15,6 +15,8 @@ import { colorPicker } from './colorpicker.js';
 import { folderSvg, fileSvg } from './folder-art.js';
 import { game, screenHead } from './game.js';
 import { passing } from './loading.js';
+import { textTag } from './text-tag.js';
+import { pieLoader } from './pie-loader.js';
 import { typer } from './typer.js';
 import { installTooltips } from './tooltip.js';
 import { mailboxSvg, frames } from './folder-art.js';
@@ -23,6 +25,7 @@ import { guideDemos, wrappedDemo } from './motion-bench-guide.js';
 
 // code -> where it goes in the app
 const PLACED = {
+  A19: 'Loading (not used on a screen yet)',
   S4: 'Every star: Home rows, the left panel and board cards (web/pop-squares.js)',
   ...Object.fromEntries(['T1', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'].map(c => [c, 'Benchroom to Compass, and to and from Notes, Quotes and Settings, taking turns (web/switch-motion.js)'])),
   H1: 'Compass home: the cards and tiles you go in by, faint (web/focus.js)',
@@ -397,6 +400,10 @@ const APP = [
     const bell = h('span', { html: mailboxSvg({ flag: 2, cell: 4 }) }); mid(st, bell);
     return () => frames(bell, [0, 1, 2].map(flag => mailboxSvg({ flag, cell: 4 })), 160);
   }],
+  ['A19', 'Loading: the turning line', 'web/pie-loader.js · pieLoader(size)', st => { mid(st, pieLoader(96), pieLoader(48), pieLoader(24)); return still(); }],
+  ['A20', 'Words on a background', 'web/text-tag.js · textTag(words)', st => { mid(st, h('div', { style: 'width:220px' }, textTag('A hint or a message wraps each line of its words.'))); return still(); }],
+  ['A21', 'Selected: marching ants', 'web/ds.css · .march', st => { mid(st, h('div.mb-chip.mb-row.march', 'Chosen card'), h('div.mb-chip.mb-row', 'Not chosen')); return still(); }],
+  ['A22', 'Background wall', 'web/wall.css · .bg-wall', st => { mid(st, h('div.bg-wall', { style: 'width:100%;background:#D9D9D9', 'aria-hidden': 'true' })); st.closest('.mb-card').classList.add('mb-full'); st.classList.add('tall'); return still(); }],
 ];
 
 const { HOVER, CHANGE, SWITCH } = micro({ run, box, rect, at, mid, zoom, outlines, hoverSound: () => document.getElementById('hover').getAttribute('aria-pressed') === 'true' });
@@ -414,32 +421,66 @@ const SHELVES = [
   ['Focus', 'Ways to say "look here". Press Replay to watch it land on the middle tile.', FOCUS],
   ['Transition', 'Benchroom to Compass. Press Replay again to come back.', TRANSITIONS],
   ['Text typing', 'A word lands as a block: Y2 and its family.', TYPING],
-  ['From the app', 'Components already in Benchroom, running their real code.', APP],
 ];
 
 // the badges' own rules live in the task list's stylesheet (its shadow root): just those are borrowed
 fetch('workbench.css').then(r => r.text()).then(css => document.head.append(h('style', css.split('\n').filter(l => /^(\.pb|@keyframes pb)/.test(l)).join('\n'))));
 
-const players = [];
-for (const [title, note, demos] of SHELVES) {
-  const shelf = h('div.mb-shelf');
-  document.getElementById('main').append(h('section', h('h2', title), h('p', note), shelf));
-  for (const [code, name, a, b] of demos) {
-    const make = b || a, source = b ? a : '';
-    const st = h('div.mb-stage');
-    const replay = button('.sm', 'Replay');
-    shelf.append(h('article.mb-card',
-      h('div.mb-cap', h('b', code), h('h3', name), replay),
-      st,
-      h('p.mb-where', (PLACED[code] ? `Goes: ${PLACED[code]}` : IDEA[code] ? `Idea: ${IDEA[code][0]}` : 'Not placed yet') + (SOUND[code] || IDEA[code] ? ` · Sound: ${SOUND[code] || IDEA[code][1]}` : '') + (source ? ` · ${source}` : ''))));
-    try {
-      const play = make(st);
-      replay.addEventListener('click', () => { if (SOUND[code]) sound(SOUND[code]); play(); });
-      replay.hidden = String(play) === '() => {}';
-      players.push({ play, waits: title === 'Transition' || code === 'A4' || !!IDEA[code] || code === 'A18' });
-    } catch (e) { console.error(code, e); st.textContent = `${code} failed: ${e.message}`; }
+// the other page: the app's own parts, by what they are for
+const part = code => APP.find(p => p[0] === code);
+const PARTS = [
+  ['Buttons and choices', 'Press them: they are the app\'s own.', ['A1', 'A13', 'A14', 'A15', 'A2']],
+  ['Rows and fields', 'What screens are built from.', ['A3', 'A17', 'A21']],
+  ['Menus, messages and hints', 'What opens over a screen.', ['A4', 'A5', 'A6', 'A16', 'A20']],
+  ['Loading', 'While something is on its way.', ['A19', 'A10']],
+  ['Pictures and marks', 'Art, badges and colour.', ['A8', 'A11', 'A18', 'A12']],
+  ['Whole pieces', 'A month and a screen\'s head.', ['A7', 'A9', 'A22']],
+].map(([title, note, codes]) => [title, note, codes.map(part)]);
+
+let players = [];
+function build(room, shelves, into) {
+  for (const [title, note, demos] of shelves) {
+    const shelf = h('div.mb-shelf');
+    room.append(h('section', h('h2', title), h('p', note), shelf));
+    for (const [code, name, a, b] of demos) {
+      const make = b || a, source = b ? a : '';
+      const st = h('div.mb-stage');
+      const replay = button('.sm', 'Replay');
+      shelf.append(h('article.mb-card',
+        h('div.mb-cap', h('b', code), h('h3', name), replay),
+        st,
+        h('p.mb-where', (PLACED[code] ? `Goes: ${PLACED[code]}` : IDEA[code] ? `Idea: ${IDEA[code][0]}` : 'Not placed yet') + (SOUND[code] || IDEA[code] ? ` · Sound: ${SOUND[code] || IDEA[code][1]}` : '') + (source ? ` · ${source}` : ''))));
+      try {
+        const play = make(st);
+        replay.addEventListener('click', () => { if (SOUND[code]) sound(SOUND[code]); play(); });
+        replay.hidden = String(play) === '() => {}';
+        into.push({ play, waits: title === 'Transition' || code === 'A4' || !!IDEA[code] || code === 'A18' });
+      } catch (e) { console.error(code, e); st.textContent = `${code} failed: ${e.message}`; }
+    }
   }
 }
+
+// each page is made the first time it is looked at, so what measures itself has room to
+const PAGES = { motion: ['Motion bench', SHELVES], components: ['Components', PARTS] }, made = {};
+function show(view) {
+  const [title, shelves] = PAGES[view];
+  document.title = title; document.getElementById('title').textContent = title;
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  document.getElementById('speed').hidden = document.getElementById('hover').hidden = view !== 'motion';
+  for (const m of Object.values(made)) m.room.hidden = true;
+  if (!made[view]) {
+    const m = made[view] = { room: h('div'), players: [] };
+    document.getElementById('main').append(m.room);
+    build(m.room, shelves, m.players);
+    // first look: everything in its finished state; transitions and the opening list wait for a press
+    setTimeout(() => m.players.filter(p => !p.waits).forEach(p => p.play()), 300);
+  }
+  made[view].room.hidden = false;
+  players = made[view].players;
+}
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => { location.hash = b.dataset.view; });
+const viewNow = () => (location.hash === '#components' ? 'components' : 'motion');
+addEventListener('hashchange', () => { show(viewNow()); scrollTo(0, 0); });
 
 const playAll = () => players.forEach(p => p.play());
 const draw = (id, name) => { document.getElementById(id).innerHTML = icon(name, 14); };
@@ -452,5 +493,4 @@ const speed = ms => { MS = ms; for (const b of document.querySelectorAll('[data-
 for (const b of document.querySelectorAll('[data-ms]')) b.addEventListener('click', () => { speed(+b.dataset.ms); playAll(); });
 speed(80);
 document.getElementById('theme').addEventListener('click', () => setTheme(theme() === 'dark' ? 'light' : 'dark'));
-// first look: everything in its finished state; transitions and the opening list wait for a press
-setTimeout(() => players.filter(p => !p.waits).forEach(p => p.play()), 300);
+show(viewNow());

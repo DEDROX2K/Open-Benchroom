@@ -1,4 +1,4 @@
-// Every question Compass asks, in our own words. Ids are stable: saved cycles refer to them.
+// Every question Blindspot asks, in our own words. Ids are stable: saved cycles refer to them.
 export const STAGES = ['past', 'present', 'future'];
 export const STAGE_NAMES = { past: 'Past', present: 'Present', future: 'Future' };
 export const STAGE_LINES = {

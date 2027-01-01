@@ -1,4 +1,4 @@
-// Where Compass keeps things. Dates and card choices: one small file in Drive (Compass.compass), with a copy on this
+// Where Blindspot keeps things. Dates and card choices: one small file in Drive (Compass.compass), with a copy on this
 // computer so it opens at once. Everything you write: ordinary Markdown pages, saved like any page. Actions: Tasks.
 import * as drive from '../drive.js';
 import * as auth from '../auth.js';
@@ -129,7 +129,7 @@ function flushData() {
 const docs = new Map();
 const month = c => fromYmd(c.start).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
 const DOC_NAME = { past: 'Past', present: 'Present', future: 'Future', checkins: 'Check-ins' };
-export const docTitle = (c, kind) => `Compass ${DOC_NAME[kind]}, ${month(c)} (cycle ${c.n})`;
+export const docTitle = (c, kind) => `Blindspot ${DOC_NAME[kind]}, ${month(c)} (cycle ${c.n})`;
 
 /** The page behind one stage (or the check-ins) of a cycle. It is only made once something is written in it. */
 export function openDoc(c, kind, headings) {
@@ -205,7 +205,7 @@ export function flush() {
 export function refreshDocs() { for (const [k, d] of docs) if (d.saver && !d.saver.pending()) docs.delete(k); }
 
 // ---------- tasks ----------
-/** Put an action in the "Compass" section of the task list you send things to. Resolves with { wbId, wbTitle }. */
+/** Put an action in the "Blindspot" section of the task list you send things to. Resolves with { wbId, wbTitle }. */
 export async function addAction(name, notes = '', date = null) {
   let wbId = targetId();
   if (!wbId) { wbId = (await createInbox()).id; setTarget(wbId); }
@@ -213,8 +213,9 @@ export async function addAction(name, notes = '', date = null) {
   try { raw = await drive.readFile(wbId); }
   catch (e) { if (e.status !== 404) throw e; wbId = (await createInbox()).id; setTarget(wbId); raw = scaffold('workbench', 'Tasks'); }
   const S = normalizeWorkbench(raw);
-  let g = S.groups.find(x => x.name === 'Compass');
-  if (!g) { g = newGroup(S.groups.length); g.name = 'Compass'; S.groups.push(g); }
+  let g = S.groups.find(x => x.name === 'Blindspot' || x.name === 'Compass');
+  if (!g) { g = newGroup(S.groups.length); g.name = 'Blindspot'; S.groups.push(g); }
+  g.name = 'Blindspot'; // the list's section had the old name
   const item = newItem(name.slice(0, 120));
   item.notes = notes;
   item.date = date;

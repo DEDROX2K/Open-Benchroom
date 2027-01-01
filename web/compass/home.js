@@ -1,4 +1,4 @@
-// Compass home, as a game (docs/GAME-FEEL.md): the figure and its six cards (body-map.js), then the other spaces, your
+// Blindspot home, as a game (docs/GAME-FEEL.md): the figure and its six cards (body-map.js), then the other spaces, your
 // story (past, present, future) and the links. The list of spaces is the user's first draft (2026-12-24); the ones without
 // `open` are not built yet and say "Soon".
 import { h, icon, toast } from '../ui.js';
@@ -85,7 +85,7 @@ export function createHome(on) {
     ].filter(Boolean));
     foot.replaceChildren(...[
       state.dates ? link('Dates and check-in day', 'calendar-check', on.timeline) : null,
-      link(state.paused ? 'Resume Compass' : 'Pause Compass', state.paused ? 'right' : 'pause', on.pause),
+      link(state.paused ? 'Resume Blindspot' : 'Pause Blindspot', state.paused ? 'right' : 'pause', on.pause),
       ...state.cycles.map(c => link(c.label, 'back', () => on.cycle(c.id))),
     ].filter(Boolean));
   }

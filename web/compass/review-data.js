@@ -1,5 +1,5 @@
-// Compass Review: the dated snapshots, and what the Review screen reads out of them. Pure, no DOM, no AI: tested in
-// test/review.test.js. Compass overwrites its values, so this list is the only history. It is only ever added to.
+// Blindspot Review: the dated snapshots, and what the Review screen reads out of them. Pure, no DOM, no AI: tested in
+// test/review.test.js. Blindspot overwrites its values, so this list is the only history. It is only ever added to.
 //
 // A snapshot is { id, key, at, v, base? }. `key` says what it is of; `v` is how it stood at `at`:
 //   fear/<id>          { heat, state }                     rating 1 to 5 (0: not rated) and place on the board

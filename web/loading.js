@@ -1,7 +1,7 @@
 // The loading screen (user's pictures, 2026-12-25): light (dark comes with dark mode), a traffic cone, eight dots that fill, a mark
 // that flickers beside LOADING and a
 // band of stripes. It wears the name of whatever is loading. The app is quick, so it shows only when there is a real wait
-// (or, going from Compass back to Benchroom, briefly over the switch).
+// (or, going from Blindspot back to Benchroom, briefly over the switch).
 import { h, icon } from './ui.js';
 import { play as sound } from './sound.js';
 import { game, late, show, away, still, BEAT } from './game.js';

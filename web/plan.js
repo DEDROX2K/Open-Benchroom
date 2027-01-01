@@ -88,7 +88,7 @@ export async function renderPlan(root, host, fileId) {
   let strip = null;
   const arrowed = (cls, label, run, text, mark) => h(`button.${cls}`, { type: 'button', 'aria-label': label, on: { click: run } }, text ? h('span', text) : null, h('span.pl-arrow', { html: icon(mark, 14) }));
   // the wallpaper stays from one question to the next; it is only built the first time
-  const wall = late(h('div.pl-wall', { 'aria-hidden': 'true' }));
+  const wall = late(h('div.bg-wall.pl-wall', { 'aria-hidden': 'true' }));
   async function buildWall() {
     show(wall);
     if (still()) return;

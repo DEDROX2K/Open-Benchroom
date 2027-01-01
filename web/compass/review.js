@@ -1,4 +1,4 @@
-// Compass Review: what has changed, in the user's own words and ratings, then and now. One view at a time and one button
+// Blindspot Review: what has changed, in the user's own words and ratings, then and now. One view at a time and one button
 // on. No AI, no network of its own, no scores and no verdicts: numbers, dates and the words as they were written.
 // Snapshots and sums: review-data.js. Played with the game-feel kit, under the same head as Fear and the Sector grid.
 import { h, icon, dropdown } from '../ui.js';
@@ -62,7 +62,7 @@ export function createReview(io) {
         `Cycles saved so far: ${saved.length}.`,
         !c ? 'Your first is saved after you start a cycle, write in it, and it ends.'
           : phaseOf(c) === 'ended' && hasCycle(io.history(), c) ? 'The next is saved when your next cycle ends.'
-            : `Cycle ${c.n} ends on ${dayOf(cycleEnd(c))}. Its words are saved the next time Compass is open after that.`));
+            : `Cycle ${c.n} ends on ${dayOf(cycleEnd(c))}. Its words are saved the next time Blindspot is open after that.`));
     } else {
       const byId = id => saved.find(s => s.key === id);
       if (!byId(chosen[0])) chosen[0] = saved[0].key;
@@ -144,7 +144,7 @@ export function createReview(io) {
       h('table.rv-table',
         h('thead', h('tr', h('th', { scope: 'col' }, 'Weeks'), h('th', { scope: 'col' }, 'Did'), h('th', { scope: 'col' }, 'Avoided'), h('th', { scope: 'col' }, 'Check-ins'))),
         h('tbody', [4, 8, 12].map(n => { const c = weekCounts(io.history(), n); return h('tr', h('th', { scope: 'row' }, `Last ${n}`), h('td', String(c.did)), h('td', String(c.avoided)), h('td', String(c.checkins))); }))),
-      h('p.rv-note', `Did: check-ins with something written under “${did.text}” Avoided: check-ins with something written under “${avoided.text}” Compass counts them and does not read what they say.`),
+      h('p.rv-note', `Did: check-ins with something written under “${did.text}” Avoided: check-ins with something written under “${avoided.text}” Blindspot counts them and does not read what they say.`),
     ];
   }
 

@@ -1,5 +1,5 @@
 // The game-feel kit (docs/GAME-FEEL.md): one thing at a time, nothing pops in, words form one by one, rows of squares that
-// fill and blink. Used by the sign-in page and the way into Compass. Styles in game.css.
+// fill and blink. Used by the sign-in page and the way into Blindspot. Styles in game.css.
 import { h, icon } from './ui.js';
 import { moveIcon } from './icon-life.js';
 
@@ -146,7 +146,7 @@ export function game() {
   };
 }
 
-/** The head every remade screen wears, as in Compass: an end block, the title, a long white bar and the little squares. */
+/** The head every remade screen wears, as in Blindspot: an end block, the title, a long white bar and the little squares. */
 export function screenHead(title, ...bar) {
   const pattern = '110011001100001100110011';
   return h('header.gh', h('i.gh-end', { 'aria-hidden': 'true' }), h('h1.gh-title', title), h('div.gh-bar', bar),

@@ -1,4 +1,4 @@
-// Compass: the second side of the app. It slides in beside Benchroom under the same top bar, and keeps its own place,
+// Blindspot: the second side of the app. It slides in beside Benchroom under the same top bar, and keeps its own place,
 // so going back and forth loses nothing on either side.
 import { h, icon, dropdown, toast } from '../ui.js';
 import { clip } from '../icon-life.js';
@@ -58,19 +58,19 @@ export function installCompass(host) {
   const scrolls = {}, seen = new Map(), timers = new Map(), openPeriods = new Set([1]), proposals = { list: [], busy: false };
 
   const status = h('span.cm-status');
-  const nav = h('nav.cm-nav', { 'aria-label': 'Compass screens' });
+  const nav = h('nav.cm-nav', { 'aria-label': 'Blindspot screens' });
   const pauseBtn = h('button.btn.sm.ghost', { type: 'button', on: { click: () => { S.data.paused = !S.data.paused; store.saveSettings(); pokeNotify(); render(); } } });
   const body = h('div.cm-body');
-  // the way back on the plain screens: to Compass home, and from there to Benchroom
-  const headBack = h('button.btn.sm.ghost', { type: 'button', on: { click: () => (atTop() ? toBenchroom() : go('home', { cycle: '' })) } }, h('span', { html: icon('chevron-left', 14) }), h('span', 'Compass home'));
+  // the way back on the plain screens: to Blindspot home, and from there to Benchroom
+  const headBack = h('button.btn.sm.ghost', { type: 'button', on: { click: () => (atTop() ? toBenchroom() : go('home', { cycle: '' })) } }, h('span', { html: icon('chevron-left', 14) }), h('span', 'Blindspot home'));
   const atTop = () => view.screen === 'home' || !!S.data.paused;
   const scroller = h('div.cm-scroll', h('div.cm-col',
     h('header.cm-head',
       headBack,
-      h('h1', 'Compass'), status, pauseBtn),
+      h('h1', 'Blindspot'), status, pauseBtn),
     nav, body));
   const drawer = h('aside.cm-lib', { 'aria-label': 'Card library', hidden: true });
-  const safety = h('div.cm-safety', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Compass is paused', hidden: true });
+  const safety = h('div.cm-safety', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Blindspot is paused', hidden: true });
   const side = h('div.cm-side', { inert: true }, scroller, drawer, safety);
   // the styles need to know a file is open; asked of :has() it slowed every page in the app
   new MutationObserver(() => document.body.classList.toggle('cm-tc', !!side.querySelector('.tc'))).observe(side, { childList: true, subtree: true });
@@ -80,10 +80,10 @@ export function installCompass(host) {
   const side_ = (name, pic, go) => h('button.cm-side-btn', { type: 'button', title: name, 'aria-label': name, on: { click: go } },
     h('span.cm-side-pic', { 'aria-hidden': 'true', html: pic }));
   const toBench = side_('Benchroom', logoSvg({ height: 14, fill: 'currentColor' }), () => { if (open) toBenchroom(); });
-  const toCompass = side_('Compass', icon('compass', 14), () => { if (!open) enterCompass(); });
-  const toggle = h('div.cm-toggle', { role: 'group', 'aria-label': 'Benchroom or Compass' }, toBench, toCompass);
+  const toCompass = side_('Blindspot', icon('compass', 14), () => { if (!open) enterCompass(); });
+  const toggle = h('div.cm-toggle', { role: 'group', 'aria-label': 'Benchroom or Blindspot' }, toBench, toCompass);
   document.querySelector('header.chrome .bell')?.before(toggle);
-  // the house goes home on whichever side you are: on Compass's, it is Compass's home (asked before the bar's own handler)
+  // the house goes home on whichever side you are: on Blindspot's, it is Blindspot's home (asked before the bar's own handler)
   document.querySelector('header.chrome .bar-mark')?.addEventListener('click', e => {
     if (!open) return;
     e.stopImmediatePropagation();
@@ -116,7 +116,7 @@ export function installCompass(host) {
 
   // "No", or Escape, on the way in: back to the home it was started from
   function leaveIntro() { endIntro(); render(); }
-  // the Compass button always lands on the home; a notification or a reload keeps its own screen
+  // the Blindspot button always lands on the home; a notification or a reload keeps its own screen
   function enterCompass() { view = { ...view, screen: 'home', cycle: '' }; saveView(); home?.el.remove(); tune('Settle'); show(toCompass); } // taken off so it arrives afresh
   // `from`: the button pressed, if one was: the switch is then made behind the welcome cut; without one it is simply there
   async function show(from) {
@@ -125,20 +125,20 @@ export function installCompass(host) {
       document.body.classList.add('compass-open'); side.inert = false; document.getElementById('app').inert = true; paintToggle();
       render();
     };
-    if (from) welcomeCut(arrive, { name: 'Welcome to Compass' }); else arrive();
+    if (from) welcomeCut(arrive, { name: 'Welcome to Blindspot' }); else arrive();
     store.refreshDocs();
-    if (!started) load().catch(e => { if (!(e instanceof auth.AuthError)) toast(`Compass couldn’t load: ${e.message}`); });
+    if (!started) load().catch(e => { if (!(e instanceof auth.AuthError)) toast(`Blindspot couldn’t load: ${e.message}`); });
     hold(view.screen);
   }
-  // Compass's files are read once. A screen opened before they are here waits for them behind the loading screen.
+  // Blindspot's files are read once. A screen opened before they are here waits for them behind the loading screen.
   let arriving = null;
   function load() {
     started = true;
     arriving = store.load().catch(e => { started = false; throw e; }).finally(() => { arriving = null; snapshotWords(); });
     return arriving;
   }
-  const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', feelings: 'Feeling Ladder', ladder: 'Worst-Case Ladder', sides: 'Light and shadow', energy: 'Energy Ledger', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', map: 'Throughline', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
-  const hold = screen => { if (arriving && !intro) waiting(TITLES[screen] || 'Compass', arriving, { back: () => close() }).catch(() => {}); };
+  const TITLES = { home: 'Blindspot', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', feelings: 'Feeling Ladder', ladder: 'Worst-Case Ladder', sides: 'Light and shadow', energy: 'Energy Ledger', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', map: 'Throughline', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
+  const hold = screen => { if (arriving && !intro) waiting(TITLES[screen] || 'Blindspot', arriving, { back: () => close() }).catch(() => {}); };
   const toBenchroom = () => close(toBench);
   function close(from) {
     if (!open) return;
@@ -181,7 +181,7 @@ export function installCompass(host) {
       h('p.cm-line', h('b', line.name), h('span', line.number)),
       h('p', 'If you are in immediate danger, call your local emergency number.'),
       h('div.cm-acts',
-        h('button.btn', { type: 'button', on: { click: () => close() } }, 'Leave Compass'),
+        h('button.btn', { type: 'button', on: { click: () => close() } }, 'Leave Blindspot'),
         h('button.btn.ghost', { type: 'button', on: { click: () => { localStorage.removeItem(HOLD); safety.hidden = true; } } }, 'I want to carry on'))));
     safety.hidden = false;
   }
@@ -742,7 +742,7 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
           save();
         },
         aiReady: () => !example && aiReady(host) && !S.data.paused, suggest: suggestLinks,
-        // the one next action goes to the task list, under Compass
+        // the one next action goes to the task list, under Blindspot
         sendStep: (text, notes, date) => store.addAction(text, notes, date), keepStep: step => { data().step = step; save(); }, setBorn: born => { data().born = born; save(); },
         openTasks: wbId => host.navigate(`#/workbench/${encodeURIComponent(wbId)}`),
       });
@@ -870,8 +870,8 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     if (screen !== 'compare' && compare) { compare.destroy(); compare = null; }
     if (screen !== 'rehearse' && rehearsal) { rehearsal.destroy(); rehearsal = null; }
     paintStatus(); paintToggle();
-    headBack.lastChild.textContent = atTop() ? 'Benchroom' : 'Compass home';
-    pauseBtn.textContent = S.data.paused ? 'Resume Compass' : 'Pause Compass';
+    headBack.lastChild.textContent = atTop() ? 'Benchroom' : 'Blindspot home';
+    pauseBtn.textContent = S.data.paused ? 'Resume Blindspot' : 'Pause Blindspot';
     const TAB_ICONS = { home: 'home', timeline: 'timeline', past: 'story-past', present: 'story-present', future: 'story-future', checkin: 'calendar-check' };
     const tabs = [['home', 'Home'], ['timeline', 'Timeline'], ...STAGES.map(s => [s, STAGE_NAMES[s]]), ['checkin', 'Check-in']];
     nav.replaceChildren(...tabs.map(([id, label]) => h('button.cm-tab' + (screen === id ? '.on' : ''), { type: 'button', disabled: !c && id !== 'home', 'aria-current': screen === id ? 'page' : null, on: { click: () => go(id, id === 'checkin' ? { week: '' } : {}) } }, h('span', { html: icon(TAB_ICONS[id], 14) }), label)));
@@ -879,7 +879,7 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     drawer.hidden = !lib; side.classList.toggle('with-lib', lib);
     // keep the writing cursor where it was when the screen is rebuilt
     const at = document.activeElement, mark = side.contains(at) && at.matches('textarea, input') ? { label: at.getAttribute('aria-label'), from: at.selectionStart, to: at.selectionEnd } : null;
-    if (S.data.paused) body.replaceChildren(h('h2', 'Compass is paused'), h('p.cm-lead', 'Nothing is asked and no check-in will alert you. Everything you wrote is kept.'), h('div.cm-acts', h('button.btn.primary', { type: 'button', on: { click: () => pauseBtn.click() } }, 'Resume')));
+    if (S.data.paused) body.replaceChildren(h('h2', 'Blindspot is paused'), h('p.cm-lead', 'Nothing is asked and no check-in will alert you. Everything you wrote is kept.'), h('div.cm-acts', h('button.btn.primary', { type: 'button', on: { click: () => pauseBtn.click() } }, 'Resume')));
     else if (screen === 'timeline') timelineScreen(c);
     else if (screen === 'home') homeScreen(c, seq);
     else if (screen === 'loop') loopScreen();
@@ -905,7 +905,7 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
   // ---------- alerts: the same notifications panel on both sides ----------
   addNoticeSource(() => {
     const due = dueCheckin(S.data);
-    return due ? [{ id: `compass/${due.cycle.id}/${due.week.key}`, title: 'Weekly check-in', meta: `Compass · ${when(due.week.at)}`, run: () => { view = { ...view, screen: 'checkin', cycle: '', week: due.week.key }; saveView(); open ? render() : show(); } }] : [];
+    return due ? [{ id: `compass/${due.cycle.id}/${due.week.key}`, title: 'Weekly check-in', meta: `Blindspot · ${when(due.week.at)}`, run: () => { view = { ...view, screen: 'checkin', cycle: '', week: due.week.key }; saveView(); open ? render() : show(); } }] : [];
   });
   let lastDue = '';
   function tick() {
@@ -913,7 +913,7 @@ skipDay: () => { const d = new Date(`${data().started || ymd(new Date())}T12:00`
     if (id !== lastDue) { lastDue = id; pokeNotify(); }
     if (id && remindersOn() && localStorage.getItem(REMINDED) !== id) {
       localStorage.setItem(REMINDED, id);
-      try { new Notification('Compass', { body: 'Your weekly check-in is open.', tag: 'compass-checkin' }); } catch { /* the browser may refuse */ }
+      try { new Notification('Blindspot', { body: 'Your weekly check-in is open.', tag: 'compass-checkin' }); } catch { /* the browser may refuse */ }
     }
   }
 

@@ -17,7 +17,7 @@ export const BUTTONS = [
   [/^Day$/, 'day'], [/^Week$/, 'week'], [/^3 days$/, 'three-days'], [/^Month$/, 'month'], [/^List$/, 'list'], [/^New block$|^Add\b|^New\b/, 'plus'],
   [/model$/i, 'model'], [/^Cancel$|^Close$|^Not now$/, 'x'], [/^Save|^Done$|^OK$|^Confirm$/, 'check'], [/^Delete|^Remove/, 'trash'],
   [/^Undo$/, 'undo'], [/^Rename$|^Edit$/, 'edit'], [/^Open\b|^Go\b|^Start\b|^Next$|^Continue$/, 'right'], [/^Back$/, 'back'],
-  [/^Skip/, 'step'], [/^Files$/, 'file'], [/^Folders$/, 'folder'], [/^Pause Compass$/, 'pause'], [/^Resume Compass$/, 'right'], [/^No$/, 'x'], [/^Show me$/, 'check'], [/^Copy/, 'copy'], [/^Import/, 'folder-open'], [/^Retry|^Try again|^Reload/, 'retry'], [/^Send$/, 'send'],
+  [/^Skip/, 'step'], [/^Files$/, 'file'], [/^Folders$/, 'folder'], [/^Pause Blindspot$/, 'pause'], [/^Resume Blindspot$/, 'right'], [/^No$/, 'x'], [/^Show me$/, 'check'], [/^Copy/, 'copy'], [/^Import/, 'folder-open'], [/^Retry|^Try again|^Reload/, 'retry'], [/^Send$/, 'send'],
   [/^Download/, 'download'], [/^Sign in/, 'user'], [/^Ask\b/, 'ask'], [/^Pin\b/, 'pin'], [/^Star\b/, 'star'],
 ];
 

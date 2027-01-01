@@ -1,6 +1,6 @@
 // What you wrote is kept on this computer until Drive has it (user, 2026-12-30: a list of tasks was lost to a sign-in
 // that had run out and a reload). keep() before sending, sent() when Drive answers, recover() when the file is opened.
-// Pages, Calendar, Notes and Compass keep their own copies; this is for tasks, boards, plans and quotes.
+// Pages, Calendar, Notes and Blindspot keep their own copies; this is for tasks, boards, plans and quotes.
 
 const KEY = id => `benchroom.unsent.${id}`;
 const read = id => { try { return JSON.parse(localStorage.getItem(KEY(id))); } catch { return null; } };

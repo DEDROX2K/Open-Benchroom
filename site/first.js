@@ -8,7 +8,7 @@ import { figure } from './figure.js';
 
 const SIDES = [
   { cls: 'bench', name: 'Benchroom', href: '#pages', text: 'For getting the week done—tasks, boards, a shared calendar, quotes, and an always-reachable local AI—built to keep you moving without cloud lock-in.' },
-  { cls: 'compass', name: 'Compass', href: '#compass', text: 'For deciding what actually deserves your life. Reflection across past, present, and future, fears, habits, life sectors, and weekly check-ins that work offline with zero AI required and feed straight back into Benchroom as tasks.' },
+  { cls: 'compass', name: 'Blindspot', href: '#blindspot', text: 'For deciding what actually deserves your life. Reflection across past, present, and future, fears, habits, life sectors, and weekly check-ins that work offline with zero AI required and feed straight back into Benchroom as tasks.' },
 ];
 
 // ---------- the sheet, on the frame's own numbers: 2000 across, from 200 down ----------
@@ -40,9 +40,7 @@ function sides() {
   runs.setAttribute('class', 'xo-runs'); runs.setAttribute('aria-hidden', 'true');
   runs.innerHTML = SIDES.map(s => `<g class="${s.cls}"><path class="gm-later" pathLength="1"/></g>`).join('');
   const stage = h('div.xo-stage', sheet, fig.el, wires, marks, cards.map(c => c.el), runs);
-  const chevrons = () => h('span', { html: '<svg viewBox="0 0 39 14" width="39" height="14" aria-hidden="true"><path fill="currentColor" d="M0 0h3v4h2v4h2V4h2V0h3v5h-2v4H8v5H4V9H2V5H0zM13 0h3v4h2v4h2V4h2V0h3v5h-2v4h-2v5h-4V9h-2V5h-2zM26 0h3v4h2v4h2V4h2V0h3v5h-2v4h-2v5h-4V9h-2V5h-2z"/></svg>' });
-  const next = h('a.xo-next', { href: '#pages', 'aria-label': 'Scroll to look inside' }, chevrons(), chevrons(), chevrons(), chevrons());
-  const el = h('section.xo-two', { id: 'sides', 'aria-label': 'The two sides' }, stage, next);
+  const el = h('section.xo-two', { id: 'sides', 'aria-label': 'The two sides' }, stage);
 
   // narrow: the cards sit under the figure, and each line goes out to a side of the screen and down it to its card
   function route() {
@@ -78,9 +76,7 @@ function sides() {
       arrive(c.body); await beat(2);
       await type(c.list, 6);
     }));
-    arrive(next);
   }
-  late(next);
   return { el, play };
 }
 

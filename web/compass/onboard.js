@@ -34,7 +34,7 @@ const SHAPES = [
 /** Past, present, future, in that order. */
 export const STAGE_SHAPES = SHAPES.map(([, shape]) => shape);
 
-/** `onNo()` leaves Compass, `onName(name)` keeps the name, `onDone()` opens Throughline. Returns { el, destroy }. */
+/** `onNo()` leaves Blindspot, `onName(name)` keeps the name, `onDone()` opens Throughline. Returns { el, destroy }. */
 export function startOnboarding({ name = '', onNo, onName, onDone }) {
   const el = h('div.ob');
   let screen = null, who = name, agreed = false;

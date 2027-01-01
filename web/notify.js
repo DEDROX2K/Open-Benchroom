@@ -47,7 +47,7 @@ const notices = [];
 export const recentNotices = () => notices;
 export function addNotice(text, href = '') { notices.unshift({ at: Date.now(), text, href }); notices.length = Math.min(notices.length, 15); changed(); }
 
-// ---------- other things waiting (Compass's check-in) ----------
+// ---------- other things waiting (Blindspot's check-in) ----------
 const sources = new Set();
 /** A source returns [{ id, title, meta, run }]; it shows in the same panel and makes the bell blink. */
 export const addNoticeSource = fn => { sources.add(fn); changed(); };

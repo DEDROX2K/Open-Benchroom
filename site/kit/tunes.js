@@ -6,7 +6,7 @@ export const TUNES = {
     ['Nailed it', 'two clicks and a lift', [['select', 0], ['select', 70, 4], ['like', 150, 7]]],
     ['Filed', 'paper, knock, tick', [['swipe', 0], ['drop', 100], ['tick', 180, 7]]],
   ],
-  'Going to Compass': [
+  'Going to Blindspot': [
     ['Settle', 'three soft steps down', [['progress', 0, 7], ['progress', 90, 3], ['progress', 180, -5]]],
     ['Breathe in', 'two low swells', [['expand', 0, -12], ['expand', 130, -5]]],
     ['Needle', 'ticks slowing to a knock', [['tick', 0], ['tick', 60, -3], ['tick', 150, -7], ['drop', 270]]],

@@ -18,7 +18,7 @@ const MENUS = [
     { text: 'Pages', icon: 'file', href: '#pages' }, { text: 'Tasks', icon: 'list', href: '#tasks' }, { text: 'Board', icon: 'canvas', href: '#board' },
   ] },
   { shape: 'frame', title: 'About you', name: 'About you and this place', rows: [
-    { text: 'Compass', icon: 'compass', href: '#compass' }, { text: 'Your files', icon: 'folder', href: '#yours' },
+    { text: 'Blindspot', icon: 'compass', href: '#blindspot' }, { text: 'Your files', icon: 'folder', href: '#yours' },
     { text: 'The feel', icon: 'sparkles', href: '#feel' }, { text: 'Questions', icon: 'ask', href: '#faq' },
   ] },
 ];

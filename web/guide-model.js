@@ -7,10 +7,10 @@ export const INTROS = {
   home: [
     { text: 'This is Home. Everything you make is kept here.', at: '.home-files', mark: 'zoom' },
     { text: 'Make a plan, a task list, a page or a board from here.', at: '.hm-glyph', mark: 'brackets' },
-    { text: 'And this is Compass, the other side: the part about you.', at: '.cm-toggle', mark: 'arrow' },
+    { text: 'And this is Blindspot, the other side: the part about you.', at: '.cm-toggle', mark: 'arrow' },
   ],
   compass: [
-    { text: 'This is Compass. Each card round the figure is a way in.', at: '.cmb-card', mark: 'zoom' },
+    { text: 'This is Blindspot. Each card round the figure is a way in.', at: '.cmb-card', mark: 'zoom' },
     { text: 'Throughline joins what happened, what it cost and what comes next.', at: '.cmh-map', mark: 'brackets' },
   ],
   workbench: [

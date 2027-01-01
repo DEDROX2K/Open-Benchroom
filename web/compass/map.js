@@ -1013,7 +1013,7 @@ export function createMap(io) {
       if (!s) return closePanel();
       showPanel([
         head('One next step'), h('h3.nm-ask', s.text),
-        h('p.nm-quiet', `By ${dayText(s.date)}. It is in your tasks, under Compass.`),
+        h('p.nm-quiet', `By ${dayText(s.date)}. It is in your tasks, under Blindspot.`),
         get(s.id) ? h('p.nm-flip', h('span', 'From '), jump(s.id)) : null,
         h('div.nm-acts', act('list', 'Open in Tasks', () => io.openTasks(s.wbId), '.go'), act('right', 'Choose another', () => choose())),
       ]);

@@ -372,7 +372,7 @@ auth.onAsk(lock);
     return;
   }
   // Signed in: start the app. If that takes a while, the loading screen covers the wait.
-  await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Compass' : 'Benchroom', first ? start : start(), first ? { after: 0, least: 2000 } : { after: 600, unless: () => $('#app').childElementCount > 0 });
+  await waiting(localStorage.getItem('benchroom.side') === 'compass' ? 'Blindspot' : 'Benchroom', first ? start : start(), first ? { after: 0, least: 2000 } : { after: 600, unless: () => $('#app').childElementCount > 0 });
   offerFullscreen();
   installTyping();
 })();
@@ -400,6 +400,6 @@ async function start() {
   }
   watchSignIn();
   await route();
-  // Compass is part of the web app too. On a computer its module switch in Settings can turn it off.
+  // Blindspot is part of the web app too. On a computer its module switch in Settings can turn it off.
   if (!inPane && (host.state.serverless || host.has('compass'))) installCompass(host);
 }

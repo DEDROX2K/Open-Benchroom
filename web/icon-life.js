@@ -68,14 +68,10 @@ export const clip = (name, { size = 21, loop = false } = {}) => `<px-clip name="
 const TICKS = 'M0 1H1V2H0ZM0 3H1V4H0ZM0 5H1V6H0Z', LINE = y => `M2 ${y}H7V${y + 1}H2Z`;
 const CARDS = ['M0 0H3V7H0Z', 'M4 0H7V3H4Z', 'M4 4H7V7H4Z'], HOLES = ['M2 1H1V6H2Z', 'M6 1H5V2H6Z', 'M6 5H5V6H6Z'];
 const board = lit => CARDS.map((card, i) => card + (i === lit ? '' : HOLES[i])).join('');
-// the Compass mark isn't on the grid, so its needle is turned here
-const RING = 'M2 0H5V1H2ZM1 1H2V2H1ZM5 1H6V2H5ZM0 2H1V5H0ZM6 2H7V5H6ZM1 5H2V6H1ZM5 5H6V6H5ZM2 6H5V7H2Z';
-const NEEDLES = ['M2 4H3V5H2ZM3 3H4V4H3ZM4 2H5V3H4Z', 'M3 2H4V5H3Z', 'M2 2H3V3H2ZM3 3H4V4H3ZM4 4H5V5H4Z', 'M2 3H5V4H2Z'];
 const MOTIONS = {
   ...HOVER,
   ...HAND_MOTIONS,
   'benchroom-face': FACE_BLINK,
-  compass: [[160, 160, 160, 160], [NEEDLES[1], NEEDLES[2], NEEDLES[3], NEEDLES[0]].map(n => RING + n)],
   list: [[160, 160, 160], [TICKS + LINE(1), TICKS + LINE(1) + LINE(3), TICKS + LINE(1) + LINE(3) + LINE(5)]],
   canvas: [[160, 160, 160], [board(0), board(1), board(2)]],
 };
@@ -87,7 +83,7 @@ function motion(svg, data) {
   svg.setAttribute('viewBox', data[2] || '0 0 7 7');
   running.set(svg, play(path, data, { done: () => { path.setAttribute('d', was); svg.setAttribute('viewBox', box); running.delete(svg); } }));
 }
-/** Play an icon's own motion now, without a pointer (the Compass game shows its buttons off). */
+/** Play an icon's own motion now, without a pointer (the Blindspot game shows its buttons off). */
 export const moveIcon = svg => { const data = MOTIONS[svg?.dataset.i]; if (data) motion(svg, data); };
 function nudge(svg) {
   if (calm) return;

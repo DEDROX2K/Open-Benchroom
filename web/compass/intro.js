@@ -1,11 +1,11 @@
-// The way into Compass (user's pictures, 2026-12-24), played with the game-feel kit (../game.js, docs/GAME-FEEL.md).
+// The way into Blindspot (user's pictures, 2026-12-24), played with the game-feel kit (../game.js, docs/GAME-FEEL.md).
 // No timer: the 30 minutes are only asked about, so the person notices them.
 import { h } from '../ui.js';
 import { game, late, show } from '../game.js';
 
 const QUESTION = 'Do you have strict 30mins to sit and write about correcting your life?';
 
-/** `onNo()` leaves Compass; `onName(name)` is called once the name is sent. Returns { el, destroy }. */
+/** `onNo()` leaves Blindspot; `onName(name)` is called once the name is sent. Returns { el, destroy }. */
 export function startIntro({ name = '', onNo, onName }) {
   const g = game(), { beat, alive } = g;
 

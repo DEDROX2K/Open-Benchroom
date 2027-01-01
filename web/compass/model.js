@@ -1,4 +1,4 @@
-// Compass's dates, weeks and documents. Pure, no DOM: tested in test/compass.test.js.
+// Blindspot's dates, weeks and documents. Pure, no DOM: tested in test/compass.test.js.
 import { emptyCalibration } from './traits.js';
 import { emptySectors } from './sectors-data.js';
 import { emptyTimeline, mergeTimeline } from './life-data.js';

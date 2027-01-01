@@ -66,11 +66,11 @@ history.scrollRestoration = 'manual';
 $('[data-welcome]').addEventListener('click', () => { history.replaceState(null, '', location.pathname); location.reload(); });
 let openHero = () => {}, openCompass = () => {};
 
-// ---------- two sides: Benchroom and Compass, one shown at a time ----------
+// ---------- two sides: Benchroom and Blindspot, one shown at a time ----------
 // "Your files", "Set up" and the end belong to both, so going to one of them stays on the side you are on.
 function setSide(hash) {
   const root = document.documentElement;
-  const side = ['#compass', '#compass-look'].includes(hash) ? 'compass' : ['#yours', '#setup', '#faq'].includes(hash) ? root.dataset.side || 'bench' : 'bench';
+  const side = ['#blindspot', '#compass-look'].includes(hash) ? 'compass' : ['#yours', '#setup', '#faq'].includes(hash) ? root.dataset.side || 'bench' : 'bench';
   root.dataset.side = side;
   if (side === 'compass') openCompass();
   for (const a of $$('.sides a')) a.dataset.side === side ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
@@ -78,16 +78,16 @@ function setSide(hash) {
 /** Show the side a link belongs to, then go there: a side starts at the top, anything else at its own heading. */
 function go(hash) {
   setSide(hash);
-  if (hash === '#top' || hash === '#compass' || !hash) scrollTo({ top: 0 });
+  if (hash === '#top' || hash === '#blindspot' || !hash) scrollTo({ top: 0 });
   else document.getElementById(hash === '#compass-look' ? 'compass' : hash.slice(1))?.scrollIntoView();
 }
 function visit(hash) {
-  if (hash === '#compass' && document.documentElement.dataset.side !== 'compass') tune('Settle'); // going to Compass
+  if (hash === '#blindspot' && document.documentElement.dataset.side !== 'compass') tune('Settle'); // going to Blindspot
   if (location.hash !== hash) history.pushState(null, '', hash);
   // changing sides is made behind the welcome cut, as in the app
   const from = document.documentElement.dataset.side;
-  const to = hash === '#compass' || hash === '#compass-look' ? 'compass' : ['#yours', '#setup', '#faq'].includes(hash) ? from : 'bench';
-  if (to !== from) welcomeCut(() => go(hash), { name: to === 'compass' ? 'Welcome to Compass' : 'Welcome to Benchroom' });
+  const to = hash === '#blindspot' || hash === '#compass-look' ? 'compass' : ['#yours', '#setup', '#faq'].includes(hash) ? from : 'bench';
+  if (to !== from) welcomeCut(() => go(hash), { name: to === 'compass' ? 'Welcome to Blindspot' : 'Welcome to Benchroom' });
   else go(hash);
 }
 addEventListener('click', e => {
@@ -120,9 +120,10 @@ addEventListener('scroll', () => {
   pager.forEach(b => b.classList.toggle('hit', b === button));
   setTimeout(() => button.classList.remove('hit'), 480);
 }, { passive: true });
+if (location.hash === '#compass') history.replaceState(null, '', '#blindspot'); // a link from before the new name
 go(location.hash);
 
-// ---------- the Compass spaces, as the app lists them; the ones not built say Soon ----------
+// ---------- the Blindspot spaces, as the app lists them; the ones not built say Soon ----------
 const GROUPS = [
   ['Start here', [['Calibration', 'Sixty statements about you, in five stops, drawn as a five-trait map.', true]]],
   ['Notice what repeats', [['Loop Map', 'Habit, trigger, and the lie that keeps it going.', true], ['Weather Log', 'The feeling you had, hour by hour.'], ['Body Map', 'Where you feel it, and what it is.'], ['Energy Ledger', 'What drained you and what restored you.', true]]],
