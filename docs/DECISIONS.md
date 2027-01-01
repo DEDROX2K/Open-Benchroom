@@ -426,3 +426,5 @@ at once, with no leaving animation.
 - 2027-01-01 (user): the heart on the new model screen was not liked: back to the three trays of squares.
 
 - 2027-01-01 (user): the new model screen (three trays of squares) is in Settings → AI and model and off the motion bench; the old bay with the heart (`model-stage.js`) is removed. The motion bench's top switches are icons, not words.
+
+- 2027-01-01 (user): every hover hint is Y16 at 40ms a word, laid out whole and filled left to right; it no longer grows from its middle.

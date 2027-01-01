@@ -1,10 +1,13 @@
 // Hints: anything with a title="..." (or data-tip="...") shows our own small bubble in the mono font instead of the browser's.
-// Its background wraps the words line by line (text-tag.js), as all floating words do.
+// Its background wraps the words line by line (text-tag.js), as all floating words do. The words land one every 40ms,
+// left to right, each already in its place, so nothing jumps and the bubble never grows from its middle (user, 2027-01-01).
 // One listener for the whole page; it also sees into the shadow roots (the task list lives in one).
 
 import { textTag } from './text-tag.js';
 
-let bubble = null, words = null, timer = 0, current = null;
+const BEAT = 40;
+
+let bubble = null, words = null, timer = 0, landing = 0, current = null;
 
 const textOf = el => {
   const t = el.getAttribute('title');
@@ -20,22 +23,33 @@ const holder = e => {
 };
 
 function hide() {
-  clearTimeout(timer); current = null;
+  clearTimeout(timer); clearTimeout(landing); current = null;
   if (bubble) bubble.classList.remove('on');
 }
 function show(el) {
   const text = textOf(el);
   if (!text || !el.isConnected) return;
   if (!bubble) { bubble = document.createElement('div'); bubble.className = 'ob-tip'; bubble.setAttribute('role', 'tooltip'); words = textTag(); bubble.append(words); document.body.append(bubble); }
-  words.text.textContent = text;
+  // the whole hint is laid out at once and placed; only then do its words show, one by one
+  clearTimeout(landing);
+  const parts = text.split(/(\s+)/).filter(Boolean).map(part => {
+    if (!part.trim()) return document.createTextNode(part);
+    const word = document.createElement('span'); word.textContent = part; word.className = 'tt-wait';
+    return word;
+  });
+  words.text.replaceChildren(...parts);
   bubble.style.left = '0px'; bubble.style.top = '0px';
   const r = el.getBoundingClientRect(), b = bubble.getBoundingClientRect(), gap = 8, m = 8;
   const below = r.bottom + gap + b.height <= innerHeight - m;
   const x = Math.min(innerWidth - b.width - m, Math.max(m, r.left + r.width / 2 - b.width / 2));
   bubble.style.left = `${Math.round(x)}px`;
   bubble.style.top = `${Math.round(below ? r.bottom + gap : Math.max(m, r.top - gap - b.height))}px`;
-  bubble.style.transformOrigin = below ? '50% 0' : '50% 100%';
   bubble.classList.add('on');
+  const waiting = parts.filter(p => p.className === 'tt-wait'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function land() {
+    do waiting.shift()?.classList.remove('tt-wait'); while (still && waiting.length);
+    if (waiting.length) landing = setTimeout(land, BEAT);
+  })();
   dispatchEvent(new CustomEvent('ob-sound', { detail: 'tooltip' }));
 }
 

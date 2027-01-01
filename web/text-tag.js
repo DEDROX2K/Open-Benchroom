@@ -9,6 +9,7 @@ function linesOf(host, el, padX, padY) {
   const base = host.getBoundingClientRect(), sx = base.width / host.offsetWidth || 1, sy = base.height / host.offsetHeight || 1, range = document.createRange(), rows = [];
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (node.parentElement.closest('.tt-wait')) continue; // still to come: it holds its place, with nothing behind it
     // word by word: the space left at the end of a wrapped line is no part of its width
     for (const word of node.data.matchAll(/\S+/g)) {
       range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
@@ -38,7 +39,7 @@ export function textTag(words = '', { padX = 8, padY = 4 } = {}) {
   el.insertAdjacentHTML('afterbegin', '<svg class="tt-bg" width="1" height="1" aria-hidden="true"><path/></svg>');
   const path = el.querySelector('path');
   const draw = () => path.setAttribute('d', tagPath(linesOf(el, text, padX, padY)));
-  new MutationObserver(draw).observe(text, { childList: true, characterData: true, subtree: true });
+  new MutationObserver(draw).observe(text, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   new ResizeObserver(draw).observe(el);
   document.fonts.ready.then(draw);
   el.text = text;
