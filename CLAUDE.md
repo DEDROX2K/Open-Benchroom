@@ -26,6 +26,9 @@ The spec is `docs/BUILD_SPEC.md`. Read section 0 (builder rules) before changing
 - **A selected thing wears marching ants** (user, 2026-12-30: a rule): choosing a card or anything like it puts the
   walking dashes round it (`.march` in `web/ds.css`), not a solid outline or a glow. A card just made on a canvas or
   calendar arrives by zoom rectangles, 30ms a frame (`web/zoom-rects.js`).
+- **The change happens with the lines** (user, 2027-01-01: a rule): whatever zoom rectangles, brackets or any other
+  lines are announcing (a screen, a button's label, a card, a number) changes while they are still moving, in step with
+  them. Never lines first and the change afterwards.
 - **One node component** (user, 2026-12-30: a rule): wherever two things are joined by a line, it is `web/wires.js`,
   Throughline's wires (4px line, cut corners, a square at each end, a block that walks it), in the colour of what it
   joins and shown all the time, not only on hover. Never draw a connector of your own; if the component can't do what

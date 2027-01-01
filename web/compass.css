@@ -1,9 +1,20 @@
-/* Compass, the second side of the app: the same top bar and the same quiet style as Home. It slides in from the right
-   while Benchroom slides out to the left, in the app's three hard steps. */
-.cm-side { position: fixed; top: var(--chrome-h, 46px); left: 0; right: 0; bottom: 0; z-index: 55; background: #EDEDEF; color: var(--ds-ink); transform: translateX(100%); visibility: hidden; transition: transform .36s steps(3, end), visibility .36s steps(3, end); }
-body.compass-open .cm-side { transform: none; visibility: visible; }
-body #app { transition: left .18s steps(3, end), transform .36s steps(3, end), visibility .36s steps(3, end); }
-body.compass-open #app { transform: translateX(-100%); visibility: hidden; }
+/* Compass, the second side of the app: the same top bar and the same quiet style as Home. It opens out of the button
+   through blinds (web/switch-motion.js). */
+.cm-side { position: fixed; top: var(--chrome-h, 46px); left: 0; right: 0; bottom: 0; z-index: 55; background: #EDEDEF; color: var(--ds-ink); visibility: hidden; }
+body.compass-open .cm-side { visibility: visible; }
+body #app { transition: left .18s steps(3, end); }
+body.compass-open #app { visibility: hidden; }
+/* the switch: the old side's picture stays put under the new one, which switch-motion.js opens */
+html.cm-switching::view-transition-group(*), html.cm-switching::view-transition-old(*), html.cm-switching::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+.switch-corner, .switch-edge, .switch-rule { position: fixed; z-index: 1000; box-sizing: border-box; pointer-events: none; }
+.switch-corner { border: 0 solid #16171F; }
+.switch-corner.c0 { border-width: 3px 0 0 3px; }
+.switch-corner.c1 { border-width: 3px 3px 0 0; }
+.switch-corner.c2 { border-width: 0 0 3px 3px; }
+.switch-corner.c3 { border-width: 0 3px 3px 0; }
+.switch-edge { background: repeating-linear-gradient(90deg, #16171F 0 8px, transparent 8px 16px); }
+.switch-rule { background: #16171F; }
+.switch-code { position: fixed; z-index: 1001; left: 50%; bottom: 16px; translate: -50% 0; padding: 4px 8px; border-radius: 4px; background: #16171F; color: #fff; font: 400 var(--ds-fs-sm)/16px var(--mono); }
 body.compass-open .nv, body.compass-open .nv-scrim, body.compass-open .app-chat, body.compass-open .cd-fab, body.compass-open .qpanel { display: none !important; }
 body.compass-open.has-chrome .chrome { display: flex !important; }
 .cm-toggle { display: inline-flex; flex: none; align-items: center; gap: 2px; height: var(--ds-h-sm); margin-right: var(--ds-s2); padding: 2px; box-sizing: border-box; border-radius: var(--ds-pill); background: #D9D9D9; }
@@ -110,7 +121,7 @@ p.cm-line span { font: 500 var(--ds-fs-xl)/28px var(--mono); }
   .cm-slots { grid-template-columns: minmax(0, 1fr); }
   .cm-slot { min-height: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .cm-side, body #app { transition: none; } }
+@media (prefers-reduced-motion: reduce) { body #app { transition: none; } }
 
 /* The way in (web/compass/intro.js) is drawn with game.css. While it plays, the top bar goes blank and grey. */
 @media (min-width: 641px) {

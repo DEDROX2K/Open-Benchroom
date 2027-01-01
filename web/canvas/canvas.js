@@ -1,6 +1,7 @@
 // Canvas screen: an infinite canvas of nodes, curved edges and frames, the composer, and the
 // right-side panel (Inspector). Every change goes to a store (stores.js) as ops: a Drive file for canvases made in
 // the web app, or the local server for vault canvases. Changes made elsewhere (the pipeline) are merged in.
+import { popSquares } from '../pop-squares.js';
 import { api, h, icon, markdown, menu, toast, autosize, closeMenu, screenTitle } from '../ui.js';
 import { newNode } from './canvas-ops.js';
 import { arrive } from '../game.js';
@@ -674,7 +675,7 @@ class CanvasScreen {
       else if ((status === 'error' || status === 'cancelled') && !isPhone()) foot.append(fb('Retry', 'retry', 'Run it again', () => this.retry(n)));
       else foot.prepend(...[fb('', 'reply', 'Reply to this (Enter)', () => this.replyTo(n)), n.text?.trim() ? fb('', 'task', 'Send to tasks', () => this.makeTask([n])) : null].filter(Boolean));
       for (const a of this.host.nodeActions) if (!a.when || a.when(n)) foot.append(fb(a.label, a.icon || 'ask', a.title || a.label, e => a.run(n, this, e)));
-      foot.append(fb('', 'star', n.starred ? 'Unstar' : 'Star', () => this.patch(n, { starred: !n.starred }), n.starred));
+      foot.append(fb('', 'star', n.starred ? 'Unstar' : 'Star', e => { popSquares(e.currentTarget, !n.starred); this.patch(n, { starred: !n.starred }); }, n.starred));
     }
     foot.append(fb('', 'more', 'More', e => this.moreMenu(n, e.currentTarget)));
     // Who it is from as a tab hanging from the lid; the pin at the other end of the head.

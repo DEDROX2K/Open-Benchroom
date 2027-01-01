@@ -1,5 +1,6 @@
 // The shell: one thin bar (wordmark = home, current screen's title, a status stamp, MENU) and the command menu
 // The logo opens the blue left panel: Home, new files, open files, recent files, Settings. Window buttons only appear in the desktop app, which has no native title bar.
+import { popSquares } from './pop-squares.js';
 import { themeButton } from './theme.js';
 import { play, arrive } from './sound.js';
 import { clip, finished } from './icon-life.js';
@@ -372,7 +373,7 @@ export function mountChrome(host) {
     const fileRow = (f, child = false) => {
       const kind = drive.kindOf(f.name), fav = drive.isFavourite(f), here2 = !!here && here.id === f.id;
       const star = h('span.nv-star' + (fav ? '.on' : ''), { role: 'button', tabindex: 0, title: fav ? 'Remove star' : 'Star', 'aria-label': fav ? 'Remove star' : 'Star', html: icon('star', 14),
-        on: { click: async e => { e.stopPropagation(); e.preventDefault(); f.appProperties = { ...(f.appProperties || {}) }; if (fav) delete f.appProperties.fav; else f.appProperties.fav = '1'; paintFiles(); try { await drive.setFavourite(f.id, !fav); } catch { toast('Couldn’t save the star'); } },
+        on: { click: async e => { e.stopPropagation(); e.preventDefault(); popSquares(e.currentTarget, !fav); f.appProperties = { ...(f.appProperties || {}) }; if (fav) delete f.appProperties.fav; else f.appProperties.fav = '1'; paintFiles(); try { await drive.setFavourite(f.id, !fav); } catch { toast('Couldn’t save the star'); } },
           keydown: e => { if (e.key === 'Enter' || e.key === ' ') e.target.click(); } } });
       const row = item(KIND_ICON[kind], drive.titleOf(f.name), () => host.navigate(`#/${kind}/${encodeURIComponent(f.id)}`), { on: here2, cls: child ? '.has-star.child' : '.has-star' });
       row.append(star); return row;

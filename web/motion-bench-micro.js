@@ -5,6 +5,9 @@ import { h, icon } from './ui.js';
 import { play as sound } from './sound.js';
 import { mailboxSvg } from './folder-art.js';
 
+/** Growing into its place while the rectangles fly to it. */
+const born = (el, p) => { el.style.visibility = p < .4 ? 'hidden' : 'visible'; el.style.clipPath = p < 1 ? `inset(${(1 - p) * 50}% ${(1 - p) * 30}% round 4px)` : 'none'; };
+
 export function micro({ run, box, rect, at, mid, zoom, outlines, hoverSound }) {
   const hide = els => els.forEach(e => { e.style.visibility = 'hidden'; });
   const row = (text, ...tail) => h('div.mb-row', h('span', text), ...tail);
@@ -73,7 +76,7 @@ export function micro({ run, box, rect, at, mid, zoom, outlines, hoverSound }) {
         while (items.children.length > 2) items.lastChild.remove();
         const fresh = row('New task'); fresh.style.visibility = 'hidden'; items.append(fresh);
         sound('add');
-        zoom(st, r, at(st, add), at(st, fresh), () => { hide(r); fresh.style.visibility = ''; });
+        zoom(st, r, at(st, add), at(st, fresh), () => hide(r), p => born(fresh, p));
       };
       return play;
     }],
@@ -82,7 +85,7 @@ export function micro({ run, box, rect, at, mid, zoom, outlines, hoverSound }) {
       const num = h('b.mb-num', String(n));
       mid(st, h('div.mb-line', h('span', 'Tasks left'), num), button('Change it', () => play()));
       const r = outlines(st);
-      const play = () => { sound('progress'); zoom(st, r, grow(at(st, num), 28), grow(at(st, num), 4), () => { num.textContent = String(n = n % 9 + 1); hide(r); }); };
+      const play = () => { sound('progress'); n = n % 9 + 1; zoom(st, r, grow(at(st, num), 28), grow(at(st, num), 4), () => hide(r), p => { if (p >= .4) num.textContent = String(n); }); };
       return play;
     }],
     ['N3', 'Deleted: it shrinks into the bin', 'Delete a file, task or card', 'delete', st => {
@@ -106,7 +109,7 @@ export function micro({ run, box, rect, at, mid, zoom, outlines, hoverSound }) {
       const play = () => {
         const from = at(st, chip); sound('lift');
         cols[side = 1 - side].append(chip); chip.style.visibility = 'hidden';
-        zoom(st, r, from, at(st, chip), () => { hide(r); chip.style.visibility = ''; sound('drop'); });
+        zoom(st, r, from, at(st, chip), () => { hide(r); sound('drop'); }, p => born(chip, p));
       };
       return play;
     }],

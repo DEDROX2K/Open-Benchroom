@@ -1,4 +1,5 @@
 // Served only by scripts/demo.js, and runs before the app: a pretend sign-in and a pretend Google Drive kept in localStorage.
+window.benchroomDemo = true; // small notes for picking designs show only here, never in the real app
 (() => {
   const KEY = 'demo.drive';
   const wantMap = new URLSearchParams(location.search).has('map');

@@ -1,6 +1,7 @@
 // Home (user's design, 2026-12-26): a quick note button bottom left; in the middle the day's summary,
 // then every file, newest first.
 // Type to filter; ↑/↓ move between rows, Enter opens, F2 renames, Delete removes (after a confirm).
+import { popSquares } from './pop-squares.js';
 import { play, intro } from './sound.js';
 import { clip, finished } from './icon-life.js';
 import { h, ago, toast, markdown, icon, menu } from './ui.js';
@@ -193,7 +194,7 @@ export async function renderHome(root, host) {
         h('span.home-meta', drive.tagsOf(f).map(t => `#${t}`).join(' ')),
         h('button.home-act.home-move', { type: 'button', title: 'Move to a folder', 'aria-label': `Move ${title} to a folder`, 'aria-haspopup': 'menu', html: icon('folder', 14), on: { click: e => folders.moveMenu(e.currentTarget, f) } }),
         h('button.home-act', { type: 'button', title: 'Delete', 'aria-label': `Delete ${title}`, html: icon('trash', 14), on: { click: () => remove(f) } }),
-        h('button.home-act.home-star' + (fav ? '.on' : ''), { type: 'button', title: fav ? 'Remove star' : 'Star', 'aria-label': `Star ${title}`, 'aria-pressed': String(fav), html: icon('star', 16), on: { click: () => star(f) } })),
+        h('button.home-act.home-star' + (fav ? '.on' : ''), { type: 'button', title: fav ? 'Remove star' : 'Star', 'aria-label': `Star ${title}`, 'aria-pressed': String(fav), html: icon('star', 16), on: { click: e => { popSquares(e.currentTarget, !fav); star(f); } } })),
       h('span.home-when', ago(f.modifiedTime)));
     row.addEventListener('pointerdown', e => folders.grab(e, f, row));
     name.addEventListener('keydown', e => {

@@ -23,6 +23,8 @@ import { guideDemos, wrappedDemo } from './motion-bench-guide.js';
 
 // code -> where it goes in the app
 const PLACED = {
+  S4: 'Every star: Home rows, the left panel and board cards (web/pop-squares.js)',
+  ...Object.fromEntries(['T1', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'].map(c => [c, 'Benchroom to Compass and back, taking turns (web/switch-motion.js)'])),
   H1: 'Compass home: the cards and tiles you go in by, faint (web/focus.js)',
 };
 
@@ -32,6 +34,7 @@ const IDEA = {};
 const SOUND = {
   F1: 'select', F2: 'tick', F4: 'check', F5: 'expand', F6: 'drop',
   T1: 'expand', T4: 'shutter', T5: 'swipe',
+  T6: 'select', T7: 'shutter', T8: 'swipe', T9: 'expand', T10: 'receive', T11: 'expand', T12: 'swipe',
   Y2: 'receive', Y7: 'receive', Y8: 'receive', Y9: 'receive', Y10: 'receive', Y11: 'receive', Y12: 'receive', Y13: 'receive', Y14: 'receive', Y15: 'receive', Y16: 'receive',
   G2: 'expand', G3: 'expand', G4: 'expand',
   A9: 'expand', A18: 'notify',
@@ -59,8 +62,11 @@ const mid = (st, ...kids) => { const m = h('div.mb-mid', ...kids); st.append(m);
 const tiles = st => st.append(h('div.mb-mid', h('div', { style: 'display:grid;grid-template-columns:repeat(3,64px);gap:12px' }, Array.from({ length: 6 }, () => h('div.mb-tile')))));
 const spot = st => at(st, st.querySelectorAll('.mb-tile')[4]);
 /** Zoom rectangles from one box to another: three outlines chasing each other, the last one stays on the target. */
-function zoom(st, outlines, from, to, done) {
+function zoom(st, outlines, from, to, done, step) {
   run(st, 8, i => {
+    // what is changing changes now, in step with the leading rectangle, never after the lines have landed
+    const p0 = Math.min(i / 5, 1), lead = (a, b) => a + (b - a) * p0;
+    step?.(p0, { x: lead(from.x, to.x), y: lead(from.y, to.y), w: lead(from.w, to.w), h: lead(from.h, to.h) });
     outlines.forEach((e, k) => {
       const p = (i - k) / 5;
       e.style.visibility = p < 0 || p > 1 ? 'hidden' : 'visible';
@@ -118,12 +124,20 @@ function swap(draw) {
     return () => {
       const back = st.back; st.back = !back;
       a.style.cssText = ''; b.style.cssText = '';
+      for (const el of [...a.querySelectorAll('*'), ...b.querySelectorAll('*')]) el.removeAttribute('style');
       const from = back ? b : a, to = back ? a : b;
       from.style.zIndex = 1; to.style.zIndex = 2; to.style.visibility = 'hidden';
       draw({ st, from, to, back });
     };
   };
 }
+/** A clip that shows only what is inside `r` (in the stage's own pixels). */
+const clipTo = (st, r) => `inset(${r.y}px ${st.clientWidth - r.x - r.w}px ${st.clientHeight - r.y - r.h}px ${r.x}px round 4px)`;
+/** A thing growing into its place while rectangles fly to it: `p` is how far the leading one has got. */
+const born = (el, p) => { el.style.visibility = p < .4 ? 'hidden' : 'visible'; el.style.clipPath = p < 1 ? `inset(${(1 - p) * 50}% ${(1 - p) * 30}% round 4px)` : 'none'; };
+const whole = st => ({ x: 0, y: 0, w: st.clientWidth, h: st.clientHeight });
+const dot = st => ({ x: st.clientWidth - 72, y: 8, w: 64, h: 28 }); // where a button would be
+
 const TRANSITIONS = [
   ['T1', 'Zoom rectangles open it (with F5)', st => {
     const [a, b] = screens(st);
@@ -133,13 +147,13 @@ const TRANSITIONS = [
     const play = () => {
       const back = st.back; st.back = !back;
       const small = at(st, button), full = { x: 2, y: 2, w: st.clientWidth - 4, h: st.clientHeight - 4 };
-      // going: the outlines fly out of the button, then the screen is there. Coming back: it goes first, they fly home.
-      if (back) { b.style.visibility = 'hidden'; button.textContent = 'Compass'; }
+      // Compass is whatever is inside the leading rectangle: it opens out of the button, and folds back into it
+      button.textContent = back ? 'Compass' : 'Benchroom';
+      b.style.zIndex = 2;
       zoom(st, r, back ? full : small, back ? small : full, () => {
         r.forEach(e => { e.style.visibility = 'hidden'; });
-        a.style.visibility = 'visible'; b.style.visibility = back ? 'hidden' : 'visible'; b.style.zIndex = 2;
-        button.textContent = back ? 'Compass' : 'Benchroom';
-      });
+        b.style.clipPath = 'none'; b.style.visibility = back ? 'hidden' : 'visible';
+      }, (p, box) => { b.style.visibility = 'visible'; b.style.clipPath = clipTo(st, box); });
     };
     button.addEventListener('click', () => { sound(SOUND.T1); play(); });
     return play;
@@ -155,6 +169,106 @@ const TRANSITIONS = [
     from.style.transform = `translateY(${-p * way}%)`;
     to.style.transform = `translateY(${(100 - p) * way}%)`;
   }))],
+  ['T6', 'Brackets take the button and stretch (F1 + F5)', st => {
+    const marks = [0, 1, 2, 3].map(k => box(st, `width:16px;height:16px;z-index:3;visibility:hidden;border:0 solid var(--mb-ink);border-width:${k < 2 ? 3 : 0}px ${k % 2 ? 3 : 0}px ${k > 1 ? 3 : 0}px ${k % 2 ? 0 : 3}px`));
+    return swap(({ to }) => {
+      const a = dot(st), z = whole(st);
+      run(st, 8, i => {
+        const p = [0, 0, .08, .25, .55, .82, 1, 1][i], mix = (m, n) => m + (n - m) * p;
+        const r = { x: mix(a.x, z.x), y: mix(a.y, z.y), w: mix(a.w, z.w), h: mix(a.h, z.h) };
+        to.style.visibility = i < 2 ? 'hidden' : 'visible';
+        to.style.clipPath = i === 7 ? 'none' : clipTo(st, r);
+        const out = i === 0 ? 10 : 0;
+        marks.forEach((m, k) => {
+          m.style.visibility = i === 7 ? 'hidden' : 'visible';
+          m.style.left = `${k % 2 ? r.x + r.w - 16 + out : r.x - out}px`;
+          m.style.top = `${k > 1 ? r.y + r.h - 16 + out : r.y - out}px`;
+        });
+      });
+    })(st);
+  }],
+  ['T7', 'Blinds inside the rectangles (T1 + T4)', st => {
+    const lines = outlines(st);
+    return swap(({ to }) => {
+      zoom(st, lines, dot(st), whole(st), () => { lines.forEach(e => { e.style.visibility = 'hidden'; }); to.style.clipPath = 'none'; to.style.maskImage = 'none'; }, (p, r) => {
+        const slat = [3, 7, 12, 18, 24, 28][Math.round(p * 5)];
+        to.style.visibility = 'visible'; to.style.clipPath = clipTo(st, r);
+        to.style.maskImage = `repeating-linear-gradient(#000 0 ${slat}px,transparent ${slat}px 28px)`;
+      });
+    })(st);
+  }],
+  ['T8', 'The lift, with ants on its edge (T5 + F2)', st => {
+    const edge = box(st, 'z-index:3;visibility:hidden;height:2px;left:0;right:0');
+    return swap(({ from, to, back }) => run(st, 9, i => {
+      const p = [0, 6, 20, 42, 66, 86, 102, 99, 100][i], way = back ? -1 : 1;
+      to.style.visibility = 'visible';
+      from.style.transform = `translateY(${-p * way}%)`;
+      to.style.transform = `translateY(${(100 - p) * way}%)`;
+      edge.style.visibility = i === 8 ? 'hidden' : 'visible';
+      edge.style.top = `${(back ? p : 100 - p) / 100 * st.clientHeight}px`;
+      edge.style.background = `repeating-linear-gradient(90deg,var(--mb-ink) 0 8px,transparent 8px 16px) ${i * 4 % 16}px 0`;
+    }))(st);
+  }],
+  ['T9', 'A line, then it opens', st => {
+    const rules = [0, 1].map(() => box(st, 'left:0;right:0;height:2px;z-index:3;visibility:hidden;background:var(--mb-ink)'));
+    return swap(({ to }) => run(st, 8, i => {
+      const wide = [46, 30, 8, 0, 0, 0, 0, 0][i], tall = [49, 49, 49, 40, 26, 12, 3, 0][i], H = st.clientHeight;
+      to.style.visibility = 'visible';
+      to.style.clipPath = i === 7 ? 'none' : `inset(${tall}% ${wide}% round 4px)`;
+      rules.forEach((e, k) => {
+        e.style.visibility = i === 7 ? 'hidden' : 'visible';
+        e.style.top = `${k ? H * (1 - tall / 100) : H * tall / 100 - 2}px`;
+        e.style.left = e.style.right = `${wide}%`;
+      });
+    }))(st);
+  }],
+  ['T10', 'The old rows leave as the new ones land', swap(({ st, from, to }) => {
+    const leaving = [...from.querySelectorAll('strong, i')], coming = [...to.querySelectorAll('strong, i')];
+    to.style.background = 'transparent';
+    from.style.zIndex = 2; to.style.zIndex = 3;
+    run(st, Math.max(leaving.length, coming.length) + 3, i => {
+      to.style.visibility = 'visible';
+      if (i > 1) { from.style.visibility = 'hidden'; to.style.background = ''; }
+      leaving.forEach((e, k) => { e.style.visibility = i > k ? 'hidden' : 'visible'; });
+      coming.forEach((e, k) => born(e, Math.min(Math.max(i - k - 1, 0) / 2, 1)));
+    });
+  })],
+  ['T11', 'Each tile flies out of the button', st => {
+    const lines = outlines(st);
+    return swap(({ to }) => {
+      const tiles = [...to.querySelectorAll('i')];
+      to.style.visibility = 'visible'; to.style.clipPath = clipTo(st, dot(st));
+      tiles.forEach(t => { t.style.visibility = 'hidden'; });
+      // the ground opens with the first tile, then the others follow it one after another
+      const next = k => {
+        if (k === tiles.length) return lines.forEach(e => { e.style.visibility = 'hidden'; });
+        zoom(st, lines, dot(st), at(st, tiles[k]), () => next(k + 1), (p, r) => {
+          if (!k) to.style.clipPath = p < 1 ? clipTo(st, { x: dot(st).x * (1 - p), y: dot(st).y * (1 - p), w: dot(st).w + (st.clientWidth - dot(st).w) * p, h: dot(st).h + (st.clientHeight - dot(st).h) * p }) : 'none';
+          born(tiles[k], p);
+        });
+      };
+      next(0);
+    })(st);
+  }],
+  ['T12', 'Doors part, brackets find what is behind', st => {
+    const marks = [0, 1, 2, 3].map(k => box(st, `width:16px;height:16px;z-index:3;visibility:hidden;border:0 solid var(--mb-ink);border-width:${k < 2 ? 3 : 0}px ${k % 2 ? 3 : 0}px ${k > 1 ? 3 : 0}px ${k % 2 ? 0 : 3}px`));
+    return swap(({ from, to }) => {
+      // two copies of the old screen, one for each door, over the new one
+      const doors = [0, 1].map(k => { const d = from.cloneNode(true); d.style.cssText = `z-index:2;visibility:visible;clip-path:inset(0 ${k ? 0 : 50}% 0 ${k ? 50 : 0}%)`; st.append(d); return d; });
+      from.style.visibility = 'hidden'; to.style.visibility = 'visible';
+      run(st, 7, i => {
+        const p = [0, 4, 14, 28, 42, 50, 50][i];
+        doors.forEach((d, k) => { d.style.transform = `translateX(${k ? p : -p}%)`; });
+        const gap = [40, 30, 22, 16, 10, 5, 5][i];
+        marks.forEach((m, k) => {
+          m.style.visibility = i === 6 || i < 2 ? 'hidden' : 'visible';
+          m.style.left = `${k % 2 ? st.clientWidth - 16 - gap : gap}px`;
+          m.style.top = `${k > 1 ? st.clientHeight - 16 - gap : gap}px`;
+        });
+        if (i === 6) doors.forEach(d => d.remove());
+      });
+    })(st);
+  }],
 ];
 
 /* ---------- typing: a word lands as a block ---------- */

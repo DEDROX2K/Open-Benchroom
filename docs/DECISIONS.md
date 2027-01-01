@@ -387,3 +387,11 @@ at once, with no leaving animation.
 - 2026-12-31 (user): the pages pile opens under a mouse pointer and stays while the pointer is near; lunch on the calendar is a station with 45 degree corners; the hours never get so short that the day leaves the screen half empty; in a plan the tick box is replaced by the drag handle; status and label columns are wider in plans and on phones.
 - 2026-12-31 (user): lunch on the calendar is a whole hour tall; what scrolls under the day arrows keeps 8px off them; zoomed in, an hour is marked in halves, then quarters, with lines.
 - 2026-12-31 (user): a plan’s task list made bigger with + fits its side instead of being cut off.
+
+- 2027-01-01 (user): the change happens with the lines: a screen, button, card or number announced by zoom rectangles or brackets changes while they move, never after them. Motion bench got transitions T6 to T12.
+
+- 2027-01-01 (user): Benchroom and Compass switch by motion bench T7 (`web/switch-motion.js`): zoom rectangles out of the pressed button, the other side opening inside them through venetian blinds. It replaces the slide.
+
+- 2027-01-01 (user): not one but all the transitions: the Benchroom and Compass switch takes turns through T7, T1, T4, T5, T6, T8, T9, T10, T11 and T12, there and back by the same one. The demo names the one playing.
+
+- 2027-01-01 (user): a star pops squares (motion bench S4, `web/pop-squares.js`) on Home rows, the left panel and board cards.
