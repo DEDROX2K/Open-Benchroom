@@ -106,7 +106,7 @@ export async function renderHome(root, host) {
   const chatLog = h('div.home-chat');
   const chatIn = h('input', { placeholder: 'Ask about your day', 'aria-label': 'Ask about the summary', autocomplete: 'off' });
   let briefCtl = null, chatThread = null, chatBusy = false, lastBrief = '';
-  const askBtn = bornButton('Ask', 'send', '#14D3A8', () => askBrief(chatIn.value));
+  const askBtn = bornButton('Ask', 'send', '#AEF25F', () => askBrief(chatIn.value));
   askBtn.setAttribute('data-ai', '');
   const copyBtn = bornButton('Copy', 'copy', '#55CDDA', () => navigator.clipboard.writeText(lastBrief).then(() => {
     copyBtn.say('Copied', 'check'); toast('Copied'); setTimeout(() => copyBtn.say('Copy', 'copy'), 1600);

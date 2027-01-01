@@ -20,13 +20,13 @@
 .pl-band { position: absolute; left: 32px; right: 32px; top: 48px; height: 72px; overflow: hidden; background: #fff; clip-path: polygon(0 17px, 17% 0, 83% 0, 100% 17px, 100% calc(100% - 17px), 83% 100%, 17% 100%, 0 calc(100% - 17px)); }
 .pl-track { position: absolute; inset: 0; }
 .pl-day { position: absolute; top: 12px; width: 72px; height: 48px; border-radius: 4px; background: #EDEDEF; color: #4A4A4A; font: 400 16px/48px var(--mono); }
-.pl-day.on { border-radius: var(--ds-pill); background: #00C875; color: #0F0F0A; }
+.pl-day.on { border-radius: var(--ds-pill); background: #AEF25F; color: #0F0F0A; }
 .pl-strip.dragging, .pl-strip.dragging * { cursor: var(--cur-ew-resize, ew-resize); }
 /* the brackets and today are placed across the band, which starts 32px in */
-.pl-bracket { position: absolute; top: 41px; z-index: 2; margin: 0 0 0 32px; width: 44px; height: 86px; padding: 0; border: 0; background: none; color: #00C775; cursor: var(--cur-ew-resize, ew-resize); }
+.pl-bracket { position: absolute; top: 41px; z-index: 2; margin: 0 0 0 32px; width: 44px; height: 86px; padding: 0; border: 0; background: none; color: #3F6B0A; cursor: var(--cur-ew-resize, ew-resize); }
 .pl-bracket svg { display: block; }
 .pl-bracket.first svg { margin-left: auto; transform: scaleX(-1); }
-.pl-bracket:is(:hover, :focus-visible) { color: #009A5A; }
+.pl-bracket:is(:hover, :focus-visible) { color: #3F6B0A; }
 /* the wallpaper behind the questions (user's drawing): faint, and it opens from the middle a row of loops at a time */
 .pl-wall { position: absolute; z-index: -1; left: 50%; top: calc(50% - 24px); width: min(82%, 1573px); aspect-ratio: 1573 / 736; translate: -50% -50%; pointer-events: none; background: #F4F4F4; -webkit-mask: url(plan-wall.svg) center / 100% 100% no-repeat; mask: url(plan-wall.svg) center / 100% 100% no-repeat; }
 .pl-today { position: absolute; top: 16px; bottom: 0; z-index: 1; width: 64px; margin-left: 0; pointer-events: none; color: #FF2A0A; }
@@ -41,8 +41,8 @@
 /* the corner: back, how long, on */
 .pl-foot { position: absolute; right: 48px; bottom: 64px; display: flex; gap: 4px; }
 .pl-goback, .pl-on-to, .pl-howmany { display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: var(--ds-h-lg); border: 0; border-radius: 4px; color: #0F0F0A; font: 400 16px/1 var(--mono); white-space: nowrap; }
-.pl-on-to { padding: 0 24px; border-radius: 4px var(--ds-pill) var(--ds-pill) 4px; background: #00C875; color: #06503F; cursor: var(--cur-pointer, pointer); }
-.pl-on-to:hover { background: #00B868; }
+.pl-on-to { padding: 0 24px; border-radius: 4px var(--ds-pill) var(--ds-pill) 4px; background: #AEF25F; color: #1E3A05; cursor: var(--cur-pointer, pointer); }
+.pl-on-to:hover { background: #9BE04A; }
 .pl-goback { width: 56px; padding: 0; border-radius: var(--ds-pill) 4px 4px var(--ds-pill); background: #D9D9D9; cursor: var(--cur-pointer, pointer); }
 .pl-howmany { min-width: 112px; padding: 0 12px; background: #fff; font-size: 20px; }
 .pl-arrow { display: inline-flex; }

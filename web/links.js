@@ -38,7 +38,7 @@ export function mountLinks(mount, editor) {
       if (!icons.has(href)) { icons.set(href, ''); preview(href).then(p => { if (p?.icon) { icons.set(href, p.icon); soon(); } }); }
       const own = icons.get(href);
       return `${at(href)} { display: inline-block; max-width: 100%; padding: 0 6px; border: 1px solid #D5D5DA; border-radius: 4px; background: #fff; text-decoration: none; line-height: 1.5; vertical-align: bottom; cursor: var(--cur-pointer, pointer); }${on.has(href) ? `
-${at(href)} { border-color: #06705A; background: #E3F7F2; box-shadow: 0 0 0 1px #06705A; }` : ''}
+${at(href)} { border-color: #3F6B0A; background: #EDFBD9; box-shadow: 0 0 0 1px #3F6B0A; }` : ''}
 ${at(href)}::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; ${own ? `background: url("${q(own)}") center / contain no-repeat;` : `background: currentColor; -webkit-mask: ${linkMask()} center / 14px no-repeat; mask: ${linkMask()} center / 14px no-repeat;`} }`;
     }).join('\n');
     if (style.textContent !== css) style.textContent = css;

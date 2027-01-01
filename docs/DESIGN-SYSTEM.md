@@ -171,7 +171,7 @@ them. Used by the All files tile while a file is carried, and by the delete butt
 
 ## Ink on green
 
-Whatever sits on the bright green (#00C875, #14D3A8), words or icons, is dark in both themes, never white or grey
+Whatever sits on the lime (#AEF25F) or the status green (#00C875), words or icons, is dark in both themes, never white or grey
 (user, 2026-12-30). Say the ink in the same rule as the green fill: dark mode (web/theme.js) keeps an ink only when
 its own rule paints the colour behind it.
 

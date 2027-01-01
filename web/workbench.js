@@ -236,7 +236,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     return `<div class="row row--item${sel.has(i.id) ? ' is-sel' : ''}${isDone ? ' is-done' : ''}${i.sub ? ' is-sub' : ''}" data-id="${i.id}">
     <span class="gripcell"><span class="grip" data-id="${i.id}" title="Drag to another place or group">${icon('grip', 16)}</span></span>
     <label class="cb"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? 'checked' : ''} aria-label="Select ${esc(i.name)}"></label>
-    <span class="namecell">${embed ? `<button type="button" class="tcol" data-act="tcol" data-id="${i.id}" style="--c:${i.color || '#00C875'}" aria-label="Colour of this task" title="Colour"></button>` : ''}${g.items.indexOf(i) > 0 ? `<button class="subhint" data-act="sub" data-id="${i.id}" tabindex="-1" title="Make it a subtask (Tab)" aria-label="Make it a subtask"><i></i></button>` : ''}<input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
+    <span class="namecell">${embed ? `<button type="button" class="tcol" data-act="tcol" data-id="${i.id}" style="--c:${i.color || '#AEF25F'}" aria-label="Colour of this task" title="Colour"></button>` : ''}${g.items.indexOf(i) > 0 ? `<button class="subhint" data-act="sub" data-id="${i.id}" tabindex="-1" title="Make it a subtask (Tab)" aria-label="Make it a subtask"><i></i></button>` : ''}<input class="name" data-field="name" data-id="${i.id}" value="${esc(i.name)}" aria-label="Task name">${isDone ? `<span class="strike" aria-hidden="true">${esc(i.name)}</span>` : ''}</span>
     <span class="open"><button class="${i.notes ? 'has' : ''}" data-act="open" data-id="${i.id}" aria-label="${isPhone() ? 'Task details' : 'Open task'}">${DESC_ICON}</button></span>
     ${S.colOrder.includes('priority') ? `<span class="lblcell col-priority">${lblBtn('priority', i)}</span>` : ''}
     ${S.colOrder.includes('status') ? `<span class="lblcell col-status">${lblBtn('status', i)}</span>` : ''}
@@ -794,7 +794,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   function openTaskColor(anchor, item) {
     closeColor();
     if (!item) return;
-    const cp = colorPicker({ value: item.color || '#00C875', presets: PALETTE,
+    const cp = colorPicker({ value: item.color || '#AEF25F', presets: PALETTE,
       onInput: hex => { item.color = hex; anchor.style.setProperty('--c', hex); },
       onCommit: () => { item.updatedAt = new Date().toISOString(); save(); } });
     cpEl = document.createElement('div'); cpEl.className = 'cpop'; cpEl.append(cp.el);

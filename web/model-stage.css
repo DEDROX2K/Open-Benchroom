@@ -12,15 +12,15 @@
 .ms-name { font: 400 28px var(--mono); fill: #0F0F0A; }
 .ms-bar { fill: #D9D9D9; }
 .ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-bar { animation: ms-read 1.76s steps(1, end) infinite; animation-delay: calc(var(--i) * 160ms); }
-.ms[data-phase="ready"] .ms-bar { fill: #00C776; }
+.ms[data-phase="ready"] .ms-bar { fill: #AEF25F; }
 .ms[data-phase="unloading"] .ms-bar { animation-delay: calc((10 - var(--i)) * 160ms); }
-@keyframes ms-read { 0% { fill: #00C776; } 18%, 100% { fill: #D9D9D9; } }
+@keyframes ms-read { 0% { fill: #AEF25F; } 18%, 100% { fill: #D9D9D9; } }
 
 .ms-signals { color: #0F0F0A; visibility: hidden; }
 .ms-signal { stroke-width: 3.5; fill: none; }
 .ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-signals { visibility: visible; }
 
-.ms-liquid { fill: #00C776; }
+.ms-liquid { fill: #AEF25F; }
 .ms-liquid.dry { fill: #979797; }
 
 /* the organ opens from the middle, and beats */
@@ -37,7 +37,7 @@
 /* the little squares and dots are only there while it works */
 .ms-bit { fill: #D9D9D9; visibility: hidden; }
 .ms:is([data-phase="loading"], [data-phase="switching"], [data-phase="unloading"]) .ms-bit { visibility: visible; animation: ms-bit 1.28s steps(1, end) infinite; animation-delay: calc(var(--i) * 160ms); }
-@keyframes ms-bit { 0% { fill: #00C776; } 25% { visibility: hidden; } 50%, 100% { fill: #D9D9D9; visibility: visible; } }
+@keyframes ms-bit { 0% { fill: #AEF25F; } 25% { visibility: hidden; } 50%, 100% { fill: #D9D9D9; visibility: visible; } }
 
 /* nothing there: the words go quiet */
 .ms:is([data-phase="empty"], [data-phase="offline"], [data-phase="failed"]) .ms-name { fill: #9A9A9E; }

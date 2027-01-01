@@ -10,7 +10,7 @@ import { buildScreens, buildViewers } from './screens.js';
 import { buildWake } from './wake.js';
 import { logoSvg } from './kit/logo-anim.js';
 import { compassMap } from './compass-map.js';
-import { waiting } from './kit/loading.js';
+import { welcomeCut } from './kit/welcome-cut.js';
 import { installTheme } from './theme.js';
 import { installSound, play, tune, soundOn, setSound, soundVolume, setVolume, onSoundChange } from './kit/sound.js';
 import { installIconLife } from './kit/icon-life.js';
@@ -20,9 +20,6 @@ import { tickFavicon } from './favicon.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-// a browser with storage switched off must still get the site
-const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
-
 installSound({ on() {} });
 buildShelf(document.getElementById('shelf'));
 tickFavicon();
@@ -87,9 +84,10 @@ function go(hash) {
 function visit(hash) {
   if (hash === '#compass' && document.documentElement.dataset.side !== 'compass') tune('Settle'); // going to Compass
   if (location.hash !== hash) history.pushState(null, '', hash);
-  // the first time back from Compass, the loading screen covers the switch; after that it is immediate
-  const root = document.documentElement, toBench = root.dataset.side === 'compass' && !['#compass', '#yours', '#setup', '#faq'].includes(hash);
-  if (toBench && !keep('ob.site.switched')) { keep('ob.site.switched', '1'); waiting('Benchroom', () => go(hash), { after: 0, least: 2000 }); }
+  // changing sides is made behind the welcome cut, as in the app
+  const from = document.documentElement.dataset.side;
+  const to = hash === '#compass' || hash === '#compass-look' ? 'compass' : ['#yours', '#setup', '#faq'].includes(hash) ? from : 'bench';
+  if (to !== from) welcomeCut(() => go(hash), { name: to === 'compass' ? 'Welcome to Compass' : 'Welcome to Benchroom' });
   else go(hash);
 }
 addEventListener('click', e => {

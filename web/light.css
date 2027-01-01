@@ -7,7 +7,7 @@
   --bg: #EDEDEF; --bg-deep: #14151F; --bg-up: #FFFFFF;
   --ink: #16171F; --ink-2: #6C6D78; --ink-3: #9A9BA5;
   --line: rgba(22, 23, 31, .1); --line-2: rgba(22, 23, 31, .18);
-  --blue: #06705A;
+  --blue: #3F6B0A;
   --paper: #FFFFFF; --paper-ink: #16171F; --paper-2: #6C6D78; --paper-line: rgba(22, 23, 31, .12);
 
   --brand: var(--blue); --brand-2: var(--ink-2); --brand-3: var(--bg-up); --brand-deep: var(--ink);
@@ -25,7 +25,7 @@
 }
 html, body { background: var(--bg); color: var(--ink); }
 body::before { display: none; }                       /* no grain on light */
-::selection { background: rgba(6, 112, 90, .18); color: inherit; }
+::selection { background: rgba(63, 107, 10, .18); color: inherit; }
 a { text-decoration-color: var(--blue); }
 button:focus-visible, a:focus-visible, select:focus, input.field:focus, textarea.field:focus, .cmd-input:focus, input.rename:focus
   { outline: 2px solid var(--blue); outline-offset: 2px; animation: none; }
@@ -39,13 +39,13 @@ button:focus-visible, a:focus-visible, select:focus, input.field:focus, textarea
 .win.bare { background: transparent; border-color: var(--line-2); }
 
 /* ---------- menus and the command palette ---------- */
-.opts > .on, .opts > button:hover, .opts > button:focus-visible { background: rgba(6, 112, 90, .08); color: var(--blue); border-radius: 4px; }
+.opts > .on, .opts > button:hover, .opts > button:focus-visible { background: rgba(63, 107, 10, .08); color: var(--blue); border-radius: 4px; }
 .opts > button::before, .menu button::before { display: none; }
 .opts, .menu { text-transform: none; }
 .cmd-win .opts { padding-left: 12px; }
 .cmd { background: rgba(0, 0, 0, .5); backdrop-filter: blur(3px); }
 .cmd-input { border: 1px solid var(--line-2); border-radius: 4px; text-transform: none; background: #fff; }
-.menu button:hover:not(:disabled) { background: rgba(6, 112, 90, .08); color: var(--blue); border-radius: 4px; }
+.menu button:hover:not(:disabled) { background: rgba(63, 107, 10, .08); color: var(--blue); border-radius: 4px; }
 .menu .menu-sep { background: var(--line); }
 .menu button.danger, .menu button.danger svg { color: #C4262E; } .menu button.danger:hover { color: #C4262E; background: rgba(196, 38, 46, .08); }
 .opts > .sep { background: var(--line-2); }
@@ -54,7 +54,7 @@ button:focus-visible, a:focus-visible, select:focus, input.field:focus, textarea
 .btn { border: 1px solid var(--line-2); border-radius: 4px; background: #fff; color: var(--ink); text-transform: none; font-family: var(--sans); font-size: 14px; }
 .btn:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
 .btn.primary { background: var(--hot); border-color: var(--hot); color: var(--on-hot); font-weight: 600; }
-.btn.primary:hover { background: color-mix(in srgb, var(--hot) 86%, #000); border-color: color-mix(in srgb, var(--hot) 86%, #000); color: var(--on-hot); }
+.btn.primary:hover { background: color-mix(in srgb, var(--hot) 86%, #000); border-color: color-mix(in srgb, var(--blue) 86%, #000); color: var(--on-hot); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
 .btn.ghost:hover { background: var(--hover); color: var(--ink); }
 .btn.danger:hover { background: #C4262E; border-color: #C4262E; color: #fff; }
@@ -82,8 +82,8 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 .chrome, .chrome:root { height: var(--bar-h); gap: 8px; padding: 0 8px 0 0; border: 0; border-bottom: 1px solid #E2E2E7; background: #EDEDEF; }
 .chrome .bar-mark { align-self: flex-start; height: calc(var(--bar-h) - 0px); margin-top: -6px; padding: 0 20px 0 14px; background: var(--blue); border-radius: 0 0 4px 0; display: flex; align-items: center; color: #fff; }
 .chrome .bar-mark img { height: 22px; width: auto; transform: none; }
-.chrome .bar-mark:hover { background: #078A6F; }
-.chrome .bar-mark[aria-expanded="true"] { background: #045443; }
+.chrome .bar-mark:hover { background: #548F0D; }
+.chrome .bar-mark[aria-expanded="true"] { background: #2C4B07; }
 .chrome .bell, .chrome .gear { color: var(--ink-2); } .chrome .bell:hover, .chrome .bell.has { color: var(--ink); }
 .bell-n { background: var(--blue); color: #fff; border-radius: 4px; }
 .ch-win, .ch-win.min, .ch-win.max, .ch-win.close { color: var(--ink-2); } .ch-win:hover { background: var(--hover); color: var(--ink); }
@@ -115,12 +115,12 @@ input.field, textarea.field, select.field, .win input.field, .win textarea.field
 
 .milkdown-slash-menu, .milkdown-toolbar, .milkdown-link-edit, .milkdown-link-preview { border: 1px solid var(--line-2) !important; }
 .milkdown-slash-menu, .milkdown-slash-menu *, .milkdown-toolbar, .milkdown-toolbar *, .milkdown-link-edit, .milkdown-link-edit *, .milkdown-link-preview, .milkdown-link-preview * { border-radius: 4px !important; }
-.milkdown-slash-menu li.selected, .milkdown-slash-menu .menu-item.selected, .milkdown-slash-menu li:hover { background: rgba(6, 112, 90, .08); color: var(--blue); }
+.milkdown-slash-menu li.selected, .milkdown-slash-menu .menu-item.selected, .milkdown-slash-menu li:hover { background: rgba(63, 107, 10, .08); color: var(--blue); }
 .cp-msg { border: 0; border-radius: 4px; background: #F4F4F6; }
 .cp-msg.me { background: var(--ink); color: #fff; }
 .cp-msg.err { box-shadow: 0 0 0 1px #C4262E; }
 .cp-voices .chip.on { background: var(--hot); color: var(--on-hot); }
-.cp-quote { border-left-color: var(--blue); background: rgba(6, 112, 90, .05); }
+.cp-quote { border-left-color: var(--blue); background: rgba(63, 107, 10, .05); }
 .cp-foot textarea { border: 1px solid var(--line-2); border-radius: 4px; }
 .cp-head, .cp-foot, .ctx { border-color: var(--line); }
 .ctx-bar { border-color: var(--line-2); border-radius: 4px; }
@@ -192,7 +192,7 @@ body.nv-open { overflow: hidden; }
 .cp-body { overflow-wrap: anywhere; }
 
 /* Text selection: the browser's own, in a soft blue. */
-::selection, .nb ::selection, .cp-body ::selection, .dlg-msg ::selection { background: rgba(6, 112, 90, .2); color: inherit; }
+::selection, .nb ::selection, .cp-body ::selection, .dlg-msg ::selection { background: rgba(63, 107, 10, .2); color: inherit; }
 
 /* ---------- Canvas chat box: the new design ---------- */
 /* the connection point: a notch on the box with a stem that carries on to the next node */
@@ -309,7 +309,7 @@ body.nv-open { overflow: hidden; }
 .ctxrow .who { font-weight: 700; margin-right: 8px; } .ctxrow .rs, .ctxrow .tk { color: var(--ink-3); margin-right: 8px; } .ctxrow .tx { margin-top: 3px; color: var(--ink-2); overflow-wrap: anywhere; }
 .mstate { display: flex; align-items: center; gap: 8px; padding: 4px 0 8px; font-size: 16px; }
 .mdot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink-2); box-sizing: border-box; flex: none; }
-.mdot.loaded { background: var(--hot); border-color: var(--hot); } .mdot.loading { background: linear-gradient(90deg, var(--ink-2) 50%, transparent 50%); } .mdot.offline { border-color: var(--hot); background: transparent; }
+.mdot.loaded { background: var(--hot); border-color: var(--hot); } .mdot.loading { background: linear-gradient(90deg, var(--ink-2) 50%, transparent 50%); } .mdot.offline { border-color: var(--blue); background: transparent; }
 
 /* ---- top bar and canvas tools, on one 4px grid (Figma-like): 8px after the logo, 4px between tabs, tabs centred in the bar ---- */
 .chrome { gap: 8px; align-items: center; box-sizing: border-box; }
@@ -357,7 +357,7 @@ input:not([type]), input[type="text"], input[type="search"], input[type="email"]
 .bn-line.blu { color: #5A78C8; } .bn-line.blu.now { color: #2442BF; }
 .bn-line.yolk { color: #B98A52; } .bn-line.yolk.now { color: #8A4B08; }
 @media (max-width: 700px) { .banter { display: none; } }
-.bn-btn[aria-pressed="true"] { background: rgba(6, 112, 90, .1); color: var(--blue); }
+.bn-btn[aria-pressed="true"] { background: rgba(63, 107, 10, .1); color: var(--blue); }
 
 /* ---- text toolbar, as designed: a colour dot, then two grey pills (size + align, bold + italic) ---- */
 

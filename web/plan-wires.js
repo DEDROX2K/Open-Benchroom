@@ -15,7 +15,7 @@ export function createPlanWires({ grid, list, host }) {
       const a = card.getBoundingClientRect(), b = end.getBoundingClientRect(), y1 = a.top + a.height / 2, y2 = b.top + b.height / 2;
       // only while both ends are on show, the list beside the calendar
       if (y1 < view.top + 32 || y1 > view.bottom || a.right > view.right + 1 || y2 < room.top || y2 > room.bottom || b.left < view.right) continue;
-      out.push({ id, a: box(a), b: box(b), colour: card.style.getPropertyValue('--c') || '#00C875', lit: id === hovered || id === chosen, gutter: Math.round(view.right - base.left) + 48 });
+      out.push({ id, a: box(a), b: box(b), colour: card.style.getPropertyValue('--c') || '#AEF25F', lit: id === hovered || id === chosen, gutter: Math.round(view.right - base.left) + 48 });
     }
     return out;
   }

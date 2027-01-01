@@ -28,7 +28,7 @@
 .kal-corner, .kal-dayhead { position: sticky; top: 0; background: #EDEDEF; }
 .kal-corner { left: 0; z-index: 6; display: flex; gap: 2px; box-shadow: 0 8px 0 var(--kal-ground), 8px 0 0 var(--kal-ground); } /* what scrolls under keeps 8px off the arrows */
 /* the arrows along the days (user's design, 2026-12-31): one pill in two halves, the one with nowhere to go greyed */
-.kal .kal-page { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--ds-pill) 4px 4px var(--ds-pill); background: #B7E2D2; color: #004B3A; }
+.kal .kal-page { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--ds-pill) 4px 4px var(--ds-pill); background: #DDF7B8; color: #1E3A05; }
 .kal .kal-page.next { border-radius: 4px var(--ds-pill) var(--ds-pill) 4px; }
 .kal .kal-page:disabled { background: #C9C9CC; color: #EDEDEF; cursor: var(--cur-default, default); }
 .kal-dayhead { z-index: 5; box-sizing: border-box; height: 32px; min-width: 0; display: flex; gap: 4px; padding: 4px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 4px var(--kal-ground), 0 8px 0 var(--kal-ground); }
@@ -73,7 +73,7 @@
 .kal-lunch::after { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 4px; background: #DCDCDF; }
 .kal-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; z-index: 2; }
 
-.kal .kal-ev { position: relative; box-sizing: border-box; min-width: 0; min-height: 24px; display: flex; gap: 4px; overflow: hidden; padding: 4px 8px; border-radius: 4px; background: #00C875; color: #06362A; font-size: 12px; line-height: 16px; text-align: left; user-select: none; touch-action: none; cursor: var(--cur-grab, grab); }
+.kal .kal-ev { position: relative; box-sizing: border-box; min-width: 0; min-height: 24px; display: flex; gap: 4px; overflow: hidden; padding: 4px 8px; border-radius: 4px; background: #AEF25F; color: #1E3A05; font-size: 12px; line-height: 16px; text-align: left; user-select: none; touch-action: none; cursor: var(--cur-grab, grab); }
 .kal .kal-col .kal-ev { position: absolute; z-index: 1; flex-direction: column; gap: 0; }
 .kal .kal-col .kal-ev.short { flex-direction: row; gap: 8px; padding-block: 3px; }
 .kal .kal-ev b { flex: none; font-weight: 400; opacity: .8; }
@@ -101,8 +101,8 @@
 .kal .kal-ev:is(:hover, .is-sizing, .march) .kal-size::after { visibility: visible; }
 .kal .kal-col .kal-ev:is(:hover, .is-sizing) { overflow: visible; z-index: 3; }
 .kal-reading { position: absolute; right: 0; bottom: 100%; margin-bottom: 8px; padding: 0 8px; border-radius: 4px; background: #2D2D2D; color: #fff; font: 400 11px/20px var(--mono); white-space: nowrap; pointer-events: none; }
-.kal-slot { position: absolute; left: 12px; right: 16px; z-index: 2; box-sizing: border-box; overflow: hidden; padding: 3px 8px; border: 1px solid #06705A; border-radius: 4px; background: rgba(6, 112, 90, .12); color: #06705A; font-size: 11px; pointer-events: none; }
-.kal .is-over { background: rgba(6, 112, 90, .12); box-shadow: inset 0 0 0 1px #06705A; }
+.kal-slot { position: absolute; left: 12px; right: 16px; z-index: 2; box-sizing: border-box; overflow: hidden; padding: 3px 8px; border: 1px solid #3F6B0A; border-radius: 4px; background: rgba(63, 107, 10, .12); color: #3F6B0A; font-size: 11px; pointer-events: none; }
+.kal .is-over { background: rgba(63, 107, 10, .12); box-shadow: inset 0 0 0 1px #3F6B0A; }
 
 .kal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: 32px; grid-auto-rows: minmax(104px, 1fr); min-height: 100%; }
 .kal-wd { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; background: #D9D9D9; color: #55565F; font-size: 12px; }
@@ -121,7 +121,7 @@
 
 .kal-list { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 24px; }
 .kal .kal-ldate { margin: 12px 0 4px; font: 500 var(--ds-fs-md)/20px var(--head); }
-.kal .kal-ev.row { flex: none; gap: 16px; align-items: center; min-height: 36px; border-left: 8px solid var(--c, #00C875); background: #EDEDEF; color: #16171F; border-radius: 0 4px 4px 0; }
+.kal .kal-ev.row { flex: none; gap: 16px; align-items: center; min-height: 36px; border-left: 8px solid var(--c, #AEF25F); background: #EDEDEF; color: #16171F; border-radius: 0 4px 4px 0; }
 .kal .kal-ev.row b { width: 104px; }
 .kal-empty { margin: 0; color: #6E6E73; font-size: 11px; }
 
@@ -160,7 +160,7 @@
 .mo .mo-day:disabled { color: #A8A8B0; cursor: var(--cur-default, default); }
 .mo .mo-day:hover:not(.is-sel, .in-trail, :disabled) { background: rgba(22, 23, 31, .1); }
 .mo .mo-day::before, .mo .mo-day::after { position: absolute; z-index: -1; left: 50%; top: 50%; translate: -50% -50%; }
-.mo .mo-day.in-trail::before { content: ''; width: 28px; height: 28px; border-radius: 50%; background: #00E0A8; }
+.mo .mo-day.in-trail::before { content: ''; width: 28px; height: 28px; border-radius: 50%; background: #AEF25F; }
 .mo .mo-day.is-today::after { content: ''; left: 50%; top: auto; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: #FF5050; translate: -50% 0; z-index: 0; }
 .mo .mo-day.is-sel { color: #fff; font-size: 16px; }
 .mo .mo-day.is-sel::before { content: ''; width: 36px; height: 33px; background: #2D2D2D; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 93 84'%3E%3Cpath d='M35 0H74C85 0 93 8 93 19V65C93 76 85 84 74 84H35C28 84 22 81 19 75L3 50C0 45 0 39 3 34L19 9C22 3 28 0 35 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 93 84'%3E%3Cpath d='M35 0H74C85 0 93 8 93 19V65C93 76 85 84 74 84H35C28 84 22 81 19 75L3 50C0 45 0 39 3 34L19 9C22 3 28 0 35 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
@@ -187,27 +187,27 @@
 .log-mark.major span { color: #16171F; }
 /* the marks' names keep the left edge; blocks sit to their right */
 /* not under .log-col: the copy in the hand wears these too */
-.kal .log-ev { box-sizing: border-box; z-index: 1; min-height: 4px; overflow: hidden; border-radius: 4px; background: #00C875; color: #06362A; font-size: 11px; font-style: normal; line-height: 16px; text-align: left; cursor: var(--cur-grab, grab); container-type: size; }
+.kal .log-ev { box-sizing: border-box; z-index: 1; min-height: 4px; overflow: hidden; border-radius: 4px; background: #AEF25F; color: #1E3A05; font-size: 11px; font-style: normal; line-height: 16px; text-align: left; cursor: var(--cur-grab, grab); container-type: size; }
 .log-col .log-ev { margin-left: 48px; }
 .log-col .log-ev.is-held { opacity: .3; }
 .log-col .log-size { top: auto; bottom: 0; height: 8px; max-height: 40%; cursor: var(--cur-ns, ns-resize); }
 /* where a carried, stretched or drawn block will be */
-.log-col .log-slot { z-index: 3; left: 2px; right: 2px; min-height: 16px; overflow: hidden; padding: 0 4px; border: 1px solid #06705A; border-radius: 4px; background: rgb(6 112 90 / .16); color: #06705A; font-size: 11px; line-height: 16px; white-space: nowrap; pointer-events: none; }
+.log-col .log-slot { z-index: 3; left: 2px; right: 2px; min-height: 16px; overflow: hidden; padding: 0 4px; border: 1px solid #3F6B0A; border-radius: 4px; background: rgb(63 107 10 / .16); color: #3F6B0A; font-size: 11px; line-height: 16px; white-space: nowrap; pointer-events: none; }
 .log-col.c1 .log-ev { margin-left: 40px; }
 .log-ev span { display: block; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @container (max-height: 12px) { .log-ev span { display: none; } }
 .log-col .log-ev.is-done { background: #D9D9D9; color: #6E6E73; text-decoration: line-through; }
 .log-col .log-ev.is-picked { outline: 2px solid #16171F; outline-offset: -2px; }
-.log-col .log-allday { left: auto; width: 4px; background: #00A35F; border-radius: 4px; }
+.log-col .log-allday { left: auto; width: 4px; background: #5C9410; border-radius: 4px; }
 .log-allday span { display: none; }
-.log-col .log-busy { z-index: 1; left: auto; right: 0; min-height: 2px; background: #00C875; border-radius: 4px 0 0 4px; pointer-events: none; }
+.log-col .log-busy { z-index: 1; left: auto; right: 0; min-height: 2px; background: #AEF25F; border-radius: 4px 0 0 4px; pointer-events: none; }
 .log-col .log-due { z-index: 2; left: auto; width: 32px; height: 4px; border-radius: 4px 0 0 4px; background: #DF3A34; cursor: var(--cur-pointer, pointer); }
 .log-col.c0 .log-due { width: 45%; }
 .log-due span { position: absolute; right: 4px; top: 4px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #B3261E; font-size: 11px; line-height: 16px; }
 /* what the column on the left is showing */
 .log-col .log-window { z-index: 2; left: 2px; right: 2px; min-height: 8px; border: 2px solid #16171F; border-radius: 4px; pointer-events: none; }
 .log-col .log-now { z-index: 3; height: 2px; margin-top: -1px; background: #DF3A34; pointer-events: none; }
-.log-col.is-over { outline: 2px solid #00A35F; outline-offset: -2px; }
+.log-col.is-over { outline: 2px solid #5C9410; outline-offset: -2px; }
 .log-col:focus-visible { outline: 2px solid #16171F; outline-offset: -2px; }
 /* a phone has room for the near two and the furthest */
 @media (max-width: 640px) {

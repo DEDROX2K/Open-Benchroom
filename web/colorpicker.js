@@ -25,8 +25,8 @@ const nearest = (v, count, at) => { let best = 0, gap = Infinity; for (let k = 0
 const hueNearest = h => { let best = 0, gap = Infinity; for (let c = 0; c < HUES; c++) { const d = Math.min(Math.abs(hueAt(c) - h), 360 - Math.abs(hueAt(c) - h)); if (d < gap) { gap = d; best = c; } } return best; };
 
 /** colorPicker({ value, presets, onInput(hex) while it changes, onCommit(hex) when a choice is made }) -> { el, set(hex), destroy() } */
-export function colorPicker({ value = '#06705A', presets = [], onInput, onCommit } = {}) {
-  let cur = /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : '#06705A';
+export function colorPicker({ value = '#3F6B0A', presets = [], onInput, onCommit } = {}) {
+  let cur = /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : '#3F6B0A';
   const hsl0 = hexToHsl(cur);
   let ci = hueNearest(hsl0.h), ri = nearest(hsl0.s, SATS, satAt), li = nearest(hsl0.l, LIGHTS, lightAt);
   const el = document.createElement('div');

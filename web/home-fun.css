@@ -3,8 +3,8 @@
 /* ---------- Create a new file: the button and its squares ---------- */
 .home-page .home-new { position: relative; gap: 12px; }
 /* open: a green lid, and two squares stepping off its left side, as drawn */
-.home-page .home-new[aria-expanded="true"] { border-radius: 0; background: #C9C9CC; box-shadow: inset 0 5px 0 #14D3A8; }
-.home-page .home-new[aria-expanded="true"]::before, .home-page .home-new[aria-expanded="true"]::after { content: ''; position: absolute; width: 22px; height: 22px; background: #C9C9CC; box-shadow: inset 0 5px 0 #14D3A8; border-radius: 0; }
+.home-page .home-new[aria-expanded="true"] { border-radius: 0; background: #C9C9CC; box-shadow: inset 0 5px 0 #AEF25F; }
+.home-page .home-new[aria-expanded="true"]::before, .home-page .home-new[aria-expanded="true"]::after { content: ''; position: absolute; width: 22px; height: 22px; background: #C9C9CC; box-shadow: inset 0 5px 0 #AEF25F; border-radius: 0; }
 .home-page .home-new[aria-expanded="true"]::before { left: -22px; top: 0; }
 .home-page .home-new[aria-expanded="true"]::after { left: -44px; top: 22px; }
 .hm-glyph { display: grid; grid-template-columns: repeat(3, 4px); grid-auto-rows: 4px; gap: 1px; }
@@ -32,12 +32,12 @@
 .hm-panel .uf-row:is(:hover, :focus-visible) .uf-text { box-shadow: none; background: var(--uf); }
 .hm-foot { position: relative; height: 27px; margin-top: 6px; }
 .hm-foot > * { position: absolute; top: 0; }
-.hm-tick { right: 124px; width: 4px; height: 7px; background: #14D3A8; }
+.hm-tick { right: 124px; width: 4px; height: 7px; background: #AEF25F; }
 .hm-rule { right: 60px; width: 55px; height: 3px; background: #C9C9CC; }
 .hm-rule.end { right: 12px; width: 20px; }
 .hm-loose { right: 33px; display: flex; gap: 4px; width: 26px; height: 21px; padding: 0 2px; border: 0; background: none; cursor: var(--cur-pointer, pointer); }
 .hm-loose i { box-sizing: border-box; width: 9px; height: 21px; border: 2px solid #C9C9CC; border-radius: var(--ds-pill); }
-.hm-loose i:last-child, .hm-loose:is(:hover, :focus-visible) i { border-color: #14D3A8; background: #14D3A8; }
+.hm-loose i:last-child, .hm-loose:is(:hover, :focus-visible) i { border-color: #AEF25F; background: #AEF25F; }
 /* one piece after another: the slab drops, each choice from the right, the foot. --i is its turn. */
 .hm-slab { animation: hm-drop .24s backwards; }
 .hm-panel .uf-row { animation: hm-slide .24s calc(var(--i) * 80ms) backwards; }

@@ -42,7 +42,7 @@ import { emptyMap, flowList, FIRST } from './map-data.js';
 import { createFlows } from './map-home.js';
 import { waiting } from '../loading.js';
 import { hoverBrackets } from '../focus.js';
-import { blindsSwitch } from '../switch-motion.js';
+import { welcomeCut } from '../welcome-cut.js';
 
 const SIDE = 'benchroom.side', VIEW = 'benchroom.compass.view', HOLD = 'benchroom.compass.hold', NAME = 'benchroom.compass.name', REMINDED = 'benchroom.compass.reminded';
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -118,13 +118,14 @@ export function installCompass(host) {
   function leaveIntro() { endIntro(); render(); }
   // the Compass button always lands on the home; a notification or a reload keeps its own screen
   function enterCompass() { view = { ...view, screen: 'home', cycle: '' }; saveView(); home?.el.remove(); tune('Settle'); show(toCompass); } // taken off so it arrives afresh
-  // `from`: the button pressed, which the new side opens out of (switch-motion.js); without one it is simply there
+  // `from`: the button pressed, if one was: the switch is then made behind the welcome cut; without one it is simply there
   async function show(from) {
     open = true; localStorage.setItem(SIDE, 'compass');
-    blindsSwitch(from, () => {
+    const arrive = () => {
       document.body.classList.add('compass-open'); side.inert = false; document.getElementById('app').inert = true; paintToggle();
       render();
-    });
+    };
+    if (from) welcomeCut(arrive, { name: 'Welcome to Compass' }); else arrive();
     store.refreshDocs();
     if (!started) load().catch(e => { if (!(e instanceof auth.AuthError)) toast(`Compass couldn’t load: ${e.message}`); });
     hold(view.screen);
@@ -138,17 +139,14 @@ export function installCompass(host) {
   }
   const TITLES = { home: 'Compass', loop: 'Loop Map', calibration: 'Calibration', fear: 'Fear', feelings: 'Feeling Ladder', ladder: 'Worst-Case Ladder', sides: 'Light and shadow', energy: 'Energy Ledger', sectors: 'Sector Grid', life: 'Life Timeline', review: 'Review', map: 'Throughline', compare: 'Comparison Trace', rehearse: 'Rehearsal Room', timeline: 'Dates', checkin: 'Check-in', ...STAGE_NAMES };
   const hold = screen => { if (arriving && !intro) waiting(TITLES[screen] || 'Compass', arriving, { back: () => close() }).catch(() => {}); };
-  const toBenchroom = () => { // the loading screen covers the first switch back, and no other
-    if (localStorage.getItem('benchroom.switched')) return close(toBench);
-    localStorage.setItem('benchroom.switched', '1');
-    return waiting('Benchroom', close, { after: 0, least: 2000 });
-  };
+  const toBenchroom = () => close(toBench);
   function close(from) {
     if (!open) return;
     open = false; localStorage.setItem(SIDE, 'app');
-    blindsSwitch(from instanceof Element ? from : null, () => {
+    const leave = () => {
       endIntro(); document.body.classList.remove('compass-open'); side.inert = true; document.getElementById('app').inert = false; paintToggle();
-    }, { back: true });
+    };
+    if (from instanceof Element) welcomeCut(leave, { name: 'Welcome to Benchroom' }); else leave();
     store.flush();
   }
   // the screen on show leaves before the next one comes; a second choice made meanwhile replaces the first

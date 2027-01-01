@@ -397,3 +397,7 @@ at once, with no leaving animation.
 - 2027-01-01 (user): a star pops squares (motion bench S4, `web/pop-squares.js`) on Home rows, the left panel and board cards.
 
 - 2027-01-01 (user): Notes, Quotes and Settings open and close by the same transitions. Home's Workspace button and its arrow touch. The Settings writing box has the same gutter on both sides.
+
+- 2027-01-01 (user): the brand accent is lime, #AEF25F, with #1E3A05 ink on it; the teal (#14D3A8, #06503F, #06705A) is gone. Lime is never ink or a thin line on the light ground: there it is #3F6B0A (words) or #5C9410 (lines). Colours people pick for their own things (status, groups, folders) stay.
+
+- 2027-01-01 (user): the website opens with four frames (blue picture, shrunk with black corners, “Welcome to Benchroom” between lime blocks, what it is with Enter). Benchroom and Compass, in the app and on the website, switch by the same cut (`web/welcome-cut.js`), which replaces the transitions taking turns; Notes, Quotes and Settings keep those.

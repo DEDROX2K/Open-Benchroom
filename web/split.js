@@ -131,7 +131,7 @@ export function installSplit(host) {
         ghost.animate([at(from), at(to)], { duration: ms, easing: stays ? 'steps(3, end)' : 'steps(5, end)', fill: 'forwards' });
         setTimeout(() => {
           ghost.remove();
-          if (!stays) tabOf(file)?.animate([{ background: '#14D3A8' }, { background: '#14D3A8' }], { duration: 480 });
+          if (!stays) tabOf(file)?.animate([{ background: '#AEF25F' }, { background: '#AEF25F' }], { duration: 480 });
         }, ms);
       }
     });

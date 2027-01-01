@@ -1,12 +1,11 @@
-// The first two screens (user's frames, 2026-12-28): what Benchroom is, in one note with Enter under it, and below it
-// the figure on a ruled sheet, wired to its two sides. Each builds piece by piece when it is first seen. Styles in first.css.
-import { h, icon } from './kit/ui.js';
+// The first screen (user's frames, 2026-12-28): the figure on a ruled sheet, wired to its two sides. It builds piece by
+// piece. What Benchroom is, and Enter, are the end of the way in (intro.js). Styles in first.css.
+import { h } from './kit/ui.js';
 import { late, show, still } from './kit/game.js';
-import { ARROW, TARGET } from './kit/target.js';
-import { beat, arrive, leave, words, type } from './motion.js';
+import { TARGET } from './kit/target.js';
+import { beat, arrive, words, type } from './motion.js';
 import { figure } from './figure.js';
 
-const WHAT = 'Benchroom is a thinking bench with two sides: one for getting things done, and one, called Compass, for working out what is worth doing. Link them to your Local AI model and it’s free';
 const SIDES = [
   { cls: 'bench', name: 'Benchroom', href: '#pages', text: 'For getting the week done—tasks, boards, a shared calendar, quotes, and an always-reachable local AI—built to keep you moving without cloud lock-in.' },
   { cls: 'compass', name: 'Compass', href: '#compass', text: 'For deciding what actually deserves your life. Reflection across past, present, and future, fears, habits, life sectors, and weekly check-ins that work offline with zero AI required and feed straight back into Benchroom as tasks.' },
@@ -23,36 +22,10 @@ const WIRES = `<svg class="xo-wires" viewBox="0 200 2000 620" aria-hidden="true"
 // where each mark sits on the figure's own square, for the narrow screen's lines
 const AT = { bench: [(965 - 764) / 473, (381 - 280) / 473], compass: [(1039 - 764) / 473, (429 - 280) / 473] };
 
-/** Squares beside the note: a fixed scatter, five rows. */
-const scatter = side => late(h(`div.xo-squares.${side}`, { 'aria-hidden': 'true' },
-  Array.from({ length: 5 }, (_, y) => Array.from({ length: 14 }, (_, x) => h('i' + ((x * 3 + y * 5 + x * y + (side === 'right' ? 2 : 0)) % 7 < 4 ? '' : '.no'), { style: `--x:${x};--y:${y}` })))));
-
 const draw = (path, frames) => {
   path.classList.remove('gm-later');
   if (!still()) path.animate([{ strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDasharray: 1, strokeDashoffset: 0 }], { duration: 80 * frames, easing: `steps(${frames}, end)` });
 };
-
-function opening(onEnter) {
-  const note = h('p', WHAT), list = words(note);
-  const card = late(h('div.xo-note', note));
-  const back = late(h('button.xo-back', { type: 'button', disabled: true, 'aria-label': 'Back', html: ARROW }));
-  const enter = late(h('button.xo-enter', { type: 'button', on: { click: () => onEnter() } }, h('span', 'Enter'), h('span.xo-arrow', { html: ARROW })));
-  const squares = [scatter('left'), scatter('right')];
-  const el = h('section.xo-say', squares, h('div.xo-middle', h('h1.vh', 'Benchroom'), card, h('div.xo-go', back, enter)));
-  // the way out is the way in played backwards
-  async function close() {
-    leave(enter, 'grow'); await beat();
-    leave(back, 'grow'); await beat();
-    for (const block of squares) leave(block);
-    leave(card); await beat(4);
-  }
-  return { el, close, async play() {
-    arrive(card); await beat(2);
-    for (const block of squares) arrive(block);
-    await type(list, 6);
-    arrive(back, 'grow'); await beat(); arrive(enter, 'grow');
-  } };
-}
 
 function sides() {
   const fig = figure({ bare: true });
@@ -84,13 +57,12 @@ function sides() {
   }
   new ResizeObserver(route).observe(stage);
 
-  // the sheet and the figure show under the first screen; the rest waits until you come down to it
-  let drawn, held = false; // held: the way in brings the figure itself
+  let drawn;
   const peek = () => drawn ||= (async () => {
     const lines = [...sheet.querySelectorAll('.xo-line')], crosses = [...sheet.querySelectorAll('.xo-cross')];
     lines.forEach(l => draw(l, 3)); await beat(2);
     for (const c of crosses) arrive(c, 'grow');
-    if (!held) { fig.arrive(); await beat(5); }
+    fig.arrive(); await beat(5);
   })();
   let played;
   const play = () => played ||= build();
@@ -109,42 +81,16 @@ function sides() {
     arrive(next);
   }
   late(next);
-  return { el, peek, play, stage, picture: fig.el.querySelector('img'), hold() { held = true; }, settle() { fig.arrive(false); } };
+  return { el, play };
 }
 
-/**
- * Puts the two screens in `root`. `brought`: the way in is bringing the figure. `open` builds the first screen (the
- * second builds when it is reached); `picture` is where the figure lands, `settle()` once it has.
- */
-export function firstScreens(root, brought = false) {
+/** Puts the screen in `root`. `open` builds it. */
+export function firstScreens(root) {
   const two = sides();
-  if (brought) two.hold();
-  let entered = false;
-  // while the note is above it, the sheet rides high so the figure shows under the note; alone, it sits in the middle
-  function centre(change = () => {}) {
-    if (!root.classList.contains('noted')) return;
-    const from = two.picture.getBoundingClientRect().top;
-    change();
-    root.classList.remove('noted');
-    const by = from - two.picture.getBoundingClientRect().top;
-    if (!still() && by) two.stage.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 320, easing: 'steps(4, end)' });
-  }
-  // Enter: the note goes, and the home screen is built on the sheet as it comes up into the middle
-  const one = opening(async () => {
-    if (entered) return;
-    entered = true;
-    await one.close();
-    centre(() => { one.el.remove(); scrollTo({ top: 0, behavior: 'instant' }); });
-    await two.play();
-  });
-  root.replaceChildren(one.el, two.el);
-  if (!still()) root.classList.add('noted');
-  const open = async () => {
-    if (still()) { root.querySelectorAll('.gm-later').forEach(show); return two.play(); }
-    two.peek();
-    await one.play();
-    const there = new IntersectionObserver(([e]) => { if (e.intersectionRatio >= .6) { there.disconnect(); centre(); two.play(); } }, { threshold: [.6] });
-    there.observe(two.el);
+  root.replaceChildren(two.el);
+  const open = () => {
+    if (still()) root.querySelectorAll('.gm-later').forEach(show);
+    return two.play();
   };
-  return { open, picture: two.picture, settle: two.settle };
+  return { open };
 }

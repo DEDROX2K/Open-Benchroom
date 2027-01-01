@@ -13,14 +13,14 @@
 .cp__sw { flex: none; width: 96px; height: var(--ds-h-sm); border-radius: 4px; }
 .cp__hex { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; height: var(--ds-h-sm); border-radius: 4px; background: #F4F4F6; }
 .cp__hex input { flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; background: none; color: #16171F; font: 400 16px var(--mono); text-align: center; text-transform: uppercase; outline: none; box-shadow: none; padding: 0 28px; }
-.cp__hex:focus-within { box-shadow: inset 0 0 0 2px var(--blue, #06705A); background: #fff; }
+.cp__hex:focus-within { box-shadow: inset 0 0 0 2px var(--blue, #3F6B0A); background: #fff; }
 /* the two tools wait until the pointer or the keyboard is on the code */
 .cp__copy, .cp__eye { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: var(--ds-h-sm); height: var(--ds-h-sm); padding: 0; border: 0; border-radius: 4px; background: none; color: #6C6D78; cursor: var(--cur-pointer, pointer); opacity: 0; }
 .cp__eye { right: auto; left: 0; }
 .cp__hex:hover button, .cp__hex:focus-within button, .cp__copy.is-done { opacity: 1; }
 @media (hover: none) { .cp__copy, .cp__eye { opacity: 1; } }
 .cp__copy:hover, .cp__eye:hover { color: #16171F; }
-.cp__copy.is-done { color: #00A35C; }
+.cp__copy.is-done { color: #3F6B0A; }
 .cp__presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding-top: 12px; border-top: 1px solid #ECECEF; }
 .cp__chip { height: 20px; padding: 0; border: 0; border-radius: 4px; background: var(--c); cursor: var(--cur-pointer, pointer); transition: transform .12s steps(3, end); }
 .cp__chip:hover { transform: scale(1.08); }

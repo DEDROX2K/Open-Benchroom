@@ -3,7 +3,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ground: #161619; --top: #25252A; --block: #313138; --square: #37373F; --lit: #5A5A66;
-  --ink: #EDEDEF; --ink-2: #A6A6AF; --blue: #4FE0BF;
+  --ink: #EDEDEF; --ink-2: #A6A6AF; --blue: #AEF25F;
 }
 [data-theme="dark"], [data-theme="dark"] body, [data-theme="dark"] .top, [data-theme="dark"] .gm-stage { background: var(--ground); }
 [data-theme="dark"] ::-webkit-scrollbar-thumb { background: #4A4A54; background-clip: padding-box; }
@@ -47,7 +47,7 @@
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* the one way in stays red in the dark */
-[data-theme="dark"] :is(#hero, #compass-hero) .gm-stage a.gm-google.go { background: #14D3A8; color: #06503F; }
+[data-theme="dark"] :is(#hero, #compass-hero) .gm-stage a.gm-google.go { background: #AEF25F; color: #1E3A05; }
 [data-theme="dark"] .brand img { filter: invert(1); }
 
 /* try it: the app derives these for itself; the website says them here */

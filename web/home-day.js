@@ -14,7 +14,7 @@ export function createDay(open) {
   const changed = () => { saveCalendar(); cal.paint(); };
   const cal = createCalendar({
     hour: 6, hourHeight: 32, canResize: true,
-    items: (from, to) => occurrences(events, from, to).map(o => ({ id: o.key, title: o.ev.title || 'Untitled', start: o.start, end: o.end, allDay: !!o.ev.allDay, color: o.ev.color === '#06705A' ? '#00C875' : o.ev.color, done: !!o.state.doneAt, running: !!o.state.runningSince })),
+    items: (from, to) => occurrences(events, from, to).map(o => ({ id: o.key, title: o.ev.title || 'Untitled', start: o.start, end: o.end, allDay: !!o.ev.allDay, color: ['#06705A', '#00C875'].includes(o.ev.color) ? '#AEF25F' : o.ev.color, done: !!o.state.doneAt, running: !!o.state.runningSince })),
     dayHead: (d, i) => h('b.hd-name', i ? 'Tomorrow' : 'Today'),
     onPick: item => open(item.id),
     onCreate: (start, end, allDay) => { const ev = newEvent({ start, end, allDay }); events.push(ev); play('add'); changed(); open(ev.id); },

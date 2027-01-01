@@ -166,7 +166,7 @@ export async function renderPlan(root, host, fileId) {
       return plan.days.flatMap((_, i) => tasksOn(plan, i).map(t => {
         const start = new Date(`${dateOf(plan, i)}T00:00`);
         if (t.time) start.setMinutes(minutesOf(t.time));
-        return { id: t.id, title: t.name || 'Untitled', start, end: new Date(+start + (t.mins || BLOCK) * 60000), allDay: !t.time, color: t.color || '#00C875', done: t.status === done };
+        return { id: t.id, title: t.name || 'Untitled', start, end: new Date(+start + (t.mins || BLOCK) * 60000), allDay: !t.time, color: t.color || '#AEF25F', done: t.status === done };
       }));
     },
     rest: d => plan.days[dayIndex(plan, localDay(d))],

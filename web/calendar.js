@@ -67,7 +67,7 @@ export async function renderCalendar(root, host) {
 
   function items(from, to) {
     const blocks = occurrences(events, from, to).map(o => ({
-      id: o.key, title: o.ev.title || 'Untitled', start: o.start, end: o.end, allDay: !!o.ev.allDay, color: o.ev.color === '#06705A' ? '#00C875' : o.ev.color,
+      id: o.key, title: o.ev.title || 'Untitled', start: o.start, end: o.end, allDay: !!o.ev.allDay, color: ['#06705A', '#00C875'].includes(o.ev.color) ? '#AEF25F' : o.ev.color,
       done: !!o.state.doneAt, running: !!o.state.runningSince, picked: sel?.key === o.key,
     }));
     const due = tasks.filter(t => t.date).map(t => ({ id: `due:${t.wb}:${t.id}`, wb: t.wb, title: `Due: ${t.name}`, start: new Date(`${t.date}T00:00`), end: new Date(`${t.date}T23:59`), allDay: true, due: true, fixed: true }));
@@ -129,7 +129,7 @@ export async function renderCalendar(root, host) {
     const same = hex => hex.toUpperCase() === String(ev.color).toUpperCase();
     return h('div.cal-field', h('span', 'Colour'),
       h('button.cal-swatch', { type: 'button', 'aria-label': 'Pick a colour', title: 'Pick a colour', 'aria-expanded': String(colouring), style: { background: ev.color }, on: { click: () => { colouring = !colouring; paintSide(); } } }),
-      colouring ? colorPicker({ value: ev.color, presets: COLORS.filter(c => c !== '#06705A'), onCommit: hex => { if (!same(hex)) set({ color: hex }); } }).el : null);
+      colouring ? colorPicker({ value: ev.color, presets: COLORS.filter(c => c !== '#3F6B0A'), onCommit: hex => { if (!same(hex)) set({ color: hex }); } }).el : null);
   }
 
   const field = (label, value, onSet, props = {}) => h('label.cal-field', h('span', label), h('input.field', { type: 'text', value, ...props, on: { change: e => onSet(e.target.value, e.target), keydown: e => { if (e.key === 'Enter') e.target.blur(); } } }));

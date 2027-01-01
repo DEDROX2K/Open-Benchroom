@@ -87,7 +87,7 @@
 .home-tab.mini .home-mark { display: flex; }
 .home-tab[hidden] { display: none; }
 /* the fallback colour tells theme.js this is a coloured fill, so the ink stays dark in dark mode too (user, 2026-12-30) */
-.home-tab.on { border-radius: 4px; background: var(--kind, #00C875); color: #161619; }
+.home-tab.on { border-radius: 4px; background: var(--kind, #AEF25F); color: #161619; }
 /* the row of kinds is one set of switches: round at its two ends, on or off */
 .home-chips > .home-tab { border-radius: 4px; }
 .home-chips > .home-tab.first { border-radius: calc(var(--ds-h-sm) / 2) 4px 4px calc(var(--ds-h-sm) / 2); }
@@ -125,7 +125,7 @@ span.home-name { display: flex; align-items: center; }
 .home-day > .home-bar { gap: var(--ds-s2); }
 .home-day.home-wait { visibility: hidden; }
 .home-line { flex: 1; min-width: 240px; padding: 8px 16px; border-radius: 4px; background: #D9D9D9; font: 400 var(--ds-fs-md)/20px var(--mono); color: #0F0F0A; }
-.home-page .home-sum { align-self: stretch; padding: 0 16px; border: 0; font: 400 var(--ds-fs-md)/20px var(--mono); border-radius: 4px; background: #14D3A8; color: #06503F; }
+.home-page .home-sum { align-self: stretch; padding: 0 16px; border: 0; font: 400 var(--ds-fs-md)/20px var(--mono); border-radius: 4px; background: #AEF25F; color: #1E3A05; }
 .home-page :is(.home-sum, .home-stat) { width: 40px; flex: none; justify-content: center; padding: 0; }
 .home-stat { align-self: stretch; display: flex; align-items: center; border: 0; border-radius: 4px; background: #D9D9D9; color: #0F0F0A; }
 .home-stat[aria-pressed="true"] { background: #0F0F0A; color: #fff; }

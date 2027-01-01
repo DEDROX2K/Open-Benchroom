@@ -42,7 +42,7 @@ button.set-act.danger:hover { background: var(--ds-danger); color: #fff; }
 .set-tab.bare .set-pic { margin-right: 0; }
 .screen.tk-page.set-page .set-tabs { gap: var(--ds-s1); }
 .screen.tk-page.set-page .set-tab { display: inline-flex; align-items: center; height: var(--ds-h-md); padding: 0 16px; border: 0; border-radius: var(--ds-pill); background: #2D2D2D; color: #fff; font: 400 var(--ds-fs-sm)/16px var(--mono); cursor: var(--cur-pointer, pointer); }
-.screen.tk-page.set-page .set-tab.on { border-radius: 4px; background: #14D3A8; color: #06503F; }
+.screen.tk-page.set-page .set-tab.on { border-radius: 4px; background: #AEF25F; color: #1E3A05; }
 .screen.tk-page.set-page .set-pane { gap: 32px; }
 .screen.tk-page.set-page .tk-sec { gap: var(--ds-s1); }
 .screen.tk-page.set-page .tk-bar { margin: 0 0 var(--ds-s2); align-items: center; gap: var(--ds-s3); }
@@ -58,10 +58,10 @@ button.set-act.danger:hover { background: var(--ds-danger); color: #fff; }
 .screen.tk-page.set-page .set-q { display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; background: transparent; }
 .screen.tk-page.set-page .set-q:hover, .screen.tk-page.set-page .set-q[aria-expanded="true"] { background: #EDEDEF; }
 .screen.tk-page.set-page button.set-act { flex: none; white-space: nowrap; padding: 0 16px; border: 0; border-radius: var(--ds-pill); background: #0F0F0A; color: #fff; }
-.screen.tk-page.set-page button.set-act:hover { background: #14D3A8; color: #06503F; }
+.screen.tk-page.set-page button.set-act:hover { background: #AEF25F; color: #1E3A05; }
 .screen.tk-page.set-page button.set-act.danger:hover { background: #E03C34; color: #fff; }
 .screen.tk-page.set-page button.set-toggle { width: 72px; border: 0; border-radius: var(--ds-pill); background: #D9D9D9; color: #0F0F0A; }
-.screen.tk-page.set-page button.set-toggle[aria-checked="true"] { border-radius: 4px; background: #14D3A8; color: #06503F; }
+.screen.tk-page.set-page button.set-toggle[aria-checked="true"] { border-radius: 4px; background: #AEF25F; color: #1E3A05; }
 .screen.tk-page.set-page .set-pane .tk-input { border: 0; border-radius: 4px; background: #EDEDEF; box-shadow: none; }
 .screen.tk-page.set-page .set-form { padding: var(--ds-s4); border-radius: 4px; background: #fff; }
 .screen.tk-page.set-page .set-fine { margin-top: var(--ds-s3); }

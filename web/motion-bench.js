@@ -360,7 +360,7 @@ const APP = [
     mid(st, h('div.mb-line', art('refresh', 'Yellow folder', folderSvg({ colour: 'yellow' })), art('refresh', 'Pink folder', folderSvg({ colour: 'pink', open: 2 }))), h('div.mb-line', ['page', 'workbench', 'canvas', 'plan'].map(kind => art('swipe', kind, fileSvg({ kind, cell: 2 })))));
     return still();
   }],
-  ['A12', 'Colour picker', 'web/colorpicker.js', st => { st.classList.add('tall'); const p = colorPicker({ value: '#14D3A8' }); mid(st, p.el || p); return still(); }],
+  ['A12', 'Colour picker', 'web/colorpicker.js', st => { st.classList.add('tall'); const p = colorPicker({ value: '#AEF25F' }); mid(st, p.el || p); return still(); }],
   ['A13', 'On and off', 'web/settings.js', st => {
     const flip = (label, on) => {
       const b = h('button.tk-block.set-toggle', { type: 'button', role: 'switch', 'aria-label': label });

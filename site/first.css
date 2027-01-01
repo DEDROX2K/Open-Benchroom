@@ -1,23 +1,4 @@
-/* The first two screens (first.js): the note, then the figure and its two sides. */
-
-/* ---------- one: what it is ---------- */
-.xo-say { position: relative; display: flex; align-items: center; justify-content: center; height: calc(100svh - 56px - 230px); min-height: 340px; overflow: hidden; }
-.xo-middle { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 20px; width: min(710px, calc(100% - 32px)); }
-.xo-note { box-sizing: border-box; width: 100%; padding: 24px 32px; border-radius: 4px; background: #fff; text-align: center; }
-.xo-note p { margin: 0; font: 400 20px/24px var(--mono); color: var(--ink); }
-.xo-go { display: flex; gap: 2px; }
-.xo-go button { display: flex; align-items: center; justify-content: center; gap: 12px; height: var(--ds-h-md); padding: 0 16px; border: 0; font-size: 16px; }
-.xo-go svg { width: 24px; height: 16px; }
-.xo-back { border-radius: var(--ds-pill) 4px 4px var(--ds-pill); background: #D9D9D9; color: #fff; }
-.xo-back:disabled { cursor: var(--cur-default, default); }
-.xo-enter { border-radius: 4px var(--ds-pill) var(--ds-pill) 4px; background: #14D3A8; color: #06503F; }
-.xo-arrow { display: flex; scale: -1 1; }
-/* squares running off each side of the note */
-.xo-squares { position: absolute; top: calc(50% - 116px); width: 462px; height: 159px; }
-.xo-squares.left { right: calc(50% + min(355px, 50% - 16px) + 8px); }
-.xo-squares.right { left: calc(50% + min(355px, 50% - 16px) + 8px); }
-.xo-squares i { position: absolute; left: calc(var(--x) * 33px); top: calc(var(--y) * 33px); width: 27px; height: 27px; border-radius: 4px; background: #fff; }
-.xo-squares i.no { visibility: hidden; }
+/* The first screen (first.js): the figure and its two sides. */
 
 /* ---------- two: the figure and its sides ---------- */
 .xo-two { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: calc(100svh - 56px); min-height: 480px; overflow: hidden; scroll-margin-top: 56px; }
@@ -28,12 +9,9 @@
 .xo-cross { fill: #D9D9D9; transform-box: fill-box; transform-origin: center; }
 .xo-wires path, .xo-runs path { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
 .xo-wires path { stroke-width: 1.5; }
-.xo-wires .bench, .xo-runs .bench { stroke: #14D3A8; }
+.xo-wires .bench, .xo-runs .bench { stroke: #5C9410; }
 .xo-wires .compass, .xo-runs .compass { stroke: #E03C34; }
 .xo-runs { display: none; }
-
-/* under the note: up near its top edge, so the figure shows */
-#hero.noted .xo-two { align-items: flex-start; padding-top: 16px; }
 
 /* a square the size of the drawing's: 473 of 2000, from 764 across and 280 down */
 .si-fig.bare { position: absolute; left: 38.2%; right: auto; top: 12.9%; translate: none; width: 23.65%; height: auto; aspect-ratio: 1; }
@@ -41,13 +19,13 @@
 
 .tc-target.xo-mark { width: 4.6cqw; height: 4.6cqw; margin: -2.3cqw 0 0 -2.3cqw; z-index: 2; }
 .tc-target.xo-mark.compass { width: 3.4cqw; height: 3.4cqw; margin: -1.7cqw 0 0 -1.7cqw; }
-.xo-mark.bench { left: 48.25%; top: 29.2%; --tc: #14D3A8; }
+.xo-mark.bench { left: 48.25%; top: 29.2%; --tc: #5C9410; }
 .xo-mark.compass { left: 51.95%; top: 36.9%; --tc: #E03C34; }
 .xo-mark:not(.gm-later) .tc-ring { animation-fill-mode: both; }
 
 /* a card's colour: its name on a tab over the side nearest the figure, and a bar down that side */
 .xo-card { position: absolute; top: 13.1%; display: flex; flex-direction: column; width: 23%; color: var(--ink); text-decoration: none; }
-.xo-card.bench { left: 8.95%; align-items: flex-end; --side: #14D3A8; }
+.xo-card.bench { left: 8.95%; align-items: flex-end; --side: #AEF25F; }
 .xo-card.compass { left: 68.1%; align-items: flex-start; --side: #E03C34; }
 .xo-head { display: flex; align-items: center; justify-content: center; height: 3.6cqw; min-height: var(--ds-h-md); border-radius: 4px 4px 0 0; background: var(--side); color: #0F0F0A; font: 400 clamp(14px, 1.6cqw, 22px)/1 var(--mono); }
 .xo-card.bench .xo-head { width: 62%; }
@@ -59,28 +37,14 @@
 
 .xo-next { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; align-items: center; justify-content: space-between; height: 16px; padding: 0 22px; background: #D9D9D9; color: #fff; }
 
-:root[data-theme="dark"] :is(.xo-note, .xo-body) { background: var(--top); }
-:root[data-theme="dark"] .xo-squares i { background: var(--top); }
-:root[data-theme="dark"] .xo-back { background: var(--block); color: var(--ink-2); }
+:root[data-theme="dark"] .xo-body { background: var(--top); }
 :root[data-theme="dark"] .xo-line { stroke: var(--block); }
 :root[data-theme="dark"] .xo-cross { fill: var(--block); }
 :root[data-theme="dark"] .xo-next { background: var(--block); color: var(--ground); }
 :root[data-theme="dark"] .xo-card:hover .xo-body { background: var(--side); color: #0F0F0A; }
 
-/* two windows, not one: the page rules give the holder of the first screens a single window's height */
-@media (min-width: 901px) and (min-height: 600px) {
-  #hero { height: auto; scroll-snap-align: none; }
-  #hero > section { scroll-snap-align: start; }
-}
-
 /* narrow: one column, the figure and then the two cards, wired down the sides of the screen */
 @media (max-width: 900px) {
-  .xo-say { height: auto; min-height: calc(100svh - 56px - 120px); padding: 24px 0; }
-  .xo-note { padding: 20px 16px; }
-  .xo-note p { font-size: 16px; line-height: 22px; }
-  .xo-middle { align-items: stretch; }
-  .xo-go { justify-content: flex-end; }
-  .xo-squares { display: none; }
   .xo-two { height: auto; min-height: 0; padding: 16px 0 48px; scroll-margin-top: 96px; }
   .xo-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; width: calc(100% - 48px); max-width: 420px; aspect-ratio: auto; container-type: normal; }
   .xo-under, .xo-over { display: none; }

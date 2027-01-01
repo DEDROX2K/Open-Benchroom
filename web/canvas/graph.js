@@ -113,7 +113,7 @@ export class GraphView {
   draw() {
     const g = this.ctx, d = devicePixelRatio || 1, c = this.s.c, v = this.s.view;
     const css = getComputedStyle(this.el), tok = (k, fb) => css.getPropertyValue(k).trim() || fb;
-    const edge = tok('--edge', '#c8c8c8'), edgeHot = tok('--ink-2', '#6f6f6f'), brand = tok('--brand', '#06705A');
+    const edge = tok('--edge', '#c8c8c8'), edgeHot = tok('--ink-2', '#6f6f6f'), brand = tok('--brand', '#3F6B0A');
     g.setTransform(d, 0, 0, d, 0, 0);
     g.clearRect(0, 0, this.el.width, this.el.height);
     const near = this.hover ? new Set([this.hover.id, ...c.edges.filter(e => e.from === this.hover.id || e.to === this.hover.id).flatMap(e => [e.from, e.to])]) : null;

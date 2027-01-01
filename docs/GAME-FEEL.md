@@ -40,7 +40,7 @@ the sign-in page and the opening of Compass are built with it.
 
 - Background `#EDEDEF`; white cards for what is being asked; a blank grey bar on top.
 - Every button has an icon, and the icons animate. Use lots of them.
-- Green pill for yes and go (`#00C875`), red for no and stop (`#DF2F4A`), a black box for typing (`#0F0F0A`).
+- Lime pill for yes and go (`#AEF25F`, dark ink), red for no and stop (`#DF2F4A`), a black box for typing (`#0F0F0A`).
 - Corners 4px at least.
 - Type: Chivo Mono for what is asked and answered. Chivo for the odd word on a button. IM Fell English inside Pages.
 

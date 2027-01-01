@@ -1,160 +1,151 @@
-// The way in (user, 2026-12-29, after Bungie's Marathon): black, a blue block map growing from the middle, green frames
-// opening one inside the next, the head snapping together out of slices, the name decoding, and small readings that
-// keep moving. No Skip button: a press anywhere (or about five seconds) sends it on, the middle frame opening onto the
-// page. Whole frames, never a glide. Styles in intro.css.
+// The way in (user's four frames, 2027-01-01): a blue picture of the head and a traffic cone fills the screen, shrinks
+// into the middle with a black square in each corner, goes up into a grey band while lime blocks slide in round
+// "Welcome to Benchroom", and leaves what Benchroom is with Enter under it. Enter goes to the site behind the same
+// welcome cut the app uses between its two sides. A press before the last screen skips to it. Whole frames, never a
+// glide. Styles in intro.css.
 import { h } from './kit/ui.js';
 import { late, still, BEAT } from './kit/game.js';
 import { arrive as sing } from './kit/sound.js';
 import { BLEEPS } from './kit/bleeps.js';
-import { logoSvg } from './kit/logo-anim.js';
+import { ARROW } from './kit/target.js';
+import { welcomeCut, welcomeStage } from './kit/welcome-cut.js';
 import { arrive } from './motion.js';
 
-const NAME = 'BENCHROOM';
-const LINES = ['A THINKING BENCH  |  FREE FOREVER', 'THE AI RUNS ON YOUR OWN PC'];
-const GLYPHS = '#%&/<>*+=?0123456789';
-const BLUE = '#0217FF';
-const STAY = 5600;     // then it goes on by itself
-const SLICES = 6;
+const WHAT = 'Benchroom is a thinking bench with two sides: one for getting things done, and one, called Compass, for working out what is worth doing. Link them to your Local AI model and it’s free';
 
-const glyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-const two = n => String(n).padStart(2, '0');
-const noise = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-
-/** The blue map: cells inside a ragged oval, shown from the middle outwards as `reach` goes from 0 to 1. */
-function map(canvas) {
-  const ink = canvas.getContext('2d');
-  let cells = [], size = 24, reach = 0;
-  function lay() {
-    const w = innerWidth, ht = document.documentElement.clientHeight, dpr = devicePixelRatio || 1;
-    canvas.width = w * dpr; canvas.height = ht * dpr;
-    ink.setTransform(dpr, 0, 0, dpr, 0, 0);
-    size = Math.round(Math.max(14, Math.min(w, ht) / 34));
-    const cols = Math.ceil(w / size), rows = Math.ceil(ht / size);
-    cells = [];
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const dx = (x + .5 - cols / 2) / (cols * .43), dy = (y + .5 - rows / 2) / (rows * .5);
-      // rough in big lumps at the edge, fine grain on top, and a few holes inside
-      const d = Math.hypot(dx, dy) + (noise(x >> 2, y >> 2) - .5) * .5 + (noise(x, y) - .5) * .12;
-      if (d < 1 && !(noise((x >> 1) + 9, (y >> 1) + 4) < .09)) cells.push({ x, y, d, on: true });
-    }
-    draw(reach);
-  }
-  function draw(to) {
-    reach = to;
-    ink.clearRect(0, 0, canvas.width, canvas.height);
-    ink.fillStyle = BLUE;
-    for (const c of cells) if (c.on && c.d <= reach) ink.fillRect(c.x * size, c.y * size, size, size);
-  }
-  /** A few cells at the edge blink out or back, so the map is never quite still. */
-  function stir() {
-    const edge = cells.filter(c => c.d > .7);
-    for (let i = 0; i < 6 && edge.length; i++) { const c = edge[Math.floor(Math.random() * edge.length)]; c.on = !c.on; }
-    draw(reach);
-  }
-  return { lay, draw, stir };
-}
+// the picture, on the frame's own numbers: 912 across, 471 down
+const RATIO = 912 / 471;
+const HEAD = 'M0 22.3455V58H25.9638V45.5H48.2052V32.6751H58.0006C58.0006 19.2745 59.5486 0 28.0012 0C7.15572 0 0 11.4574 0 22.3455ZM37.6 9.7C31.19 9.7 26 14.89 26 21.3C26 27.71 31.19 32.9 37.6 32.9C44.01 32.9 49.2 27.71 49.2 21.3C49.2 14.89 44.01 9.7 37.6 9.7Z';
+const CONE = 'M55 9Q57 0 66 0H74Q83 0 85 9L106 129Q109 140 121 140H132Q136 140 136 144T132 148H4Q0 148 0 144T4 140H18Q30 140 33 129Z';
+const ART = `<svg viewBox="0 0 912 471" aria-hidden="true">
+<g class="ia-deco" fill="#AEF25F">${[[0, 0], [36, 0], [18, 18], [0, 36], [36, 36]].map(([x, y]) => `<rect x="${20 + x}" y="${20 + y}" width="18" height="18"/>`).join('')}
+${[[793, 38], [816, 38], [800, 46], [809, 46], [793, 53], [816, 53]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4"/>`).join('')}
+${[714, 742, 770].map(x => `<circle cx="${x}" cy="457" r="9.5" fill="none" stroke="#AEF25F" stroke-width="4"/>`).join('')}<circle cx="799" cy="457" r="11.5"/><circle cx="827" cy="457" r="11.5"/></g>
+<g class="ia-head"><path transform="translate(148 65) scale(5.58 5.97)" fill-rule="evenodd" d="${HEAD}"/><text x="460" y="114" font-size="66" font-weight="500">?</text></g>
+<g transform="translate(488 66) scale(2.2 2.33)"><clipPath id="ia-cone"><path d="${CONE}"/></clipPath><path d="${CONE}" fill="#FF3A00"/>
+<path clip-path="url(#ia-cone)" stroke="#AAFF62" stroke-width="8.5" d="${[31, 57, 83, 109].map(y => `M20 ${y + 18}L120 ${y - 18}`).join('')}"/></g></svg>`;
+const STAR = '<svg viewBox="-12 -12 24 24" width="28" height="28" aria-hidden="true"><path fill="#FF3A00" d="M0-12L3-5L9.4-7.5L6.8-1.5L11.7 2.7L5.4 3.6L5.2 10.8L0 6.5L-5.2 10.8L-5.4 3.6L-11.7 2.7L-6.8-1.5L-9.4-7.5L-3-5Z"/></svg>';
 
 /**
- * Plays the way in over the page. `land()` builds the page under it as the middle opens. Resolves when the page is
- * the only thing left.
+ * Plays the way in over the page. `land()` builds the page under it. Resolves when the page is the only thing left.
  */
 export function intro(land) {
-  if (still()) return Promise.resolve();
+  const art = h('div.in-art', { html: ART });
+  const stage = welcomeStage('Welcome to Benchroom');
+  const bands = [h('i.in-band.t'), h('i.in-band.b')].map(late);
+  const marks = [0, 1, 2, 3].map(i => late(h(`i.in-mark.m${i}`)));
+  const captions = late(h('p.in-caps', h('span', '1// FREE AND COMPLETELY PRIVATE'), h('span', '7// EVERYTHING SAVED IN YOUR DRIVE')));
+  const card = late(h('div.in-card', h('p', WHAT)));
+  const squares = late(h('i.in-squares', { 'aria-hidden': 'true' }));
+  const edge = late(h('i.in-edge', { 'aria-hidden': 'true' }));
+  const star = late(h('span.in-star', { 'aria-hidden': 'true', html: STAR }));
+  const back = late(h('button.in-back', { type: 'button', disabled: true, 'aria-label': 'Back', html: ARROW }));
+  const enter = late(h('button.in-enter', { type: 'button' }, h('span', 'Enter'), h('span.in-arrow', { html: ARROW })));
+  const strip = late(h('i.in-strip', { 'aria-hidden': 'true' }));
+  const say = h('div.in-say', captions, h('div.in-row', edge, card, squares), h('div.in-under', star, h('div.in-go', back, enter)));
 
-  const canvas = h('canvas.in-map', { 'aria-hidden': 'true' });
-  const frames = [0, 1, 2, 3, 4].map(i => late(h(`i.in-frame.f${i}`, { 'aria-hidden': 'true' })));
-  const slices = Array.from({ length: SLICES }, (_, i) => h('span', {
-    html: logoSvg({ height: 72 }),
-    style: `clip-path: inset(${i * 100 / SLICES}% 0 ${100 - (i + 1) * 100 / SLICES}% 0); --from: ${(i % 2 ? 1 : -1) * (24 + i * 8)}px`,
-  }));
-  const head = late(h('div.in-head', slices));
-  const name = h('h1.in-name', { 'aria-label': NAME });
-  const lines = LINES.map(() => h('p.in-line'));
-  const middle = h('div.in-middle', head, name, lines);
-
-  const clock = late(h('p.in-clock'));
-  const tell = () => { const d = new Date(), hour = d.getHours(); clock.replaceChildren(h('span', hour < 12 ? 'AM' : 'PM'), h('span', two(hour % 12 || 12) + two(d.getMinutes()))); };
-  tell();
-  const bars = late(h('div.in-bars', { 'aria-hidden': 'true' }, Array.from({ length: 6 }, () => h('i'))));
-  const dots = [0, 1].map(i => late(h(`div.in-dots.d${i}`, { 'aria-hidden': 'true' }, Array.from({ length: 16 }, (_, n) => h('i', { style: `animation-delay: ${(n * 5 % 16) * 160}ms` })))));
-  const tags = [0, 1, 2].map(i => late(h(`div.in-tag.t${i}`, { 'aria-hidden': 'true' }, h('b', '×'), h('span', h('i'), h('i')), h('em', 'ENTER'))));
-  const arrows = [0, 1, 2].map(i => late(h(`i.in-arrow.a${i}`, { 'aria-hidden': 'true' })));
-  const count = h('span', 'x0000');
-  const code = late(h('p.in-code', { 'aria-hidden': 'true' }, h('span', 'BR'), count, h('span', '29')));
-  const press = late(h('p.in-press', 'PRESS ANYWHERE'));
-
-  const el = h('div.in', { role: 'button', tabindex: 0, 'aria-label': 'Benchroom. Press anywhere to go in' },
-    canvas, frames, middle, clock, bars, dots, tags, arrows, code, press);
-  const ring = h('i.in-ring', { 'aria-hidden': 'true' });
-  const blue = map(canvas);
+  const el = h('div.in', { role: 'dialog', 'aria-label': 'Welcome to Benchroom', tabindex: -1 },
+    h('h1.vh', 'Benchroom'), bands, stage.el, art, marks, say, strip);
 
   const root = document.documentElement, behind = [...document.body.children].filter(n => !n.matches('script'));
   document.body.append(el);
   behind.forEach(n => { n.inert = true; });
   root.style.overflow = 'hidden';
+  root.style.scrollbarGutter = 'auto'; // the way in runs to the edges
   root.classList.remove('intro-boot');
-  blue.lay();
-  addEventListener('resize', blue.lay);
   el.focus({ preventScroll: true });
 
   return new Promise(done => {
-    let leaving = false, ticks = 0;
+    let at = 'full', said = false, leaving = false;
     const timers = [];
     const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
-    const every = (ms, work) => timers.push(setInterval(work, ms));
 
-    async function go() {
-      if (leaving) return;
-      leaving = true;
-      timers.forEach(t => { clearTimeout(t); clearInterval(t); });
-      removeEventListener('keydown', key);
-      removeEventListener('resize', blue.lay);
-      root.style.overflow = '';
-      behind.forEach(n => { n.inert = false; });
-      land();
-      sing(); // coming in, like arriving at Home
-      el.classList.add('out');
-      document.body.append(ring);
-      // the middle frame opens onto the page, a frame at a time, its green edge leading
-      for (const open of [.12, .3, .55, .8, 1]) {
-        const a = (1 - open) * 50, b = 100 - a;
-        el.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${a}% ${a}%, ${b}% ${a}%, ${b}% ${b}%, ${a}% ${b}%, ${a}% ${a}%)`;
-        ring.style.inset = `${a}%`;
-        await new Promise(r => setTimeout(r, BEAT));
-      }
-      el.remove(); ring.remove();
-      done();
-    }
-    const key = e => { if (!['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { e.preventDefault(); go(); } };
-    addEventListener('keydown', key);
-    el.addEventListener('click', go);
-    el.addEventListener('wheel', go, { passive: true });
-
-    /** Letters form from left to right out of noise, one more settled each frame. */
-    async function decode(node, text, per) {
-      for (let n = 0; n <= text.length && !leaving; n += per) {
-        node.textContent = text.slice(0, n) + [...text.slice(n, n + 3)].map(c => (c === ' ' ? ' ' : glyph())).join('');
+    // where the picture is: the whole screen, a card in the middle, or small in the top band
+    const box = where => {
+      const W = el.clientWidth, H = el.clientHeight;
+      if (where === 'full') return [0, 0, W, H];
+      if (where === 'mid') { const w = Math.min(W * .6, H * .6 * RATIO), ht = w / RATIO; return [(W - w) / 2, (H - ht) / 2, w, ht]; }
+      const ht = bands[0].offsetHeight, w = ht * RATIO;
+      return [(W - w) / 2, 0, w, ht];
+    };
+    const place = ([x, y, w, ht]) => Object.assign(art.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${ht}px` });
+    /** The picture goes to `to` in three frames. */
+    async function move(to) {
+      const a = box(at), b = box(to);
+      at = to;
+      for (const p of [.34, .68, 1]) {
+        if (said) return;
+        place(a.map((v, i) => v + (b[i] - v) * p));
         await wait(BEAT);
       }
-      node.textContent = text;
+    }
+    const layout = () => place(box(at));
+    place(box('full'));
+    addEventListener('resize', layout);
+
+    /** The last screen: what it is, and Enter. */
+    async function tell() {
+      if (said) return;
+      said = true;
+      timers.splice(0).forEach(clearTimeout);
+      at = 'band';
+      el.classList.add('said', 'banded');
+      bands.forEach(b => b.classList.remove('gm-later'));
+      marks.forEach(m => m.classList.add('gm-later'));
+      stage.slide(0);
+      layout();
+      for (const part of [captions, card, edge, squares, strip]) { arrive(part); await new Promise(r => setTimeout(r, still() ? 0 : BEAT)); }
+      for (const part of [star, back, enter]) arrive(part, 'grow');
+      BLEEPS.born();
+      enter.focus({ preventScroll: true });
     }
 
+    function go() {
+      if (leaving) return;
+      leaving = true;
+      removeEventListener('keydown', key);
+      removeEventListener('resize', layout);
+      sing(); // coming in, like arriving at Home
+      welcomeCut(() => {
+        el.remove();
+        root.style.overflow = root.style.scrollbarGutter = '';
+        behind.forEach(n => { n.inert = false; });
+        land();
+        done();
+      }, { name: 'Welcome to Benchroom' });
+    }
+
+    const key = e => {
+      if (['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      if (!said) { e.preventDefault(); tell(); } else if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); go(); }
+    };
+    addEventListener('keydown', key);
+    enter.addEventListener('click', e => { e.stopPropagation(); go(); });
+    el.addEventListener('click', () => tell());
+    el.addEventListener('wheel', () => tell(), { passive: true });
+
     (async () => {
-      await wait(240);
-      for (let step = 1; step <= 10; step++) { blue.draw(step * .13); await wait(BEAT); }
-      every(320, blue.stir);
-      for (const frame of [...frames].reverse()) { arrive(frame); BLEEPS.born(); await wait(BEAT); }
-      arrive(head);
-      await wait(BEAT * 2);
-      head.classList.add('set');
-      wait(320).then(() => head.classList.add('whole'));   // one drawing again, so no seams between the slices
-      arrive(clock); arrive(bars, 'grow'); arrive(press);
-      await decode(name, NAME, 1);
-      for (const set of [[...dots, code], tags, arrows]) { set.forEach(part => arrive(part, 'grow')); await wait(BEAT * 2); }
-      for (let i = 0; i < LINES.length; i++) await decode(lines[i], LINES[i], 6);
+      if (still()) return tell();
+      await wait(1200);
+      // into the middle, with a square in each corner
+      marks.forEach(m => m.classList.remove('gm-later'));
+      BLEEPS.born();
+      await move('mid');
+      await wait(480);
+      if (said) return;
+      // up into the band, and the blocks come in round the words
+      bands.forEach(b => b.classList.remove('gm-later'));
+      el.classList.add('banded');
+      await move('band');
+      for (const p of [.25, .65, 1]) {
+        if (said) return;
+        stage.slide(p);
+        BLEEPS.born();
+        await wait(BEAT);
+      }
+      await wait(1200);
+      for (const p of [.65, .25, 0]) { if (said) return; stage.slide(p); await wait(BEAT); }
+      tell();
     })();
-    every(160, () => { count.textContent = 'x' + String(++ticks % 10000).padStart(4, '0'); });
-    every(1000, tell);
-    timers.push(setTimeout(go, STAY));
   });
 }

@@ -68,7 +68,7 @@ export function mountChrome(host) {
   const GROUND = { workbench: '#FFAC2F', page: '#55CDDA', canvas: '#D98BC9', plan: '#57DB87' };
   const paintMark = () => {
     const compass = document.body.classList.contains('compass-open');
-    const ground = compass ? '#E5372F' : GROUND[location.hash.match(/^#\/(\w+)\//)?.[1]] || '#24CB71';
+    const ground = compass ? '#E5372F' : GROUND[location.hash.match(/^#\/(\w+)\//)?.[1]] || '#AEF25F';
     const tab = document.querySelector('link[rel="icon"]');
     if (tab) tab.href = tileIcon(ground);
   };

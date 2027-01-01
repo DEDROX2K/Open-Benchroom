@@ -7,8 +7,8 @@ import { play } from './sound.js';
 const HOP = 120;
 // each is a 3x3 picture, a colour, and whether it is an outlined square or a solid one
 const KINDS = [
-  ['101010001', '#14D3A8', 'line'], ['010111010', '#55CDDA', 'line'], ['101000101', '#FFAC2F', 'line'],
-  ['111101111', '#D98BC9', 'solid'], ['100010001', '#57DB87', 'solid'], ['010101010', '#14D3A8', 'bare'],
+  ['101010001', '#AEF25F', 'line'], ['010111010', '#55CDDA', 'line'], ['101000101', '#FFAC2F', 'line'],
+  ['111101111', '#D98BC9', 'solid'], ['100010001', '#57DB87', 'solid'], ['010101010', '#AEF25F', 'bare'],
 ];
 const between = (a, b) => a + Math.random() * (b - a);
 

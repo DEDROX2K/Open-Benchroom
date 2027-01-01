@@ -4,7 +4,7 @@
 // shape (trefoil, star, diamond, petal) in its own colour. The same shapes are drawn on the graph canvas
 // (Path2D) and in the page (inline SVG), from one set of paths in a 24 × 24 box.
 
-export const BRAND = '#06705A';
+export const BRAND = '#3F6B0A';
 export const PALETTE = { blue: BRAND, red: '#E5372F', black: '#111111', yellow: '#FFBE55', green: '#6CCB45', grey: '#8A8A8A', violet: '#8E6CF0', orange: '#FF8A3D', teal: '#1FB2C2' };
 const VOICE_COLOURS = [PALETTE.yellow, PALETTE.green, PALETTE.violet, PALETTE.orange, PALETTE.teal];
 const VOICE_SHAPES = ['trefoil', 'star', 'diamond', 'petal'];

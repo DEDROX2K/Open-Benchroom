@@ -1,0 +1,43 @@
+/* The welcome cut (web/welcome-cut.js): the website's way in, and the switch between Benchroom and Compass. */
+.wc-stage { position: absolute; inset: 0; overflow: hidden; --wc-row: 56px; --wc-word: 44px; }
+.wc-stage i { transition: none; }
+.wc-drawing { position: absolute; left: 6%; right: 6%; top: 24%; bottom: 20%; }
+.wc-drawing svg { width: 100%; height: 100%; stroke: var(--square, #E4E4E7); }
+.wc-middle { position: absolute; left: 0; right: 0; top: calc(50% - var(--wc-word) / 2); display: flex; justify-content: center; height: var(--wc-word); }
+.wc-word { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: var(--wc-width); height: 100%; margin: 0; border-radius: 4px; background: #AEF25F; color: #0F0F0A; font: 400 clamp(16px, 4.6vw, 32px)/1 var(--mono); white-space: nowrap; }
+.wc-stage { --wc-width: min(420px, 78vw); }
+.wc-block { position: absolute; width: calc(50% - var(--wc-width) / 2); height: var(--wc-row); border-radius: 4px; background: #AEF25F; }
+.wc-block.tl, .wc-block.tr { bottom: calc(50% + var(--wc-word) / 2); }
+.wc-block.bl, .wc-block.br { top: calc(50% + var(--wc-word) / 2); }
+.wc-block.tl, .wc-block.bl { left: 0; border-radius: 0 4px 4px 0; }
+.wc-block.tr, .wc-block.br { right: 0; border-radius: 4px 0 0 4px; }
+/* the checker bitten out of two of them, in the ground's colour */
+.wc-block.tl::after, .wc-block.br::after { content: ''; position: absolute; width: 44px; height: 44px; max-width: calc(100% - 8px); background: linear-gradient(var(--ground, #EDEDEF), var(--ground, #EDEDEF)) 100% 0 / 50% 50% no-repeat, linear-gradient(var(--ground, #EDEDEF), var(--ground, #EDEDEF)) 0 100% / 50% 50% no-repeat; }
+.wc-block.tl::after { right: 6px; top: 6px; }
+.wc-block.br::after { left: 6px; top: 6px; transform: scaleX(-1); }
+
+/* ---------- the switch between two screens ---------- */
+html.wc-switching::view-transition-group(*), html.wc-switching::view-transition-old(*), html.wc-switching::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+html.wc-switching::view-transition { background: var(--ground, #EDEDEF); }
+html.wc-switching::view-transition-group(wc) { z-index: 1; }
+.wc { position: fixed; inset: 0; z-index: 1000; view-transition-name: wc; pointer-events: none; }
+.wc i { position: absolute; display: block; }
+.wc-band { height: clamp(40px, 9vh, 64px); background: var(--block, #D9D9D9); }
+.wc-band.b { left: 0; right: 0; bottom: 0; }
+/* half the top band each side of the small picture, which is as wide as the window is, shrunk to the band's height */
+.wc-band.l, .wc-band.r { top: 0; width: calc(50% - clamp(40px, 9vh, 64px) * var(--wc-ratio, 1.8) / 2); }
+.wc-band.l { left: 0; }
+.wc-band.r { right: 0; }
+.wc .wc-mark { width: 36px; height: 36px; background: #0F0F0A; }
+.wc-mark.m0, .wc-mark.m2 { left: 0; }
+.wc-mark.m1, .wc-mark.m3 { right: 0; }
+.wc-mark.m0, .wc-mark.m1 { top: 0; }
+.wc-mark.m2, .wc-mark.m3 { bottom: 0; }
+/* with the bands up the squares are small, just inside them */
+.wc.banded .wc-mark { width: 12px; height: 12px; margin: clamp(40px, 9vh, 64px) 40px; }
+.wc.opening :is(.wc-mark, .wc-band) { visibility: hidden; }
+
+@media (max-width: 640px) {
+  .wc-stage { --wc-row: 40px; --wc-width: 70vw; }
+  .wc.banded .wc-mark { margin-inline: 12px; }
+}

@@ -14,12 +14,12 @@
 .hb-top { display: flex; gap: 8px; }
 .hb-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: var(--ds-h-md); padding: 0 12px; border-radius: 4px; background: #0F0F0A; color: #fff; text-transform: uppercase; white-space: nowrap; }
 .hb-pic { display: inline-flex; }
-.hb-tag { display: flex; flex: none; align-items: center; justify-content: center; min-width: var(--ds-h-md); height: var(--ds-h-md); padding: 0 8px; box-sizing: border-box; border-radius: 4px; background: #14D3A8; color: #06503F; }
+.hb-tag { display: flex; flex: none; align-items: center; justify-content: center; min-width: var(--ds-h-md); height: var(--ds-h-md); padding: 0 8px; box-sizing: border-box; border-radius: 4px; background: #AEF25F; color: #1E3A05; }
 /* the squares on the head: still while there is nothing to say, running while it writes */
 .hb-run { display: flex; gap: 4px; margin-left: auto; overflow: hidden; }
-.hb-run i { width: 12px; height: 12px; border-radius: 4px; background: #14D3A8; }
+.hb-run i { width: 12px; height: 12px; border-radius: 4px; background: #AEF25F; }
 .is-writing .hb-run i { background: color-mix(in srgb, #fff 24%, transparent); animation: hb-run 1.92s steps(1, end) infinite; animation-delay: calc(var(--i) * 160ms); }
-@keyframes hb-run { 0% { background: #14D3A8; } 34%, 100% { background: color-mix(in srgb, #fff 24%, transparent); } }
+@keyframes hb-run { 0% { background: #AEF25F; } 34%, 100% { background: color-mix(in srgb, #fff 24%, transparent); } }
 .hb-sheet { display: flex; flex-direction: column; gap: var(--ds-s2); padding: var(--ds-s4) var(--ds-s5); border-radius: 4px; background: #fff; }
 .hb-code { display: block; height: 12px; background: repeating-linear-gradient(90deg, #D9D9D9 0 12px, transparent 12px 16px, #D9D9D9 16px 20px, transparent 20px 24px, #D9D9D9 24px 44px, transparent 44px 48px); }
 .home-brief.is-writing .hb-code { animation: hb-code .48s steps(1, end) infinite; }
@@ -41,7 +41,7 @@
 
 /* a reply being thought about: three squares taking turns */
 .hb-think { display: inline-flex; gap: 4px; }
-.hb-think i { width: 8px; height: 8px; border-radius: 4px; background: #14D3A8; animation: hb-think .48s steps(1, end) infinite; }
+.hb-think i { width: 8px; height: 8px; border-radius: 4px; background: #AEF25F; animation: hb-think .48s steps(1, end) infinite; }
 .hb-think i:nth-child(2) { animation-delay: .16s; }
 .hb-think i:nth-child(3) { animation-delay: .32s; }
 @keyframes hb-think { 33% { transform: translateY(-4px); } 66% { transform: none; } }

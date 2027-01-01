@@ -30,7 +30,7 @@ body .screen.cal .btn.on { background: var(--ds-ink); color: #fff; }
 .cal-grip { grid-row: span 2; align-self: center; color: #A8A8B0; }
 .cal-task-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-task small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ds-block-ink); font-size: 11px; }
-.cal-task.is-placeholder { background: rgba(6, 112, 90, .07); box-shadow: inset 0 0 0 2px rgba(6, 112, 90, .26); }
+.cal-task.is-placeholder { background: rgba(63, 107, 10, .07); box-shadow: inset 0 0 0 2px rgba(63, 107, 10, .26); }
 .cal-task.is-placeholder > * { visibility: hidden; }
 
 /* one block's details */

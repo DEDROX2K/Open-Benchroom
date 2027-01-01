@@ -3,7 +3,7 @@
 .home-folders[hidden] { display: none; }
 .home-folder { position: relative; display: flex; width: 112px; border-radius: 4px; background: #fff; }
 .home-folder:hover, .home-folder.on { background: #F7F7F8; }
-.home-folder.over { background: #fff; box-shadow: inset 0 0 0 2px #14D3A8; }
+.home-folder.over { background: #fff; box-shadow: inset 0 0 0 2px #AEF25F; }
 .hf-open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 8px 8px; border: 0; background: none; color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); }
 .hf-art { display: block; width: 80px; height: 66px; }
 .hf-art svg { display: block; }
@@ -14,11 +14,11 @@
 @media (hover: none) { .hf-more { opacity: 1; } }
 .hf-input { width: 100%; height: 36px; box-sizing: border-box; padding: 0 4px; border: 0; border-radius: 4px; background: #E6E6E6; color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); text-align: center; }
 .hf-back { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 112px; border: 2px dashed #B9B9BE; border-radius: 4px; background: none; color: #0F0F0A; font: 400 var(--ds-fs-xs)/16px var(--mono); }
-.hf-back:hover, .hf-back.over { border-style: solid; border-color: #14D3A8; background: #fff; }
+.hf-back:hover, .hf-back.over { border-style: solid; border-color: #AEF25F; background: #fff; }
 .hf-back-words { max-width: 100%; text-align: center; }
 /* a file is in the hand: the dashes go round (.march in ds.css), and the tile says what a drop does */
 .hf-back.march { position: relative; --march-out: -2px; border-color: transparent; background: transparent; }
-.hf-back.march.over { --march-ink: #14D3A8; background: #fff; }
+.hf-back.march.over { --march-ink: #AEF25F; background: #fff; }
 
 .hf-picker { position: fixed; z-index: 500; width: 272px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 4px; background: #C9C9CC; font-family: var(--mono); animation: gm-open .24s steps(3, end) backwards; }
 .hf-dots { display: flex; gap: 4px; }
@@ -28,7 +28,7 @@
 .hf-icons { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 32px; gap: 4px; max-height: 176px; overflow-y: auto; }
 .hf-icon { display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: #D9D9D9; color: #0F0F0A; }
 .hf-icon:hover { background: #fff; }
-.hf-icon[aria-pressed="true"] { background: #14D3A8; color: #06352B; }
+.hf-icon[aria-pressed="true"] { background: #AEF25F; color: #1E3A05; }
 
 .home-row.is-carried { opacity: .35; }
 .home-row[data-id] { touch-action: pan-y; user-select: none; }

@@ -3,7 +3,7 @@
    highlight labels: solid blocks of colour behind each line of text, like iOS text backgrounds.
    One set of tokens drives every screen; the themes module swaps them for dark. System fonts only. */
 :root {
-  --brand: #06705A; --brand-2: #6FBFAE; --brand-3: #C2EBE0; --brand-deep: #045443;
+  --brand: #3F6B0A; --brand-2: #A5CF6D; --brand-3: #DDF7B8; --brand-deep: #2C4B07;
   --blue: var(--brand); /* older name, still used by modules */
   --hl-black: #111111; --hl-black-ink: #ffffff;
   --red: #E5372F; --yellow: #FFBE55; --green: #6CCB45;
@@ -25,7 +25,7 @@
   --fill: #f1f1f1;
   --edge: #c8c8c8;
   --accent: var(--brand);
-  --accent-soft: rgba(6, 112, 90, 0.12);
+  --accent-soft: rgba(63, 107, 10, 0.12);
   --primary: var(--brand); --primary-ink: #ffffff; --primary-hover: var(--brand-deep);
   --code-bg: #e8e9fb; --code: var(--brand);
   --tile: #dadada; --tile-2: #cbcbcb;
