@@ -1,9 +1,8 @@
 // The screens under the first one: what each kind of block does when you reach it, and the order blocks take turns in.
 import { h } from './kit/ui.js';
+import { tune } from './kit/sound.js';
 import { still, late, show, BEAT } from './kit/game.js';
 import { beat, arrive, words, type, untype, tiles } from './motion.js';
-import { BLEEPS } from './kit/bleeps.js';
-import { heard } from './appear.js';
 
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -53,7 +52,6 @@ const MAKERS = [
       arrive(el); await beat(3);
       img.loading = 'eager';
       await img.decode().catch(() => {});
-      if (heard()) BLEEPS.quote();
       await cover.uncover();
     } };
   }],
@@ -125,6 +123,7 @@ export function buildScreens() {
       e.preventDefault();
       if (busy) return;
       busy = true;
+      tune(details.open ? 'Fold section' : 'Unfold section');
       if (details.open) { await untype(answer, 4); details.open = false; }
       else { answer.forEach(late); details.open = true; await beat(); await type(answer, 3); }
       busy = false;

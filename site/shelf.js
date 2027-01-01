@@ -2,7 +2,7 @@
 // comes into view; the folder opens and a file's corner lifts under the pointer. Press the folder and it takes a sheet.
 import { h } from './kit/ui.js';
 import { folderSvg, fileSvg, frames } from './kit/folder-art.js';
-import { play } from './kit/sound.js';
+import { tune } from './kit/sound.js';
 
 const FILES = [['page', 'Pages'], ['workbench', 'Tasks'], ['plan', 'Plans'], ['canvas', 'Boards']];
 const BUILD = [.2, .4, .6, .8, 1];
@@ -17,7 +17,7 @@ export function buildShelf(root) {
   box.addEventListener('pointerenter', () => frames(art, [folder({ open: 1 }), folder({ open: 2 })]));
   box.addEventListener('pointerleave', () => frames(art, [folder({ open: 1 }), folder()]));
   box.addEventListener('click', () => {
-    play('drop');
+    tune('Filed', 'drop');
     // each press puts another paper in: thin, then thicker, three at the most
     const was = count % 3;
     count = was + 1;

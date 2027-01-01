@@ -4,7 +4,7 @@
 // page. Whole frames, never a glide. Styles in intro.css.
 import { h } from './kit/ui.js';
 import { late, still, BEAT } from './kit/game.js';
-import { play } from './kit/sound.js';
+import { arrive as sing } from './kit/sound.js';
 import { BLEEPS } from './kit/bleeps.js';
 import { logoSvg } from './kit/logo-anim.js';
 import { arrive } from './motion.js';
@@ -112,7 +112,7 @@ export function intro(land) {
       root.style.overflow = '';
       behind.forEach(n => { n.inert = false; });
       land();
-      play('expand');
+      sing(); // coming in, like arriving at Home
       el.classList.add('out');
       document.body.append(ring);
       // the middle frame opens onto the page, a frame at a time, its green edge leading
@@ -146,7 +146,7 @@ export function intro(land) {
       for (const frame of [...frames].reverse()) { arrive(frame); BLEEPS.born(); await wait(BEAT); }
       arrive(head);
       await wait(BEAT * 2);
-      head.classList.add('set'); play('expand');
+      head.classList.add('set');
       wait(320).then(() => head.classList.add('whole'));   // one drawing again, so no seams between the slices
       arrive(clock); arrive(bars, 'grow'); arrive(press);
       await decode(name, NAME, 1);

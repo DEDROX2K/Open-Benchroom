@@ -12,10 +12,9 @@ import { logoSvg } from './kit/logo-anim.js';
 import { compassMap } from './compass-map.js';
 import { waiting } from './kit/loading.js';
 import { installTheme } from './theme.js';
-import { installSound, play, soundOn, setSound, soundVolume, setVolume, onSoundChange } from './kit/sound.js';
+import { installSound, play, tune, soundOn, setSound, soundVolume, setVolume, onSoundChange } from './kit/sound.js';
 import { installIconLife } from './kit/icon-life.js';
 import { installTooltips } from './kit/tooltip.js';
-import { installAppearSounds } from './appear.js';
 import { buildShelf } from './shelf.js';
 import { tickFavicon } from './favicon.js';
 
@@ -25,7 +24,6 @@ const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 
 installSound({ on() {} });
-installAppearSounds();
 buildShelf(document.getElementById('shelf'));
 tickFavicon();
 installIconLife();
@@ -87,6 +85,7 @@ function go(hash) {
   else document.getElementById(hash === '#compass-look' ? 'compass' : hash.slice(1))?.scrollIntoView();
 }
 function visit(hash) {
+  if (hash === '#compass' && document.documentElement.dataset.side !== 'compass') tune('Settle'); // going to Compass
   if (location.hash !== hash) history.pushState(null, '', hash);
   // the first time back from Compass, the loading screen covers the switch; after that it is immediate
   const root = document.documentElement, toBench = root.dataset.side === 'compass' && !['#compass', '#yours', '#setup', '#faq'].includes(hash);

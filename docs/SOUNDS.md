@@ -46,6 +46,11 @@ priority, columns, copy, delete); boards (new text, duplicate, remove, frame, dr
 switches, the pages pile, folders, going to Compass, and the press of any button (`tap` is a soft low dab). The other
 options wait on the test page.
 
+## The website
+
+`site/kit/` holds the app's `sound.js`, `bleeps.js`, `tunes.js` and `haptics.js`, file for file (`test/site-sound.test.js`
+checks it). Nothing on the site sounds by itself.
+
 ## The arrival
 
 The one sound of our own: six soft rising steps (220, 262, 294, 330, 392, 440 Hz; 0, 100, 200, 340, 440, 560 ms).

@@ -3,7 +3,7 @@
 // time (80ms), and closing is opening played backwards. Styles in openers.css.
 import { h, icon } from './kit/ui.js';
 import { still } from './kit/game.js';
-import { play } from './kit/sound.js';
+import { tune } from './kit/sound.js';
 import { BLEEPS } from './kit/bleeps.js';
 
 const APP = 'https://open-benchroom.pages.dev';
@@ -47,7 +47,7 @@ function opener(menu, opening) {
     open = true; const mine = ++run;
     opening(api);
     dot.setAttribute('aria-expanded', 'true');
-    play('expand');
+    tune('Menu blooms');
     const step = async cls => { if (mine !== run) return false; if (cls) el.classList.add(cls); await wait(); return mine === run; };
     if (!await step('s1') || !await step('s2') || !await step('s3') || !await step('s4') || !await step('s5')) return;
     // a row comes as a bar of red, turns black, is struck through, and then it is a button
