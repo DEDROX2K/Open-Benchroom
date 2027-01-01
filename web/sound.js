@@ -5,6 +5,7 @@
 // like whether a save worked or something was deleted, is played with play().
 import * as tonette from './vendor/tonette/index.js';
 import { buzz } from './haptics.js';
+import { TUNES } from './tunes.js';
 
 const KEY = 'benchroom.sound2';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -14,7 +15,10 @@ const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 // The pack's own sounds, used as they are (user, 2026-12-29); only the whole app is turned down.
 const LEVEL = 0.5;
 const PACK = tonette.sounds;
-export const SOUNDS = { ...PACK, done: PACK.complete, pick: PACK.select };
+const down = (pitch, semitones) => pitch * 2 ** (semitones / 12);
+// a button's press is the soft low dab the user picked; done and pick are the names older code uses
+export const SOUNDS = { ...PACK, tap: { ...PACK.progress, pitch: down(PACK.progress.pitch, -5) }, done: PACK.complete, pick: PACK.select };
+tonette.setSounds(SOUNDS);
 
 // Arriving somewhere: six quick steps, each a little higher (the one sound of our own, the user's favourite).
 const step = (pitch, decay) => ({ ...PACK.expand, pitch, decay, volume: 0.25, cutoff: 1100, attack: 14, click: 0, room: 0 });
@@ -45,7 +49,13 @@ export const setVolume = v => { state.volume = Math.min(1, Math.max(0, Number(v)
 
 const last = new Map();
 /** Play one moment's sound. It also stands in for the plain tap of the press that led here (one action, one sound). */
+const SWAP = { copy: 'Carbon copy', delete: 'Gone' };
+// the words that appear after an action must not sound over the tune it just played
+const TOLD = new Set(['info', 'success', 'add', 'complete', 'copy', 'delete', 'drop']);
+let tuned = 0;
 export function play(name, options) {
+  if (TOLD.has(name) && performance.now() - tuned < 150) return;
+  if (SWAP[name]) return tune(SWAP[name], name);
   buzz(name); // felt as well as heard, and still felt with the sound off
   tonette.claim();
   if (!state.on || !SOUNDS[name]) return;
@@ -53,6 +63,19 @@ export function play(name, options) {
   if (now - (last.get(name) || 0) < (name === 'type' ? 55 : 40)) return;
   last.set(name, now);
   try { tonette.play(name, options); } catch { /* the browser may refuse audio */ }
+}
+
+const NOTES = new Map(Object.values(TUNES).flat().map(([name, , notes]) => [name, notes]));
+/** Play one of the tunes (tunes.js). It stands in for the press that led here. `feel` is what a phone buzzes for it. */
+export function tune(name, feel) {
+  if (feel) buzz(feel);
+  tonette.claim();
+  if (!state.on || !NOTES.has(name)) return;
+  const now = performance.now();
+  if (now - (last.get(name) || 0) < 120) return;
+  last.set(name, now);
+  tuned = now;
+  for (const [sound, at, up = 0] of NOTES.get(name)) setTimeout(() => { try { tonette.play(sound, { transpose: up }); } catch { /* the browser may refuse audio */ } }, at);
 }
 
 /** Which sound a message is: the toast is the one place results are told, so it is where they are heard. */
@@ -74,6 +97,11 @@ export function cueForToast(text) {
 /** Wire the sounds to the whole app once. */
 export function installSound(host) {
   tonette.listen({ links: true });
+  // a switch says which way it went (read before the press flips it)
+  addEventListener('click', e => {
+    const s = e.target.closest?.('[role="switch"]') || e.composedPath()[0]?.closest?.('[role="switch"]');
+    if (s) tune(s.getAttribute('aria-checked') === 'true' ? 'Switch off' : 'Switch on');
+  }, true);
   // Typing keeps its soft key sound, as before.
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

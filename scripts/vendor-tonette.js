@@ -24,7 +24,7 @@ const need = new Set();
 const add = file => {
   if (need.has(file)) return;
   need.add(file);
-  for (const m of fs.readFileSync(path.join(from, file), 'utf8').matchAll(/(?:from |import\()"\.\/([^"]+)"/g)) add(m[1]);
+  for (const m of fs.readFileSync(path.join(from, file), 'utf8').matchAll(/(?:from |import |import\()"\.\/([^"]+)"/g)) add(m[1]);
 };
 add(entry.slice(2));
 const engine = [...need].find(f => /^var originals = /m.test(fs.readFileSync(path.join(from, f), 'utf8')));

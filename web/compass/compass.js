@@ -3,7 +3,7 @@
 import { h, icon, dropdown, toast } from '../ui.js';
 import { clip } from '../icon-life.js';
 import { confirmDialog } from '../dialog.js';
-import { arrive } from '../sound.js';
+import { tune } from '../sound.js';
 import { logoSvg } from '../logo-anim.js';
 import { typer } from '../typer.js';
 import { addNoticeSource, pokeNotify, remindersOn } from '../notify.js';
@@ -116,7 +116,7 @@ export function installCompass(host) {
   // "No", or Escape, on the way in: back to the home it was started from
   function leaveIntro() { endIntro(); render(); }
   // the Compass button always lands on the home; a notification or a reload keeps its own screen
-  function enterCompass() { view = { ...view, screen: 'home', cycle: '' }; saveView(); home?.el.remove(); arrive(); show(); } // taken off so it arrives afresh
+  function enterCompass() { view = { ...view, screen: 'home', cycle: '' }; saveView(); home?.el.remove(); tune('Settle'); show(); } // taken off so it arrives afresh
   async function show() {
     open = true; localStorage.setItem(SIDE, 'compass');
     document.body.classList.add('compass-open'); side.inert = false; document.getElementById('app').inert = true; paintToggle();

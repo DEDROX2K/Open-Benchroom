@@ -64,7 +64,7 @@ export function installAiButton(host, { stamp, dot, text, glyph }) {
   function fill() {
     if (!pop) return;
     const state = aiState(host), name = host.state.status?.model?.model;
-    const auto_ = h('button.tk-block.ai-switch', { type: 'button', role: 'switch', 'aria-checked': String(autoOn()), 'aria-label': 'Turn on when I open the app', on: { click: () => { localStorage.setItem(AUTO, autoOn() ? '0' : '1'); play('select'); fill(); if (autoOn()) { tried = false; auto(); } } } }, autoOn() ? 'On' : 'Off');
+    const auto_ = h('button.tk-block.ai-switch', { type: 'button', role: 'switch', 'aria-checked': String(autoOn()), 'aria-label': 'Turn on when I open the app', on: { click: () => { localStorage.setItem(AUTO, autoOn() ? '0' : '1'); fill(); if (autoOn()) { tried = false; auto(); } } } }, autoOn() ? 'On' : 'Off');
     const run = !reachable() ? h('button.tk-block.ai-run', { type: 'button', on: { click: async () => { if (!(await host.connectRelay())) toast('Couldn’t find the Benchroom app on this computer.'); paint(); } } }, 'Look for the app')
       : state === 'on' ? (host.state.serverless ? null : h('button.tk-block.ai-run', { type: 'button', on: { click: turnOff } }, 'Turn off'))
         : h('button.tk-block.ai-run.go', { type: 'button', disabled: state === 'starting', on: { click: turnOn } }, state === 'starting' ? 'Starting…' : 'Turn on now');

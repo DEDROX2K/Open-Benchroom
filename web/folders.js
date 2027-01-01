@@ -2,7 +2,7 @@
 // carries its name, colour and icon; a file is in it when its appProperties say so, so nothing is ever copied or moved.
 import { h, icon, menu, toast } from './ui.js';
 import { confirmDialog } from './dialog.js';
-import { play } from './sound.js';
+import { play, tune } from './sound.js';
 import { carry } from './carry.js';
 import { leftEmpty } from './rows.js';
 import { still } from './game.js';
@@ -48,7 +48,7 @@ export function createFolders({ files, changed, forget, rows }) {
     if (moving || id === inside) return;
     moving = true;
     const from = inside, node = id && el.querySelector(`[data-id="${id}"]`);
-    play(id ? 'refresh' : 'expand'); closePicker(); // opening a folder rustles
+    id ? tune('Folder fan') : play('expand'); closePicker(); // opening a folder rustles
     if (node?.draw) await frames(node.querySelector('.hf-art'), [1, 2, 3].map(open => node.draw({ open })), 40);
     const was = new Map(tiles().map(t => [keyOf(t), t.getBoundingClientRect()]));
     const flip = id || from; // the folder that travels between its place and the head of the list
@@ -117,7 +117,7 @@ export function createFolders({ files, changed, forget, rows }) {
     node.scrollIntoView({ block: 'nearest' });
     node.busy = true;
     art.innerHTML = d({ count, open: 3 });
-    play('swipe'); // paper sliding in; the drop below is it landing
+    tune('Filed', 'drop'); // paper in, a knock as it lands
     if (from && !still()) {
       const to = art.getBoundingClientRect(), sheet = h('div.hf-flying', { 'aria-hidden': 'true', html: fileSvg({ kind, cell: 2 }) });
       sheet.style.left = `${from.x - 20}px`; sheet.style.top = `${from.y - 25}px`;
@@ -127,7 +127,6 @@ export function createFolders({ files, changed, forget, rows }) {
       await new Promise(done => setTimeout(done, 240));
       sheet.remove();
     }
-    play('drop');
     // the folder you are in stays open: it dips with the paper and opens again; any other shuts over it
     const rest = id === inside ? [d({ count: now, open: 2 }), d({ count: now, open: 3 })] : [d({ count: now, open: 0 })];
     await frames(art, [...[8, 6, 4, 2].map(drop => d({ count: now, open: 3, drop })), d({ count: now, open: 3 }), d({ count: now, open: 2 }), d({ count: now, open: 1, squash: 1 }), ...rest], 40);

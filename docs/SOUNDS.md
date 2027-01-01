@@ -19,7 +19,8 @@ unfolding, closing a folder `expand` · dialog `dialog` · slider `tick` · typi
 made `add` · deleted `delete` · undo, redo `undo` · task done `complete` · saved `success` · failed `failure` ·
 missing input `error` · caution `warning` · message `info` · copied `copy` · favourite `like` · sent to AI `send` ·
 AI answers `receive` · reminder `notify` · picked up `lift` · put down, pasted, pinned `drop` · loading step `progress` ·
-switching models `refresh` · AI server lost `disconnect`, back `connect` · signed in `unlock`.
+switching models `refresh` · AI server lost `disconnect`, back `connect` · signed in `success`.
+Never `rate` or `unlock` (user, 2027-01-01: too high and retro; the app is a game, its sounds are not).
 
 ## Paper
 
@@ -36,6 +37,14 @@ Each part of the app has one, so a sound says where you are.
 | Things you move (tasks, cards, blocks) | wood, a soft knock | `lift`, then `drop` |
 | Compass | low, slow, lots of quiet | an answer `progress` · fear strength `dialog`, higher as it gets stronger |
 | Finishing something | the only chime | `complete` · a fear resolved `achievement` |
+
+## Tunes
+
+A few pack sounds played together, listed in `web/tunes.js`, played with `tune(name)`. Soft and dry, like `tick`. In the
+app: the timeline (all its moments); tasks (new, done, undone, everything due today done, drag, sections, fold, date,
+priority, columns, copy, delete); boards (new text, duplicate, remove, frame, drag); menus and rows that unfold,
+switches, the pages pile, folders, going to Compass, and the press of any button (`tap` is a soft low dab). The other
+options wait on the test page.
 
 ## The arrival
 

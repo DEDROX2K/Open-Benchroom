@@ -4,7 +4,7 @@
 // them and reports picks. Styles in sheets.css.
 import { h, icon } from './ui.js';
 import { build, away } from './game.js';
-import { play } from './sound.js';
+import { play, tune } from './sound.js';
 
 export const MAX_SHEETS = 4;
 const NTH = ['1st', '2nd', '3rd', '4th'];
@@ -41,10 +41,10 @@ export function pageSheets(opts) {
   // nothing blips (user, 2026-12-28): the open sheet and what it shows are born again; a deleted one shuts first
   const surface = () => [...(opts.surface?.() || [])];
   const arrive = () => build([el.querySelector('.sheets-page.on'), ...surface()].filter(Boolean));
-  const turn = async i => { if (leaving) return; document.activeElement?.matches?.('.sheets-name') && document.activeElement.blur(); play('shutter'); await opts.pick(i); arrive(); }; // a board turns its page in its own time
+  const turn = async i => { if (leaving) return; document.activeElement?.matches?.('.sheets-name') && document.activeElement.blur(); tune('Flick'); await opts.pick(i); arrive(); }; // a board turns its page in its own time
   async function drop() {
     if (leaving) return;
-    leaving = true; play('delete');
+    leaving = true; tune('Swept away', 'delete');
     const back = await away([['wipe', [el.querySelector('.sheets-page.on'), ...surface()]]]);
     back(); leaving = false; await opts.remove(opts.current()); arrive();
   }
@@ -55,7 +55,7 @@ export function pageSheets(opts) {
   const spread = () => {
     const n = opts.count(), at = opts.current();
     const thumbs = Array.from({ length: n }, (_, i) => h(`button.sheets-page${i === at ? '.on' : ''}`, { type: 'button', title: titleOf(i), 'aria-label': titleOf(i), 'aria-current': i === at ? 'page' : null, html: SHEET, on: { click: () => { if (i !== opts.current()) turn(i); } } }));
-    if (n < MAX_SHEETS) thumbs.push(h('button.sheets-page.new', { type: 'button', title: 'New page', 'aria-label': 'New page', html: NEW, on: { click: async () => { play('shutter'); await opts.add(); arrive(); } } }));
+    if (n < MAX_SHEETS) thumbs.push(h('button.sheets-page.new', { type: 'button', title: 'New page', 'aria-label': 'New page', html: NEW, on: { click: async () => { tune('Cards dealt', 'add'); await opts.add(); arrive(); } } }));
     const arrow = (dir, to, label) => h(`button.sheets-${dir}`, { type: 'button', title: label, 'aria-label': label, disabled: to < 0 || to >= n, html: ARROW[dir], on: { click: () => turn(to) } });
     return [h('div.sheets-row', thumbs), h('div.sheets-bar',
       arrow('left', at - 1, 'Page before'),
@@ -90,7 +90,7 @@ export function pageSheets(opts) {
     el.replaceChildren(...(open ? spread() : [stack()]));
   }
   function show(quiet) {
-    open = true; paint(); if (!quiet) play('swipe'); // the pile slides apart; the pointer alone makes no sound
+    open = true; paint(); if (!quiet) tune('Fan out'); // the pile slides apart; the pointer alone makes no sound
     build([...el.querySelectorAll('.sheets-page'), el.querySelector('.sheets-bar')]);
   }
   async function hide() {

@@ -1,7 +1,7 @@
 // Workbench screen (#/workbench/<driveFileId>): groups of tasks with Status / Priority labels and a date.
 // Ported from the AirPaste prototype. It draws inside a shadow root with workbench.css so its class names can't
 // clash with the rest of the app. Saves to Drive 400 ms after the last change, and flushes when you leave.
-import { play } from './sound.js';
+import { play, tune } from './sound.js';
 import { sign } from './currency.js';
 import { clip } from './icon-life.js';
 import * as drive from './drive.js';
@@ -411,7 +411,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     item.sub = at > 0 && !!(g.items[at - 1]?.sub || g.items[at]?.sub);
     g.collapsed = false;
     embed?.added?.(item);
-    g.items.splice(at, 0, item); blank.add(item.id); play('add');
+    g.items.splice(at, 0, item); blank.add(item.id); tune('New task', 'add');
     render();
     const input = sheet.querySelector(`input.name[data-id="${item.id}"]`);
     if (!input) return;
@@ -437,7 +437,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     if (!name || !g) return null;
     const item = newItem(name);
     embed?.added?.(item);
-    g.items.push(item); justAdded = item.id; save(); play('add');
+    g.items.push(item); justAdded = item.id; save(); tune('New task', 'add');
     return item;
   }
   // A list pasted into a task's name or an add box becomes a task a line (user, 2026-12-30). One line pastes as usual.
@@ -458,7 +458,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const made = names.map(name => { const it = newItem(name); it.sub = !!i?.sub; embed?.added?.(it); return it; });
     g.items.splice(i ? g.items.indexOf(i) + 1 + subsOf(g.items, g.items.indexOf(i)).length : g.items.length, 0, ...made);
     const last = made[made.length - 1], inRow = t.closest('.row--add');
-    justAdded = last.id; save(); play('add');
+    justAdded = last.id; save(); tune('New task', 'add');
     render(() => sheet.querySelector(own ? `input.name[data-id="${last.id}"]` : `${inRow ? '.row--add' : '.row--sum'} .add-input[data-g="${g.id}"]`));
     const count = made.length + (i ? 1 : 0);
     toast(`Added ${count} tasks`, { label: 'Undo', run: () => {
@@ -628,8 +628,16 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const undoToast = before => toast(`Changed ${before.length} tasks`, { label: 'Undo', run: () => { for (const [x, was] of before) { Object.assign(x, was); touch(x); } save(); render(); refreshDrawer(); } });
   function change(id, patch) {
     const list = targets(id), before = list.map(x => [x, Object.fromEntries(Object.keys(patch).map(k => [k, x[k] ?? null]))]);
-    if (patch.status && patch.status === doneId(S) && list.some(x => x.status !== patch.status)) play('complete');
+    const done = patch.status && patch.status === doneId(S) && list.some(x => x.status !== patch.status);
+    const undone = 'status' in patch && patch.status !== doneId(S) && list.some(x => x.status === doneId(S));
     for (const x of list) { Object.assign(x, patch); touch(x); }
+    if (done) {
+      // the longer climb when that was the last thing due today
+      const today = localDay(), due = allItems().filter(x => x.date === today);
+      tune(due.length && list.some(x => x.date === today) && due.every(x => x.status === doneId(S)) ? 'Day cleared' : 'Task done', 'complete');
+    } else if (undone) tune('Task undone');
+    else if ('priority' in patch) tune('Priority');
+    else if ('date' in patch) tune('Date set');
     if (list.length) save();
     if (list.length > 1) undoToast(before);
   }
@@ -910,7 +918,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const ids = new Set(S.labels[col].map(l => l.id)), add = labels.filter((_, n) => picked.has(n));
     if (!add.length) return;
     S.labels[col].push(...add.map(l => ({ ...l, id: ids.has(l.id) ? `l_${uid()}` : l.id })));
-    save(); play('add'); toast(`Copied ${add.length} ${add.length === 1 ? 'label' : 'labels'} from ${from}`);
+    save(); tune('Carbon copy'); toast(`Copied ${add.length} ${add.length === 1 ? 'label' : 'labels'} from ${from}`);
     openPop(col, itemId, anchor);
   }
 
@@ -1109,7 +1117,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   // ---------- actions ----------
   function addGroup() {
     const g = freshGroup();
-    S.groups.push(g); save(); play('add'); render(`[data-g="${g.id}"].group__name`);
+    S.groups.push(g); save(); tune('New section', 'add'); render(`[data-g="${g.id}"].group__name`);
     sheet.querySelector(`.group__name[data-g="${g.id}"]`)?.select();
   }
 
@@ -1200,12 +1208,12 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         const { i } = findItem(item.id), to = start ? localDay(start) : null;
         if (!i || (i.date || null) === to) return;
         i.date = to; if (!to || (i.start && i.start >= to)) i.start = null;
-        touch(i); save(); render();
+        tune('Date set', 'drop'); touch(i); save(); render();
       },
       onCreate: start => {
         const g = pageGroups()[0] || S.groups[0];
         if (!g) return toast('Make a section first.');
-        const item = newItem(''); item.date = localDay(start); g.items.push(item); touch(item); save(); play('add'); render(); openDrawer(item.id);
+        const item = newItem(''); item.date = localDay(start); g.items.push(item); touch(item); save(); tune('New task', 'add'); render(); openDrawer(item.id);
       },
     });
     host_.append(monthCal.el);
@@ -1242,7 +1250,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   function liftRow() {
     const d = rowDrag;
     d.ghost = carry({ host: wb, pieces: [...d.row.children].filter(c => !c.matches('.row-del')).map(c => [c]), x: d.sx, y: d.sy });
-    d.from = d.row.getBoundingClientRect(); d.lifted = true; play('lift');
+    d.from = d.row.getBoundingClientRect(); d.lifted = true; tune('Pick up task', 'lift');
     d.row.classList.add('is-placeholder'); wb.classList.add('is-dragging-row');
     document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
     const tick = () => {
@@ -1289,7 +1297,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     removeEventListener('pointermove', onRowMove, true); removeEventListener('pointerup', onRowUp, true);
     removeEventListener('pointercancel', onRowUp, true); removeEventListener('keydown', onRowKey, true);
     if (!d.lifted) return;
-    const { row, ghost } = d; if (commit) play('drop'); else BLEEPS.flyHome();
+    const { row, ghost } = d; if (commit) tune('Put down task', 'drop'); else BLEEPS.flyHome();
     embed?.drag?.leave();
     if (commit && embed?.drag?.drop(d.x, d.y, findItem(d.id).i)) {
       ghost.remove(); wb.classList.remove('is-dragging-row'); row.classList.remove('is-placeholder'); render();
@@ -1341,7 +1349,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const d = secDrag, head = headOf(d.sec);
     document.activeElement?.blur?.(); shadow.activeElement?.blur?.();
     d.ghost = carry({ host: wb, pieces: [...head.children].map(c => [c]), x: d.sx, y: d.sy });
-    d.from = head.getBoundingClientRect(); d.lifted = true; play('lift');
+    d.from = head.getBoundingClientRect(); d.lifted = true; tune('Pick up task', 'lift');
     // fold, then keep the carried bar where it was on the screen
     const top = head.getBoundingClientRect().top;
     wb.classList.add('is-dragging-sec'); d.sec.classList.add('is-placeholder');
@@ -1374,7 +1382,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     removeEventListener('pointermove', onSecMove, true); removeEventListener('pointerup', onSecUp, true);
     removeEventListener('pointercancel', onSecUp, true); removeEventListener('keydown', onSecKey, true);
     if (!d.lifted) return;
-    const { sec, ghost } = d; play('drop');
+    const { sec, ghost } = d; tune('Put down task', 'drop');
     if (commit) {
       const order = sectionEls().map(x => x.dataset.g);
       const mine = pageGroups();
@@ -1430,6 +1438,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const changing = groups.filter(g => g.collapsed !== collapsed);
     for (const g of changing) g.collapsed = collapsed;
     if (!changing.length) return;
+    tune(collapsed ? 'Fold section' : 'Unfold section');
     save();
     const run = ++foldRun;
     if (still.matches || query) { render(); return; }
@@ -1611,7 +1620,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'gdel': {
         const run = () => {
           const at = S.groups.indexOf(g);
-          g.items.forEach(i => sel.delete(i.id)); S.groups = S.groups.filter(x => x !== g); save(); play('delete'); goneBy([groupEl(g.id)]);
+          g.items.forEach(i => sel.delete(i.id)); S.groups = S.groups.filter(x => x !== g); save(); tune('Swept away', 'delete'); goneBy([groupEl(g.id)]);
           toast(`Deleted “${g.name || 'section'}”`, { label: 'Undo', run: () => { S.groups.splice(Math.min(at, S.groups.length), 0, g); save(); render(); } });
         };
         const gEl = t.closest('.group'); // stays red while you are asked
@@ -1634,6 +1643,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
       case 'colmenu': { if (pop?.kind === 'cols') closePop(); else openColMenu(t, gid); break; }
       case 'coltoggle': {
         const c = t.dataset.col, at = pop.gid;
+        tune(S.colOrder.includes(c) ? 'Swept away' : 'Column in');
         S.colOrder = S.colOrder.includes(c) ? S.colOrder.filter(x => x !== c) : [...S.colOrder, c];
         save(); closePop(); render();
         const btn = sheet.querySelector(`.group[data-g="${at}"] [data-act="colmenu"]`); if (btn) openColMenu(btn, at, true);
@@ -1689,7 +1699,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     const t = e.target;
     if (t.dataset?.field === 'cost' || t.dataset?.field === 'number') { const { i } = findItem(t.dataset.id); t.value = fmtNum(i?.[t.dataset.field]); fitGroupOf(t); spreadNum(t); return; }
     if (t.dataset?.bulk) { if (t.value.trim()) { change(t.dataset.id, { [t.dataset.bulk]: parseNum(t.value) }); t.value = ''; render(); } return; }
-    if (t.dataset?.field === 'date') { const { i } = findItem(t.dataset.id); i.date = t.value || null; touch(i); save(); render(); }
+    if (t.dataset?.field === 'date') { tune('Date set'); const { i } = findItem(t.dataset.id); i.date = t.value || null; touch(i); save(); render(); }
   }
 
   function onKey(e) {

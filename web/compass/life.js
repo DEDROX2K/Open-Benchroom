@@ -7,7 +7,7 @@
 // bottom. Game feel: ../game.js. Data: life-data.js.
 import { h, icon, menu, toast, dropdown } from '../ui.js';
 import { backButton } from './back.js';
-import { play as sound } from '../sound.js';
+import { tune } from '../sound.js';
 import { game, late, show, away, build } from '../game.js';
 import { textTag } from '../text-tag.js';
 import { wheelMove } from '../canvas-input.js';
@@ -53,7 +53,7 @@ export function createLife(io) {
   // ---------- the head ----------
   const back = late(backButton(() => io.back()));
   const name = h('input.lt-head', { type: 'text', maxlength: 40, placeholder: 'Untitled', 'aria-label': 'Name of this timeline' });
-  name.addEventListener('change', () => io.title(name.value.trim()));
+  name.addEventListener('change', () => { io.title(name.value.trim()); tune('Named'); });
   name.addEventListener('keydown', e => { if (e.key === 'Enter') name.blur(); });
   const title = late(h('h2.tc-title', name));
   const bar = late(h('div.lt-blank'));
@@ -134,7 +134,7 @@ export function createLife(io) {
     node.insertAdjacentHTML('afterbegin', '<svg class="lt-lead" width="1" height="1" aria-hidden="true"><path class="l"/><path class="n"/></svg>');
     setTimeout(() => node.classList.remove('fresh'), 600);
     mark.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return open(id); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tune('Open moment'); return open(id); }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return remove(id); }
       const step = e.key === 'ArrowLeft' ? -MONTH : e.key === 'ArrowRight' ? MONTH : 0;
       if (!step) return;
@@ -338,11 +338,14 @@ export function createLife(io) {
   // ---------- how much of the life is on show ----------
   function setRange(value) {
     if (busy) return;
+    const [was0, was1] = range();
     choice = value; view = null;
     // zooming in goes to the moment you are on, if there is one
     const m = editing && find(editing);
     if (typeof value === 'number' && m) view = fit(m.from - value / 2, value);
     paintAxis(); paintLanes();
+    const [is0, is1] = range();
+    if (Math.abs((is1 - is0) - (was1 - was0)) > 1e-6) tune(is1 - is0 < was1 - was0 ? 'Zoom in' : 'Zoom out');
   }
   function fit(from, span) {
     const all = end() - born(), s = clamp(span, Math.min(1, all), all), f = clamp(from, born(), end() - s);
@@ -372,6 +375,7 @@ export function createLife(io) {
     if (busy) return;
     busy = true; closeEditor();
     const closing = !collapsed;
+    tune('Fold future');
     const gone = closing ? await away([['wipe', [...lanes.querySelectorAll('.lt-tag')]]]) : null;
     collapsed = closing;
     el.classList.toggle('collapsed', collapsed);
@@ -386,7 +390,7 @@ export function createLife(io) {
     const total = io.data().lanes;
     if (total >= MAX_LANES) return;
     closeEditor();
-    io.lanes(total + 1); paint(); sound('add');
+    io.lanes(total + 1); paint(); tune('New line', 'add');
     const label = lanes.lastChild.querySelector('.lt-name');
     label.focus(); label.select();
   }
@@ -395,7 +399,7 @@ export function createLife(io) {
   function create(lane, from, to = null) {
     const m = { id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, lane: Number(lane), from, to, text: '', shape: 'circle', color: COLORS[0] };
     io.save(m);
-    sound('add');
+    tune('New moment', 'add');
     open(m.id);
   }
 
@@ -411,8 +415,10 @@ export function createLife(io) {
     track.querySelector('.lt-ghost').hidden = true;
     const drag = ev => {
       if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
+      const first = !moved;
       moved = true;
       if (slides) return;
+      if (first) tune(!m || side ? 'Stretch' : 'Pick up moment', m && !side ? 'lift' : null);
       const t = yearAt(track, ev.clientX);
       if (!m) {
         const lo = Math.min(start, t), hi = snap(Math.max(start, t) + MONTH);
@@ -450,12 +456,12 @@ export function createLife(io) {
       if (!m) {
         if (slides && moved) return;
         if (moved && result) { closeEditor(); return create(lane, ...result); }
-        if (editing) return closeEditor();
+        if (editing) { tune('Close moment'); return closeEditor(); }
         return create(lane, start);
       }
-      if (!moved || !result) return open(m.id);
+      if (!moved || !result) { if (editing !== m.id) tune('Open moment'); return open(m.id); }
       io.save(Object.assign(find(m.id), { lane: result.lane }));
-      sound('drop');
+      tune('Put down moment', 'drop');
       paintLanes(); syncTray();
     };
     if (!slides) e.preventDefault();
@@ -475,7 +481,7 @@ export function createLife(io) {
     const text = h('input', { type: 'text', maxlength: 160, 'aria-label': 'What happened', placeholder: 'What happened?', value: m.text });
     const size = () => { text.size = clamp((text.value || text.placeholder).length, 8, 32); };
     text.addEventListener('input', () => { m.text = text.value; size(); io.save(m); paintLanes(); });
-    text.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeEditor(); } });
+    text.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tune('Close moment'); closeEditor(); } });
     size();
     const dot = h('button.lt-handle', { type: 'button', 'aria-label': 'Colour, shape and dates', title: 'Colour, shape and dates', 'aria-expanded': 'false', on: { click: () => {
       tray.hidden = !tray.hidden;
@@ -503,7 +509,7 @@ export function createLife(io) {
     if (editing === id) { editing = null; say?.el.remove(); say = null; tray.hidden = true; }
     io.remove(id); paint();
     if (was.text) toast('Moment removed', { label: 'Undo', run: () => { io.save({ ...was, gone: false }); paint(); } });
-    sound('delete');
+    tune('Delete moment', 'delete');
   }
 
   // ---------- behind the round handle: colour, shape, dates ----------
@@ -529,8 +535,8 @@ export function createLife(io) {
     };
     const long = m.to != null;
     tray.replaceChildren(
-      h('div.lt-swatches', { role: 'group', 'aria-label': 'Colour' }, FEELINGS.map(([c, word]) => h('button', { type: 'button', style: `--s:${c}`, title: word, 'aria-label': word, 'aria-pressed': String(c === (m.color || COLORS[0])), on: { click: () => change({ color: c }) } }))),
-      long ? '' : h('div.lt-shapes', { role: 'group', 'aria-label': 'Shape' }, Object.entries(SHAPE_NAMES).map(([key, label]) => h('button', { type: 'button', title: label, 'aria-label': label, 'aria-pressed': String(key === (m.shape || 'circle')), html: glyph(key), on: { click: () => change({ shape: key }) } }))),
+      h('div.lt-swatches', { role: 'group', 'aria-label': 'Colour' }, FEELINGS.map(([c, word]) => h('button', { type: 'button', style: `--s:${c}`, title: word, 'aria-label': word, 'aria-pressed': String(c === (m.color || COLORS[0])), on: { click: () => { tune('Colour'); change({ color: c }); } } }))),
+      long ? '' : h('div.lt-shapes', { role: 'group', 'aria-label': 'Shape' }, Object.entries(SHAPE_NAMES).map(([key, label]) => h('button', { type: 'button', title: label, 'aria-label': label, 'aria-pressed': String(key === (m.shape || 'circle')), html: glyph(key), on: { click: () => { tune('Shape'); change({ shape: key }); } } }))),
       dateField(long ? 'From' : 'When', () => m.from, value => {
         const start = clamp(value, born(), snap(end() - MONTH));
         change({ from: start, to: m.to == null ? null : Math.max(m.to, snap(start + MONTH)) });
@@ -554,11 +560,11 @@ export function createLife(io) {
     tray.style.top = `${above >= 8 ? above : Math.max(8, Math.min(r.bottom - box.top + 8, box.height - tall - 8))}px`;
   }
 
-  const outside = e => { if (editing && !e.target.closest?.('.lt-say, .lt-tray, .lt-track, .lt-zoom, .lt-range, .toast, .menu')) closeEditor(); };
+  const outside = e => { if (editing && !e.target.closest?.('.lt-say, .lt-tray, .lt-track, .lt-zoom, .lt-range, .toast, .menu')) { tune('Close moment'); closeEditor(); } };
   const keys = e => {
     if (e.key !== 'Escape' || !el.isConnected || document.querySelector('.menu') || !(editing || !custom.hidden)) return;
     e.preventDefault(); e.stopPropagation();
-    if (!custom.hidden) custom.hidden = true; else closeEditor();
+    if (!custom.hidden) custom.hidden = true; else { tune('Close moment'); closeEditor(); }
   };
   addEventListener('pointerdown', outside);
   addEventListener('keydown', keys, true);

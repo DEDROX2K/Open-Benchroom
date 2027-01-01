@@ -13,7 +13,7 @@ import { wheelMove } from '../canvas-input.js';
 import { look, shapeSvg, hl, trace } from '../shapes.js';
 import { ServerStore, DriveStore } from './stores.js';
 import { radialSpot, linkPoints, HUB } from './layout.js';
-import { play } from '../sound.js';
+import { play, tune } from '../sound.js';
 import { selectionEvents } from '../textfx.js';
 import { VOICES, voiceByName, LENGTHS, tweaksFor } from './voices.js';
 
@@ -1098,7 +1098,7 @@ class CanvasScreen {
     const n = this.node(this.sel); if (!n || this.readOnly) return;
     const copy = { id: newId('n'), type: n.type === 'prompt' ? 'note' : n.type, text: n.text || '', x: n.x + 30, y: n.y + 30, w: n.w, h: n.h || 120, status: 'done' };
     this.c.nodes.push({ ...copy, tags: [], history: [] });
-    this.renderAll(); this.select(copy.id);
+    this.renderAll(); this.select(copy.id); tune('Carbon copy');
     await this.ops([{ op: 'addNode', node: copy }]);
   }
 
@@ -1126,7 +1126,7 @@ class CanvasScreen {
     const node = { id: newId('n'), type: 'text', text: '', x: Math.round(p.x - 6), y: Math.round(p.y - st.size * 0.6), w: 24, h: Math.round(st.size * 1.25 + 8), autoWidth: true, style: st, status: 'done' };
     if (!at) Object.assign(node, this.spot(null, 120, node.h));
     this.c.nodes.push({ ...node, tags: [], history: [] });
-    this.renderAll();
+    this.renderAll(); tune('New card', 'add');
     await this.ops([{ op: 'addNode', node }]);
     this.select(node.id);
     this.edit(this.node(node.id));
@@ -1176,6 +1176,7 @@ class CanvasScreen {
     this.c.edges = this.c.edges.filter(e => !set.has(e.from) && !set.has(e.to));
     this.renderAll();
     await this.ops(ids.map(id => ({ op: 'deleteNode', id })));
+    if (!quiet) tune('Card removed', 'delete');
     if (!quiet) toast(nodes.length === 1 ? 'Node deleted' : `${nodes.length} nodes deleted`, { label: 'Undo', run: () => this.undoDelete() });
   }
 
@@ -1245,7 +1246,7 @@ class CanvasScreen {
     this.c.frames.push(frame);
     const inside = this.c.nodes.filter(x => this.frameAt(x)?.id === frame.id);
     for (const x of inside) x.frameId = frame.id;
-    this.renderFrames();
+    this.renderFrames(); tune('Framed', 'add');
     await this.ops([{ op: 'addFrame', frame }, ...inside.map(x => ({ op: 'patchNode', id: x.id, patch: { frameId: frame.id }, noHistory: true }))]);
   }
 
@@ -1423,7 +1424,7 @@ class CanvasScreen {
       return;
     }
     if (!g.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
-    if (!g.moved && (g.kind === 'node' || g.kind === 'frame')) play('lift');
+    if (!g.moved && (g.kind === 'node' || g.kind === 'frame')) tune('Pick up card', 'lift');
     g.moved = true;
     const z = this.view.z;
     if (g.kind === 'pan') { this.view.x = g.vx + dx; this.view.y = g.vy + dy; this.applyView(); }
@@ -1457,7 +1458,7 @@ class CanvasScreen {
     }
     if (g.kind === 'pan') { if (g.moved) this.saveViewSoon(); else if (!e.target.closest('.node, .frame')) this.select(null); return; }
     if (!g.moved) { if (g.kind === 'node' && g.n.type === 'text' && g.wasSel && !e.target.closest('.qt-h, .qt-barwrap')) this.edit(g.n); return; } // a click on text that was already selected types into it
-    if (g.kind === 'node' || g.kind === 'frame') play('drop');
+    if (g.kind === 'node' || g.kind === 'frame') tune('Put down card', 'drop');
     if (g.kind === 'node') {
       g.el.classList.remove('dragging');
       const fr = this.frameAt(g.n);

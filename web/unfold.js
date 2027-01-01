@@ -2,7 +2,7 @@
 // through, done), one frame after the row above it; closing takes them back, last first. Styles in unfold.css.
 import { h, icon } from './ui.js';
 import { BEAT, still } from './game.js';
-import { play } from './sound.js';
+import { tune } from './sound.js';
 
 const wait = () => new Promise(done => setTimeout(done, still() ? 0 : BEAT));
 const DONE = 4;
@@ -24,7 +24,7 @@ export function unfold(rows, { onFrame = () => {}, sound = true } = {}) {
       if (open) return;
       open = true;
       const mine = ++turn;
-      if (sound) play('expand');
+      if (sound) tune('Menu blooms');
       for (let frame = 0; frame < DONE + rows.length - 1; frame++) {
         rows.forEach((row, i) => { const at = frame - i; if (at >= 0 && at < DONE) row.dataset.f = at + 1; });
         onFrame(count());

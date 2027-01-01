@@ -1,6 +1,6 @@
 // Small shared UI helpers: DOM building, icons, toast, menus, Markdown (no raw HTML), API calls.
 import { textTag } from './text-tag.js';
-import { play, cueForToast } from './sound.js';
+import { play, tune, cueForToast } from './sound.js';
 import { ICONS } from './icons.js';
 import { HANDS } from './hands.js';
 
@@ -95,6 +95,7 @@ export function menu(anchor, items) {
       on: { click: e => { e.stopPropagation(); closeMenu(); it.run?.(); } } }));
   }
   document.body.append(m);
+  tune('Rows stepping down');
   const r = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: anchor.x, bottom: anchor.y, top: anchor.y };
   const mw = m.offsetWidth, mh = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.left)) + 'px';
