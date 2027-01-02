@@ -39,11 +39,11 @@ export function build(els, wait = 0, beat = BEAT) {
  * Leaving is arriving played backwards. `groups` are [how, elements] in the order they arrived: the last to come goes
  * first, a group a beat. Resolves, when all are gone, to a function that puts them back (for whatever stays).
  */
-export function away(groups) {
+export function away(groups, beat = BEAT) {
   if (still()) return Promise.resolve(() => {});
   const running = [...groups].reverse().flatMap(([how, parts], i) => [parts].flat().filter(el => el && !el.classList.contains('gm-later'))
-    .map(el => el.animate(AWAY[how], { duration: BEAT * 3, delay: BEAT * i, easing: how === 'shrink' ? 'steps(3, end)' : 'linear', fill: 'forwards' })));
-  const ms = BEAT * (groups.length + 2);
+    .map(el => el.animate(AWAY[how], { duration: beat * 3, delay: beat * i, easing: how === 'shrink' ? 'steps(3, end)' : 'linear', fill: 'forwards' })));
+  const ms = beat * (groups.length + 2);
   return new Promise(done => setTimeout(() => done(() => running.forEach(a => a.cancel())), ms));
 }
 

@@ -2,7 +2,7 @@
    dialog.css's. Everything that changes between the two moves in three steps. */
 .immerse { --im: #E03C34; --im-dark: #1E0000; /* not pure black: dark mode would turn a grey white (theme.js) */ --im-tilt: 123deg; --w: min(640px, 100vw - 72px); --h: 176px; --inset: 26px; --cx: 20px; --cy: 24px;
   position: fixed; inset: 0; z-index: 90; display: grid; grid-template-columns: minmax(0, 1fr) var(--w) minmax(0, 1fr); grid-template-rows: 1fr var(--h) 1fr;
-  background: #EDEDEF; overflow: hidden; -webkit-app-region: no-drag; border-radius: 0; }
+  background: rgba(237, 237, 239, .9); overflow: hidden; -webkit-app-region: no-drag; border-radius: 0; }
 .immerse.is-on { --im: #58DA86; --im-dark: #005531; --im-tilt: 112deg; --inset: 0px; --cx: 72px; --cy: 80px; }
 
 /* the striped block, from the edge of the screen to the card; its stripes walk */

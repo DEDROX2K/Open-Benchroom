@@ -790,6 +790,7 @@ body:not(.compass-open) .lt-age, .lt-age[hidden] { display: none; }
 .lt-point svg { display: block; width: 100%; height: 100%; overflow: visible; fill: var(--c); stroke: var(--edge); stroke-width: 1; }
 .lt-point .soft { stroke: var(--c); stroke-width: 3; stroke-linejoin: round; }
 .lt-bar { height: 10px; margin-top: -5px; box-sizing: border-box; border: 1px solid var(--edge); background: repeating-linear-gradient(-60deg, transparent 0 3px, rgba(255, 255, 255, .45) 3px 4px) var(--c); }
+.lt-bar { transition: top .06s steps(3, end); } /* it jumps out of the way of the one in the hand */
 .ink .lt-bar { background-image: repeating-linear-gradient(-60deg, transparent 0 3px, rgba(127, 127, 127, .4) 3px 4px); }
 /* a finger or the pointer has more than the thin bar to catch */
 .lt-mark::before { content: ''; position: absolute; inset: -6px 0; }
@@ -802,42 +803,62 @@ body:not(.compass-open) .lt-age, .lt-age[hidden] { display: none; }
 .lt-tag .tt-bg { fill: var(--c); stroke: var(--edge); stroke-width: 1; pointer-events: auto; }
 .lt-when { position: absolute; translate: -50% 0; color: #8A8A8E; font: 400 11px/16px var(--mono); white-space: nowrap; pointer-events: none; visibility: hidden; }
 .lt-m.on .lt-when, .lt-m:is(:hover, :focus-within) .lt-when { visibility: visible; }
-.lt-m.fresh .lt-mark { animation: gm-grow .24s steps(3, end) backwards; }
+.lt-m.fresh :is(.lt-mark, .lt-lead) { animation: gm-grow .06s steps(3, end) backwards; }
+/* a tag opens by its clip: scaled from nothing it would measure nothing and draw no background (text-tag.js) */
+.lt-m.fresh .lt-tag { animation: gm-open .06s steps(3, end) backwards; }
+/* anything on the chart leaves as it came, three frames of 20ms (user, 2027-01-02: snappy) */
+.lt-m.lt-out :is(.lt-mark, .lt-tag, .lt-lead), .lt-say.lt-out, .lt-tray.lt-out { animation: lt-gone .06s steps(3, end) forwards; }
+.lt-out, .lt-out * { pointer-events: none !important; }
 
-/* the one being written: dashed, its ends out, the tag turned into where you write */
-.lt-m.on .lt-end { visibility: visible; }
-.lt-m.on .lt-bar, .lt-draft { height: 14px; margin-top: -7px; border: 1px dashed #6E6E73; border-radius: 4px; }
-.lt-m.on.plain .lt-bar, .lt-draft { background: #B9B9BD; }
-.lt-m.on .lt-end { top: -2px; height: 18px; }
-.lt-m.on .lt-point::after { content: ''; position: absolute; inset: -6px; border: 1px dashed #6E6E73; border-radius: 50%; }
-.lt-m.on .lt-tag { visibility: hidden; }
-.lt-m.on .lt-lead .l { stroke: #8A8A8E; stroke-width: 2; }
-.lt-m.on .lt-lead .n { fill: #8A8A8E; }
-.lt-draft { position: absolute; top: var(--line); z-index: 2; pointer-events: none; }
-.lt-draft .lt-end { top: -2px; height: 18px; visibility: visible; }
-.lt-draft .lt-when { left: 50%; top: 18px; visibility: visible; }
-.lt-ghost { position: absolute; top: calc(var(--line) + 8px); translate: -50% 0; color: #8A8A8E; font: 400 11px/16px var(--mono); white-space: nowrap; pointer-events: none; }
-.lt-say { position: absolute; z-index: 5; display: flex; align-items: center; gap: 8px; width: max-content; box-sizing: border-box; padding: 0 8px; border: 1px dashed #8A8A8E; border-radius: var(--ds-r-soft); background: #fff; cursor: auto; animation: gm-open .24s steps(3, end) backwards; }
-.tc .lt-say input { height: var(--ds-h-sm); max-width: 320px; box-sizing: content-box; padding: 0; border: 0; background: transparent; box-shadow: none; outline: none; color: #0F0F0A; font: 400 12px/16px var(--mono); }
-.tc .lt-say .lt-handle { background: var(--c); }
+/* the one being written or dragged goes dark (its own colour, if it has one), the tag turned into where you write; a
+   stretch also puts its ends out, inside walking dashes (user's design, 2027-01-02). */
+.lt-m, .lt-draft, .lt-dock .lt-say { --act: var(--c); --act-on: var(--on); }
+.lt-m.plain, .lt-m.ink, .lt-draft, .lt-dock .lt-say.plain { --act: #383838; --act-on: #C8C8C8; }
+.lt-m.long:is(.on, .dragging) .lt-end { visibility: visible; }
+.lt-m.long:is(.on, .dragging) .lt-bar, .lt-draft { height: 16px; margin-top: -8px; border: 0; border-radius: 4px; background: repeating-linear-gradient(-30deg, transparent 0 7px, rgba(255, 255, 255, .09) 7px 11px) var(--act); --march-ink: #0F0F0A; --march-out: -1px; }
+.lt-m.long:is(.on, .dragging) .lt-end, .lt-draft .lt-end { top: -4px; width: 4px; height: 24px; border-radius: 4px; background: var(--act); }
+.lt-m.long:is(.on, .dragging) .lt-end.a, .lt-draft .lt-end.a { left: -6px; }
+.lt-m.long:is(.on, .dragging) .lt-end.b, .lt-draft .lt-end.b { right: -6px; }
+.lt-m:is(.on, .dragging) .lt-point { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+.lt-m:is(.on, .dragging) .lt-point svg { fill: var(--act); stroke: #0F0F0A; }
+.lt-m:is(.on, .dragging) .lt-point .soft { stroke: var(--act); }
+.lt-m:is(.on, .dragging) .lt-tag { visibility: hidden; }
+.lt-m.dragging .lt-when { visibility: visible; }
+.lt-m.short.on .lt-when { visibility: hidden; }
+.lt-m:is(.on, .dragging) .lt-lead .l { stroke: var(--act); stroke-width: 2; }
+.lt-m:is(.on, .dragging) .lt-lead .n { fill: var(--act); }
+.lt-draft { position: absolute; top: var(--line); z-index: 4; pointer-events: none; }
+.lt-draft .lt-end { visibility: visible; }
+.lt-draft .lt-when { left: 50%; top: 20px; visibility: visible; }
+.lt-stem { position: absolute; left: calc(50% - 1px); bottom: 100%; width: 2px; height: 18px; background: var(--act); }
+.lt-draft .lt-say { left: 50%; bottom: calc(100% + 18px); translate: -50% 0; }
+.lt-draft .lt-words::after { content: ''; position: absolute; left: calc(50% - 5px); top: 100%; width: 10px; height: 5px; background: var(--act); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.lt-ghost { position: absolute; top: var(--line); z-index: 2; translate: -50% 0; pointer-events: none; }
+.lt-ghost i { position: absolute; left: 50%; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #383838; animation: gm-grow .06s steps(3, end) backwards; }
+.lt-ghost b { display: block; margin-top: 12px; color: #8A8A8E; font: 400 11px/16px var(--mono); white-space: nowrap; animation: gm-grow .06s steps(3, end) backwards; }
+.lt-ghost.out :is(i, b) { animation: lt-gone .06s steps(3, end) forwards; }
+@keyframes lt-gone { to { transform: scale(0); } }
+.lt-say { position: absolute; z-index: 5; display: flex; width: max-content; cursor: auto; animation: gm-open .06s steps(3, end) backwards; }
+.tc .lt-say input, .lt-say .lt-words { height: var(--ds-h-sm); max-width: 320px; box-sizing: content-box; padding: 0 16px; border: 0; border-radius: 4px; background: var(--act); box-shadow: none; outline: none; color: var(--act-on); font: 400 14px/28px var(--mono); text-align: center; white-space: nowrap; }
+.lt-say .lt-words { position: relative; }
+.tc .lt-say input::placeholder { color: var(--act-on); }
+/* the app's green cursor is lost on a dark title */
+body:has(.lt-say input:focus) .own-caret { background: var(--lt-caret); }
+body:has(.lt-say.plain input:focus) .own-caret { background: #C8C8C8; }
+.tc .lt-say .lt-handle { position: absolute; left: calc(100% + 8px); top: 0; width: var(--ds-h-sm); height: var(--ds-h-sm); border-radius: 50%; background: var(--act); box-shadow: inset 0 0 0 1px #0F0F0A; }
+.lt-picks { position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 0; display: flex; gap: 4px; }
+.lt-picks i, .tc .lt-picks button { display: flex; align-items: center; justify-content: center; width: var(--ds-h-sm); height: var(--ds-h-sm); min-width: 0; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; }
+.lt-picks svg { width: 22px; height: 22px; fill: #A8A8A8; }
+.lt-picks [aria-pressed="true"] svg { fill: var(--act); stroke: #0F0F0A; stroke-width: 1.5; }
+.lt.collapsed .lt-draft .lt-picks { display: none; }
 /* collapsed: the white space where the tags go is folded away; a tag still shows while its mark is pointed at */
 .lt.collapsed .lt-track::before { top: 4px; bottom: 4px; }
 .lt.collapsed .lt-m:not(.on, :hover, :focus-within) :is(.lt-tag, .lt-lead) { visibility: hidden; }
 .lt.collapsed .lt-squares { display: none; }
 
-/* behind the round handle */
-.lt-tray { position: absolute; z-index: 8; display: flex; flex-direction: column; gap: 8px; width: 304px; padding: 8px; box-sizing: border-box; border-radius: 4px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .16); animation: gm-open .24s steps(3, end) backwards; }
-.lt-swatches, .lt-shapes, .lt-acts { display: flex; flex-wrap: wrap; gap: 4px; }
-.tc .lt-swatches button { width: 22px; height: 24px; padding: 0; background: var(--s); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
-.tc .lt-swatches button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px #0F0F0A; }
-.tc .lt-shapes button { width: var(--ds-h-sm); height: var(--ds-h-sm); padding: 4px; background: #EDEDEF; }
-.lt-shapes svg { width: 20px; height: 20px; fill: currentColor; }
-.tc .lt-shapes button[aria-pressed="true"], .tc .lt-acts button[aria-pressed="true"] { background: #0F0F0A; color: #fff; }
-.lt-date-row { display: grid; grid-template-columns: 48px 1fr 72px; align-items: center; gap: 4px; color: #6E6E73; font: 400 12px/16px var(--mono); }
-.tc .lt-date-row .dd { height: var(--ds-h-sm); justify-content: space-between; padding: 0 12px; background: #EDEDEF; }
-.tc .lt-date-row .lt-year { box-sizing: border-box; width: 72px; height: var(--ds-h-sm); border: 0; border-radius: 4px; background: #EDEDEF; box-shadow: none; color: #0F0F0A; font: 400 14px/1 var(--mono); text-align: center; }
-.tc .lt-acts button { height: var(--ds-h-sm); padding: 0 12px; background: #EDEDEF; font-size: 12px; }
-.tc .lt-acts .lt-delete { margin-left: auto; color: #C8302B; }
+/* behind the round handle: the app's colour picker */
+.lt-tray { position: fixed; z-index: 90; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, .16); animation: gm-open .06s steps(3, end) backwards; }
+.lt-tray[hidden] { display: none; }
 .lt-dock { display: none; }
 
 .lt-question { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -862,12 +883,12 @@ body:not(.compass-open) .lt-age, .lt-age[hidden] { display: none; }
   .lt-dock { position: fixed; z-index: 60; left: 0; right: 0; bottom: var(--kb, 0px); display: flex; flex-direction: column; gap: 8px; padding: 0 8px max(8px, env(safe-area-inset-bottom, 0px)); }
   .lt-dock:empty { display: none; }
   .lt-m.on .lt-lead { visibility: hidden; } /* the tag is at the bottom, so there is nothing to lead to */
-  .lt-dock .lt-say { position: static; width: 100%; min-height: var(--ds-h-lg); padding: 0 12px; }
+  .lt-dock .lt-say { position: static; width: 100%; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .lt-dock .lt-picks { position: static; translate: none; flex-basis: 100%; justify-content: center; }
+  .tc .lt-dock .lt-picks button { width: var(--ds-h-lg); height: var(--ds-h-lg); }
   .tc .lt-dock .lt-say input { flex: 1; min-width: 0; height: var(--ds-h-lg); font-size: 16px; }
-  .tc .lt-dock .lt-handle { width: 24px; height: 24px; }
-  .lt-dock .lt-tray { position: static; width: 100%; max-height: 50vh; overflow: auto; }
-  .tc .lt-dock .lt-tray button { min-height: var(--ds-h-lg); }
-  .tc .lt-dock .lt-swatches button, .tc .lt-dock .lt-shapes button { width: var(--ds-h-lg); }
+  .tc .lt-dock .lt-handle { position: static; width: var(--ds-h-lg); height: var(--ds-h-lg); }
+  .lt-dock .lt-tray { position: static; align-self: center; max-height: 50vh; overflow: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .lt * { animation: none !important; } }
 

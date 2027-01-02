@@ -441,3 +441,8 @@ The user's drawings. Both wear four corner marks (`web/dialog.css`). A question 
 
 The Blindspot icon's eyeball looks left and right again (user, 2027-01-02).
 - 2027-01-02 (user): the phone's status bar takes the colour at the top edge of the screen (a darker game bar, a veil), not one fixed light or dark (`web/system-bars.js`). The gesture area is painted by the page itself where the phone's browser draws under it.
+- 2027-01-02 (user's design): a stretch being marked, dragged or written on the Life timeline goes dark (its own colour if it has one) inside walking dashes, with five shapes, its title and the round handle over it, and its two months under it ("2003-07 / 2004-01"). A point looks the same, drawn in its shape. New moments are black, and the round handle is the app's own colour picker; the tray of dates, "It lasted a while" and delete is gone (an emptied title removes a moment, its ends are dragged to change dates).
+- 2027-01-02 (user): an empty timeline line shows a dot and the month under the pointer, growing in and shrinking away. The full screen offer lets the app show faintly behind it again, as before its redraw.
+- 2027-01-02 (user): on the Life timeline, what comes to and goes from the chart (marks, tags, the editor, the picker, the hover dot) is snappy, three frames of 20ms, not the app's 80ms.
+- 2027-01-02 (user): overlapping stretches on the Life timeline have a gap between them, and the one in the hand stays on the line while those under it drop below its dates.
+- 2027-01-02 (user): only points have the shapes over their title; a stretch is a bar, with title and colour only.

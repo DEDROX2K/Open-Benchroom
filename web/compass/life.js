@@ -1,27 +1,37 @@
 // The Life timeline (user's design, 2026-12-31): a life on lines, and nothing else on the screen. A thin line with an
 // arrow at each end for every part of the life; on it points (diamond, circle, scallop, star) and hatched stretches, each
 // with a tag in its colour joined by a thin leader. Press a line for a moment, drag along it for a stretch: it is drawn
-// dashed, with its date under it and its name written in the tag, and the round handle opens colour, shape and dates.
+// dark, with its shapes over it and its name written in the tag; the round handle is the app's colour picker.
 // Drag a mark to move it in time or to another line, a stretch's end ticks to resize it, a tag to put it somewhere else.
 // The wheel moves as on a canvas (../canvas-input.js). On a phone the chart slides sideways and the writing sits at the
 // bottom. Game feel: ../game.js. Data: life-data.js.
-import { h, icon, menu, toast, dropdown } from '../ui.js';
+import { h, icon, menu, toast } from '../ui.js';
+import { colorPicker } from '../colorpicker.js';
 import { backButton } from './back.js';
 import { tune } from '../sound.js';
 import { game, late, show, away, build } from '../game.js';
 import { textTag } from '../text-tag.js';
 import { wheelMove } from '../canvas-input.js';
 import { inkOn } from '../shapes.js';
-import { COLORS, FEELINGS, SHAPE_NAMES, MAX_LANES, LINE_NAMES, liveMoments, snap, dateLabel, rangeFor } from './life-data.js';
+import { COLORS, SHAPE_NAMES, MAX_LANES, LINE_NAMES, liveMoments, snap, dateLabel, rangeFor } from './life-data.js';
 
 const NOW = new Date().getFullYear();
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH = 1 / 12;
+const BLACK = '#000000';               // what a new moment is, until a colour is picked
 const PAD = 28;                       // from a lane's edge to the first and the last year
 const LINE = 112, TALL = 192;         // a lane: where its line is, and how tall it is until it needs more
 const BELOW = 96;                     // never less room than this under the line
 const LOW_LINE = 48, LOW_TALL = 96;   // collapsed: still tall enough to read the line's name
-const STEP = 8;                       // a stretch that overlaps another sits this much lower
+const STEP = 16;                      // a stretch that overlaps another sits this much lower, with a gap between
+const CLEAR = 24;                     // and this much more under the one in the hand, clear of its dates
+const SNAP = 20;                      // a frame of anything coming to or going from the chart: snappy (user, 2027-01-02)
+/** Play a thing's leaving (.lt-out in compass.css), then take it off. */
+function leave(el) {
+  if (!el) return;
+  el.classList.add('lt-out');
+  setTimeout(() => el.remove(), SNAP * 3);
+}
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const parts = year => { const m = Math.round(year * 12); return { y: Math.floor(m / 12), m: ((m % 12) + 12) % 12 }; };
 const at = (y, m) => (y * 12 + m) / 12;
@@ -39,6 +49,7 @@ const glyph = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${PATHS[name]
 /** `io`: { data(), born(year), lanes(n), name(line, words), title(words), save(moment), remove(id), back() }. Returns { el, update(), leave(), destroy() }. */
 export function createLife(io) {
   const g = game(), { beat, alive } = g;
+  let pending = null; // a stretch being marked out, not yet a moment
   let choice = null, view = null, editing = null, arrived = false, busy = false, collapsed = false, say = null;
   const phone = matchMedia('(max-width: 700px)');
   const born = () => io.data().born;
@@ -49,6 +60,22 @@ export function createLife(io) {
   const when = m => (m.to == null ? monthName(m.from) : `${monthName(m.from)} – ${m.to >= end() - 1e-6 ? 'now' : monthName(m.to - MONTH)}`);
   /** The date under a mark: years, or months once those are what the ruler shows. */
   const under = m => (inMonths() ? when(m) : dateLabel(m));
+  /** The two dates under a stretch in the hand: "2003-07 / 2004-01". */
+  const iso = year => `${parts(year).y}-${String(parts(year).m + 1).padStart(2, '0')}`;
+  const pair = m => `${iso(m.from)} / ${m.to >= end() - 1e-6 ? 'now' : iso(m.to - MONTH)}`;
+  /** One being written or dragged wears the dark look: shapes, title and handle over it. */
+  const active = (node, m) => editing === m.id || node.classList.contains('dragging');
+  const SHAPES = ['blob', 'flower', 'burst', 'hexagon', 'star'];
+  /** The shapes over a point's title (a stretch is a bar: none). With no `pick` they are only shown, while the hand is busy. */
+  const picks = (current, pick) => h('div.lt-picks', { role: 'group', 'aria-label': 'Shape' }, SHAPES.map(key => h(pick ? 'button' : 'i', { ...(pick && { type: 'button', title: SHAPE_NAMES[key], 'aria-label': SHAPE_NAMES[key], on: { click: () => pick(key) } }), 'aria-pressed': String(key === current), html: glyph(key) })));
+  const still = m => h('div.lt-say.still', m.to == null ? picks(m.shape) : '', h('span.lt-words', m.text || 'Title here'), h('i.lt-handle'));
+  /** The editor's own colour, for where it sits outside its moment (the phone's dock). */
+  function tint(color = COLORS[0]) {
+    say.el.style.setProperty('--c', color);
+    say.el.style.setProperty('--on', inkOn(color));
+    document.body.style.setProperty('--lt-caret', inkOn(color)); // the drawn cursor (fields.js) is on the title's colour
+    say.el.classList.toggle('plain', color === COLORS[0] || color === BLACK);
+  }
 
   // ---------- the head ----------
   const back = late(backButton(() => io.back()));
@@ -89,8 +116,14 @@ export function createLife(io) {
   const wide = h('div.lt-wide', axis, lanes, today);
   const scroll = h('div.lt-scroll', wide);
   const tray = h('div.lt-tray', { hidden: true });
+  document.body.append(tray);
+  let picker = null;
+  function closePicker() {
+    if (picker) { picker = null; tray.classList.add('lt-out'); setTimeout(() => { if (!picker) { tray.hidden = true; tray.replaceChildren(); } }, SNAP * 3); }
+    say?.el.querySelector('.lt-handle')?.setAttribute('aria-expanded', 'false');
+  }
   const dock = h('div.lt-dock');
-  const main = h('div.lt-main', h('div.lt-chart', tools, scroll, h('div.lt-under', addLine)), tray);
+  const main = h('div.lt-main', h('div.lt-chart', tools, scroll, h('div.lt-under', addLine)));
   const question = h('div.lt-question', { hidden: true });
   const el = h('div.tc.lt', h('header.tc-top', back, title, bar, zoomRow), question, main, dock);
 
@@ -142,7 +175,7 @@ export function createLife(io) {
       const m = find(id);
       if (e.shiftKey && m.to != null) m.to = snap(clamp(m.to + step, m.from + MONTH, end()));
       else shift(m, step);
-      io.save(m); paintLanes(); syncTray();
+      io.save(m); paintLanes();
       nodes.get(id)?.querySelector('.lt-mark').focus();
     });
     return node;
@@ -157,7 +190,7 @@ export function createLife(io) {
   /** A moment's colour: on the node, with the words that read on it and the darker edge of it. */
   function colour(node, color) {
     node.classList.toggle('plain', color === COLORS[0]);
-    node.classList.toggle('ink', color === '#000000' || color === '#2D2D2D'); // black follows the theme (compass.css)
+    node.classList.toggle('ink', color === BLACK || color === '#2D2D2D'); // black follows the theme (compass.css)
     node.style.setProperty('--c', color);
     node.style.setProperty('--on', inkOn(color));
     node.style.setProperty('--edge', `color-mix(in srgb, ${color} 78%, black)`);
@@ -170,7 +203,9 @@ export function createLife(io) {
     if (m.to == null && mark.dataset.shape !== (m.shape || 'circle')) { mark.dataset.shape = m.shape || 'circle'; mark.innerHTML = glyph(mark.dataset.shape); }
     const text = node.querySelector('.tt-text'), words = m.text || 'Untitled';
     if (text.textContent !== words) text.textContent = words;
-    node.querySelector('.lt-when').textContent = under(m);
+    const held = active(node, m);
+    node.querySelector('.lt-when').textContent = !held ? under(m) : m.to != null ? pair(m) : iso(m.from);
+    if (m.to != null) mark.classList.toggle('march', held);
     mark.setAttribute('aria-label', `${words}, ${when(m)}, on ${lineName(m.lane)}. Enter to edit, arrows to move, Delete to remove`);
   }
 
@@ -182,21 +217,32 @@ export function createLife(io) {
    */
   function layout(row, list) {
     const [a, b] = range(), wideness = width(), ends = [], items = [], taken = [];
-    for (const m of list.filter(m => m.to != null)) {
-      const x0 = x(Math.max(a, m.from)), x1 = Math.max(x0 + 8, x(Math.min(b, m.to)));
-      let lane = ends.findIndex(edge => edge <= x0 + 1);
-      if (lane < 0) lane = ends.length;
-      ends[lane] = x1;
-      items.push({ m, x0, x1, ax: (x0 + x1) / 2, y: lane * STEP, lane });
+    // the one in the hand stays on the line; whatever it runs over drops below (user, 2027-01-02)
+    const across = m => { const x0 = x(Math.max(a, m.from)); return [x0, Math.max(x0 + 8, x(Math.min(b, m.to)))]; };
+    const meets = ([p, q], [r, t]) => p < t - 1 && r < q - 1;
+    const inHand = m => m.id === editing || nodes.get(m.id).classList.contains('dragging');
+    const mine = pending && pending.lane === [...lanes.children].indexOf(row) ? pending : list.find(m => m.to != null && inHand(m));
+    const hand = mine && across(mine);
+    if (hand) ends[0] = [hand];
+    for (const m of list.filter(m => m.to != null).sort((p, q) => (q === mine) - (p === mine))) {
+      const [x0, x1] = across(m);
+      let lane = 0;
+      if (m !== mine) {
+        while (ends[lane]?.some(other => meets(other, [x0, x1]))) lane++;
+        (ends[lane] ||= []).push([x0, x1]);
+      }
+      const y = lane * STEP + (lane && hand && meets(hand, [x0, x1]) ? CLEAR : 0);
+      items.push({ m, x0, x1, ax: (x0 + x1) / 2, y, lane });
     }
     for (const m of list.filter(m => m.to == null)) {
       const ax = x(m.from), over = items.some(i => i.m.to != null && !i.lane && ax >= i.x0 && ax <= i.x1);
       items.push({ m, x0: ax - 10, x1: ax + 10, ax, y: over ? -12 : 0, lane: 0 });
     }
     for (const i of items) { const half = i.m.to == null ? 9 : 4; taken.push({ x0: i.x0, x1: i.x1, y0: i.y - half, y1: i.y + half }); }
-    let top = 0, bottom = 0;
+    let top = 0, bottom = 0, held_ = false;
     // points first: each is one place in time, while a stretch's tag can stand to one side of its middle
-    for (const i of items.sort((p, q) => (p.m.to != null) - (q.m.to != null) || p.ax - q.ax)) {
+    // (the one being written before all, so that the others keep clear of its shapes and handle)
+    for (const i of items.sort((p, q) => (q.m.id === editing) - (p.m.id === editing) || (p.m.to != null) - (q.m.to != null) || p.ax - q.ax)) {
       const node = nodes.get(i.m.id), tag = node.querySelector('.tt'), w = tag.offsetWidth, hgt = tag.offsetHeight;
       const half = i.m.to == null ? 9 : 4, clampX = cx => clamp(cx, w / 2, Math.max(w / 2, wideness - w / 2));
       const boxes = (cx, cy) => {
@@ -206,25 +252,32 @@ export function createLife(io) {
         return [{ x0: cx - w / 2 - 4, x1: cx + w / 2 + 4, y0: cy - hgt / 2 - 2, y1: cy + hgt / 2 + 2 }, { x0: cx - 1, x1: cx + 1, y0, y1 }, { x0: Math.min(cx, i.ax) - 1, x1: Math.max(cx, i.ax) + 1, y0: bend - 3, y1: bend + 3 }];
       };
       let cx, cy;
-      if (i.m.tag) { cx = clampX(i.ax + i.m.tag[0]); cy = i.m.tag[1]; }
+      const held = active(node, i.m);
+      if (held) { cx = clampX(i.ax); cy = i.y - (i.m.to == null ? 48 : 40); }
+      else if (i.m.tag) { cx = clampX(i.ax + i.m.tag[0]); cy = i.m.tag[1]; }
       else {
         // above, straight or with a bend, before below; a stretch that stepped down has its tag below
-        const above = (i.lane ? [-56, -82] : [-32, -56, -82, -108]).map(dy => dy + i.y * !i.lane), below = i.lane ? [44, 68, 92] : [36, 60, 84];
+        const above = (i.lane ? [-56, -82] : [-32, -56, -82, -108]).map(dy => dy + i.y * !i.lane), below = i.lane ? [44, 68, 92, 116] : [36, 60, 84, 108];
         const sides = [0, w / 2 + 8, -w / 2 - 8];
         const spots = (i.lane ? [below, above] : [above, below]).flatMap(levels => sides.flatMap(dx => levels.map(dy => [dx, dy])));
         const free = ([dx, dy]) => { const [t, ...lead] = boxes(clampX(i.ax + dx), dy); return !taken.some(o => hits(t, o)) && !taken.some(o => o.tag && lead.some(l => hits(l, o))); };
-        const found = spots.find(free);
+        // failing that, a leader may cross a tag, but a tag never lies on a tag
+        const found = spots.find(free) || spots.find(([dx, dy]) => !taken.some(o => o.tag && hits(boxes(clampX(i.ax + dx), dy)[0], o)));
         [cx, cy] = found ? [clampX(i.ax + found[0]), found[1]] : [clampX(i.ax), i.lane ? below[0] : above[0]];
       }
       const [box, ...lead] = boxes(cx, cy);
       box.tag = true;
       taken.push(box, ...lead);
-      Object.assign(i, { node, tag, cx, cy, w, hgt, half });
-      top = Math.min(top, i.m.id === editing ? Math.min(-72, box.y0) : box.y0);
-      bottom = Math.max(bottom, box.y1, i.y + half + (i.m.id === editing ? 24 : 0));
+      if (held && i.m.id === editing) taken.push({ x0: cx - 96, x1: cx + 96, y0: cy - (i.m.to == null ? 52 : 16), y1: cy - 14, tag: true }, { x0: cx, x1: cx + 112, y0: cy - 16, y1: cy + 16, tag: true }, { x0: i.ax - 72, x1: i.ax + 72, y0: i.y + 14, y1: i.y + 34 });
+      const reach = !held ? half : i.m.to == null ? 14 : 8; // how far the mark stands from its line
+      Object.assign(i, { node, tag, cx, cy, w, hgt, held, half: reach });
+      held_ ||= held;
+      top = Math.min(top, held ? i.y - (i.m.to == null ? 112 : 72) : box.y0);
+      bottom = Math.max(bottom, box.y1, i.y + half + (i.m.id === editing || held ? 24 : 0));
     }
-    const line = collapsed ? LOW_LINE : Math.max(LINE, 8 - top);
-    const tall = collapsed ? LOW_TALL + Math.max(0, ends.length - 1) * STEP : Math.max(TALL, line + Math.max(BELOW, bottom + 16));
+    const low = collapsed && !held_; // a stretch in the hand needs its room even when folded
+    const line = low ? LOW_LINE : Math.max(LINE, 8 - top);
+    const tall = low ? LOW_TALL + Math.max(0, ...items.map(i => i.y)) : Math.max(TALL, line + Math.max(BELOW, bottom + 16));
     row.style.height = `${tall}px`;
     row.style.setProperty('--line', `${line}px`);
     for (const i of items) place(i, line);
@@ -232,8 +285,8 @@ export function createLife(io) {
 
   function place(i, line) {
     const { node, tag, ax, cx, hgt, half } = i, mark = node.querySelector('.lt-mark'), y = line + i.y;
-    const own = node.querySelector('.lt-say');
-    const cy = own ? line + (i.m.tag ? i.m.tag[1] : i.lane ? 44 : -40) : line + i.cy;
+    const own = node.querySelector('.lt-say:not(.lt-out)');
+    const cy = line + i.cy;
     if (i.m.to == null) mark.style.left = `${ax}px`;
     else { mark.style.left = `${i.x0}px`; mark.style.width = `${i.x1 - i.x0}px`; }
     mark.style.top = `${y}px`;
@@ -252,7 +305,9 @@ export function createLife(io) {
     let d = '';
     if (s * (to - from) > 0) d = Math.abs(across - ax) < 1 || s * (to - from) < 12 ? `M${across} ${from}L${ax} ${to}` : `M${across} ${from}V${to - s * 12}L${ax} ${to - s * 6}V${to}`;
     node.querySelector('.lt-lead .l').setAttribute('d', d);
-    node.querySelector('.lt-lead .n').setAttribute('d', i.m.to != null && d ? `M${ax - 3} ${to}L${ax + 3} ${to}L${ax} ${to - s * 5}Z` : '');
+    // a stretch in the hand carries the point of its leader under the title; otherwise it stands on the bar
+    const head = i.held ? `M${across - 5} ${from}L${across + 5} ${from}L${across} ${from + 5}Z` : `M${ax - 3} ${to}L${ax + 3} ${to}L${ax} ${to - s * 5}Z`;
+    node.querySelector('.lt-lead .n').setAttribute('d', i.m.to != null && d ? head : '');
   }
 
   // ---------- the lines ----------
@@ -263,18 +318,21 @@ export function createLife(io) {
     label.addEventListener('keydown', e => { if (e.key === 'Enter') label.blur(); });
     const dot = h('button.lt-handle', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'This line', title: 'Rename or remove this line', on: { click: () => menu(dot, [
       { label: 'Rename', run: () => { label.focus(); label.select(); } },
-      { label: 'Remove line', danger: true, disabled: !removable(i), run: async () => { await away([['wipe', dot.closest('.lt-lane')]]); io.lanes(io.data().lanes - 1); paint(); syncTray(true); } },
+      { label: 'Remove line', danger: true, disabled: !removable(i), run: async () => { await away([['wipe', dot.closest('.lt-lane')]]); io.lanes(io.data().lanes - 1); paint(); } },
     ]) } });
-    const ghost = h('span.lt-ghost', { hidden: true });
+    // where a press would put a moment: a dot on the line and its month, which grow in and shrink away
+    const ghost = h('span.lt-ghost', { hidden: true }, h('i'), h('b'));
+    const unghost = () => { if (!ghost.hidden) ghost.classList.add('out'); };
+    ghost.addEventListener('animationend', () => { if (ghost.classList.contains('out')) ghost.hidden = true; });
     const track = h('div.lt-track', { tabindex: 0, 'aria-label': `Line ${i + 1}. Press to add a moment, drag along for a stretch of time` }, h('i.lt-line'), ghost);
     track.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === track) { e.preventDefault(); create(i, snap(range()[1] - MONTH)); } });
     track.addEventListener('pointerdown', e => press(e, track, i));
     track.addEventListener('pointermove', e => {
-      if (e.pointerType !== 'mouse' || e.buttons || editing || !(e.target === track || e.target.classList.contains('lt-line'))) { ghost.hidden = true; return; }
+      if (e.pointerType !== 'mouse' || e.buttons || editing || !(e.target === track || e.target.classList.contains('lt-line'))) return unghost();
       const year = yearAt(track, e.clientX);
-      ghost.hidden = false; ghost.textContent = monthName(year); ghost.style.left = `${x(year)}px`;
+      ghost.classList.remove('out'); ghost.hidden = false; ghost.lastChild.textContent = monthName(year); ghost.style.left = `${x(year)}px`;
     });
-    track.addEventListener('pointerleave', () => { ghost.hidden = true; });
+    track.addEventListener('pointerleave', unghost);
     return h('div.lt-lane', h('div.lt-label', label, dot), track, h('div.lt-squares', { 'aria-hidden': 'true' }, Array.from({ length: 6 }, (_, k) => h('i', { style: `animation-delay:${((i + 1) * (k + 3) % 11) * 320}ms` }))));
   }
   const removable = i => i > 0 && i === io.data().lanes - 1 && !liveMoments(io.data()).some(m => m.lane >= i);
@@ -293,12 +351,15 @@ export function createLife(io) {
         if (!node) nodes.set(m.id, node = make(m.id, m.to != null));
         dress(node, m);
         if (node.parentNode !== track) track.append(node);
-        if (say && editing === m.id) (phone.matches ? dock : node).append(say.el);
+        // moved only if it isn't there already: taking a box out and putting it back loses the cursor in it
+        const home = phone.matches ? dock : node;
+        if (say && editing === m.id && say.el.parentNode !== home) home.append(say.el);
         shown.add(m.id);
       }
       layout(row, list);
     });
-    for (const [id, node] of nodes) if (!shown.has(id)) { node.remove(); nodes.delete(id); }
+    // one that was removed is seen to go; one only out of the years on show is just not drawn
+    for (const [id, node] of nodes) if (!shown.has(id)) { const m = find(id); if (!m || m.gone) leave(node); else node.remove(); nodes.delete(id); }
     addLine.disabled = total >= MAX_LANES;
     el.classList.toggle('drafting', !!editing);
     placeTray();
@@ -376,7 +437,7 @@ export function createLife(io) {
     busy = true; closeEditor();
     const closing = !collapsed;
     tune('Fold future');
-    const gone = closing ? await away([['wipe', [...lanes.querySelectorAll('.lt-tag')]]]) : null;
+    const gone = closing ? await away([['wipe', [...lanes.querySelectorAll('.lt-tag')]]], SNAP) : null;
     collapsed = closing;
     el.classList.toggle('collapsed', collapsed);
     paintLanes();
@@ -397,7 +458,7 @@ export function createLife(io) {
 
   // ---------- making and moving ----------
   function create(lane, from, to = null) {
-    const m = { id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, lane: Number(lane), from, to, text: '', shape: 'circle', color: COLORS[0] };
+    const m = { id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, lane: Number(lane), from, to, text: '', shape: 'flower', color: BLACK };
     io.save(m);
     tune('New moment', 'add');
     open(m.id);
@@ -423,9 +484,11 @@ export function createLife(io) {
       if (!m) {
         const lo = Math.min(start, t), hi = snap(Math.max(start, t) + MONTH);
         result = [lo, hi];
-        if (!ghost) { ghost = h('div.lt-draft', h('i.lt-end.a'), h('i.lt-end.b'), h('span.lt-when')); track.append(ghost); el.classList.add('drafting'); }
+        if (!ghost) { ghost = h('div.lt-draft.march', h('i.lt-end.a'), h('i.lt-end.b'), h('i.lt-stem'), still({ to: 0 }), h('span.lt-when')); track.append(ghost); el.classList.add('drafting'); }
         ghost.style.left = `${x(lo)}px`; ghost.style.width = `${x(hi) - x(lo)}px`;
-        ghost.querySelector('.lt-when').textContent = under({ from: lo, to: hi });
+        ghost.querySelector('.lt-when').textContent = pair({ from: lo, to: hi });
+        pending = { lane, from: lo, to: hi };
+        paintLanes();
         return;
       }
       if (tag) {
@@ -443,6 +506,8 @@ export function createLife(io) {
         if (over) result.lane = [...lanes.children].indexOf(over);
       }
       Object.assign(find(m.id), { from: result.from, to: result.to });
+      const held = nodes.get(m.id);
+      if (held) { held.classList.add('dragging'); if (editing !== m.id && !held.querySelector('.lt-say')) held.append(still(m)); }
       paintLanes();
       // over another line it follows the pointer, and lands there when let go
       nodes.get(m.id).style.translate = result.lane === m.lane ? '' : `0 ${ev.clientY - startY}px`;
@@ -450,8 +515,9 @@ export function createLife(io) {
     const up = ev => {
       removeEventListener('pointermove', drag); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       ghost?.remove();
+      if (pending) { pending = null; paintLanes(); }
       el.classList.toggle('drafting', !!editing);
-      if (node) node.style.translate = '';
+      if (node) { node.style.translate = ''; node.classList.remove('dragging'); leave(node.querySelector('.lt-say.still')); }
       if (ev.type === 'pointercancel') { if (m) Object.assign(find(m.id), { from: m.from, to: m.to, tag: m.tag }); return paintLanes(); }
       if (!m) {
         if (slides && moved) return;
@@ -462,7 +528,7 @@ export function createLife(io) {
       if (!moved || !result) { if (editing !== m.id) tune('Open moment'); return open(m.id); }
       io.save(Object.assign(find(m.id), { lane: result.lane }));
       tune('Put down moment', 'drop');
-      paintLanes(); syncTray();
+      paintLanes();
     };
     if (!slides) e.preventDefault();
     addEventListener('pointermove', drag); addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -478,19 +544,28 @@ export function createLife(io) {
     editing = id;
     const m = find(id), [a, b] = range();
     if (m.from > b || (m.to ?? m.from) < a) view = fit(m.from - (b - a) / 2, b - a);
-    const text = h('input', { type: 'text', maxlength: 160, 'aria-label': 'What happened', placeholder: 'What happened?', value: m.text });
+    const long = m.to != null;
+    const text = h('input', { type: 'text', maxlength: 160, 'aria-label': 'What happened', placeholder: 'Title here', value: m.text });
     const size = () => { text.size = clamp((text.value || text.placeholder).length, 8, 32); };
     text.addEventListener('input', () => { m.text = text.value; size(); io.save(m); paintLanes(); });
     text.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tune('Close moment'); closeEditor(); } });
     size();
-    const dot = h('button.lt-handle', { type: 'button', 'aria-label': 'Colour, shape and dates', title: 'Colour, shape and dates', 'aria-expanded': 'false', on: { click: () => {
-      tray.hidden = !tray.hidden;
-      dot.setAttribute('aria-expanded', String(!tray.hidden));
-      if (!tray.hidden) { buildTray(m); placeTray(); }
+    const dot = h('button.lt-handle', { type: 'button', 'aria-label': 'Colour', title: 'Colour', 'aria-expanded': 'false', on: { click: () => {
+      if (picker) return closePicker();
+      // the app's colour picker (colorpicker.js), as it is
+      const paintWith = color => { m.color = color; io.save(m); paintLanes(); tint(color); placeTray(); };
+      picker = colorPicker({ value: m.color || COLORS[0], presets: COLORS, onInput: paintWith, onCommit: paintWith });
+      tray.replaceChildren(picker.el); tray.classList.remove('lt-out'); tray.hidden = false;
+      dot.setAttribute('aria-expanded', 'true');
+      placeTray();
     } } });
-    say = { el: h('div.lt-say', text, dot), text };
+    const shapes = !long && picks(m.shape, key => {
+      m.shape = key; io.save(m); tune('Shape'); paintLanes();
+      [...shapes.children].forEach((b, k) => b.setAttribute('aria-pressed', String(SHAPES[k] === key)));
+    });
+    say = { el: h('div.lt-say', shapes || '', text, dot), text };
+    tint(m.color);
     paint();
-    say.el.style.setProperty('--c', m.color || COLORS[0]);
     text.focus({ preventScroll: true });
     nodes.get(id)?.querySelector('.lt-mark').scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -498,7 +573,7 @@ export function createLife(io) {
   function closeEditor() {
     if (!editing) return;
     const id = editing;
-    editing = null; say?.el.remove(); say = null; tray.hidden = true;
+    closePicker(); editing = null; leave(say?.el); say = null;
     dropEmpty(id);
     paint();
   }
@@ -506,65 +581,28 @@ export function createLife(io) {
   /** It goes at once; one with words can be brought back. */
   function remove(id) {
     const was = { ...find(id) };
-    if (editing === id) { editing = null; say?.el.remove(); say = null; tray.hidden = true; }
+    if (editing === id) { closePicker(); editing = null; leave(say?.el); say = null; }
     io.remove(id); paint();
     if (was.text) toast('Moment removed', { label: 'Undo', run: () => { io.save({ ...was, gone: false }); paint(); } });
     tune('Delete moment', 'delete');
   }
 
-  // ---------- behind the round handle: colour, shape, dates ----------
-  /** A date as a month to pick and a year to type. */
-  function dateField(label, value, set) {
-    const month = dropdown({ options: MONTHS.map((word, i) => ({ value: String(i), label: word })), value: String(parts(value()).m), onChange: v => set(at(parts(value()).y, Number(v))) });
-    month.setAttribute('aria-label', `${label}: month`);
-    const year = h('input.lt-year', { type: 'text', inputmode: 'numeric', maxlength: 4, 'aria-label': `${label}: year`, value: parts(value()).y });
-    year.addEventListener('change', () => {
-      const y = Number(year.value);
-      if (!Number.isInteger(y) || y < born() || y > NOW) { toast(`Type a year between ${born()} and ${NOW}.`); year.value = parts(value()).y; return; }
-      set(at(y, parts(value()).m));
-    });
-    year.addEventListener('keydown', e => { if (e.key === 'Enter') year.blur(); });
-    return h('div.lt-date-row', h('span', label), month, year);
-  }
-
-  function buildTray(m) {
-    const change = patch => {
-      Object.assign(m, patch); io.save(m); paintLanes();
-      say?.el.style.setProperty('--c', m.color || COLORS[0]);
-      buildTray(m); placeTray();
-    };
-    const long = m.to != null;
-    tray.replaceChildren(
-      h('div.lt-swatches', { role: 'group', 'aria-label': 'Colour' }, FEELINGS.map(([c, word]) => h('button', { type: 'button', style: `--s:${c}`, title: word, 'aria-label': word, 'aria-pressed': String(c === (m.color || COLORS[0])), on: { click: () => { tune('Colour'); change({ color: c }); } } }))),
-      long ? '' : h('div.lt-shapes', { role: 'group', 'aria-label': 'Shape' }, Object.entries(SHAPE_NAMES).map(([key, label]) => h('button', { type: 'button', title: label, 'aria-label': label, 'aria-pressed': String(key === (m.shape || 'circle')), html: glyph(key), on: { click: () => { tune('Shape'); change({ shape: key }); } } }))),
-      dateField(long ? 'From' : 'When', () => m.from, value => {
-        const start = clamp(value, born(), snap(end() - MONTH));
-        change({ from: start, to: m.to == null ? null : Math.max(m.to, snap(start + MONTH)) });
-      }),
-      long ? dateField('Until', () => m.to - MONTH, value => change({ to: clamp(snap(value + MONTH), snap(m.from + MONTH), end()) })) : '',
-      h('div.lt-acts',
-        h('button', { type: 'button', 'aria-pressed': String(long), on: { click: () => change({ to: long ? null : clamp(snap(m.from + 1), snap(m.from + MONTH), end()) }) } }, 'It lasted a while'),
-        long ? h('button', { type: 'button', on: { click: () => change({ to: end() }) } }, 'Still going') : '',
-        h('button.lt-delete', { type: 'button', 'aria-label': 'Delete', title: 'Delete', html: icon('trash', 14), on: { click: () => remove(m.id) } })));
-  }
-  const syncTray = () => { if (editing && !tray.hidden) buildTray(find(editing)); };
-
-  /** The tray stands over the tag, or under it when there is no room; on a phone it is in the dock. */
+  /** The picker stands over the shapes, or under the title when there is no room; on a phone it is in the dock. */
   function placeTray() {
     if (tray.hidden || !say) return;
     if (phone.matches) { if (tray.parentNode !== dock) dock.prepend(tray); tray.style.left = tray.style.top = ''; return; }
-    if (tray.parentNode !== main) main.append(tray);
-    const r = say.el.getBoundingClientRect(), box = main.getBoundingClientRect(), w = tray.offsetWidth, tall = tray.offsetHeight;
-    const above = r.top - box.top - tall - 8;
-    tray.style.left = `${clamp(r.left + r.width / 2 - box.left - w / 2, 8, Math.max(8, box.width - w - 8))}px`;
-    tray.style.top = `${above >= 8 ? above : Math.max(8, Math.min(r.bottom - box.top + 8, box.height - tall - 8))}px`;
+    if (tray.parentNode !== document.body) document.body.append(tray);
+    const r = say.el.getBoundingClientRect(), top = say.el.querySelector('.lt-picks')?.getBoundingClientRect().top || r.top;
+    const w = tray.offsetWidth, tall = tray.offsetHeight, above = top - tall - 8;
+    tray.style.left = `${clamp(r.left + r.width / 2 - w / 2, 8, Math.max(8, innerWidth - w - 8))}px`;
+    tray.style.top = `${above >= 8 ? above : Math.max(8, Math.min(r.bottom + 8, innerHeight - tall - 8))}px`;
   }
 
   const outside = e => { if (editing && !e.target.closest?.('.lt-say, .lt-tray, .lt-track, .lt-zoom, .lt-range, .toast, .menu')) { tune('Close moment'); closeEditor(); } };
   const keys = e => {
     if (e.key !== 'Escape' || !el.isConnected || document.querySelector('.menu') || !(editing || !custom.hidden)) return;
     e.preventDefault(); e.stopPropagation();
-    if (!custom.hidden) custom.hidden = true; else { tune('Close moment'); closeEditor(); }
+    if (!custom.hidden) custom.hidden = true; else if (picker) closePicker(); else { tune('Close moment'); closeEditor(); }
   };
   addEventListener('pointerdown', outside);
   addEventListener('keydown', keys, true);
@@ -573,13 +611,13 @@ export function createLife(io) {
   const watcher = new ResizeObserver(() => { if (born() && scroll.clientWidth !== seen) { seen = scroll.clientWidth; paintLanes(); paintAxis(); paintLanes(); } });
   watcher.observe(scroll);
   document.fonts.ready.then(() => { if (alive() && born()) paintLanes(); });
-  g.onEnd(() => { removeEventListener('pointerdown', outside); removeEventListener('keydown', keys, true); watcher.disconnect(); ageButton.remove(); });
+  g.onEnd(() => { removeEventListener('pointerdown', outside); removeEventListener('keydown', keys, true); watcher.disconnect(); ageButton.remove(); tray.remove(); });
 
   async function arrive() {
     for (const part of [...zooms, fold, star, pickRange, axis, ...lanes.children, addLine]) { show(part); await beat(); if (!alive()) return; }
     arrived = true;
     scroll.scrollLeft = scroll.scrollWidth; // where the chart slides (a phone), it opens at today
-    build(lanes.querySelectorAll('.lt-mark, .lt-tag'));
+    build(lanes.querySelectorAll('.lt-mark, .lt-tag'), 0, SNAP);
     g.showOff(el);
   }
 
@@ -602,7 +640,7 @@ export function createLife(io) {
       }
       if (born() && question.hidden && !busy) {
         main.hidden = false; // the data may have come from Drive after the screen did
-        if (editing && (!find(editing) || find(editing).gone)) { editing = null; say?.el.remove(); say = null; tray.hidden = true; }
+        if (editing && (!find(editing) || find(editing).gone)) { closePicker(); editing = null; say?.el.remove(); say = null; }
         paint();
       }
     },
@@ -610,7 +648,8 @@ export function createLife(io) {
       busy = true;
       closeEditor();
       el.style.pointerEvents = 'none'; ageButton.hidden = true;
-      await away([['wipe', [back, title, bar, ...zooms]], ['wipe', [fold, star, pickRange, axis, ...lanes.children, addLine, question]], ['shrink', [...lanes.querySelectorAll('.lt-mark, .lt-tag')]]]);
+      await away([['shrink', [...lanes.querySelectorAll('.lt-mark, .lt-tag')]]], SNAP);
+      await away([['wipe', [back, title, bar, ...zooms]], ['wipe', [fold, star, pickRange, axis, ...lanes.children, addLine, question]]]);
     },
     destroy() { g.destroy(); el.remove(); },
   };
