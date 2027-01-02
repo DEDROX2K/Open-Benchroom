@@ -7,10 +7,11 @@ import { CURSORS } from './pixel-cursor-shapes.js';
 
 const CELLS = 16, CELL = 1.5; // size of one cursor pixel, rounded to whole screen pixels
 
-// What web/icon-life.js wants shown instead of the arrow or the pointing hand: a path on the 7x7 grid, or nothing.
-const POSE_CELL = 3; // screen pixels per grid square, so the picture is 21px
-let pose = null, redraw = () => {};
-export function setPose(d) { pose = d; redraw(); }
+// What web/icon-life.js wants shown instead of the arrow or the pointing hand, or nothing: a path and the grid it is on.
+// Ours are pictures on 7x7, clicked in the middle, at 3px a square (21px). A hand brings its own grid.
+const PICTURE = { w: 7, h: 7, dx: 0, spot: [3.5, 3.5], cell: 3 };
+let pose = null, grid = PICTURE, redraw = () => {};
+export function setPose(d, on = PICTURE) { pose = d; grid = on; redraw(); }
 
 function install() {
   const root = document.documentElement;
@@ -58,15 +59,15 @@ function install() {
     const home = (e.ownerDocument === document && e.closest('dialog:modal, :popover-open')) || document.body; // open dialogs sit above everything else
     if (box.parentNode !== home) home.append(box);
     const dressed = pose && !/^(text|vertical-text)$|grab|resize|move/.test(name); // a text box comes first; drag and resize shapes stay themselves
-    const [rows, spotX, spotY] = dressed ? [null, 3.5, 3.5] : CURSORS[name]; // a picture is clicked with its middle
+    const [rows, spotX, spotY] = dressed ? [null, ...grid.spot] : CURSORS[name];
     hx = spotX; hy = spotY;
     if (dressed) {
-      ratio = devicePixelRatio; cell = Math.max(1, Math.round(POSE_CELL * ratio));
+      ratio = devicePixelRatio; cell = Math.max(1, Math.round(grid.cell * ratio));
       const key = pose + ratio;
       if (shown !== key) {
         shown = key;
-        box.width = box.height = 7 * cell; box.style.width = box.style.height = `${7 * cell / ratio}px`;
-        ink.setTransform(cell, 0, 0, cell, 0, 0); ink.fillStyle = '#fff'; ink.fill(new Path2D(pose));
+        box.width = grid.w * cell; box.height = grid.h * cell; box.style.width = `${grid.w * cell / ratio}px`; box.style.height = `${grid.h * cell / ratio}px`;
+        ink.setTransform(cell, 0, 0, cell, grid.dx * cell, 0); ink.fillStyle = '#fff'; ink.fill(new Path2D(pose));
       }
     } else if (shown !== name || ratio !== devicePixelRatio) {
       shown = name; ratio = devicePixelRatio; cell = Math.max(1, Math.round(CELL * ratio));

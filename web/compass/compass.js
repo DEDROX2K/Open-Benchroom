@@ -64,7 +64,7 @@ export function installCompass(host) {
   const pauseBtn = h('button.btn.sm.ghost', { type: 'button', on: { click: () => { S.data.paused = !S.data.paused; store.saveSettings(); pokeNotify(); render(); } } });
   const body = h('div.cm-body');
   // the way back on the plain screens: to Blindspot home, and from there to Benchroom
-  const headBack = h('button.btn.sm.ghost', { type: 'button', on: { click: () => (atTop() ? toBenchroom() : go('home', { cycle: '' })) } }, h('span', { html: icon('chevron-left', 14) }), h('span', 'Blindspot home'));
+  const headBack = h('button.btn.sm.ghost.cm-back', { type: 'button', on: { click: () => (atTop() ? toBenchroom() : go('home', { cycle: '' })) } }, h('span', { html: icon('chevron-left', 14) }), h('span', 'Blindspot home'));
   const atTop = () => view.screen === 'home' || !!S.data.paused;
   const scroller = h('div.cm-scroll', h('div.cm-col',
     h('header.cm-head',

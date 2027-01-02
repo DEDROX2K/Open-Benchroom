@@ -389,4 +389,4 @@ html body .pager button.hit { background: #AEF25F; color: #1E3A05; }
 @media (max-width: 700px) { .shelf-item { width: calc((100% - 16px) / 3); padding: 8px 4px; } .shelf-art { height: 75px; } .shelf-art svg.px-folder { width: 76px; height: 66px; } .shelf-art svg.px-file { width: 40px; height: 50px; } }
 
 /* Blindspot's eye is all thin rays: drawn bigger than the pixel icons, or it is a smudge (user, 2027-01-01) */
-.sides a svg[data-i="compass"] { width: 24px; height: 20px; }
+.sides a svg[data-i="compass"] { width: 22px; height: 24px; }

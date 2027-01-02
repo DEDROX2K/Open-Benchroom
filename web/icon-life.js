@@ -13,7 +13,8 @@ import { setPose } from './pixel-cursor.js';
 export const CURSOR = {
   ai: 'look-up',        // the pointer is on an AI button
   make: 'done-clap',    // the pointer is on a button that creates something
-  done: 'done-sparkle', answered: 'ai-translate', failed: 'error',
+  back: 'hand-point-left', // the pointer is on a button that goes back: the hand points the way, over and over
+  answered: 'ai-translate', failed: 'error',
 };
 const AI = '.sg-toggle, [data-ai]', MAKE = '[data-make], .tab-new, .nv-new';
 const FRAME = 160; // the old-system look: no frame is shorter than this
@@ -99,14 +100,15 @@ function dress() {
   const name = want.end || want.hover || '';
   if (name === playing) return;
   playing = name; stopCursor?.(); stopCursor = null;
-  const data = CLIPS[name];
+  const hand = name === CURSOR.back ? HAND : undefined, data = hand ? HAND_MOTIONS[name] : CLIPS[name];
   if (!data) return setPose(null);
-  if (calm) return setPose(data[1].at(-1));
-  stopCursor = play({ setAttribute: (_, d) => setPose(d) }, data, { loop: !want.end });
+  if (calm) return setPose(data[1].at(-1), hand);
+  stopCursor = play({ setAttribute: (_, d) => setPose(d, hand) }, data, { loop: !want.end });
 }
 /** Something ended: play it once. how: 'done' | 'answered' | 'failed'. */
 export function finished(how = 'done') {
   const name = CURSOR[how];
+  if (!name) return; // something plainly finishing says nothing on the cursor (user, 2027-01-02: no sparkle)
   clearTimeout(endTimer);
   if (want.end === name) { want.end = null; dress(); }
   want.end = name; dress();
@@ -132,6 +134,10 @@ export function busy(kind = 'load', { asked = true } = {}) {
 /** Going to another screen: loading from the click until it is there, over whatever the pointer was on. */
 export function navigating() { want.hover = null; want.end = null; return busy('load'); }
 
+// the hand is on a 16 grid and reaches 2 squares left of it; it is clicked with its fingertip, the size of the drawn cursor
+const HAND = { w: 19, h: 16, dx: 2, spot: [2, 6], cell: 1.5 };
+const BACK = '.tc-home, .fr-back, .wl-back, .qu-back, .gh-back, .ld-home, .pg-home, .hf-back, .ob-prev, .ci-back, .nm-back, .cm-back, [aria-label="Back"], [aria-label="Back to Home"]';
+
 // ---------- wiring ----------
 const PRESS = 'button, a[href], [role="button"], [role="menuitem"], summary, label';
 const nearest = path => path.find(n => n instanceof Element && n.matches(PRESS));
@@ -144,7 +150,7 @@ export function installIconLife() {
     // (column headers, drag handles and the like are not buttons, and a lone icon counts too)
     const path = e.composedPath(), b = path.find(n => n instanceof Element && n.matches(PRESS + ', .tab, .home-row, .ic-title, .ch, .ggrip, .grip, .addplus, [data-tip]'))
       || path.find(n => n instanceof Element && n.matches('svg.ic[data-i]')), on = sel => path.some(n => n instanceof Element && n.matches(sel));
-    want.hover = on(AI) ? CURSOR.ai : on(MAKE) ? CURSOR.make : null; dress();
+    want.hover = on(BACK) ? CURSOR.back : on(AI) ? CURSOR.ai : on(MAKE) ? CURSOR.make : null; dress();
     if (b === over) return;
     over = b;
     if (b?.matches('svg')) moveIcon(b); else b?.querySelectorAll('svg.ic[data-i]').forEach(moveIcon);
