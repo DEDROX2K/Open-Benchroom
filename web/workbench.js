@@ -13,6 +13,7 @@ import { look } from './look.js';
 import { esc, toast, menu, icon, markdown, edgeResize, vanish, screenTitle } from './ui.js';
 import { priorityBadge } from './priority-badges.js';
 import { colorPicker } from './colorpicker.js';
+import { ICONS } from './icons.js';
 import { cleanTitle, fileName } from './files.js';
 import { openFileMenu, fileItems } from './file-menu.js';
 import { download } from './page-tools.js';
@@ -220,6 +221,8 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
   const iconName = l => l?.icon ?? '';
   const stIcon = l => (iconName(l) ? icon(iconName(l), 14) : '');
   const LABEL_ICONS = ['', 'check', 'st-work', 'st-stuck', 'star', 'flag', 'pin', 'clock', 'calendar', 'bell', 'eye', 'think', 'suggest', 'warn', 'circle-check', 'circle-x', 'stop', 'retry', 'step', 'send', 'search', 'lock', 'edit', 'link', 'tag', 'image', 'file', 'list', 'chat', 'home', 'dry', 'progress', 'cost', 'hash', 'droplet'];
+  // a label can wear any icon there is: the ones meant for labels first, then all the rest, each drawing once
+  const ALL_ICONS = ['', ...new Map([...LABEL_ICONS.slice(1), ...Object.keys(ICONS)].map(n => [ICONS[n], n])).values()];
   function lblBtn(col, i) {
     const l = label(col, i[col]);
     const open = pop && pop.itemId === i.id && pop.col === col;
@@ -801,6 +804,19 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     cpFor = anchor;
     wb.appendChild(cpEl); place(cpEl, anchor);
   }
+  // every icon there is, in a panel of its own under the label's; a press anywhere else puts it away
+  let ipEl = null, ipFor = null;
+  function closeIcons() { vanish(ipEl); ipEl = null; ipFor = null; }
+  function openIcons(anchor, l) {
+    closeColor(); closeIcons();
+    if (!l) return;
+    ipEl = document.createElement('div'); ipEl.className = 'ipop'; ipEl.setAttribute('role', 'dialog'); ipEl.setAttribute('aria-label', 'Icons');
+    ipEl.innerHTML = ALL_ICONS.map(n => `<button type="button" data-act="lpick" data-lid="${l.id}" data-icon="${n}" class="${iconName(l) === n ? 'on' : ''}" aria-label="${n ? n.replace(/-/g, ' ') : 'No icon'}">${n ? icon(n, 14) : '–'}</button>`).join('');
+    ipFor = anchor; wb.appendChild(ipEl); place(ipEl, anchor);
+    const on = ipEl.querySelector('.on');
+    ipEl.scrollTop = on.offsetTop - ipEl.clientHeight / 2;
+    on.focus({ preventScroll: true });
+  }
   // to one side of the label list, level with its label, so the colour can be watched changing
   function placeColor() {
     const list = $('.pop:not([data-closing])'); if (!cpEl || !list || !cpFor?.isConnected) return;
@@ -809,13 +825,20 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     if (x < 10) { place(cpEl, cpFor); return; }   // no room on either side (a phone)
     cpEl.style.left = `${x}px`; cpEl.style.top = `${Math.max(10, Math.min(innerHeight - h - 10, r.top - 8))}px`;
   }
-  const onColorOutside = e => { if (cpEl && !e.composedPath().some(n => n === cpEl || n === cpFor)) closeColor(); };
-  const onColorKey = e => { if (cpEl && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = cpFor; closeColor(); b.focus(); } };
+  const onColorOutside = e => {
+    const path = e.composedPath();
+    if (cpEl && !path.some(n => n === cpEl || n === cpFor)) closeColor();
+    if (ipEl && !path.some(n => n === ipEl || n === ipFor)) closeIcons();
+  };
+  const onColorKey = e => {
+    if (ipEl && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = ipFor; closeIcons(); b.focus(); return; }
+    if (cpEl && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const b = cpFor; closeColor(); b.focus(); }
+  };
   document.addEventListener('pointerdown', onColorOutside, true);
   document.addEventListener('keydown', onColorKey, true);
   // the filter leaves in place, without redrawing the page under whatever was pressed
   function closeFlt() { fltOpen = false; vanish($('.flt-pop:not([data-closing])')); $$('[data-act="fltmenu"]').forEach(b => b.setAttribute('aria-expanded', 'false')); }
-  function closePop(instant) { closeColor(); const open = $('.pop:not([data-closing])'); if (instant) open?.remove(); else vanish(open); const was = pop; pop = null; if (was) $$('.lbl.is-open').forEach(e => e.classList.remove('is-open')); }
+  function closePop(instant) { closeColor(); closeIcons(); const open = $('.pop:not([data-closing])'); if (instant) open?.remove(); else vanish(open); const was = pop; pop = null; if (was) $$('.lbl.is-open').forEach(e => e.classList.remove('is-open')); }
 
   // Labels stand in columns of six, more columns as there are more labels, but never more than the screen holds:
   // past that the columns grow longer and the list scrolls down. Nothing is ever off the side.
@@ -834,7 +857,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   function openPop(col, itemId, anchor, edit = false, fresh = null) {
     const again = !!$('.pop:not([data-closing])');
-    closeColor(); $('.pop:not([data-closing])')?.remove();
+    closeColor(); closeIcons(); $('.pop:not([data-closing])')?.remove();
     if (!S.labels[col].length) edit = true;   // nothing to pick from yet: straight to writing one
     pop = { col, itemId, edit, anchor, fresh };
     $$('.lbl.is-open').forEach(e => e.classList.remove('is-open'));
@@ -851,7 +874,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     <div class="pop__list">
       ${ls.map(l => isBuiltin(col, l)
         ? `<div class="edit-row edit-row--built pb-host" data-lid="${l.id}"><span class="built-tag" title="Built in: its look and colour are fixed">${icon('lock', 12)}</span><span class="chip__pb">${badgeOf(l)}</span><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"></div>`
-        : `<div class="edit-row" data-lid="${l.id}" style="--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}"><button type="button" class="licon" data-act="licons" aria-label="Icon of ${esc(l.name)}" title="Choose an icon">${stIcon(l) || icon('plus', 14)}</button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button type="button" class="swbox" data-act="lcolor" data-lid="${l.id}" aria-label="Colour of ${esc(l.name)}" title="Change the colour"><i class="swdot"></i></button><button class="more" data-act="lmore" aria-label="Label options" title="Options">${icon('more', 16)}</button><div class="lmenu"><button data-act="ldel" data-lid="${l.id}">${icon('trash', 14)}Delete label</button></div><div class="licons">${LABEL_ICONS.map(n => `<button type="button" data-act="lpick" data-lid="${l.id}" data-icon="${n}" class="${iconName(l) === n ? 'on' : ''}" aria-label="${n || 'No icon'}">${n ? icon(n, 14) : '–'}</button>`).join('')}</div></div>`).join('')}
+        : `<div class="edit-row" data-lid="${l.id}" style="--c:${l.color};--fg:${lum(l.color) > .5 ? '#111' : '#fff'}"><button type="button" class="licon" data-act="licons" aria-label="Icon of ${esc(l.name)}" title="Choose an icon">${stIcon(l) || icon('plus', 14)}</button><input value="${esc(l.name)}" data-field="lname" data-lid="${l.id}" aria-label="Label name"><button type="button" class="swbox" data-act="lcolor" data-lid="${l.id}" aria-label="Colour of ${esc(l.name)}" title="Change the colour"><i class="swdot"></i></button><button class="more" data-act="lmore" aria-label="Label options" title="Options">${icon('more', 16)}</button><div class="lmenu"><button data-act="ldel" data-lid="${l.id}">${icon('trash', 14)}Delete label</button></div></div>`).join('')}
       <button class="pop__new" data-act="lnew">${icon('plus', 14)}New label</button>
     </div>
     <div class="pop__foot"><button class="pop__btn" data-act="ldone">${icon('check', 14)}Apply</button></div>` : `
@@ -1527,7 +1550,7 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
 
   function onClick(e) {
     const t = e.target.closest?.('[data-act]');
-    if (pop && !e.target.closest?.('.pop, .cpop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu' || t.dataset.act === 'date' || t.dataset.act === 'time'))) closePop();
+    if (pop && !e.target.closest?.('.pop, .cpop, .ipop') && !(t && (t.dataset.act === 'pick' || t.dataset.act === 'colmenu' || t.dataset.act === 'date' || t.dataset.act === 'time'))) closePop();
     if (fltOpen && !e.target.closest?.('.flt, .wb-dock__flt')) closeFlt();
     if (!t) return;
     const a = t.dataset.act, id = t.dataset.id, gid = t.dataset.g;
@@ -1565,13 +1588,12 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
         const ins = $$('.pop input'); ins[ins.length - 1]?.select(); break;
       }
       case 'lcolor': { if (cpEl && cpFor === t) { closeColor(); break; } openColor(t, S.labels[pop.col].find(x => x.id === t.dataset.lid), pop.col); break; }
-      case 'licons': { const row = t.closest('.edit-row'), was = row.classList.contains('is-icons'); row.parentElement.querySelectorAll('.edit-row').forEach(r => r.classList.remove('is-icons', 'is-menu')); if (!was) row.classList.add('is-icons'); break; }
+      case 'licons': { if (ipEl && ipFor === t) closeIcons(); else { t.closest('.edit-row').parentElement.querySelectorAll('.edit-row').forEach(r => r.classList.remove('is-menu')); openIcons(t, S.labels[pop.col].find(x => x.id === t.closest('.edit-row').dataset.lid)); } break; }
       case 'lpick': {
-        const col = pop.col, l = S.labels[col].find(x => x.id === t.dataset.lid), row = t.closest('.edit-row');
+        const col = pop.col, l = S.labels[col].find(x => x.id === t.dataset.lid), row = $(`.pop:not([data-closing]) .edit-row[data-lid="${t.dataset.lid}"]`);
         l.icon = t.dataset.icon; save();
         row.querySelector('.licon').innerHTML = stIcon(l) || icon('plus', 14);
-        row.querySelectorAll('.licons button').forEach(b => b.classList.toggle('on', b === t));
-        row.classList.remove('is-icons');
+        closeIcons();
         sheet.querySelectorAll(`.lbl--${col}`).forEach(b => { if (findItem(b.dataset.id).i?.[col] === l.id) b.innerHTML = `${stIcon(l)}<span class="lbl__t">${esc(l.name)}</span>`; });
         break;
       }
@@ -1743,11 +1765,11 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     } else if (['name', 'title'].includes(t.dataset.field)) t.blur();
   }
 
-  const reposition = () => { if (pop?.anchor.isConnected) place($('.pop:not([data-closing])'), pop.anchor); placeColor(); };
+  const reposition = () => { if (pop?.anchor.isConnected) place($('.pop:not([data-closing])'), pop.anchor); placeColor(); if (ipEl && ipFor.isConnected) place(ipEl, ipFor); };
   const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
 
   // Clicks outside the shadow root (the title bar) also close the picker.
-  const onDocClick = e => { if (pop && !e.composedPath().includes(screen)) closePop(); };
+  const onDocClick = e => { if (pop && (e.composedPath()[0] === screen || !e.composedPath().includes(screen))) closePop(); };
 
   shadow.addEventListener('mouseover', e => {
     if (pop?.kind !== 'date') return;

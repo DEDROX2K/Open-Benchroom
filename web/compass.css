@@ -1948,7 +1948,7 @@ body .rh .tc.rh-head.tc { min-height: 0; } /* the whole-screen height every .tc 
 .nm input.nm-flowname:is(:hover, :focus-visible) { background: #fff; }
 
 /* Blindspot's eye is all thin rays: drawn bigger than the pixel icons, or it is a smudge (user, 2027-01-01) */
-.cm-toggle svg[data-i="compass"] { width: 20px; height: 22px; }
+.cm-toggle svg.ic[data-i="compass"] { width: 19px !important; height: 20px !important; } /* over the 14px every px14 icon is held to (icons.css) */
 
 /* Letter to yourself (compass/letters.js) */
 .lr-view { display: flex; flex-direction: column; gap: 8px; width: min(720px, calc(100% - 32px)); margin: 0 auto; padding: 16px 0 32px; font: 400 14px/20px var(--mono); color: #0F0F0A; }

@@ -434,3 +434,9 @@ at once, with no leaving animation.
 - 2027-01-02 (user: "full offline"): a copy of the files is kept on the device (`web/offline.js`), changes are queued and sent on reconnect, a clash is kept as "(offline copy)". With no connection the app opens without asking to sign in; signing out removes the copy.
 
 - 2027-01-02 (user): long press on the app icon: New task, New note, Search (`web/shortcuts.js`). Blindspot: Letter to yourself, and the values a habit serves (Schwartz's ten or your own words) with a By value view.
+
+## 2027-01-02: the question panels and the full screen offer, redrawn
+
+The user's drawings. Both wear four corner marks (`web/dialog.css`). A question (confirm, name) is a grey strip that names it, a white card and slanted bars running off both sides; a dangerous answer reads `!Delete!`. The two answers are words alone, an exception to "every button wears a picture". The full screen offer lost its header and page frame; taken, it turns green, the corner marks step out and chevrons march through the squares. Its counting ring is now a plain radio mark, as drawn.
+
+The Blindspot icon's eyeball looks left and right again (user, 2027-01-02).

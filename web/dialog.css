@@ -1,0 +1,46 @@
+/* Our message and question panels (dialog.js), to the user's drawing (2027-01-02): a grey strip that names it, a white card,
+   slanted bars running off both sides of it and four corner marks round the whole. */
+
+/* corner marks: four small L's outside whatever they are put round, their points towards it (--cx, --cy out) */
+.corners { position: relative; pointer-events: none; }
+.corners i { position: absolute; width: 17px; height: 17px; background: var(--mark, #E2E2E5); clip-path: polygon(100% 0, 100% 100%, 0 100%, 0 calc(100% - 5px), calc(100% - 5px) calc(100% - 5px), calc(100% - 5px) 0);
+  transition: top .24s steps(3, end), bottom .24s steps(3, end), left .24s steps(3, end), right .24s steps(3, end); }
+.corners i:nth-child(1) { top: calc(-1 * var(--cy)); left: calc(-1 * var(--cx)); }
+.corners i:nth-child(2) { top: calc(-1 * var(--cy)); right: calc(-1 * var(--cx)); scale: -1 1; }
+.corners i:nth-child(3) { bottom: calc(-1 * var(--cy)); left: calc(-1 * var(--cx)); scale: 1 -1; }
+.corners i:nth-child(4) { bottom: calc(-1 * var(--cy)); right: calc(-1 * var(--cx)); scale: -1 -1; }
+
+.dlg-scrim.ask-scrim { overflow: hidden auto; background: #EDEDEF; }
+.ask { --cx: min(60px, (100vw - 100%) / 2); --cy: 56px; position: relative; display: flex; flex-direction: column; gap: 12px; width: min(640px, 100vw - 40px); }
+.ask > .corners { position: absolute; inset: 0; }
+.ask-head { display: flex; align-items: center; justify-content: center; height: 32px; border-radius: 4px; background: #E2E2E5; color: #9A9A9E; font: 400 24px/1 var(--mono); text-transform: uppercase; }
+.ask-mid { position: relative; }
+.ask-bars { position: absolute; top: 50%; width: 100vw; height: 120px; margin-top: -60px; background: #E2E2E5; pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='82' height='120'%3E%3Cpath stroke='%23000' stroke-width='6' stroke-linejoin='round' d='M4 117L149 3H182L37 117ZM-78 117L67 3H100L-45 117ZM-160 117L-15 3H18L-127 117Z'/%3E%3C/svg%3E") repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='82' height='120'%3E%3Cpath stroke='%23000' stroke-width='6' stroke-linejoin='round' d='M4 117L149 3H182L37 117ZM-78 117L67 3H100L-45 117ZM-160 117L-15 3H18L-127 117Z'/%3E%3C/svg%3E") repeat-x; }
+.ask-bars.is-left { right: 100%; }
+.ask-bars.is-right { left: 100%; }
+.ask-card { position: relative; display: flex; flex-direction: column; min-height: 188px; box-sizing: border-box; padding: 28px 24px 20px 32px; border-radius: 4px; background: #fff; font: 400 16px var(--mono); }
+.ask .dlg-title { color: #26262B; font: 400 16px/24px var(--mono); letter-spacing: 0; overflow-wrap: anywhere; }
+.ask .dlg-msg { margin: 4px 0 0; color: #9A9A9E; font: 400 16px/24px var(--mono); letter-spacing: 0; }
+.ask .dlg-input { height: 44px; margin-top: 12px; padding: 0 16px; border: 0; border-radius: 4px; background: #0F0F0A; color: #fff; font: 400 16px var(--mono); letter-spacing: 0; }
+.ask-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 24px; }
+.ask button.ask-no, .ask button.ask-yes { height: 48px; min-width: 140px; padding: 0 24px; border: 0; font: 400 20px/1 var(--mono); letter-spacing: 0; cursor: var(--cur-pointer, pointer); }
+.ask button.ask-no { border-radius: var(--ds-pill); background: #E2E2E5; color: #0F0F0A; }
+.ask button.ask-no:hover { background: #D6D6DA; }
+.ask button.ask-yes { border-radius: 4px; background: #AEF25F; color: #1E3A05; }
+.ask button.ask-yes:hover { background: #9BE048; }
+.ask button.ask-yes.is-danger { background: #E03C34; color: #fff; }
+.ask button.ask-yes.is-danger:hover { background: #B92D26; }
+.ask button.is-danger::before, .ask button.is-danger::after { content: '!'; }
+
+/* leaving: each piece goes as it came (gm-shut, game.css) */
+.ask-scrim.closing { animation: ask-stay .24s steps(3, end) forwards !important; }
+@keyframes ask-stay { to { opacity: 1; } }
+.ask-scrim.closing :is(.ask-head, .ask-bars, .ask-card, .corners) { animation: gm-shut .24s steps(3, end) both; }
+
+@media (max-width: 640px) {
+  .ask { --cy: 32px; }
+  .ask-card { padding: 20px 16px 16px; }
+  .ask button.ask-no, .ask button.ask-yes { min-width: 0; flex: 1; font-size: 16px; }
+}

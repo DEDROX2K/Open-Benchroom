@@ -1,30 +1,49 @@
-/* The full-screen offer (immerse.js): a red frame, a band with the question, and a field of squares. Green once taken. */
-.immerse { --im: #E03C34; --im-square: #B4B4B4; --w: min(640px, 100vw - 72px);
-  position: fixed; inset: 0; z-index: 90; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) var(--w) minmax(0, 1fr);
-  grid-template-rows: 1fr 44px 176px 1fr; row-gap: 8px; border-left: 12px solid var(--im); border-right: 12px solid var(--im); background: rgba(237, 237, 239, .9); -webkit-app-region: no-drag; border-radius: 0; }
-.immerse.is-on { --im: #58DA86; --im-square: #fff; }
-.im-band { grid-area: 2 / 1 / 3 / -1; background: #E3E3E6; }
-.im-head { grid-area: 2 / 2; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 16px; border-radius: 4px; background: #B4B4B4; color: #0F0F0A; font: 400 16px var(--mono); }
-.im-head b { font-weight: 400; }
-.immerse.is-on .im-head { background: var(--im); }
-.im-left { grid-area: 3 / 1; margin-right: 8px; border-radius: 0 4px 4px 0; background: var(--im); }
-.im-card { position: relative; grid-area: 3 / 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; border-right: 4px solid var(--im); border-radius: 4px 0 0 4px; background: #fff; color: #16171F; font: 400 16px var(--mono); }
-.im-card p { margin: 0; }
-.im-hint { color: #6E6E73; }
-.im-row { display: flex; gap: 8px; margin-top: auto; }
-.im-go { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px; border: 0; border-radius: 4px; background: #DFDFDF; color: #0F0F0A; font: 400 24px var(--mono); white-space: nowrap; }
-.im-go:hover { background: #D3D3D6; }
-.im-no { flex: none; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 4px; background: #DFDFDF; color: #0F0F0A; }
-.im-no:hover { background: #E03C34; color: #fff; }
-.immerse.is-on .im-go { background: #58DA86; color: #0F5A34; }
-.im-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(#E03C34 calc(var(--p, 0) * 1turn), #BDBDBD 0); -webkit-mask: radial-gradient(closest-side, transparent 62%, #000 64%); mask: radial-gradient(closest-side, transparent 62%, #000 64%); }
-.immerse.is-on .im-dot { background: #00C46A; -webkit-mask: none; mask: none; }
-.im-squares { grid-area: 3 / 3; min-width: 0; margin-left: 16px; overflow: hidden; display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, 29px); grid-auto-columns: 29px; gap: 8px; align-content: space-between; }
-.im-squares i { border-radius: 4px; background: var(--im-square); }
+/* The full-screen offer (immerse.js), to the user's drawing: red while it waits, green once taken. The corner marks are
+   dialog.css's. Everything that changes between the two moves in three steps. */
+.immerse { --im: #E03C34; --im-dark: #1E0000; /* not pure black: dark mode would turn a grey white (theme.js) */ --im-tilt: 123deg; --w: min(640px, 100vw - 72px); --h: 176px; --inset: 26px; --cx: 20px; --cy: 24px;
+  position: fixed; inset: 0; z-index: 90; display: grid; grid-template-columns: minmax(0, 1fr) var(--w) minmax(0, 1fr); grid-template-rows: 1fr var(--h) 1fr;
+  background: #EDEDEF; overflow: hidden; -webkit-app-region: no-drag; border-radius: 0; }
+.immerse.is-on { --im: #58DA86; --im-dark: #005531; --im-tilt: 112deg; --inset: 0px; --cx: 72px; --cy: 80px; }
+
+/* the striped block, from the edge of the screen to the card; its stripes walk */
+.im-left { grid-area: 2 / 1; position: relative; overflow: hidden; margin: var(--inset) 6px var(--inset) 0; transition: margin .24s steps(3, end); }
+.im-left::before { content: ''; position: absolute; inset: 0 0 0 -84px; background: repeating-linear-gradient(var(--im-tilt), var(--im) 0 13px, var(--im-dark) 13px 35px); animation: im-walk .64s steps(4, end) infinite; }
+@keyframes im-walk { to { transform: translateX(41.7px); } }
+.immerse.is-on .im-left::before { animation-name: im-walk-on; }
+@keyframes im-walk-on { to { transform: translateX(37.7px); } }
+
+.im-card { grid-area: 2 / 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; box-sizing: border-box; padding: 24px 32px 20px; border-radius: 4px; background: #fff; color: #4A4A50; font: 400 16px var(--mono); }
+.im-card p { margin: 0; min-height: 20px; }
+.im-hint { color: #B4B4B8; }
+.im-row { display: flex; gap: 6px; margin-top: auto; }
+.im-go { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; border: 0; border-radius: 4px; background: #E2E2E5; color: #0F0F0A; font: 400 24px var(--mono); white-space: nowrap; }
+.im-go:hover { background: #D6D6DA; }
+.im-no { flex: none; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 4px; background: #E03C34; color: #fff; }
+.im-no:hover { background: #B92D26; }
+.immerse.is-on .im-go { background: #58DA86; color: #005531; }
+.immerse.is-on .im-no { visibility: hidden; }
+.im-dot { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 4px solid #C4C4C8; border-radius: 50%; }
+.immerse.is-on .im-dot { border-color: #00C670; background: #E8E22A; }
+
+/* the strip at the card's right: thin while it waits, wide once taken */
+.im-strip { grid-area: 2 / 2; justify-self: end; z-index: 1; width: 5px; margin: var(--inset) -2px var(--inset) 0; background: var(--im); transition: width .24s steps(3, end), margin .24s steps(3, end); }
+.immerse.is-on .im-strip { width: 34px; margin-right: -2px; }
+
+/* the squares: ten columns a chevron, and the run of them walks a column a frame once taken */
+.im-squares { grid-area: 2 / 3; align-self: center; min-width: 0; margin-left: 10px; overflow: hidden; }
+.im-run { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, 21px); grid-auto-columns: 21px; gap: 5px; width: max-content; }
+.im-squares i { border-radius: 4px; background: #E2E2E5; }
+.immerse.is-on .im-run { margin-left: -260px; animation: im-march 1.6s steps(10, end) infinite; }
+.immerse.is-on .im-squares i.a { background: #00C670; }
+@keyframes im-march { to { transform: translateX(260px); } }
+
+.immerse > .corners { grid-area: 2 / 2; --mark: var(--im); }
+
 @media (max-width: 700px) {
-  .immerse { --w: calc(100vw - 72px); border-left-width: 8px; border-right-width: 8px; border-radius: 0; }
-  .im-squares { margin-left: 8px; }
+  .immerse { --w: calc(100vw - 48px); --cx: 12px; }
+  .immerse.is-on { --cx: 20px; }
+  .im-card { padding: 20px 16px 16px; }
   .im-go { gap: 8px; height: 44px; padding: 0 12px; font-size: 16px; }
   .im-no { width: 44px; height: 44px; }
-  .immerse { grid-template-rows: 1fr 44px minmax(176px, max-content) 1fr; }
 }
+@media (prefers-reduced-motion: reduce) { .immerse * { animation: none !important; transition: none !important; } .im-left::before { animation: none !important; } }

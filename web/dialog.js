@@ -1,6 +1,7 @@
-// On-brand replacements for the browser's native confirm() and prompt(): a paper window with a dark title tab, square
-// buttons and the green accent. One at a time, Esc cancels, Tab stays inside, and focus goes back to where it was.
+// On-brand replacements for the browser's native confirm() and prompt(): a panel that names itself, with its corner marks
+// and bars (dialog.css, the user's drawing). One at a time, Esc cancels, Tab stays inside, and focus goes back to where it was.
 import { h, vanish } from './ui.js';
+import { build } from './game.js';
 import { BLEEPS } from './bleeps.js';
 
 let current = null;
@@ -33,17 +34,27 @@ export function mount(win, focusEl, resolve, cancelValue) {
   return close;
 }
 
+// The panel both kinds of question wear: the strip that names it, the card, and what runs round them.
+function panel(kind, title, name, body, buttons) {
+  const bars = side => h(`i.ask-bars.is-${side}`, { 'aria-hidden': 'true' });
+  const head = h('div.ask-head', name), card = h('div.ask-card', body, h('div.ask-foot', buttons));
+  const corners = h('div.corners', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'));
+  const left = bars('left'), right = bars('right');
+  const win = h('div.ask', { role: kind, 'aria-modal': 'true', 'aria-label': title }, head, h('div.ask-mid', left, right, card), corners);
+  const arrive = () => { win.parentElement.classList.add('ask-scrim'); build([card, head, left, right, corners]); };
+  return { win, arrive };
+}
+
 /** Resolves true when confirmed, false when cancelled. With danger the safer button (Cancel) has the focus. */
 export function confirmDialog({ title = 'Are you sure?', message = '', confirm = 'OK', cancel = 'Cancel', danger = false } = {}) {
   return new Promise(resolve => {
     let close;
-    const no = h('button.btn', { type: 'button', on: { click: () => close(false) } }, cancel);
-    const yes = h('button.btn.primary', { type: 'button', on: { click: () => close(true) } }, confirm);
-    const win = h('div.win.dlg', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title },
-      h('span.win-tab', danger ? 'Careful' : 'Confirm'),
-      h('div.dlg-body', h('div.dlg-title', title), message ? h('p.dlg-msg', message) : null),
-      h('div.dlg-foot', no, yes));
+    const no = h('button.ask-no', { type: 'button', on: { click: () => close(false) } }, cancel);
+    const yes = h(danger ? 'button.ask-yes.is-danger' : 'button.ask-yes', { type: 'button', on: { click: () => close(true) } }, confirm);
+    const { win, arrive } = panel('alertdialog', title, danger ? 'Careful' : 'Confirm',
+      [h('div.dlg-title', title), message ? h('p.dlg-msg', message) : null], [no, yes]);
     close = mount(win, danger ? no : yes, resolve, false);
+    arrive();
   });
 }
 
@@ -54,11 +65,11 @@ export function promptDialog({ title = 'Name', label = '', value = '', confirm =
     const input = h('input.dlg-input', { type: 'text', value, 'aria-label': label || title, spellcheck: false, autocomplete: 'off' });
     const go = () => { const v = input.value.trim(); if (v) close(v); };
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-    const win = h('div.win.dlg', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-      h('span.win-tab', 'Name it'),
-      h('div.dlg-body', h('div.dlg-title', title), label ? h('p.dlg-msg', label) : null, input),
-      h('div.dlg-foot', h('button.btn', { type: 'button', on: { click: () => close(null) } }, cancel), h('button.btn.primary', { type: 'button', on: { click: go } }, confirm)));
+    const { win, arrive } = panel('dialog', title, 'Name it',
+      [h('div.dlg-title', title), label ? h('p.dlg-msg', label) : null, input],
+      [h('button.ask-no', { type: 'button', on: { click: () => close(null) } }, cancel), h('button.ask-yes', { type: 'button', on: { click: go } }, confirm)]);
     close = mount(win, input, resolve, null);
+    arrive();
     setTimeout(() => input.select(), 70);
   });
 }
