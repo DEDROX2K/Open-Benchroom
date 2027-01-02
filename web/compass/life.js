@@ -25,6 +25,7 @@ const BELOW = 96;                     // never less room than this under the lin
 const LOW_LINE = 48, LOW_TALL = 96;   // collapsed: still tall enough to read the line's name
 const STEP = 16;                      // a stretch that overlaps another sits this much lower, with a gap between
 const CLEAR = 24;                     // and this much more under the one in the hand, clear of its dates
+const NEXT = 160;                     // while it plays, from one moment appearing to the next
 const SNAP = 20;                      // a frame of anything coming to or going from the chart: snappy (user, 2027-01-02)
 /** Play a thing's leaving (.lt-out in compass.css), then take it off. */
 function leave(el) {
@@ -44,7 +45,10 @@ const PATHS = {
   star: `<polygon class="soft" points="${spikes(5, 11, 6)}"/>`, blob: `<polygon points="${ring(4, 9.4, 1.5)}"/>`, flower: `<polygon points="${ring(6, 9.4, 1.4)}"/>`,
   hexagon: `<polygon points="${spikes(3, 10.5, 10.5)}"/>`, triangle: '<path class="soft" d="M12 3 21.5 20H2.5Z"/>',
 };
-const glyph = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${PATHS[name] || PATHS.circle}</svg>`;
+const glyph = name => {
+  const shape = PATHS[name] || PATHS.circle, rim = shape.includes('class="soft"') ? shape.replace('class="soft"', 'class="rim"') : '';
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${rim}${shape}</svg>`;
+};
 
 /** `io`: { data(), born(year), lanes(n), name(line, words), title(words), save(moment), remove(id), back() }. Returns { el, update(), leave(), destroy() }. */
 export function createLife(io) {
@@ -85,15 +89,13 @@ export function createLife(io) {
   const title = late(h('h2.tc-title', name));
   const bar = late(h('div.lt-blank'));
   const ZOOMS = [['Whole life', null], ['10 years', 10], ['5 years', 5], ['1 year', 1]];
-  const zooms = ZOOMS.map(([word, years]) => late(h('button', { type: 'button', on: { click: () => setRange(years) } }, word)));
-  const zoomRow = h('div.lt-zoom', { role: 'group', 'aria-label': 'How much to show' }, zooms);
   const ageButton = h('button.lt-age', { type: 'button', title: 'Change the year you were born', hidden: true, on: { click: () => ask() } });
   document.body.append(ageButton);
 
   // ---------- the three controls above the ruler ----------
   const foldWord = h('span', 'Collapse');
   const fold = late(h('button.lt-fold', { type: 'button', 'aria-pressed': 'false', on: { click: collapse } }, foldWord, h('i.lt-caret')));
-  const star = late(h('button.lt-star', { type: 'button', 'aria-label': 'Coming later', title: 'Coming later', html: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="${spikes(6, 11, 5.5)}"/></svg>` }));
+  const star = late(h('button.lt-star', { type: 'button', 'aria-label': 'Play', title: 'Play the timeline', 'aria-pressed': 'false', on: { click: () => playThrough() }, html: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="${spikes(6, 11, 5.5)}"/></svg>` }));
   const rangeWord = h('span', 'Select Range');
   const pickRange = late(h('button.lt-range', { type: 'button', 'aria-haspopup': 'menu', on: { click: () => menu(pickRange, [
     ...ZOOMS, ['Past 3 years', 3],
@@ -125,7 +127,7 @@ export function createLife(io) {
   const dock = h('div.lt-dock');
   const main = h('div.lt-main', h('div.lt-chart', tools, scroll, h('div.lt-under', addLine)));
   const question = h('div.lt-question', { hidden: true });
-  const el = h('div.tc.lt', h('header.tc-top', back, title, bar, zoomRow), question, main, dock);
+  const el = h('div.tc.lt', h('header.tc-top', back, title, bar), question, main, dock);
 
   // ---------- the year you were born: asked once ----------
   function ask() {
@@ -384,7 +386,6 @@ export function createLife(io) {
     const d = new Date(), now = NOW + (d - new Date(NOW, 0, 1)) / (new Date(NOW + 1, 0, 1) - new Date(NOW, 0, 1));
     today.hidden = now < a || now > b;
     today.style.setProperty('--x', `${x(now)}px`);
-    zooms.forEach((button, i) => button.setAttribute('aria-pressed', String(!view && choice === ZOOMS[i][1])));
     const custom_ = view || Array.isArray(choice);
     rangeWord.textContent = !custom_ ? 'Select Range' : b - a <= 2 ? `${monthName(a)} – ${monthName(b - MONTH)}` : `${parts(a).y} – ${parts(b - MONTH).y}`;
   }
@@ -396,9 +397,37 @@ export function createLife(io) {
     paintLanes(); paintAxis(); paintLanes(); // the second time with the width the first one settled
   }
 
+  // ---------- play: every moment on show appears again, one by one from left to right ----------
+  let playing = 0;
+  function stopPlay() {
+    playing++;
+    star.setAttribute('aria-pressed', 'false');
+    for (const node of nodes.values()) node.classList.remove('lt-unplayed');
+  }
+  async function playThrough() {
+    if (star.getAttribute('aria-pressed') === 'true') return stopPlay();
+    if (busy) return;
+    closeEditor();
+    const order = liveMoments(io.data()).map(m => nodes.get(m.id)).filter(Boolean); // earliest first, on every line
+    if (!order.length) return;
+    const mine = ++playing;
+    star.setAttribute('aria-pressed', 'true');
+    for (const node of order) node.classList.add('lt-unplayed');
+    for (const node of order) {
+      await new Promise(done => setTimeout(done, NEXT));
+      if (mine !== playing || !alive()) return;
+      node.classList.add('fresh');
+      node.classList.remove('lt-unplayed');
+      setTimeout(() => node.classList.remove('fresh'), SNAP * 5);
+      node.querySelector('.lt-mark').scrollIntoView({ block: 'nearest', inline: 'nearest' }); // a phone's chart slides along
+    }
+    stopPlay();
+  }
+
   // ---------- how much of the life is on show ----------
   function setRange(value) {
     if (busy) return;
+    stopPlay();
     const [was0, was1] = range();
     choice = value; view = null;
     // zooming in goes to the moment you are on, if there is one
@@ -434,7 +463,7 @@ export function createLife(io) {
 
   async function collapse() {
     if (busy) return;
-    busy = true; closeEditor();
+    busy = true; closeEditor(); stopPlay();
     const closing = !collapsed;
     tune('Fold future');
     const gone = closing ? await away([['wipe', [...lanes.querySelectorAll('.lt-tag')]]], SNAP) : null;
@@ -466,6 +495,7 @@ export function createLife(io) {
 
   function press(e, track, lane) {
     if (e.button !== 0 || busy || e.target.closest('.lt-say')) return;
+    stopPlay();
     const node = e.target.closest('.lt-m'), tag = e.target.closest('.lt-tag'), handle = e.target.closest('.lt-end');
     const startX = e.clientX, startY = e.clientY, start = yearAt(track, startX), m = node ? { ...find(node.dataset.id) } : null;
     const side = handle ? (handle.classList.contains('a') ? 'from' : 'to') : null;
@@ -541,6 +571,7 @@ export function createLife(io) {
   function open(id) {
     if (editing === id) return say?.text.focus({ preventScroll: true });
     if (editing) closeEditor();
+    stopPlay();
     editing = id;
     const m = find(id), [a, b] = range();
     if (m.from > b || (m.to ?? m.from) < a) view = fit(m.from - (b - a) / 2, b - a);
@@ -598,7 +629,7 @@ export function createLife(io) {
     tray.style.top = `${above >= 8 ? above : Math.max(8, Math.min(r.bottom + 8, innerHeight - tall - 8))}px`;
   }
 
-  const outside = e => { if (editing && !e.target.closest?.('.lt-say, .lt-tray, .lt-track, .lt-zoom, .lt-range, .toast, .menu')) { tune('Close moment'); closeEditor(); } };
+  const outside = e => { if (editing && !e.target.closest?.('.lt-say, .lt-tray, .lt-track, .lt-range, .toast, .menu')) { tune('Close moment'); closeEditor(); } };
   const keys = e => {
     if (e.key !== 'Escape' || !el.isConnected || document.querySelector('.menu') || !(editing || !custom.hidden)) return;
     e.preventDefault(); e.stopPropagation();
@@ -614,7 +645,7 @@ export function createLife(io) {
   g.onEnd(() => { removeEventListener('pointerdown', outside); removeEventListener('keydown', keys, true); watcher.disconnect(); ageButton.remove(); tray.remove(); });
 
   async function arrive() {
-    for (const part of [...zooms, fold, star, pickRange, axis, ...lanes.children, addLine]) { show(part); await beat(); if (!alive()) return; }
+    for (const part of [fold, star, pickRange, axis, ...lanes.children, addLine]) { show(part); await beat(); if (!alive()) return; }
     arrived = true;
     scroll.scrollLeft = scroll.scrollWidth; // where the chart slides (a phone), it opens at today
     build(lanes.querySelectorAll('.lt-mark, .lt-tag'), 0, SNAP);
@@ -623,7 +654,7 @@ export function createLife(io) {
 
   async function start() {
     for (const part of [back, title, bar]) { show(part); await beat(); if (!alive()) return; }
-    if (!born()) { for (const z of zooms) show(z); return ask(); }
+    if (!born()) return ask();
     arrive();
   }
 
@@ -646,10 +677,10 @@ export function createLife(io) {
     },
     async leave() {
       busy = true;
-      closeEditor();
+      closeEditor(); stopPlay();
       el.style.pointerEvents = 'none'; ageButton.hidden = true;
       await away([['shrink', [...lanes.querySelectorAll('.lt-mark, .lt-tag')]]], SNAP);
-      await away([['wipe', [back, title, bar, ...zooms]], ['wipe', [fold, star, pickRange, axis, ...lanes.children, addLine, question]]]);
+      await away([['wipe', [back, title, bar]], ['wipe', [fold, star, pickRange, axis, ...lanes.children, addLine, question]]]);
     },
     destroy() { g.destroy(); el.remove(); },
   };

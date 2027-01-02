@@ -446,3 +446,6 @@ The Blindspot icon's eyeball looks left and right again (user, 2027-01-02).
 - 2027-01-02 (user): on the Life timeline, what comes to and goes from the chart (marks, tags, the editor, the picker, the hover dot) is snappy, three frames of 20ms, not the app's 80ms.
 - 2027-01-02 (user): overlapping stretches on the Life timeline have a gap between them, and the one in the hand stays on the line while those under it drop below its dates.
 - 2027-01-02 (user): only points have the shapes over their title; a stretch is a bar, with title and colour only.
+- 2027-01-02 (user): the Life timeline has no zoom buttons across its top (Select Range holds them), and the star button plays it: the moments on show appear one by one from left to right. Every point shape has its darker border.
+
+- 2027-01-02 (user): transitions T1, T6, T7, T10 and T11 are removed for good, from the app, the site and the motion bench. The Benchroom and Compass switch (and Notes, Quotes, Settings) takes turns through T4, T5, T8, T9 and T12. Zoom rectangles on new cards (F5, `web/zoom-rects.js`) stay.
