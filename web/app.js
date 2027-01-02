@@ -24,6 +24,7 @@ import { installAppChat } from './chat-dock.js';
 import { installCompass } from './compass/compass.js';
 import { applyLook } from './look.js';
 import { installTheme } from './theme.js';
+import { installSystemBars } from './system-bars.js';
 import { showBoot } from './boot.js';
 import { installSound, arrive } from './sound.js';
 import { installEdgeFade } from './edge-fade.js';
@@ -361,7 +362,7 @@ auth.onChange(what => { if (what === 'expired' || what === 'out') location.reloa
 auth.onAsk(lock);
 
 (async function boot() {
-  applyLook(); installTheme(); showBoot(); installFields(); installEdgeFade(); installZoom();
+  applyLook(); installTheme(); installSystemBars(); showBoot(); installFields(); installEdgeFade(); installZoom();
   // Opened by the desktop app to sign in through this browser (see auth.signInViaBrowser).
   const handoff = new URLSearchParams(location.search).get('handoff');
   if (handoff && /^[a-f0-9-]{36}$/.test(handoff) && !auth.isDesktop()) { installSound(host); installMoments(); installHaptics(); installIconLife(); renderHandoff($('#app'), handoff); return; }

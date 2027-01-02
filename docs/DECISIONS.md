@@ -440,3 +440,4 @@ at once, with no leaving animation.
 The user's drawings. Both wear four corner marks (`web/dialog.css`). A question (confirm, name) is a grey strip that names it, a white card and slanted bars running off both sides; a dangerous answer reads `!Delete!`. The two answers are words alone, an exception to "every button wears a picture". The full screen offer lost its header and page frame; taken, it turns green, the corner marks step out and chevrons march through the squares. Its counting ring is now a plain radio mark, as drawn.
 
 The Blindspot icon's eyeball looks left and right again (user, 2027-01-02).
+- 2027-01-02 (user): the phone's status bar takes the colour at the top edge of the screen (a darker game bar, a veil), not one fixed light or dark (`web/system-bars.js`). The gesture area is painted by the page itself where the phone's browser draws under it.

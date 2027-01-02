@@ -9,6 +9,7 @@ let kept = null;
 try { kept = localStorage.getItem('benchroom.theme'); } catch { /* private window */ }
 if (kept === 'dark' || (!kept && matchMedia('(prefers-color-scheme: dark)').matches)) {
   document.documentElement.dataset.theme = 'dark';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#161619'); // the phone's status bar too
   const ground = document.createElement('style');
   ground.id = 'first-ground';
   ground.textContent = 'html, body { background: #161619 !important; color-scheme: dark; }';
