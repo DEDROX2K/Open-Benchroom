@@ -1,0 +1,12 @@
+.tr { display: flex; flex-direction: column; gap: 8px; }
+.tr-said { margin-right: auto; color: #6E6E73; font-size: 12px; }
+.tr-empty, .tr-back { height: 28px; padding: 0 12px; border: 0; border-radius: 4px; background: #E6E6E6; color: #0F0F0A; font: 400 12px/28px var(--mono); cursor: var(--cur-pointer, pointer); }
+.tr-list { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 720px; margin: 0 auto; }
+.tr-row { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px 0 12px; border-radius: 4px; background: #fff; }
+.tr-ic { flex: none; display: grid; }
+.tr-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tr-left { flex: none; color: #6E6E73; font-size: 11px; }
+.tr-gone { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: #DF2F4A; cursor: var(--cur-pointer, pointer); }
+.tr-gone::after { content: ''; position: absolute; inset: -8px -4px; }
+.tr-none { margin: 24px 0; color: #6E6E73; text-align: center; }
+@media (max-width: 700px) { .tr-left { display: none; } }

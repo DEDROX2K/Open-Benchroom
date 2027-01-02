@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A long press on the app icon. Each opens the site at that address (web/shortcuts.js). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="new_task" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/new_task">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="app.benchroom.twa" android:targetClass="app.benchroom.twa.Launcher" android:data="https://open-benchroom.pages.dev/#/new/task" />
+  </shortcut>
+  <shortcut android:shortcutId="new_note" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/new_note">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="app.benchroom.twa" android:targetClass="app.benchroom.twa.Launcher" android:data="https://open-benchroom.pages.dev/#/notes/new" />
+  </shortcut>
+  <shortcut android:shortcutId="search" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/search">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="app.benchroom.twa" android:targetClass="app.benchroom.twa.Launcher" android:data="https://open-benchroom.pages.dev/#/search" />
+  </shortcut>
+</shortcuts>

@@ -107,7 +107,7 @@ export function mountChrome(host) {
   bell.addEventListener('click', () => { sessionStorage.setItem('benchroom.seen', String(waiting())); bell.classList.remove('blink'); openPanel(); if (panel) arrive(); });
   host.on('routed', closePanel); // the panel doesn't follow you to the next screen
 
-  const SCREEN_ICON = { calendar: 'calendar', quotes: 'quote', notes: 'quick-note' }, OWN_HEAD = ['quotes'];
+  const SCREEN_ICON = { calendar: 'calendar', quotes: 'quote', notes: 'quick-note', trash: 'trash' }, OWN_HEAD = ['quotes'];
   const tabsEl = h('nav.bar-tabs', { 'aria-label': 'Open files' });
   tabsEl.addEventListener('wheel', e => { if (e.deltaY) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const newTabBtn = h('button.tab-new', { type: 'button', title: 'New or open a file', 'aria-label': 'New or open a file', html: icon('plus', 16), on: { click: () => openCmd() } });
@@ -124,12 +124,12 @@ export function mountChrome(host) {
   document.body.prepend(bar);
 
   // ---------- tabs: every file you open stays in a row under the bar, so you can jump between them ----------
-  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Page', workbench: 'Tasks', canvas: 'Board', plan: 'Plan', settings: 'Settings', calendar: 'Calendar', notes: 'Notes', quotes: 'Quotes', journal: 'Journal' }, KIND_ICON = { settings: 'settings', calendar: 'calendar', notes: 'quick-note', quotes: 'quote', journal: 'journal', plan: 'calendar', page: 'file', workbench: 'list', canvas: 'canvas' };
+  const TABS_KEY = 'benchroom.tabs', MAX_TABS = 12, TAG = { page: 'Page', workbench: 'Tasks', canvas: 'Board', plan: 'Plan', settings: 'Settings', calendar: 'Calendar', notes: 'Notes', quotes: 'Quotes', journal: 'Journal', trash: 'Trash' }, KIND_ICON = { settings: 'settings', calendar: 'calendar', notes: 'quick-note', quotes: 'quote', journal: 'journal', plan: 'calendar', page: 'file', workbench: 'list', canvas: 'canvas', trash: 'trash' };
   let tabs = [];
   try { tabs = (JSON.parse(localStorage.getItem(TABS_KEY)) || []).filter(t => t && TAG[t.k] && t.id); } catch { tabs = []; }
 
   const isFileKind = k => k === 'page' || k === 'workbench' || k === 'canvas' || k === 'plan';
-  const hereOf = () => { const sc = location.hash.match(/^#\/(settings|calendar|notes|quotes|journal)(?=[/?]|$)/); if (sc) return { k: sc[1], id: sc[1] }; const m = location.hash.match(/^#\/(page|workbench|canvas|plan)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
+  const hereOf = () => { const sc = location.hash.match(/^#\/(settings|calendar|notes|quotes|journal|trash)(?=[/?]|$)/); if (sc) return { k: sc[1], id: sc[1] }; const m = location.hash.match(/^#\/(page|workbench|canvas|plan)\/([^/?#]+)/); return m ? { k: m[1], id: decodeURIComponent(m[2]) } : null; };
   const saveTabs = () => localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
   const goTab = t => host.navigate(!isFileKind(t.k) ? `#/${t.k}` : `#/${t.k}/${encodeURIComponent(t.id)}`);
   const heard = new Map();                 // file id -> the name its screen last said
@@ -412,7 +412,7 @@ export function mountChrome(host) {
       navDocked || navPeek ? null : h('div.nv-head', h('span.bar-logo', { html: logoSvg({ height: 22, fill: 'var(--ink)' }) }), h('span.grow'), h('button.nv-x', { type: 'button', title: 'Close', 'aria-label': 'Close menu', html: icon('x', 16), on: { click: () => closeNav() } })),
       h('div.nv-body', newBtn, h('div.nv-group', ...links), starSec, tree),
       installBtn(),
-      h('div.nv-foot', importBtn(), settings, h('div.nv-status', isPhone() ? null : dot, isPhone() ? null : stateText, buzzBtn(), soundBtn()))].filter(Boolean));
+      h('div.nv-foot', importBtn(), trashBtn(), settings, h('div.nv-status', isPhone() ? null : dot, isPhone() ? null : stateText, buzzBtn(), soundBtn()))].filter(Boolean));
     starSec.hidden = true;
     nav.querySelector('.nv-body').scrollTop = keep;
     paintFiles();                                      // what we already know, at once; the list is refreshed below
@@ -457,6 +457,9 @@ export function mountChrome(host) {
   // Files from elsewhere come in here, at the foot of the left panel.
   function importBtn() {
     return h('button.nv-item.nv-import', { type: 'button', on: { click: () => pickImport() } }, h('span.nv-ic', { html: icon('import', 14) }), h('span.grow', 'Import'));
+  }
+  function trashBtn() {
+    return h('button.nv-item.nv-import', { type: 'button', on: { click: () => host.navigate('#/trash') } }, h('span.nv-ic', { html: icon('trash', 14) }), h('span.grow', 'Trash'));
   }
   // Vibrations, beside the sound: on a phone, where there is something to vibrate.
   function buzzBtn() {

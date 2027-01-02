@@ -20,6 +20,7 @@ export const GROUPS = [
   { name: 'Say what it is', spaces: [
     { name: 'Feeling Ladder', icon: 'ladder', open: 'feelings', line: 'Climb from “okay” to the exact feeling.' },
     { name: 'Unsaid Board', icon: 'sticky-note', line: 'Things you would say, kept unsent.' },
+    { name: 'Letter to yourself', icon: 'mail', open: 'letter', line: 'Write now. It opens on the day you set.' },
     { name: 'Rehearsal Room', icon: 'rehearse', open: 'rehearse', line: 'Practise a hard conversation.' },
   ] },
   { name: 'Weigh it', spaces: [

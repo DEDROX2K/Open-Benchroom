@@ -322,9 +322,9 @@ export async function renderHome(root, host) {
   }
 
   async function remove(f) {
-    if (!(await confirmDialog({ title: `Delete “${drive.titleOf(f.name)}”?`, message: 'It is removed from your Drive for good. This can’t be undone.', confirm: 'Delete', danger: true }))) return;
+    if (!(await confirmDialog({ title: `Delete “${drive.titleOf(f.name)}”?`, message: 'It goes to the trash and is kept for 30 days.', confirm: 'Delete', danger: true }))) return;
     try {
-      await drive.deleteFile(f.id); play('delete');
+      await drive.trashFile(f.id); play('delete');
       files = files.filter(x => x.id !== f.id);
       if (drive.kindOf(f.name) === 'workbench') forgetWorkbench(f.id);
       host.emit('file.deleted', { kind: drive.kindOf(f.name), id: f.id }); paintFiles();

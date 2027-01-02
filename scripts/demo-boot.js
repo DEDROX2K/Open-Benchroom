@@ -73,7 +73,7 @@ window.benchroomDemo = true; // small notes for picking designs show only here, 
     const content = part => part.slice(part.indexOf('\r\n\r\n') + 4, -2);
     const text = s => new TextDecoder().decode(Uint8Array.from(s, c => c.charCodeAt(0)));
     const m = JSON.parse(text(content(a)));
-    const f = { id: `demo${crypto.randomUUID().slice(0, 8)}`, name: m.name, mimeType: m.mimeType, appProperties: { ...m.appProperties } };
+    const f = { id: m.id || `demo${crypto.randomUUID().slice(0, 8)}`, name: m.name, mimeType: m.mimeType, appProperties: { ...m.appProperties } };
     const type = /Content-Type: ([^\r\n]+)/.exec(b)?.[1] || '';
     if (/^(image|application\/octet)/.test(type)) { f.b64 = btoa(content(b)); f.mimeType = type; f.modifiedTime = new Date().toISOString(); } else put(f, text(content(b)));
     files[f.id] = f;
@@ -84,10 +84,13 @@ window.benchroomDemo = true; // small notes for picking designs show only here, 
   window.fetch = async (input, init = {}) => {
     const url = new URL(input?.url || input, location.href);
     if (url.hostname !== 'www.googleapis.com') return real(input, init);
+    // localStorage 'demo.offline' = '1' plays a lost connection to Drive
+    if (localStorage.getItem('demo.offline')) throw new TypeError('Failed to fetch');
     if (url.pathname.endsWith('/about')) return new Response(JSON.stringify({ user: { displayName: 'Sam Preview', emailAddress: 'sam@example.com' } }), { headers: { 'Content-Type': 'application/json' } });
     await ready;
     files = JSON.parse(localStorage.getItem(KEY)) || files; // the other half of a split screen writes there too
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    if (url.pathname.endsWith('/generateIds')) return json({ ids: Array.from({ length: Number(url.searchParams.get('count')) || 10 }, () => `demo${crypto.randomUUID().slice(0, 8)}`) });
     const method = init.method || 'GET', id = /\/files\/([^/]+)$/.exec(url.pathname)?.[1];
     if (!id && method === 'POST') { const f = await create(init.body); save(); return json(meta(f)); }
     if (!id) return json({ files: Object.values(files).map(meta).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime)) });

@@ -428,3 +428,9 @@ at once, with no leaving animation.
 - 2027-01-01 (user): the new model screen (three trays of squares) is in Settings → AI and model and off the motion bench; the old bay with the heart (`model-stage.js`) is removed. The motion bench's top switches are icons, not words.
 
 - 2027-01-01 (user): every hover hint is Y16 at 40ms a word, laid out whole and filled left to right; it no longer grows from its middle.
+
+- 2027-01-02 (user): a deleted file goes to Trash and is kept 30 days (`web/trash.js`), marked in Drive's `appProperties`.
+
+- 2027-01-02 (user: "full offline"): a copy of the files is kept on the device (`web/offline.js`), changes are queued and sent on reconnect, a clash is kept as "(offline copy)". With no connection the app opens without asking to sign in; signing out removes the copy.
+
+- 2027-01-02 (user): long press on the app icon: New task, New note, Search (`web/shortcuts.js`). Blindspot: Letter to yourself, and the values a habit serves (Schwartz's ten or your own words) with a By value view.

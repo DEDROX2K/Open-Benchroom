@@ -432,7 +432,8 @@ export async function renderNotes(root, host, fresh) {
         Object.assign(note, { deleted: true, text: '', link: undefined, updated: Date.now() }); saveNotes();
         if (kept.trim()) toast('Note deleted', { label: 'Undo', run: () => { Object.assign(note, { deleted: false, text: kept, updated: Date.now() }); tile(note); saveNotes(); if (page.isConnected) lay(); } }, 'delete');
       }
-      history.replaceState(history.state, '', '#/notes');
+      // only while Notes is still the address: closing because you went elsewhere must not take you back
+      if (location.hash.startsWith('#/notes')) history.replaceState(history.state, '', '#/notes');
       if (page.isConnected) lay();
     };
     const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.menu, .bn-suggestion-menu')) { e.stopPropagation(); if (picker) closePicker(); else close(); } };

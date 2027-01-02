@@ -9,12 +9,13 @@ import { targetId, setTarget, createInbox } from '../tasks.js';
 import { noteWorkbench } from '../notify.js';
 import { emptyData, mergeData, parseDoc, writeDoc, readAnswer, setAnswer, fromYmd } from './model.js';
 import { emptyHistory, mergeHistory, record } from './review-data.js';
+import { mergeLetters } from './letters-data.js';
 
 const FILE = 'Compass.compass', CACHE = 'benchroom.compass', DRAFT = 'benchroom.compass.draft.';
 const owner = () => auth.getProfile()?.email || auth.getProfile()?.name || '';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
-export const state = { data: emptyData(), history: emptyHistory(), loaded: false, status: 'Saved' };
+export const state = { data: emptyData(), history: emptyHistory(), letters: [], loaded: false, status: 'Saved' };
 const subs = new Set();
 export const onStore = fn => { subs.add(fn); return () => subs.delete(fn); };
 const tell = what => subs.forEach(f => f(what));
@@ -27,6 +28,8 @@ const keep = () => { try { localStorage.setItem(CACHE, JSON.stringify({ owner: o
 export function loadCached() {
   const c = read(CACHE);
   if (c && c.owner === owner() && c.data) { state.data = { ...emptyData(), ...c.data }; dirty = !!c.dirty; }
+  const held = read(LETTERS_CACHE);
+  if (held && held.owner === owner() && held.letters) { state.letters = held.letters; lettersDirty = !!held.dirty; }
   const past = read(HIST_CACHE);
   if (past && past.owner === owner() && past.history) { state.history = mergeHistory(past.history); histDirty = !!past.dirty; }
 }
@@ -42,6 +45,9 @@ export async function load() {
     const past = await remoteHistory();
     if (past) state.history = mergeHistory(state.history, past);
     startHistory();
+    const post = await remoteLetters();
+    if (post) state.letters = mergeLetters(state.letters, post);
+    if (lettersDirty) saveLetters(); else keepLetters();
     if (dirty) save();
   } catch (e) { setStatus('Offline: showing the copy on this computer'); startHistory(); if (e instanceof auth.AuthError) throw e; }
   tell('data');
@@ -91,6 +97,40 @@ function flushHistory() {
     }
   }));
 }
+// ---------- letters to yourself (letters-data.js): a file of their own, for the same reason as the history ----------
+const LETTERS_FILE = 'Letters.compass', LETTERS_CACHE = 'benchroom.compass.letters';
+let lettersId = null, lettersTimer = 0, lettersDirty = false;
+const keepLetters = () => { try { localStorage.setItem(LETTERS_CACHE, JSON.stringify({ owner: owner(), dirty: lettersDirty, letters: state.letters })); } catch { /* full: Drive still has it */ } };
+const remoteLetters = async () => {
+  lettersId ||= (await drive.listFiles()).find(f => f.name === LETTERS_FILE)?.id || null;
+  return lettersId ? drive.readFile(lettersId) : null;
+};
+/** Call after changing state.letters. */
+export function saveLetters() {
+  lettersDirty = true; keepLetters();
+  clearTimeout(lettersTimer); lettersTimer = setTimeout(flushLetters, 600);
+}
+function flushLetters() {
+  clearTimeout(lettersTimer);
+  return (chain = chain.then(async () => {
+    if (!lettersDirty) return;
+    lettersDirty = false;
+    try {
+      const theirs = await remoteLetters();
+      // taken in letter by letter: the screen holds on to the ones it is writing
+      if (theirs) for (const l of mergeLetters(state.letters, theirs)) {
+        const mine = state.letters.find(x => x.id === l.id);
+        if (!mine) state.letters.push(l); else if (l !== mine) Object.assign(mine, l);
+      }
+      if (lettersId) await drive.writeFile(lettersId, state.letters); else lettersId = (await drive.createFile(LETTERS_FILE, state.letters)).id;
+      keepLetters();
+    } catch {
+      lettersDirty = true; keepLetters();
+      lettersTimer = setTimeout(flushLetters, 15000);
+    }
+  }));
+}
+
 export const saveSettings = () => { state.data.settingsAt = Date.now(); save(); };
 function flushData() {
   clearTimeout(timer);
@@ -196,6 +236,7 @@ function create(c, kind, d) {
 export function flush() {
   flushData();
   flushHistory();
+  flushLetters();
   for (const [key, d] of docs) {
     if (d.saver) d.saver.flush();
     else if (d.doc && localStorage.getItem(DRAFT + key)) { const [id, kind] = key.split('.'), c = state.data.cycles.find(x => x.id === id); if (c) create(c, kind, d); }

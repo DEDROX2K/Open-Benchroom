@@ -1848,6 +1848,12 @@ export async function renderWorkbench(root, host, fileId, embed = null) {
     await Promise.race([Promise.allSettled(at.getAnimations().map(a => a.finished)), new Promise(done => setTimeout(done, 3000))]);
     if (at.isConnected && screen.offsetParent) pointAt(at);
   };
+  // "New task" from the app's icon (shortcuts.js): an empty row at the top, ready to be written in
+  cleanup.addTask = embed ? null : () => {
+    if (!S.groups[0]) return;
+    view = 'list'; flt.clear(); query = ''; dock.querySelector('input').value = ''; page = 0;
+    openTask(S.groups[0], 0);
+  };
   // the same list changed somewhere else: take it in, unless something of ours is still on its way or open
   const busy = () => dirty || sending || gone || pop || drawerId;
   cleanup.onPoll = embed ? null : async () => {

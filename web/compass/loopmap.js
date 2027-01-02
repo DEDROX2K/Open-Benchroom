@@ -4,7 +4,7 @@
 // else (drag.js). Played with the game-feel kit (docs/GAME-FEEL.md), under the same head as Fear and Calibration.
 import { h, icon } from '../ui.js';
 import { backButton } from './back.js';
-import { game, late, show, away } from '../game.js';
+import { game, late, show, away, build } from '../game.js';
 import { startDrag } from './drag.js';
 import { leftEmpty } from '../rows.js';
 
@@ -14,6 +14,8 @@ export const FIELDS = [
   { id: 'why', head: 'Why does it matter?', example: 'e.g. Money, status, future' },
   { id: 'solution', head: 'The solution?', example: 'e.g. Phone out of the bedroom' },
 ];
+/** The values a habit can serve (Schwartz's ten, as in Comparison Trace); your own words can be added. */
+export const VALUES = ['Self-direction', 'Stimulation', 'Pleasure', 'Achievement', 'Power', 'Security', 'Conformity', 'Tradition', 'Benevolence', 'Universalism'];
 const LEVELS = 5, NOW = new Date().getFullYear();
 // the rounded four-cornered mark at the start of a row, and the flower that holds the number
 const MARK = '<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M9 0C14 0 16 2 20 2S26 0 31 0C36 0 40 4 40 9C40 14 38 16 38 20S40 26 40 31C40 36 36 40 31 40C26 40 24 38 20 38S14 40 9 40C4 40 0 36 0 31C0 26 2 24 2 20S0 14 0 9C0 4 4 0 9 0Z"/></svg>';
@@ -41,9 +43,52 @@ export function createLoopMap(io) {
     row.querySelectorAll('.gm-later').forEach(show);
     row.querySelector('.lm-box').focus();
   }
+  // two ways to look: a habit a row, or a value a row with the habits that serve it beside it
+  let byValue = false;
+  const values = h('div.lm-byvalue', { hidden: true });
+  const swap = late(h('button.lm-swap', { type: 'button', 'aria-pressed': 'false', on: { click: () => { byValue = !byValue; look(); } } }, 'By value'));
+  function look() {
+    swap.setAttribute('aria-pressed', String(byValue)); swap.textContent = byValue ? 'By habit' : 'By value';
+    for (const part of [...el.querySelectorAll('.lm-heads, .lm-add'), list]) part.hidden = byValue;
+    values.hidden = !byValue;
+    if (!byValue) return;
+    const habits = io.rows().filter(r => r.habit?.trim()), of = new Map();
+    for (const r of habits) for (const v of (r.values?.length ? r.values : [''])) of.set(v, [...(of.get(v) || []), r]);
+    const order = [...of.keys()].sort((a, b) => !a - !b || of.get(b).length - of.get(a).length || a.localeCompare(b));
+    values.replaceChildren(...(habits.length ? order.map(v => h('div.lm-vrow' + (v ? '' : '.none'), h('b', v || 'No value yet'), h('ul', of.get(v).map(r => h('li', r.habit))))) : [h('p.lm-none', 'Write a habit first.')]));
+    build(values.children, 0, 80);
+  }
+  /** The values under one habit: what is chosen, and a button that opens the choice. */
+  function serves(node) {
+    const chosen = h('span.lm-chosen'), panel = h('div.lm-pick', { hidden: true });
+    const pick = h('button.lm-serves', { type: 'button', 'aria-expanded': 'false', on: { click: () => { panel.hidden = !panel.hidden; pick.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) { choices(); build(panel.children, 0, 80); } } } }, h('span', { html: icon('plus', 14) }), 'Value it serves');
+    const now = () => io.rows().find(r => r.id === node.dataset.id)?.values || [];
+    const toggle = name => {
+      const held = now();
+      io.change(node.dataset.id, 'values', held.includes(name) ? held.filter(v => v !== name) : [...held, name]);
+      paint(); choices();
+    };
+    function paint() { chosen.replaceChildren(...now().map(v => h('span.lm-value', v))); }
+    function choices() {
+      const own = h('div.lm-own', { contenteditable: 'plaintext-only', role: 'textbox', 'aria-label': 'Your own value', 'data-example': 'Your own word, then Enter',
+        on: {
+          input: e => e.stopPropagation(), // not one of the row's four boxes
+          keydown: e => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault(); e.stopPropagation();
+            const word = own.textContent.trim().slice(0, 40);
+            if (word && !now().includes(word)) toggle(word);
+          },
+        } });
+      panel.replaceChildren(...[...new Set([...VALUES, ...now()])].map(v => h('button', { type: 'button', 'aria-pressed': String(now().includes(v)), on: { click: () => toggle(v) } }, v)), own);
+    }
+    const el = h('div.lm-values', h('div.lm-said', chosen, pick), panel);
+    el.paint = paint;
+    return el;
+  }
   const add = late(h('button.lm-add', { type: 'button', on: { click: () => open() } }, h('span', { html: icon('plus', 14) }), 'Add a habit'));
-  const el = h('div.tc.lt.lm', h('header.tc-top', back, title, count, pixels),
-    h('div.lm-main', h('div.lm-sheet', h('div.lm-grid.lm-heads', heads), list, add)));
+  const el = h('div.tc.lt.lm', h('header.tc-top', back, title, count, swap, pixels),
+    h('div.lm-main', h('div.lm-sheet', h('div.lm-grid.lm-heads', heads), list, add, values)));
 
   /** A box for a few words. It wraps, takes no line breaks, and Enter walks on. */
   function field(f, value) {
@@ -70,12 +115,14 @@ export function createLoopMap(io) {
     const grip = h('button.lm-grip', { type: 'button', 'aria-label': 'Move this loop. Drag, or use the up and down arrows', title: 'Drag to move', html: icon('grip', 16) });
     const node = h('div.lm-grid.lm-row', { 'data-id': id });
     const drop = h('button.lm-drop', { type: 'button', 'aria-label': 'Remove this loop', title: 'Remove', html: icon('trash', 14), on: { click: async () => { node.style.pointerEvents = 'none'; await away([['wipe', node]]); io.remove(id); node.remove(); update(); } } });
+    const worth = serves(node);
     node.append(grip, h('i.lm-mark', { html: MARK }),
-      h('div.lm-mine', late(h('div.lm-cell.lm-habit', habit, flower(node))), late(h('div.lm-lie', lie))),
+      h('div.lm-mine', late(h('div.lm-cell.lm-habit', habit, flower(node))), late(h('div.lm-lie', lie)), late(worth)),
       late(h('div.lm-cell.lm-why', h('span.lm-tag', FIELDS[2].head), why)),
       late(h('div.lm-cell.lm-solution', h('span.lm-tag', FIELDS[3].head), solution)),
       drop);
     level(node, data.level);
+    worth.paint();
     if (id !== blank) node.dataset.card = id;
 
     const boxes = [habit, lie, why, solution];
@@ -144,6 +191,7 @@ export function createLoopMap(io) {
       if (!node) { node = row(r); if (arrived) node.querySelectorAll('.gm-later').forEach(show); }
       else if (r.id !== blank) {
         level(node, r.level);
+        node.querySelector('.lm-values').paint();
         for (const box of node.querySelectorAll('.lm-box')) if (box !== document.activeElement && box.textContent !== (r[box.dataset.field] || '')) box.textContent = r[box.dataset.field] || '';
       }
       have.delete(r.id);
@@ -151,10 +199,11 @@ export function createLoopMap(io) {
     });
     have.forEach(n => n.remove());
     tally();
+    if (byValue) look();
   }
 
   async function play() {
-    for (const part of [back, title, count, pixels, ...heads]) { if (!alive()) return; show(part); await beat(); }
+    for (const part of [back, title, count, swap, pixels, ...heads]) { if (!alive()) return; show(part); await beat(); }
     for (const part of list.querySelectorAll('.gm-later')) { if (!alive()) return; show(part); await beat(); }
     show(add); arrived = true;
     list.querySelectorAll('.gm-later').forEach(show);
@@ -165,7 +214,7 @@ export function createLoopMap(io) {
   play();
   async function leave() {
     el.style.pointerEvents = 'none'; age.hidden = true;
-    await away([['wipe', [back, title, count, pixels, add]], ['wipe', [...heads, ...list.querySelectorAll('.lm-cell, .lm-lie')]]]);
+    await away([['wipe', [back, title, count, swap, pixels, add]], ['wipe', [...heads, ...list.querySelectorAll('.lm-cell, .lm-lie, .lm-values')]]]);
   }
   return { el, update, leave, destroy() { g.destroy(); age.remove(); el.remove(); } };
 }

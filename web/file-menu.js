@@ -31,8 +31,8 @@ export function fileItems({ host, kind, fileId, meta, title, duplicate, download
     catch (e) { toast(`Couldn’t duplicate: ${e.message}`); }
   };
   const remove = async () => {
-    if (!await confirmDialog({ title: `Delete “${title()}”?`, message: 'It is removed from your Drive. This can’t be undone.', confirm: 'Delete', danger: true })) return;
-    try { await stop?.(); await drive.deleteFile(fileId); play('delete'); }
+    if (!await confirmDialog({ title: `Delete “${title()}”?`, message: 'It goes to the trash and is kept for 30 days.', confirm: 'Delete', danger: true })) return;
+    try { await stop?.(); await drive.trashFile(fileId); play('delete'); }
     catch (e) { resume?.(); return toast(`Couldn’t delete: ${e.message}`); }
     await deleted?.();
     host.emit('file.deleted', { kind, id: fileId });

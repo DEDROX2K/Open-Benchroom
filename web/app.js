@@ -30,6 +30,8 @@ import { installEdgeFade } from './edge-fade.js';
 import { installNotifications } from './notify.js';
 import { renderCalendar } from './calendar.js';
 import { renderQuotes } from './quotes.js';
+import { renderTrash } from './trash.js';
+import { shortcut, arrivedFor } from './shortcuts.js';
 import { renderNotes } from './notes.js';
 import { installCalendarReminders } from './calendar-store.js';
 import { installSelectionEvents } from './textfx.js';
@@ -195,6 +197,9 @@ async function route() {
   if (inPane && leavesPane()) return;
   const root = $('#app');
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const instead = await shortcut(parts).catch(e => { toast(`Couldn’t do that: ${e.message}`); return '#/'; });
+  if (token !== routeSeq) return;
+  if (instead) { location.replace(instead); return; }
   if (split) {
     const file = KEEP_SPLIT.includes(parts[0]) && parts[1] ? { k: parts[0], id: parts[1] } : null;
     const shown = await split.show(file, root);
@@ -233,6 +238,7 @@ async function route() {
     else if (parts[0] === 'plan' && parts[1]) cleanup = await renderPlan(box, host, parts[1]);
     else if (parts[0] === 'calendar') cleanup = await renderCalendar(box, host);
     else if (parts[0] === 'quotes') cleanup = await renderQuotes(box);
+    else if (parts[0] === 'trash') cleanup = await renderTrash(box);
     else if (parts[0] === 'notes') cleanup = await renderNotes(box, host, parts[1]);
     else if (parts[0] === 'settings') cleanup = await renderSettings(box, host, parts[1]);
     else if (parts[0] === 'model') location.replace('#/settings/ai'); // the old Model screen lives in Settings now
@@ -271,8 +277,9 @@ async function route() {
   host.emit('routed', parts);
   pointOut(mine, parts);
 }
-// a task was asked for by name (spot.js): its list points at it
+// a task was asked for by name (spot.js): its list points at it. Or an app-icon shortcut asked for something.
 function pointOut(view, parts, stale) {
+  arrivedFor(view, parts);
   const id = parts[0] === 'workbench' && view.cleanup?.locate && wantedTask(parts[1]);
   if (id) view.cleanup.locate(id, stale).catch(e => console.error(e));
 }
@@ -364,7 +371,9 @@ auth.onAsk(lock);
   // The very first time on this device, the loading screen shows for two seconds, whatever there is to wait for.
   const first = !localStorage.getItem('benchroom.seen');
   localStorage.setItem('benchroom.seen', '1');
-  if (!auth.isSignedIn()) {
+  // with no connection there is nothing to sign in to: someone who has been here opens their own copy
+  const away = !navigator.onLine && !!auth.rememberedEmail();
+  if (!auth.isSignedIn() && !away) {
     if (first) await waiting('Benchroom', () => {}, { after: 0, least: 2000 });
     installSound(host); installMoments(); installHaptics(); installIconLife(); renderLogin($('#app'), { appName: 'Benchroom' });
     const buttons = windowButtons(); // there is no top bar here to hold them
@@ -396,6 +405,18 @@ async function start() {
   if (!inPane) {
     installNotifications(host);
     installCalendarReminders();
+    // send what was changed offline, keep a copy of everything for the next time, and let old trash go
+    const catchUp = async () => {
+      if (!navigator.onLine || !auth.isSignedIn()) return;
+      navigator.serviceWorker?.ready.then(r => r.active?.postMessage('warm'));
+      const waited = drive.unsentCount();
+      await drive.catchUp().catch(() => {});
+      if (waited && !drive.unsentCount()) toast('Back online. Your changes are saved', null, 'success');
+      await drive.purgeTrash().catch(() => {});
+    };
+    setTimeout(catchUp, 4000); // after the screen you asked for
+    addEventListener('online', catchUp);
+    addEventListener('offline', () => toast('You’re offline. Changes are kept and sent when you’re back'));
     if (!isPhone()) installAppChat(host);
   }
   watchSignIn();

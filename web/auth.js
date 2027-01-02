@@ -232,6 +232,8 @@ export async function handOff(nonce) {
 export function expire() { localStorage.removeItem(KEY); emit('expired'); }
 
 export async function signOut() {
+  // the copy of your files on this device goes with you (loaded here: drive.js itself imports this file)
+  await import('./drive.js').then(d => d.forgetCopy()).catch(() => {});
   const token = getToken();
   localStorage.removeItem(KEY);
   localStorage.removeItem(HINT);

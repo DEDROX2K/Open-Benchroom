@@ -64,7 +64,7 @@ export function createSwitcher({ files, changed, moved, pressed }) {
     if (!(await confirmDialog({ title: `Delete the workspace “${s.name}”?`, message: inside.length ? `Its files and folders move to “${first}”. Nothing else is deleted.` : 'It is empty.', confirm: 'Delete', danger: true }))) return;
     try {
       for (const f of inside) { await drive.setProps(f.id, { space: null }); delete f.appProperties.space; }
-      await drive.deleteFile(s.id);
+      await drive.trashFile(s.id);
       files().splice(files().findIndex(f => f.id === s.id), 1);
       play('delete'); go('');
     } catch (e) { oops('delete the workspace', e); changed(); }

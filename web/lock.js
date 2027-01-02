@@ -46,6 +46,7 @@ export function watchSignIn() {
   let asked = 0;
   const ask = gap => { if (document.hidden || Date.now() - asked < gap) return; asked = Date.now(); auth.refresh().catch(() => {}); };
   const look = (gap = 60e3) => {
+    if (!navigator.onLine) return; // no connection is not signed out: you work on your copy
     if (auth.isSignedIn()) { if (auth.keepsSession() && auth.timeLeft() < SOON) ask(gap); return; }
     lock();
     ask(gap); // where the site keeps you signed in, this takes the screen away again

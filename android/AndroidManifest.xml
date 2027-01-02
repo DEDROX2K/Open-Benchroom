@@ -7,6 +7,7 @@
   <application android:label="Benchroom" android:icon="@mipmap/ic_launcher" android:allowBackup="false">
     <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
     <activity android:name=".Launcher" android:exported="true" android:theme="@style/Start">
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />

@@ -208,8 +208,8 @@ export function createFolders({ files, changed, forget, rows }) {
     if (!(await confirmDialog({ title: `Delete the folder “${nameOf(f)}”?`, message: n ? `${n} ${n === 1 ? 'file stays' : 'files stay'}, back in All files.` : 'It is empty.', confirm: 'Delete', danger: true }))) return;
     const node = el.querySelector(`[data-id="${f.id}"]`);
     try {
-      for (const m of membersOf(f.id)) { await drive.setProps(m.id, { folder: null }); delete m.appProperties.folder; }
-      await drive.deleteFile(f.id);
+      // its files keep pointing at it: they show in All files now, and go back in if it is restored
+      await drive.trashFile(f.id);
       play('delete');
       if (node?.draw) await frames(node.querySelector('.hf-art'), [1, 2, 3, 4].map(fall => node.draw({ fall, open: 0 })).concat(''), 80);
       forget(f.id);
